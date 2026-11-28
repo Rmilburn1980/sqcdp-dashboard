@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en"><head>
+<html lang="en-GB"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Richard Milburn, SQCDP Interview Evidence Portfolio</title>
+<title>SQCDP Interview Evidence</title>
 <meta name="description" content="Interview evidence organised on Safety, Quality, Cost, Delivery and People.">
-<meta property="og:title" content="Richard Milburn, SQCDP Interview Evidence Portfolio">
+<meta property="og:title" content="SQCDP Interview Evidence">
 <meta property="og:description" content="Interview evidence organised on Safety, Quality, Cost, Delivery and People.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://rmilburn1980.github.io/sqcdp-dashboard/">
@@ -46,7 +46,7 @@
 
 <link rel="stylesheet" href="https://rmilburn1980.github.io/theme.css">
 </head>
-<body><a href="https://rmilburn1980.github.io/" style="display:block;padding:10px 20px;background:#11192B;border-bottom:1px solid #2A3A52;color:#00D9C0;font-size:14px;font-weight:600;text-decoration:none;">&larr; Back to portfolio hub</a>
+<body><nav aria-label="Portfolio"><a href="https://rmilburn1980.github.io/" style="display:block;padding:10px 20px;background:#11192B;border-bottom:1px solid #2A3A52;color:#00D9C0;font-size:14px;font-weight:600;text-decoration:none;">&larr; Back to portfolio hub</a></nav>
 
 <div id="loading">
   <div class="spinner"></div>
@@ -60,7 +60,7 @@
   <p>Try: refreshing the page, checking your internet connection, or opening this file in a different browser (Chrome or Firefox recommended).</p>
 </div>
 
-<div id="root"></div>
+<main id="root"></main>
 
 <script>
   // Global error catcher, shows a visible message instead of a silent blank page.
@@ -506,10 +506,6 @@ const TABS = [{
   id: "TRENDS",
   label: "Trends",
   color: "#9D8CFF"
-}, {
-  id: "AI",
-  label: "AI Insights",
-  color: "#60A5FA"
 }, {
   id: "BRIEF",
   label: "Daily Brief",
@@ -2232,49 +2228,7 @@ function OverviewTab({
       fontSize: 10,
       color: C.muted
     }
-  }, t.id === "S" && "Near-miss culture, QEC ergonomic risk", t.id === "Q" && "FPY, fault reduction, action tracker", t.id === "C" && "Scrap reduction vs budget", t.id === "D" && "Production flow & throughput", t.id === "P" && "Skills matrix & competency growth")))), /*#__PURE__*/React.createElement(Card, {
-    style: {
-      marginTop: 20,
-      background: "#60A5FA14",
-      border: "1px solid #60A5FA44"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      alignItems: "center",
-      gap: 10,
-      marginBottom: 6
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 18
-    }
-  }, "✦"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      fontWeight: 700,
-      color: "#60A5FA"
-    }
-  }, "New: AI Insights")), /*#__PURE__*/React.createElement("p", {
-    style: {
-      margin: 0,
-      color: C.muted,
-      fontSize: 12,
-      lineHeight: 1.6
-    }
-  }, "Each pillar now has an AI-generated summary highlighting key developments and suggested next steps, based on its live data.", /*#__PURE__*/React.createElement("button", {
-    onClick: () => onNavigate("AI"),
-    style: {
-      marginLeft: 8,
-      background: "none",
-      border: "none",
-      color: "#60A5FA",
-      fontSize: 12,
-      fontWeight: 700,
-      cursor: "pointer",
-      textDecoration: "underline"
-    }
-  }, "View AI Insights →"))));
+  }, t.id === "S" && "Near-miss culture, QEC ergonomic risk", t.id === "Q" && "FPY, fault reduction, action tracker", t.id === "C" && "Scrap reduction vs budget", t.id === "D" && "Production flow & throughput", t.id === "P" && "Skills matrix & competency growth")))));
 }
 function SafetyTab({
   data,
@@ -3191,510 +3145,16 @@ function PeopleTab({
   }, data.narrative)));
 }
 
-// ── AI INSIGHTS ────────────────────────────────────────────────────────────────
-// Per-pillar AI-generated summaries highlighting key developments and suggested
-// next steps, built from each pillar's live data. Auto-regenerates whenever the
-// underlying data changes (detected via a content hash), and can be manually
-// refreshed at any time. Results and their source hash persist to localStorage
-// so cached summaries survive a page reload without needing the API again.
-
-const INSIGHTS_STORE_KEY = "ai_insights_v1";
-
-// Small, fast string hash (not cryptographic) used purely to detect when a
-// pillar's data has changed since the last AI summary was generated.
-function hashContent(obj) {
-  const str = JSON.stringify(obj);
-  let h = 0;
-  for (let i = 0; i < str.length; i++) {
-    h = h * 31 + str.charCodeAt(i) | 0;
-  }
-  return String(h);
-}
-function loadInsightsCache() {
-  try {
-    const raw = localStorage.getItem(INSIGHTS_STORE_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-function saveInsightsCache(cache) {
-  try {
-    localStorage.setItem(INSIGHTS_STORE_KEY, JSON.stringify(cache));
-  } catch {}
-}
-
-// Optional "bring your own key" support, lets AI Insights work when this file
-// is opened standalone (outside Claude.ai), using Anthropic's CORS support for
-// direct browser calls. Stored only in this browser's localStorage; never sent
-// anywhere except directly to api.anthropic.com.
-const API_KEY_STORE_KEY = "anthropic_api_key_v1";
-function loadApiKey() {
-  try {
-    return localStorage.getItem(API_KEY_STORE_KEY) || "";
-  } catch {
-    return "";
-  }
-}
-function saveApiKey(key) {
-  try {
-    if (key) localStorage.setItem(API_KEY_STORE_KEY, key);else localStorage.removeItem(API_KEY_STORE_KEY);
-  } catch {}
-}
-
-// Builds the prompt sent to Claude for a given pillar, including its current
-// stats, chart data, and narrative, everything needed to ground the summary
-// in this dashboard's actual numbers rather than generic advice.
-function buildInsightPrompt(pillarId, pillarLabel, data) {
-  const trimmed = {
-    ...data
-  };
-  return `You are a Lean manufacturing analyst briefing a colleague on the "${pillarLabel}" pillar of a manufacturing SQCDP (Safety, Quality, Cost, Delivery, People) performance dashboard for Richard Milburn. Write the way you'd actually talk someone through the numbers before a meeting, not like a report.
-
-Here is the current data for this pillar, as JSON:
-${JSON.stringify(trimmed, null, 2)}
-
-Write a summary with exactly two sections, using these exact headers:
-
-KEY DEVELOPMENTS:
-(2-4 bullet points, each one natural sentence, citing specific numbers from the data above. Write like a person talking through what they're seeing, varied phrasing, contractions are fine, a touch of judgment about whether something is good or bad news. Avoid robotic phrasing like "X increased to Y" for every line; mix it up the way someone would in conversation.)
-
-SUGGESTED NEXT STEPS:
-(2-3 bullet points, each one natural sentence, proposing specific, actionable next steps grounded in the data. Frame them like suggestions to a colleague, not directives from a system, e.g. "might be worth..." or "worth flagging..." rather than only imperative commands.)
-
-Keep the entire response under 150 words. Do not add any other headers, preamble, or sign-off. Use a "- " prefix for each bullet. Avoid corporate jargon and avoid sounding like a template, this should read like one person explaining the data to another.`;
-}
-
-// Calls the Claude API with the given prompt and returns the text response.
-// Two paths: (1) running as a Claude.ai artifact, where the platform
-// authenticates and proxies the request automatically, no key needed; or
-// (2) a standalone HTML file with a user-supplied Anthropic API key, sent
-// directly to api.anthropic.com using Anthropic's CORS support for browser
-// requests (the anthropic-dangerous-direct-browser-access header). Without
-// either, the call fails, surfaced clearly rather than retried or hidden.
-async function callClaudeForInsight(prompt, apiKey) {
-  const headers = {
-    "Content-Type": "application/json"
-  };
-  if (apiKey) {
-    headers["x-api-key"] = apiKey;
-    headers["anthropic-version"] = "2023-06-01";
-    headers["anthropic-dangerous-direct-browser-access"] = "true";
-  }
-  let response;
-  try {
-    response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        model: "claude-sonnet-4-6",
-        max_tokens: 1000,
-        messages: [{
-          role: "user",
-          content: prompt
-        }]
-      })
-    });
-  } catch (networkErr) {
-    throw new Error(apiKey ? "Could not reach the Anthropic API. Check your internet connection." : "Could not reach the AI API. This feature only works inside Claude.ai as an artifact, or with your own Anthropic API key entered below.");
-  }
-  if (!response.ok) {
-    if (response.status === 401 || response.status === 403) {
-      throw new Error(apiKey ? "Authentication failed, double-check the API key below is correct and has available credit." : "AI API authentication failed. This feature requires either running inside Claude.ai as an artifact, or your own Anthropic API key entered below.");
-    }
-    throw new Error(`API request failed with status ${response.status}.`);
-  }
-  const data = await response.json();
-  const textBlocks = (data.content || []).filter(b => b.type === "text").map(b => b.text);
-  const text = textBlocks.join("\n").trim();
-  if (!text) throw new Error("API returned an empty response.");
-  return text;
-}
-
-// Parses the model's "KEY DEVELOPMENTS: / SUGGESTED NEXT STEPS:" response into
-// two arrays of bullet strings for clean rendering. Falls back gracefully if
-// the model didn't follow the exact format.
-function parseInsightText(text) {
-  const devMatch = text.match(/KEY DEVELOPMENTS:([\s\S]*?)(?=SUGGESTED NEXT STEPS:|$)/i);
-  const stepsMatch = text.match(/SUGGESTED NEXT STEPS:([\s\S]*)/i);
-  const toBullets = s => (s || "").split(/\n/).map(l => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
-  const developments = devMatch ? toBullets(devMatch[1]) : [];
-  const nextSteps = stepsMatch ? toBullets(stepsMatch[1]) : [];
-  if (developments.length === 0 && nextSteps.length === 0) {
-    return {
-      developments: toBullets(text),
-      nextSteps: []
-    };
-  }
-  return {
-    developments,
-    nextSteps
-  };
-}
-const PILLAR_IDS_FOR_AI = ["S", "Q", "C", "D", "P"];
-function AIInsightsTab({
-  allData
-}) {
-  const [cache, setCache] = useState(() => loadInsightsCache());
-  const [loadingIds, setLoadingIds] = useState({});
-  const [errors, setErrors] = useState({});
-  const [apiKey, setApiKey] = useState(() => loadApiKey());
-  const [keyInput, setKeyInput] = useState("");
-  const [keyStatus, setKeyStatus] = useState("");
-  const attemptedAuto = useRef({});
-  async function generateFor(pillarId, force, keyOverride) {
-    const pillarLabel = TABS.find(t => t.id === pillarId)?.label ?? pillarId;
-    const pillarData = allData[pillarId];
-    const currentHash = hashContent(pillarData);
-    const cached = cache[pillarId];
-    if (!force && cached && cached.hash === currentHash) return; // already up to date
-
-    setLoadingIds(prev => ({
-      ...prev,
-      [pillarId]: true
-    }));
-    setErrors(prev => ({
-      ...prev,
-      [pillarId]: ""
-    }));
-    try {
-      const prompt = buildInsightPrompt(pillarId, pillarLabel, pillarData);
-      const text = await callClaudeForInsight(prompt, keyOverride !== undefined ? keyOverride : apiKey);
-      const parsed = parseInsightText(text);
-      const entry = {
-        hash: currentHash,
-        text,
-        parsed,
-        generatedAt: new Date().toISOString()
-      };
-      setCache(prev => {
-        const next = {
-          ...prev,
-          [pillarId]: entry
-        };
-        saveInsightsCache(next);
-        return next;
-      });
-    } catch (err) {
-      setErrors(prev => ({
-        ...prev,
-        [pillarId]: err.message || "Failed to generate insight."
-      }));
-    } finally {
-      setLoadingIds(prev => ({
-        ...prev,
-        [pillarId]: false
-      }));
-    }
-  }
-  function handleSaveKey() {
-    const trimmed = keyInput.trim();
-    if (!trimmed) {
-      setKeyStatus("Enter a key first.");
-      return;
-    }
-    saveApiKey(trimmed);
-    setApiKey(trimmed);
-    setKeyInput("");
-    setKeyStatus("✓ Key saved in this browser. Retrying all pillars…");
-    setErrors({});
-    PILLAR_IDS_FOR_AI.forEach(id => generateFor(id, true, trimmed));
-  }
-  function handleClearKey() {
-    saveApiKey("");
-    setApiKey("");
-    setKeyStatus("Key removed from this browser.");
-  }
-
-  // No auto-generation, summaries only run when the user explicitly clicks
-  // Refresh, keeping API usage fully under manual control. The "data changed"
-  // badge will still appear when the underlying data has been updated since the
-  // last summary, so it's clear when a refresh would be useful.
-
-  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(SectionLabel, {
-    text: "AI Insights, Per-Pillar Summaries",
-    color: "#60A5FA"
-  }), /*#__PURE__*/React.createElement(Card, {
-    style: {
-      marginBottom: 20,
-      background: "#60A5FA14",
-      border: "1px solid #60A5FA44"
-    }
-  }, /*#__PURE__*/React.createElement("p", {
-    style: {
-      margin: 0,
-      color: C.muted,
-      fontSize: 12,
-      lineHeight: 1.6
-    }
-  }, "Each pillar has an AI-generated summary based on its live data. Summaries only generate when you hit ", /*#__PURE__*/React.createElement("strong", {
-    style: {
-      color: "#60A5FA"
-    }
-  }, "↻ Refresh"), ", nothing runs automatically, so API usage stays fully in your hands. A ", /*#__PURE__*/React.createElement("strong", {
-    style: {
-      color: C.amber
-    }
-  }, "data changed"), " badge appears if the underlying data has been updated since the last summary, so you know when a refresh would be useful.")), /*#__PURE__*/React.createElement(Card, {
-    style: {
-      marginBottom: 20,
-      background: C.amber + "14",
-      border: `1px solid ${C.amber}44`
-    }
-  }, /*#__PURE__*/React.createElement("p", {
-    style: {
-      margin: 0,
-      color: C.muted,
-      fontSize: 11,
-      lineHeight: 1.6
-    }
-  }, /*#__PURE__*/React.createElement("strong", {
-    style: {
-      color: C.amber
-    }
-  }, "Note:"), " AI generation works automatically inside Claude.ai as an artifact, no setup needed. Opened this as a standalone HTML file instead? Add your own Anthropic API key below to enable it there too.")), /*#__PURE__*/React.createElement(Card, {
-    style: {
-      marginBottom: 20
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "flex-start",
-      flexWrap: "wrap",
-      gap: 10
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      flex: 1,
-      minWidth: 240
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 12,
-      fontWeight: 700,
-      color: C.text,
-      marginBottom: 3
-    }
-  }, apiKey ? "Anthropic API key saved" : "Use your own Anthropic API key"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 11,
-      color: C.muted,
-      lineHeight: 1.6
-    }
-  }, apiKey ? "Generation is using your own key, stored only in this browser's local storage, never sent anywhere except directly to Anthropic. Remove it any time." : /*#__PURE__*/React.createElement(React.Fragment, null, "Paste a key from ", /*#__PURE__*/React.createElement("a", {
-    href: "https://console.anthropic.com",
-    target: "_blank",
-    rel: "noopener noreferrer",
-    style: {
-      color: "#60A5FA"
-    }
-  }, "console.anthropic.com"), " to enable AI Insights outside Claude.ai. It's stored only in this browser's local storage and sent directly to Anthropic's API, never anywhere else, and you can remove it at any time."))), apiKey && /*#__PURE__*/React.createElement("button", {
-    onClick: handleClearKey,
-    style: {
-      padding: "6px 14px",
-      background: "none",
-      border: `1px solid ${C.red}66`,
-      borderRadius: 6,
-      color: C.red,
-      fontSize: 10,
-      fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      cursor: "pointer",
-      fontWeight: 700,
-      whiteSpace: "nowrap"
-    }
-  }, "Remove key")), !apiKey && /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      gap: 8,
-      marginTop: 12,
-      flexWrap: "wrap"
-    }
-  }, /*#__PURE__*/React.createElement("input", {
-    type: "password",
-    value: keyInput,
-    onChange: e => {
-      setKeyInput(e.target.value);
-      setKeyStatus("");
-    },
-    placeholder: "sk-ant-…",
-    style: {
-      flex: 1,
-      minWidth: 200,
-      background: C.ink,
-      border: `1px solid ${C.border}`,
-      borderRadius: 8,
-      padding: "9px 12px",
-      color: C.text,
-      fontSize: 12,
-      fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      outline: "none"
-    }
-  }), /*#__PURE__*/React.createElement("button", {
-    onClick: handleSaveKey,
-    style: {
-      padding: "9px 18px",
-      background: "#60A5FA",
-      border: "none",
-      borderRadius: 8,
-      color: "#05080F",
-      fontSize: 12,
-      fontWeight: 700,
-      cursor: "pointer",
-      whiteSpace: "nowrap"
-    }
-  }, "Save key")), keyStatus && /*#__PURE__*/React.createElement("div", {
-    style: {
-      marginTop: 8,
-      fontSize: 11,
-      color: "#60A5FA"
-    }
-  }, keyStatus)), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      flexDirection: "column",
-      gap: 16
-    }
-  }, PILLAR_IDS_FOR_AI.map(pillarId => {
-    const tabInfo = TABS.find(t => t.id === pillarId);
-    const isLoading = !!loadingIds[pillarId];
-    const error = errors[pillarId];
-    const entry = cache[pillarId];
-    const pillarData = allData[pillarId];
-    const currentHash = hashContent(pillarData);
-    const isStale = entry && entry.hash !== currentHash;
-    return /*#__PURE__*/React.createElement(Card, {
-      key: pillarId,
-      style: {
-        borderLeft: `3px solid ${tabInfo.color}`
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 12
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: 10
-      }
-    }, /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 16,
-        fontWeight: 900,
-        color: tabInfo.color
-      }
-    }, pillarId), /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 13,
-        fontWeight: 700,
-        color: C.text
-      }
-    }, tabInfo.label.replace(/^., \s*/, "")), isStale && !isLoading && /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 9,
-        fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-        color: C.amber,
-        background: C.amber + "18",
-        border: `1px solid ${C.amber}44`,
-        borderRadius: 4,
-        padding: "2px 7px"
-      }
-    }, "data changed")), /*#__PURE__*/React.createElement("button", {
-      onClick: () => generateFor(pillarId, true),
-      disabled: isLoading,
-      style: {
-        padding: "6px 14px",
-        background: "none",
-        border: `1px solid ${tabInfo.color}66`,
-        borderRadius: 6,
-        color: tabInfo.color,
-        fontSize: 10,
-        fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-        cursor: isLoading ? "default" : "pointer",
-        opacity: isLoading ? 0.5 : 1,
-        fontWeight: 700
-      }
-    }, isLoading ? "Generating…" : "↻ Refresh")), isLoading && !entry && /*#__PURE__*/React.createElement("div", {
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        color: C.muted,
-        fontSize: 12,
-        padding: "8px 0"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        width: 14,
-        height: 14,
-        border: `2px solid ${C.border}`,
-        borderTopColor: tabInfo.color,
-        borderRadius: "50%",
-        animation: "spin 0.8s linear infinite"
-      }
-    }), "Generating summary…"), error && /*#__PURE__*/React.createElement("div", {
-      style: {
-        color: C.red,
-        fontSize: 11,
-        lineHeight: 1.6
-      }
-    }, "Could not generate a summary: ", error), entry && !error && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-        fontSize: 9,
-        color: C.dim,
-        marginBottom: 4,
-        letterSpacing: "0.08em",
-        textTransform: "uppercase"
-      }
-    }, "Key developments"), /*#__PURE__*/React.createElement("ul", {
-      style: {
-        margin: "0 0 14px",
-        paddingLeft: 18,
-        color: C.text,
-        fontSize: 12,
-        lineHeight: 1.7
-      }
-    }, entry.parsed.developments.map((b, i) => /*#__PURE__*/React.createElement("li", {
-      key: i
-    }, b))), entry.parsed.nextSteps.length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-        fontSize: 9,
-        color: C.dim,
-        marginBottom: 4,
-        letterSpacing: "0.08em",
-        textTransform: "uppercase"
-      }
-    }, "Suggested next steps"), /*#__PURE__*/React.createElement("ul", {
-      style: {
-        margin: 0,
-        paddingLeft: 18,
-        color: C.text,
-        fontSize: 12,
-        lineHeight: 1.7
-      }
-    }, entry.parsed.nextSteps.map((b, i) => /*#__PURE__*/React.createElement("li", {
-      key: i
-    }, b)))), /*#__PURE__*/React.createElement("div", {
-      style: {
-        marginTop: 12,
-        fontSize: 9,
-        color: C.dim,
-        fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif"
-      }
-    }, "Generated ", new Date(entry.generatedAt).toLocaleString("en-GB"))));
-  })));
-}
+// Earlier versions offered AI summaries that kept an API key in this browser.
+// That feature has been removed, so clear anything it left behind.
+try {
+  localStorage.removeItem("anthropic_api_key_v1");
+  localStorage.removeItem("ai_insights_v1");
+} catch (e) {}
 
 // ── DAILY BRIEF ────────────────────────────────────────────────────────────────
 // A rule-based (non-AI) shopfloor-meeting-style summary, built directly from
-// whatever data is currently live in each pillar. Unlike AI Insights, this
-// requires no API call, it's deterministic logic mirroring how a Lean analyst
+// whatever data is currently live in each pillar. It needs no API call, it's deterministic logic mirroring how a Lean analyst
 // reads this dashboard for a daily stand-up: latest data point, anything overdue,
 // the single biggest category, and one suggested talking point per pillar.
 // Because it's pure JS over the data shape, it works identically in the
@@ -4965,7 +4425,10 @@ function TweaksPanel({
 // ── ROOT ──────────────────────────────────────────────────────────────────────
 function Dashboard() {
   const [tweaks, setTweaks] = useState(() => loadTweaks());
-  const [tab, setTab] = useState(() => loadTweaks().defaultTab || "O");
+  const [tab, setTab] = useState(() => {
+    const d = loadTweaks().defaultTab;
+    return TABS.some(t => t.id === d) ? d : "O";
+  });
   const [allData, setAllData] = useState(() => buildInitialData());
   function updateTweak(key, value) {
     setTweaks(prev => {
@@ -5238,8 +4701,6 @@ function Dashboard() {
     color: activeColor
   }), tab === "TRENDS" && /*#__PURE__*/React.createElement(TrendsTab, {
     onNavigate: setTab
-  }), tab === "AI" && /*#__PURE__*/React.createElement(AIInsightsTab, {
-    allData: allData
   }), tab === "BRIEF" && /*#__PURE__*/React.createElement(DailyBriefTab, {
     allData: allData
   })), /*#__PURE__*/React.createElement("div", {
@@ -5291,5 +4752,6 @@ try {
 </script>
 
 
-<script>(function(){var s=document.createElement('style');s.textContent='.rm-disc{max-width:900px;margin:24px auto;padding:0 16px 24px;font:13px/1.5 \'Special Gothic\',system-ui,-apple-system,\'Segoe UI\',Roboto,Arial,sans-serif;color:#c9c8e6;text-align:center}@media print{.rm-disc{color:#000!important}}';document.head.appendChild(s);var p=document.createElement('p');p.className='rm-disc';p.setAttribute('role','note');p.textContent='Portfolio evidence prepared by Richard Milburn. It is not an audit report, a certification or advice.';function go(){document.documentElement.appendChild(p);}if(document.readyState==='complete')go();else addEventListener('load',go);})();</script>
+<nav aria-label="Related tools" class="rm-related" style="max-width:900px;margin:28px auto 0;padding:0 16px;font:14px/1.5 'Special Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#c9c8e6"><h2 style="font-size:15px;margin:0 0 8px;color:#f1f5f9">Tools behind this evidence</h2><ul style="list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px"><li style="margin:0"><a href="https://rmilburn1980.github.io/daily-management-board.html" style="color:#00D9C0;text-decoration:underline">Daily management board</a></li><li style="margin:0"><a href="https://rmilburn1980.github.io/handover-issue-tool.html" style="color:#00D9C0;text-decoration:underline">Shift handover issue log</a></li><li style="margin:0"><a href="https://rmilburn1980.github.io/skills-matrix-dashboard.html" style="color:#00D9C0;text-decoration:underline">Skills matrix and cross-training</a></li><li style="margin:0"><a href="https://rmilburn1980.github.io/dmaic-fpy-dashboard.html" style="color:#00D9C0;text-decoration:underline">DMAIC first pass yield board</a></li><li style="margin:0"><a href="https://rmilburn1980.github.io/#problems" style="color:#00D9C0;text-decoration:underline">Start from the problem</a></li></ul></nav>
+<script>(function(){var s=document.createElement('style');s.textContent='.rm-disc{max-width:900px;margin:24px auto;padding:0 16px 24px;font:13px/1.5 \'Special Gothic\',system-ui,-apple-system,\'Segoe UI\',Roboto,Arial,sans-serif;color:#c9c8e6;text-align:center}@media print{.rm-disc{color:#000!important}}';document.head.appendChild(s);var p=document.createElement('p');p.className='rm-disc';p.setAttribute('role','note');p.textContent='Portfolio evidence prepared by Richard Milburn. It is not an audit report, a certification or advice.';function go(){var f=document.createElement('footer');f.appendChild(p);document.body.appendChild(f);}if(document.readyState==='complete')go();else addEventListener('load',go);})();</script>
 </body></html>
