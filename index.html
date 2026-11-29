@@ -45,6 +45,44 @@
 </style>
 
 <link rel="stylesheet" href="https://rmilburn1980.github.io/theme.css">
+<!-- rm-guard: if saved data cannot be read, keep a copy instead of letting the tool save over it; warn when another tab changes it -->
+<script>
+(function(){
+  var KEYS=["sqcdp_richard_milburn_v1", "sqcdp_milburn_tweaks_v1"],TABS=true,notes=[];
+  function box(id,text,btns){
+    var b=document.getElementById(id);if(b)b.remove();b=document.createElement("div");b.id=id;b.setAttribute("role","alert");
+    b.style.cssText="box-sizing:border-box;margin:12px auto;max-width:1100px;width:calc(100% - 24px);padding:12px 14px;border:2px solid #ffd27a;border-radius:10px;background:#2b2210;color:#fff3d6;font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;overflow-wrap:anywhere";
+    var p=document.createElement("p");p.style.margin="0 0 8px";p.textContent=text;b.appendChild(p);
+    var row=document.createElement("div");row.style.cssText="display:flex;flex-wrap:wrap;gap:8px";
+    btns.forEach(function(x){var k=document.createElement("button");k.type="button";k.textContent=x[0];k.onclick=x[1];
+      k.style.cssText="min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid #ffd27a;background:"+(x[2]?"#ffd27a":"transparent")+";color:"+(x[2]?"#2b2210":"#fff3d6")+";font:600 14px system-ui,Segoe UI,Arial,sans-serif;cursor:pointer";row.appendChild(k);});
+    b.appendChild(row);var m=document.querySelector("main")||document.body;m.insertBefore(b,m.firstChild);return b;
+  }
+  function show(){notes.forEach(function(n){n();});notes=[];}
+  KEYS.forEach(function(key){
+    try{
+      var raw=localStorage.getItem(key);if(raw===null)return;
+      var ok=false;try{var d=JSON.parse(raw);ok=d!==null&&typeof d==="object";}catch(e){}
+      if(ok)return;
+      localStorage.setItem(key+"-damaged-"+Date.now(),raw);localStorage.removeItem(key);
+      notes.push(function(){
+        var b=box("rmGuard-"+key,"The data saved on this device for this tool could not be read, so it was not loaded and nothing has been saved over it. A copy of the unreadable data is kept on this device, and the tool has started afresh.",[
+          ["Download the unreadable copy",function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([raw],{type:"text/plain"}));a.download=key+"-unreadable.txt";document.body.appendChild(a);a.click();a.remove();},true],
+          ["Dismiss",function(){b.remove();}]]);
+      });
+    }catch(e){}
+  });
+  if(TABS){
+    window.addEventListener("storage",function(e){
+      if(KEYS.indexOf(e.key)<0||e.newValue===null||document.getElementById("rmGuardTab"))return;
+      var b=box("rmGuardTab","This tool was changed in another tab. Reload to see the latest. If you carry on here instead, your next change saves over what the other tab saved.",[
+        ["Reload to see the latest",function(){location.reload();},true],["Carry on here",function(){b.remove();}]]);
+    });
+  }
+  if(notes.length){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",show);else show();}
+  var st=document.createElement("style");st.textContent="@media print{[id^=rmGuard]{display:none!important}}";document.head.appendChild(st);
+})();
+</script>
 </head>
 <body><nav aria-label="Portfolio"><a href="https://rmilburn1980.github.io/" style="display:block;padding:10px 20px;background:#11192B;border-bottom:1px solid #2A3A52;color:#00D9C0;font-size:14px;font-weight:600;text-decoration:none;">&larr; Back to portfolio hub</a></nav>
 
