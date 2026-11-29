@@ -83,6 +83,106 @@
   var st=document.createElement("style");st.textContent="@media print{[id^=rmGuard]{display:none!important}}";document.head.appendChild(st);
 })();
 </script>
+<!-- rm-log: a change log for this tool's saved data. Each entry carries a checksum of the one before, so an edit or deletion inside the log shows when it is checked -->
+<script>
+(function(){
+  if(window.__rmLog)return;window.__rmLog=true;
+  var OWN=["sqcdp_richard_milburn_v1", "sqcdp_milburn_tweaks_v1"],SHARED=["rmilburn-action-tracker-v1","rmilburn-risk-register-v2"],MAX=200,WHOK="rm-who",ZERO="0000000000000000000000000000000000000000000000000000000000000000";
+  var LS;try{LS=window.localStorage;if(!LS||typeof Storage==="undefined")return;}catch(e){return;}
+  var P=Storage.prototype,oSet=P.setItem,oRem=P.removeItem,oGet=P.getItem;
+  var WATCH=OWN.slice();SHARED.forEach(function(k){if(WATCH.indexOf(k)<0)WATCH.push(k);});
+  function g(k){try{return oGet.call(LS,k);}catch(e){return null;}}
+  function s(k,v){try{oSet.call(LS,k,v);return true;}catch(e){return false;}}
+  function sha(m){var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    var b=unescape(encodeURIComponent(m)),l=b.length,w=[],i,j;for(i=0;i<l;i++)w[i>>2]|=(b.charCodeAt(i)&255)<<(24-(i%4)*8);w[l>>2]|=0x80<<(24-(l%4)*8);w[((l+8>>6)<<4)+15]=l*8;
+    var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    function r(x,n){return (x>>>n)|(x<<(32-n));}
+    for(i=0;i<w.length;i+=16){var W=[],a=H[0],bb=H[1],c=H[2],d=H[3],e=H[4],f=H[5],gg=H[6],h=H[7];
+      for(j=0;j<64;j++){if(j<16)W[j]=w[i+j]|0;else{var s0=r(W[j-15],7)^r(W[j-15],18)^(W[j-15]>>>3),s1=r(W[j-2],17)^r(W[j-2],19)^(W[j-2]>>>10);W[j]=(W[j-16]+s0+W[j-7]+s1)|0;}
+        var t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&gg))+K[j]+W[j])|0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&bb)^(a&c)^(bb&c)))|0;h=gg;gg=f;f=e;e=(d+t1)|0;d=c;c=bb;bb=a;a=(t1+t2)|0;}
+      H[0]=(H[0]+a)|0;H[1]=(H[1]+bb)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+d)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+gg)|0;H[7]=(H[7]+h)|0;}
+    return H.map(function(x){return ("00000000"+(x>>>0).toString(16)).slice(-8);}).join("");}
+  function lk(k){return k+"~log";}
+  function readLog(k){try{var d=JSON.parse(g(lk(k)));if(d&&Array.isArray(d.e))return d;}catch(e){}return {base:ZERO,last:"",e:[]};}
+  function who(){return String(g(WHOK)||"").trim().slice(0,60);}
+  function trimLogs(){WATCH.forEach(function(k){var L=readLog(k);if(L.e.length>20){var cut=L.e.splice(0,Math.ceil(L.e.length/2));L.base=cut[cut.length-1].h;s(lk(k),JSON.stringify(L));}});}
+  function append(k,what,dataHash){
+    var L=readLog(k),last=L.e.length?L.e[L.e.length-1]:null,n=last?last.n+1:1,prev=last?last.h:L.base,at=new Date().toISOString(),w=String(what).slice(0,500),u=who();
+    L.e.push({n:n,at:at,who:u,what:w,prev:prev,h:sha([prev,n,at,u,w].join("|"))});L.last=dataHash;
+    while(L.e.length>MAX){var o=L.e.shift();L.base=o.h;}
+    if(!s(lk(k),JSON.stringify(L))){trimLogs();s(lk(k),JSON.stringify(L));}
+  }
+  function lab(x){if(!x||typeof x!=="object")return null;var t=x.title||x.name||x.hazard||x.text||x.statement||x.trainee;return t?String(t).slice(0,40):(x.id!==undefined?"#"+x.id:null);}
+  function flat(o,p,out){if(out.n>4000)return;if(o===null||typeof o!=="object"){out.m[p]=o;out.n++;return;}
+    if(Array.isArray(o)){if(!o.length){out.m[p]="(empty)";out.n++;}o.forEach(function(x,i){var l=lab(x);flat(x,p+"["+(l||i)+"]",out);});return;}
+    var ks=Object.keys(o);if(!ks.length){out.m[p]="(empty)";out.n++;}ks.forEach(function(k){flat(o[k],p?p+"."+k:k,out);});}
+  function v(x){var t=x===undefined?"":typeof x==="string"?'"'+x+'"':String(x);return t.length>50?t.slice(0,47)+'..."':t;}
+  function diff(a,b){
+    if(a===null)return "First saved.";if(b===null)return "Saved data cleared.";
+    var A,B;try{A=JSON.parse(a);B=JSON.parse(b);}catch(e){return "Saved data changed.";}
+    var x={m:{},n:0},y={m:{},n:0};flat(A,"",x);flat(B,"",y);if(x.n>4000||y.n>4000)return "Saved data changed. Too large to list the details.";
+    var keys={},out=[];Object.keys(x.m).concat(Object.keys(y.m)).forEach(function(k){keys[k]=1;});
+    Object.keys(keys).forEach(function(k){if(/(^|\.)(rev|summary|modified|updated)(\.|$|\[)/.test(k))return;var i=k in x.m,j=k in y.m;
+      if(i&&j&&x.m[k]!==y.m[k])out.push(k+": "+v(x.m[k])+" to "+v(y.m[k]));else if(!i&&j)out.push(k+" added: "+v(y.m[k]));else if(i&&!j)out.push(k+" removed");});
+    if(!out.length)return null;var more=out.length>6?" And "+(out.length-6)+" more changes.":"";return out.slice(0,6).join("; ")+"."+more;
+  }
+  var base={},pend={},timer=null,page=(document.title||location.pathname).slice(0,60);
+  WATCH.forEach(function(k){base[k]=g(k);});
+  OWN.forEach(function(k){var cur=base[k],L=readLog(k),h=cur===null?"":sha(cur);
+    if(cur!==null&&!L.e.length)append(k,"Log started. Saved data already existed.",h);
+    else if(L.e.length&&L.last!==h)append(k,cur===null?"Saved data cleared outside this page.":"Changed outside this page, for example by another tab. The details were not recorded.",h);});
+  function flush(){clearTimeout(timer);timer=null;Object.keys(pend).forEach(function(k){delete pend[k];var cur=g(k),old=base[k];if(cur===old)return;
+      var d=diff(old,cur);base[k]=cur;if(d===null){var L=readLog(k);L.last=cur===null?"":sha(cur);s(lk(k),JSON.stringify(L));return;}
+      append(k,(OWN.indexOf(k)<0?"From "+page+": ":"")+d,cur===null?"":sha(cur));});
+    if(window.__rmLogDraw)window.__rmLogDraw();}
+  P.setItem=function(k,val){
+    if(this!==LS||WATCH.indexOf(k)<0)return oSet.apply(this,arguments);
+    try{oSet.call(LS,k,val);}catch(e){trimLogs();oSet.call(LS,k,val);}
+    pend[k]=1;if(OWN.indexOf(k)<0||base[k]===null)flush();else{clearTimeout(timer);timer=setTimeout(flush,15000);}
+  };
+  P.removeItem=function(k){var r=oRem.apply(this,arguments);if(this===LS&&WATCH.indexOf(k)>-1){pend[k]=1;flush();}return r;};
+  window.addEventListener("storage",function(e){if(WATCH.indexOf(e.key)>-1&&!pend[e.key])base[e.key]=e.newValue;});
+  window.addEventListener("pagehide",flush);document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")flush();});
+  function verify(k){var L=readLog(k),prev=L.base;for(var i=0;i<L.e.length;i++){var e=L.e[i];if(e.prev!==prev||sha([e.prev,e.n,e.at,e.who,e.what].join("|"))!==e.h)return {ok:false,at:e.n,count:L.e.length};prev=e.h;}return {ok:true,count:L.e.length};}
+  function csv(t){t=String(t==null?"":t);if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}
+  var lastMsg="";
+  function build(){
+    var host=document.querySelector("footer"),parent=host?host.parentNode:(document.querySelector("main")||document.body);
+    var d=document.createElement("details");d.id="rmLogBox";
+    d.style.cssText="box-sizing:border-box;max-width:1100px;width:calc(100% - 24px);margin:16px auto;padding:10px 14px;border:1px solid rgba(140,140,160,.55);border-radius:10px;font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;overflow-wrap:anywhere";
+    var sm=document.createElement("summary");sm.style.cssText="cursor:pointer;font-weight:700";d.appendChild(sm);
+    var body=document.createElement("div");d.appendChild(body);
+    if(host)parent.insertBefore(d,host);else parent.appendChild(d);
+    var BTN="min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font:600 14px system-ui,Segoe UI,Arial,sans-serif;cursor:pointer";
+    function draw(){
+      var total=0;OWN.forEach(function(k){total+=readLog(k).e.length;});sm.textContent="Change log ("+total+(total===1?" entry":" entries")+")";
+      if(!d.open)return;body.textContent="";
+      var p=document.createElement("p");p.style.margin="8px 0";p.textContent="Every change to this tool's saved data in this browser is recorded here, with the time and the name below. Each entry carries a checksum of the one before, so an edit or deletion inside the log shows up when it is checked. It does not prove that names or times are true. The latest "+MAX+" changes are kept, so download the log to keep a full record.";body.appendChild(p);
+      var lb=document.createElement("label");lb.style.cssText="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px";lb.appendChild(document.createTextNode("Your name in the change log (shared by all the tools in this browser)"));
+      var inp=document.createElement("input");inp.type="text";inp.maxLength=60;inp.value=g(WHOK)||"";inp.id="rmLogWho";inp.style.cssText="font:inherit;padding:6px 8px;border-radius:6px;border:1px solid rgba(140,140,160,.8);background:transparent;color:inherit;min-width:0;flex:1 1 200px";
+      inp.addEventListener("input",function(){s(WHOK,inp.value.slice(0,60));});lb.appendChild(inp);body.appendChild(lb);
+      var res=document.createElement("p");res.setAttribute("role","status");res.style.margin="8px 0";res.textContent=lastMsg;
+      var row=document.createElement("div");row.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px";
+      var b1=document.createElement("button");b1.type="button";b1.textContent="Check the log has not been altered";b1.style.cssText=BTN;
+      b1.onclick=function(){flush();lastMsg=OWN.map(function(k){var r=verify(k);return r.ok?"The log is intact across "+r.count+(r.count===1?" entry.":" entries."):"The log was altered at entry "+r.at+". Entries from there on cannot be trusted.";}).join(" ");draw();};
+      var b2=document.createElement("button");b2.type="button";b2.textContent="Download the log (CSV)";b2.style.cssText=BTN;
+      b2.onclick=function(){flush();var rows=[["Data","No","When (UTC)","Who","What changed","Previous checksum","Checksum"]];OWN.forEach(function(k){readLog(k).e.forEach(function(e){rows.push([k,e.n,e.at,e.who,e.what,e.prev,e.h]);});});
+        var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.map(function(r){return r.map(csv).join(",");}).join("\r\n")],{type:"text/csv"}));a.download="change-log-"+(location.pathname.split("/").filter(Boolean).pop()||"tool").replace(/\.html$/,"")+".csv";document.body.appendChild(a);a.click();a.remove();};
+      row.appendChild(b1);row.appendChild(b2);body.appendChild(row);body.appendChild(res);
+      var all=[];OWN.forEach(function(k){readLog(k).e.forEach(function(e){all.push(e);});});all.sort(function(x,y){return x.at<y.at?1:-1;});
+      var ul=document.createElement("ul");ul.style.cssText="list-style:none;margin:0;padding:0";
+      all.slice(0,30).forEach(function(e){var li=document.createElement("li");li.style.cssText="border-top:1px solid rgba(140,140,160,.4);padding:6px 0";
+        var m=document.createElement("div");m.style.cssText="font-size:.85em;opacity:.85";var t=new Date(e.at);m.textContent=(isNaN(t)?e.at:t.toLocaleString("en-GB"))+" · "+(e.who||"no name given")+" · entry "+e.n;li.appendChild(m);
+        var w=document.createElement("div");w.textContent=e.what;li.appendChild(w);ul.appendChild(li);});
+      if(!all.length){var li=document.createElement("li");li.textContent="No changes recorded yet.";ul.appendChild(li);}
+      body.appendChild(ul);if(all.length>30){var mo=document.createElement("p");mo.style.margin="6px 0 0";mo.textContent="Showing the latest 30. The download has them all.";body.appendChild(mo);}
+    }
+    d.addEventListener("toggle",function(){if(d.open)flush();draw();});window.__rmLogDraw=draw;draw();
+    var st=document.createElement("style");st.textContent="@media print{#rmLogBox{display:none!important}}#rmLogBox button:focus-visible,#rmLogBox summary:focus-visible,#rmLogBox input:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}";document.head.appendChild(st);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
+})();
+</script>
 </head>
 <body><nav aria-label="Portfolio"><a href="https://rmilburn1980.github.io/" style="display:block;padding:10px 20px;background:#11192B;border-bottom:1px solid #2A3A52;color:#00D9C0;font-size:14px;font-weight:600;text-decoration:none;">&larr; Back to portfolio hub</a></nav>
 
