@@ -1,8 +1,8 @@
 # SQCDP Interview Evidence Dashboard
 
-[![SQCDP dashboard scorecard and pillar balance radar](docs/screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/)
+[![SQCDP interview evidence dashboard overview: pillar tabs and evidence at a glance](docs/screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/)
 
-[Try it live](https://rmilburn1980.github.io/sqcdp-dashboard/) · [Portfolio hub](https://rmilburn1980.github.io/)
+[Try it live](https://rmilburn1980.github.io/sqcdp-dashboard/) · [Production board](https://rmilburn1980.github.io/sqcdp-dashboard/board.html) · [Portfolio hub](https://rmilburn1980.github.io/)
 
 Live: https://rmilburn1980.github.io/sqcdp-dashboard/
 
@@ -15,3 +15,25 @@ It is a single HTML page with no build step and no server. Data stays in your br
 The figures in this project are my own. They come from my CV, an export of the SafetyQube incident log (April 2025 to March 2026) and my line performance tracker (August 2023 to July 2025). Where a figure rests on my own records and has not been independently checked, the page says so. Person-level skills detail is illustrative and names are anonymised. Nothing here is a statement that any process, site or person is safe or compliant.
 
 Part of my portfolio: https://rmilburn1980.github.io/
+
+## Production board
+
+[![SQCDP production board with status summary, safety cross and trend charts](docs/board-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
+[`board.html`](board.html) is a daily SQCDP production board for a line: a status summary for Safety, Quality, Cost, Delivery and People, then a safety cross, first pass yield, cost against budget, throughput, on-time delivery, OEE (availability × performance × quality), a downtime Pareto, a skill matrix, suggestions and a kaizen before-and-after. Every panel has an Edit button; the safety cross days and skill levels change when you select them. Data is saved in your browser and can be exported and imported as JSON. The data it opens with is illustrative.
+
+### Prototype and route to a site rollout
+
+The board is a working single-user prototype. It shows how the SQCDP status rules, the safety cross, the skill matrix and the trend charts fit together, and it is usable as it stands for one line run from one browser. These are its limits and the steps that would take it to a site rollout.
+
+**Limits now:** data is kept in one browser and entered by hand, it covers one line, and there is no sign-in or change history. The safety cross is a visual aid, not an incident record.
+
+**Route to a site rollout:**
+
+1. **Shared data.** Move storage to SharePoint or a small database so every screen shows the same board and nothing is lost when a browser is cleared.
+2. **Feeds from existing systems.** Pull output, OEE and downtime from MES or ERP, and cost from finance, so nobody retypes figures that already exist.
+3. **Several lines and a site roll-up.** One board per line feeding an area and site view, to support tiered daily meetings.
+4. **Sign-in and audit trail.** Record who changed what and when, and link the safety cross to the site's incident reporting system rather than replacing it.
+5. **Data protection.** Keep skill matrix names and kaizen photos on company-controlled storage under the site's data protection rules.
+
+The same summary is on the page itself, under "About this board".
