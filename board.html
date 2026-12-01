@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQCDP Production Board</title>
+<meta name="description" content="A daily SQCDP production board: Safety, Quality, Cost, Delivery and People on one page, editable in the browser.">
+<meta property="og:title" content="SQCDP Production Board">
+<meta property="og:description" content="A daily SQCDP production board: Safety, Quality, Cost, Delivery and People on one page, editable in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rmilburn1980.github.io/sqcdp-dashboard/board.html">
+<meta property="og:image" content="https://rmilburn1980.github.io/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f3f4f8;
+  --surface: #ffffff;
+  --surface-2: #f6f7fb;
+  --ink: #191919;
+  --ink-2: #5c5f6a;
+  --line: #e3e5ec;
+  --axis: #c2c2c2;
+  --grid: #ececf1;
+  --brand: #1f3a8a;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --target: #5c5f6a;
+  --good: #0aac23;  --good-ink: #006c10;
+  --warn: #fbb315;  --warn-ink: #8a5a00;
+  --bad:  #dc3c3d;  --bad-ink: #b3261e;
+  --obs:  #257de0;
+  --empty: #e9ebf1;
+  --focus: #1f3a8a;
+  --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #070a1a; --surface: #10132e; --surface-2: #161a3b; --ink: #f2f1ff; --ink-2: #a9a8cc;
+    --line: #262b5a; --axis: #4a4f80; --grid: #1f2350; --brand: #8fb4ff;
+    --series-1: #338ced; --series-2: #e76624; --target: #a9a8cc;
+    --good: #0aac23; --good-ink: #53c556; --warn: #fbb315; --warn-ink: #fbb315; --bad: #dc3c3d; --bad-ink: #ff8a8a;
+    --obs: #338ced; --empty: #1c2046; --focus: #8fb4ff; --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #070a1a; --surface: #10132e; --surface-2: #161a3b; --ink: #f2f1ff; --ink-2: #a9a8cc;
+  --line: #262b5a; --axis: #4a4f80; --grid: #1f2350; --brand: #8fb4ff;
+  --series-1: #338ced; --series-2: #e76624; --target: #a9a8cc;
+  --good: #0aac23; --good-ink: #53c556; --warn: #fbb315; --warn-ink: #fbb315; --bad: #dc3c3d; --bad-ink: #ff8a8a;
+  --obs: #338ced; --empty: #1c2046; --focus: #8fb4ff; --shadow: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--brand); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 16px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 8px 12px; z-index: 10; }
+
+/* Header */
+header.board-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; border-bottom: 3px solid var(--brand); padding-bottom: 12px; margin-bottom: 16px; }
+header h1 { margin: 0; font-size: clamp(22px, 3vw, 32px); letter-spacing: .02em; color: var(--brand); text-transform: uppercase; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); font-size: 13px; }
+.meta b { color: var(--ink); font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; align-items: center; }
+.btn { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.btn:hover { border-color: var(--axis); }
+.btn.primary { background: var(--brand); border-color: var(--brand); color: var(--surface); font-weight: 600; }
+.btn.small { min-height: 30px; padding: 3px 9px; font-size: 12px; }
+.toolbar .note { color: var(--ink-2); font-size: 12px; margin-left: auto; }
+.banner { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+
+/* Summary letters */
+.letters { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.letter { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; box-shadow: var(--shadow); border-top: 6px solid var(--axis); }
+.letter.good { border-top-color: var(--good); } .letter.warn { border-top-color: var(--warn); } .letter.bad { border-top-color: var(--bad); }
+.letter .L { grid-row: span 2; font-size: 40px; font-weight: 800; line-height: 1; color: var(--brand); width: 40px; text-align: center; }
+.letter .name { font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; color: var(--ink-2); }
+.letter .val { font-size: 20px; font-weight: 700; }
+.letter .sub { grid-column: 1 / -1; color: var(--ink-2); font-size: 12px; }
+
+/* Pillars */
+.pillars { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); min-width: 0; display: flex; flex-direction: column; }
+.card h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.card h2 .tag { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--brand); color: var(--surface); font-size: 13px; font-weight: 800; flex: none; }
+.card .head { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.card .desc { color: var(--ink-2); font-size: 12px; margin: 0 0 8px; }
+.span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+.chart-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
+.kpi { text-align: right; min-width: 92px; }
+.kpi .k-label { font-size: 11px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .05em; }
+.kpi .k-val { font-size: 28px; font-weight: 800; line-height: 1.1; }
+.kpi .k-sub { font-size: 12px; color: var(--ink-2); }
+.chart { width: 100%; min-height: 170px; position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .baseline { stroke: var(--axis); stroke-width: 1; }
+.chart .target { stroke: var(--target); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+.chart .series { stroke: var(--series-1); stroke-width: 2; fill: none; }
+.chart .dot { fill: var(--series-1); stroke: var(--surface); stroke-width: 2; }
+.chart .bar { fill: var(--series-1); }
+.chart .bar.miss { fill: var(--series-2); }
+.chart .hit { fill: transparent; }
+.chart .hit:hover + .bar, .chart .bar.on { opacity: .8; }
+.chart .xhair { stroke: var(--axis); stroke-width: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin-top: 6px; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.legend i.sw { width: 12px; height: 12px; border-radius: 3px; }
+.legend i.ln { width: 16px; height: 0; border-top: 2px solid var(--series-1); }
+.legend i.ln.dash { border-top: 2px dashed var(--target); }
+details.tbl { margin-top: 8px; font-size: 12px; }
+details.tbl summary { color: var(--ink-2); cursor: pointer; }
+.status { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 12px; }
+.status .ic { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 800; }
+.status.good { color: var(--good-ink); } .status.good .ic { background: var(--good); }
+.status.warn { color: var(--warn-ink); } .status.warn .ic { background: var(--warn); color: #0b0b0b; }
+.status.bad { color: var(--bad-ink); } .status.bad .ic { background: var(--bad); }
+
+table.data { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.data th, table.data td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+table.data th { color: var(--ink-2); font-weight: 600; font-size: 11.5px; }
+table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data tfoot td { font-weight: 700; border-bottom: 0; }
+.scroll-x { overflow-x: auto; }
+
+/* Safety cross */
+.cross-wrap { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
+.cross { display: grid; grid-template-columns: repeat(7, 32px); grid-auto-rows: 32px; gap: 3px; }
+.cross button { border: 1px solid var(--line); border-radius: 5px; background: var(--empty); font-size: 11px; font-weight: 700; padding: 0; position: relative; color: var(--ink-2); }
+.cross button.ok { background: var(--good); color: #fff; border-color: var(--good); }
+.cross button.near { background: var(--warn); color: #0b0b0b; border-color: var(--warn); }
+.cross button.incident { background: var(--bad); color: #fff; border-color: var(--bad); }
+.cross button.obs { background: var(--obs); color: #fff; border-color: var(--obs); }
+.cross button.future { opacity: .45; cursor: default; }
+.cross button.today { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cross button span.sym { position: absolute; right: 2px; top: 0; font-size: 9px; }
+.big-num { font-size: 44px; font-weight: 800; line-height: 1; }
+.counts { display: grid; grid-template-columns: auto auto; gap: 2px 10px; font-size: 13px; margin-top: 10px; }
+.counts span:nth-child(even) { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-2); margin-top: 8px; }
+.key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+
+/* Skill matrix */
+.skills td.cell { text-align: center; padding: 3px; }
+.skills button.lvl { border: 0; background: none; padding: 2px; border-radius: 50%; line-height: 0; }
+svg circle.ring { fill: none; stroke: var(--ink-2); stroke-width: 1.5; }
+svg.pie path { fill: var(--brand); }
+.pie-key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--ink-2); margin-top: 8px; align-items: center; }
+.pie-key svg { vertical-align: middle; margin-right: 4px; }
+
+/* Suggestions */
+.chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
+.chip.new { color: var(--ink-2); } .chip.review { color: var(--series-1); } .chip.progress { color: var(--warn-ink); }
+.chip.implemented { color: var(--good-ink); } .chip.closed { color: var(--ink-2); background: var(--surface-2); } .chip.rejected { color: var(--bad-ink); }
+
+/* Kaizen */
+.kaizen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kaizen figure { margin: 0; }
+.kaizen .ph { aspect-ratio: 4/3; background: var(--surface-2); border: 1px dashed var(--axis); border-radius: 8px; display: grid; place-items: center; color: var(--ink-2); font-size: 12px; overflow: hidden; text-align: center; padding: 6px; }
+.kaizen .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kaizen figcaption { font-size: 12px; margin-top: 4px; }
+.kaizen figcaption b { display: block; font-size: 11px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .05em; }
+
+footer { text-align: center; color: var(--ink-2); font-size: 12px; margin: 20px 0 8px; letter-spacing: .06em; }
+footer .motto { font-weight: 700; color: var(--brand); text-transform: uppercase; font-size: 13px; }
+
+/* Tooltip */
+#tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 50; display: none; max-width: 240px; }
+#tip .tv { font-weight: 700; font-size: 13px; }
+#tip .tr { display: flex; align-items: center; gap: 6px; }
+#tip .tr i { width: 12px; border-top: 2px solid var(--series-1); }
+#tip .tr i.dash { border-top: 2px dashed var(--target); }
+#tip .tl { color: var(--ink-2); }
+
+/* Dialog editor */
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); padding: 0; width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(5,8,20,.55); }
+dialog form { display: flex; flex-direction: column; max-height: calc(100vh - 34px); }
+dialog .d-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+dialog .d-head h3 { margin: 0; font-size: 16px; }
+dialog .d-body { padding: 12px 16px; overflow: auto; }
+dialog .d-foot { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+dialog input, dialog select, dialog textarea { width: 100%; min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
+dialog table.edit { border-collapse: collapse; width: 100%; font-size: 13px; }
+dialog table.edit th { text-align: left; font-size: 12px; color: var(--ink-2); padding: 4px; font-weight: 600; }
+dialog table.edit td { padding: 3px 4px; }
+dialog .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+dialog label.f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); }
+dialog label.f > * { color: var(--ink); }
+dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
+
+@media (max-width: 1180px) {
+  .span-3, .span-4, .span-5 { grid-column: span 6; }
+  .span-7, .span-8 { grid-column: span 12; }
+}
+@media (max-width: 760px) {
+  .wrap { padding: 12px 16px; }
+  .letters { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .letters .letter:last-child { grid-column: span 2; }
+  .pillars > .card { grid-column: span 12; }
+  .cross-wrap { grid-template-columns: 1fr; justify-items: start; }
+  .cross { grid-template-columns: repeat(7, 32px); grid-auto-rows: 32px; }
+  .toolbar .note { margin-left: 0; }
+  .chart-row { grid-template-columns: 1fr; }
+  .chart-row .kpi { order: -1; text-align: left; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+}
+@media print {
+  :root { color-scheme: light; --page:#fff; --surface:#fff; --shadow:none; }
+  .toolbar, .btn, details.tbl, .no-print { display: none !important; }
+  .wrap { max-width: none; padding: 0; }
+  .card { break-inside: avoid; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+@media (forced-colors: active) {
+  .cross button span.sym { forced-color-adjust: none; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#board">Skip to the board</a>
+<div class="wrap">
+  <header class="board-head">
+    <div>
+      <h1>SQCDP Production Board</h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="meta"><a href="./">Interview evidence dashboard</a><a href="https://rmilburn1980.github.io/">Portfolio hub</a></div>
+  </header>
+
+  <div class="toolbar" role="toolbar" aria-label="Board tools">
+    <button class="btn primary" type="button" data-edit="meta">Board details and targets</button>
+    <button class="btn" type="button" id="btnExport">Export data</button>
+    <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
+    <input type="file" id="fileImport" accept="application/json,.json" hidden>
+    <button class="btn" type="button" id="btnPrint">Print</button>
+    <button class="btn" type="button" id="btnTheme" aria-pressed="false">Theme: auto</button>
+    <button class="btn" type="button" id="btnReset">Reset to example data</button>
+    <span class="note" id="saveNote">Data is saved in this browser only.</span>
+  </div>
+  <div id="banners"></div>
+
+  <main id="board">
+    <section class="letters" aria-label="SQCDP status summary" id="letters"></section>
+
+    <div class="pillars">
+      <!-- SAFETY -->
+      <section class="card span-4" aria-labelledby="h-safety">
+        <div class="head"><h2 id="h-safety"><span class="tag">S</span>Safety cross</h2><button class="btn small" type="button" data-edit="safety">Edit</button></div>
+        <p class="desc">Select a day to change its status. One square per day of <span id="safetyMonth"></span>.</p>
+        <div class="cross-wrap">
+          <div class="cross" id="cross" role="group" aria-label="Safety cross days"></div>
+          <div>
+            <div class="k-label" style="font-size:11px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em">Days since last recordable incident</div>
+            <div class="big-num" id="daysSince"></div>
+            <div class="counts" id="safetyCounts"></div>
+          </div>
+        </div>
+        <div class="key"><span><i style="background:var(--good)"></i>No incident</span><span><i style="background:var(--warn)"></i>Near miss (!)</span><span><i style="background:var(--bad)"></i>Incident (✕)</span><span><i style="background:var(--obs)"></i>Safety observation (o)</span><span><i style="background:var(--empty);border:1px solid var(--line)"></i>Not recorded</span></div>
+      </section>
+
+      <!-- QUALITY -->
+      <section class="card span-4" aria-labelledby="h-fpy">
+        <div class="head"><h2 id="h-fpy"><span class="tag">Q</span>Yield / first pass yield</h2><button class="btn small" type="button" data-edit="days">Edit</button></div>
+        <p class="desc">FPY % by day against the goal.</p>
+        <div class="chart-row"><div class="chart" id="cFpy"></div><div class="kpi" id="kFpy"></div></div>
+      </section>
+
+      <!-- PEOPLE kaizen goes later; Cost here -->
+      <section class="card span-4" aria-labelledby="h-cost">
+        <div class="head"><h2 id="h-cost"><span class="tag">C</span>Cost matrix</h2><button class="btn small" type="button" data-edit="cost">Edit</button></div>
+        <p class="desc">Spend against budget for the period.</p>
+        <div class="scroll-x"><table class="data" id="tCost"></table></div>
+        <div class="key"><span class="status good"><span class="ic">✓</span>On target (≤ 5% over)</span><span class="status warn"><span class="ic">!</span>Caution (5–10%)</span><span class="status bad"><span class="ic">✕</span>Over (&gt; 10%)</span></div>
+      </section>
+
+      <!-- DELIVERY -->
+      <section class="card span-4" aria-labelledby="h-thr">
+        <div class="head"><h2 id="h-thr"><span class="tag">D</span>Throughput (units)</h2><button class="btn small" type="button" data-edit="days">Edit</button></div>
+        <p class="desc">Units made each day against the target. Orange bars missed the target.</p>
+        <div class="chart-row"><div class="chart" id="cThr"></div><div class="kpi" id="kThr"></div></div>
+      </section>
+
+      <section class="card span-4" aria-labelledby="h-otd">
+        <div class="head"><h2 id="h-otd"><span class="tag">D</span>On-time delivery</h2><button class="btn small" type="button" data-edit="days">Edit</button></div>
+        <p class="desc">% of orders shipped on time.</p>
+        <div class="chart-row"><div class="chart" id="cOtd"></div><div class="kpi" id="kOtd"></div></div>
+      </section>
+
+      <section class="card span-4" aria-labelledby="h-oee">
+        <div class="head"><h2 id="h-oee"><span class="tag">D</span>OEE trend</h2><button class="btn small" type="button" data-edit="days">Edit</button></div>
+        <p class="desc">OEE = Availability × Performance × Quality.</p>
+        <div class="chart-row"><div class="chart" id="cOee"></div><div class="kpi" id="kOee"></div></div>
+        <div class="legend" id="oeeParts"></div>
+      </section>
+
+      <section class="card span-5" aria-labelledby="h-dt">
+        <div class="head"><h2 id="h-dt"><span class="tag">C</span>Breakdown Pareto</h2><button class="btn small" type="button" data-edit="downtime">Edit</button></div>
+        <p class="desc">Downtime minutes by reason code, largest first.</p>
+        <div class="chart-row"><div class="chart" id="cDt"></div><div class="kpi" id="kDt"></div></div>
+      </section>
+
+      <!-- PEOPLE -->
+      <section class="card span-7" aria-labelledby="h-skills">
+        <div class="head"><h2 id="h-skills"><span class="tag">P</span>Skill matrix</h2><button class="btn small" type="button" data-edit="skills">Edit</button></div>
+        <p class="desc">Select a circle to step its level. Each task should have at least <span id="minQ"></span> qualified people.</p>
+        <div class="scroll-x"><table class="data skills" id="tSkills"></table></div>
+        <div class="pie-key" id="pieKey"></div>
+      </section>
+
+      <section class="card span-7" aria-labelledby="h-sugg">
+        <div class="head"><h2 id="h-sugg"><span class="tag">P</span>Suggestions</h2><button class="btn small" type="button" data-edit="suggestions">Edit</button></div>
+        <div class="scroll-x"><table class="data" id="tSugg"></table></div>
+      </section>
+
+      <section class="card span-5" aria-labelledby="h-kaizen">
+        <div class="head"><h2 id="h-kaizen"><span class="tag">P</span>Kaizen before and after</h2><button class="btn small" type="button" data-edit="kaizen">Edit</button></div>
+        <p class="desc" id="kTitle"></p>
+        <div class="kaizen" id="kaizen"></div>
+        <p style="margin:8px 0 0;font-size:12.5px" id="kText"></p>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="motto" id="motto"></div>
+    <p>The example data is illustrative. Replace it with your line's figures using the Edit buttons.</p>
+  </footer>
+</div>
+
+<div id="tip" role="status" aria-live="polite"></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" id="dlgForm">
+  <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" aria-label="Close">Close</button></div>
+  <div class="d-body" id="dlgBody"></div>
+  <div class="d-foot" id="dlgFoot"></div>
+</form></dialog>
+
+<script>
+(function () {
+"use strict";
+var KEY = "sqcdp_board_v1", THEME_KEY = "sqcdp_board_theme";
+
+/* ---------- helpers ---------- */
+function $(s, r) { return (r || document).querySelector(s); }
+function el(tag, attrs, kids) {
+  var n = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    if (k === "text") n.textContent = attrs[k];
+    else if (k === "class") n.className = attrs[k];
+    else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), attrs[k]);
+    else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) n.setAttribute(k, attrs[k]);
+  }
+  (kids || []).forEach(function (c) { if (c !== null && c !== undefined) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return n;
+}
+var SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, text) {
+  var n = document.createElementNS(SVGNS, tag);
+  for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function num(v, d) { var x = parseFloat(v); return isFinite(x) ? x : (d === undefined ? 0 : d); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function parseISO(s) { var p = String(s || "").split("-"); return new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1); }
+function fmtDay(s) { return parseISO(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }); }
+function fmtDate(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""; }
+function fmtShort(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""; }
+function fmtN(n, dp) { return Number(n).toLocaleString("en-GB", { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+/* ---------- example data ---------- */
+function example() {
+  var end = new Date(2026, 10, 30), days = [];
+  var act = [382, 405, 398, 371, 412, 419, 409, 420],
+      av = [86, 89, 88, 84, 90, 89, 88, 88], pf = [91, 93, 92, 90, 93, 94, 93, 92], ql = [96, 97, 97, 95, 97, 96, 97, 96],
+      otd = [92, 94, 95, 91, 96, 95, 96, 95], fpy = [96.8, 97.4, 97.1, 96.2, 97.6, 97.3, 97.5, 97.2];
+  for (var i = 7; i >= 0; i--) {
+    var d = new Date(end); d.setDate(end.getDate() - i); var j = 7 - i;
+    days.push({ date: iso(d), actual: act[j], target: 400, avail: av[j], perf: pf[j], qual: ql[j], otd: otd[j], fpy: fpy[j] });
+  }
+  var cross = {};
+  for (var dd = 1; dd <= 30; dd++) cross[dd] = "ok";
+  cross[4] = "near"; cross[12] = "incident"; cross[13] = "obs"; cross[19] = "near"; cross[26] = "obs";
+  var people = ["Op A", "Op B", "Op C", "Op D", "Op E", "Op F"];
+  var tasks = ["Line clearance", "Machine set-up", "Changeover", "Quality checks", "Troubleshooting", "5S standards", "Safety (LOTO)"];
+  var grid = [
+    [4, 4, 3, 4, 2, 1], [4, 2, 3, 4, 3, 0], [3, 4, 3, 2, 1, 1], [4, 4, 4, 3, 2, 2],
+    [3, 3, 2, 3, 1, 0], [4, 4, 4, 4, 3, 3], [4, 4, 3, 4, 2, 1]
+  ], levels = {};
+  tasks.forEach(function (t, ti) { people.forEach(function (p, pi) { levels[ti + "|" + pi] = grid[ti][pi]; }); });
+  return {
+    version: 1,
+    meta: { title: "SQCDP Production Board", line: "Line 1 – Assembly", shift: "A", date: iso(end), owner: "Team leader", currency: "£", motto: "Safety first · People first · Quality always", minQualified: 3 },
+    targets: { oee: 85, otd: 95, fpy: 98 },
+    days: days,
+    downtime: [
+      { code: "M1", reason: "Mechanical", mins: 46 }, { code: "M2", reason: "Electrical", mins: 21 },
+      { code: "M3", reason: "Set-up / changeover", mins: 32 }, { code: "M4", reason: "Material shortage", mins: 9 },
+      { code: "M5", reason: "Cleaning", mins: 6 }, { code: "M6", reason: "Operator wait", mins: 4 }, { code: "M7", reason: "Other", mins: 2 }
+    ],
+    cost: [
+      { cat: "Labour", actual: 48750, budget: 46000 },
+      { cat: "Material", actual: 32480, budget: 31000 },
+      { cat: "Energy", actual: 8920, budget: 9500 },
+      { cat: "Consumables", actual: 2140, budget: 2300 }
+    ],
+    safety: { month: "2026-11", days: cross },
+    skills: { people: people, tasks: tasks, levels: levels },
+    suggestions: [
+      { title: "Replace worn jig on station 3", owner: "Op A", raised: "2026-11-20", status: "review", due: "2026-12-04", benefit: "Cut set-up time" },
+      { title: "Ergonomic handle on press", owner: "Op B", raised: "2026-11-21", status: "progress", due: "2026-12-08", benefit: "Reduce strain" },
+      { title: "In-line labelling", owner: "Op C", raised: "2026-11-22", status: "implemented", due: "2026-11-27", benefit: "Fewer label errors" },
+      { title: "5S shadow board for tools", owner: "Op E", raised: "2026-11-23", status: "review", due: "2026-12-07", benefit: "Find tools faster" },
+      { title: "Repaint floor walkway markings", owner: "Op D", raised: "2026-11-24", status: "new", due: "2026-12-11", benefit: "Safer walkways" }
+    ],
+    kaizen: { title: "Workbench 5S at station 2", before: "Cluttered station, tools stored loose", after: "Shadow board, labelled locations, clear access", improvement: "Tidy bench, 5S layout, clear access and labelling.", by: "Team", date: "2026-11-26", beforeImg: "", afterImg: "" }
+  };
+}
+
+/* ---------- storage ---------- */
+var S, storageOK = true;
+function banner(text, buttons) {
+  var b = el("div", { class: "banner", role: "alert" }, [el("p", { style: "margin:0 0 6px", text: text })]);
+  var row = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" });
+  (buttons || []).forEach(function (x) { row.appendChild(el("button", { class: "btn small", type: "button", text: x[0], onclick: function () { x[1](b); } })); });
+  b.appendChild(row); $("#banners").appendChild(b); return b;
+}
+function load() {
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
+  if (raw === null) return example();
+  try {
+    var d = JSON.parse(raw);
+    if (d && typeof d === "object" && d.meta && Array.isArray(d.days)) return Object.assign(example(), d);
+    throw new Error("bad shape");
+  } catch (e) {
+    try { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } catch (e2) {}
+    setTimeout(function () {
+      banner("The board data saved in this browser could not be read, so the example data is shown instead. A copy of the unreadable data has been kept and nothing has been saved over it.", [
+        ["Download the unreadable copy", function () { download(raw, "sqcdp-board-unreadable.txt", "text/plain"); }],
+        ["Dismiss", function (b) { b.remove(); }]]);
+    });
+    return example();
+  }
+}
+function save() {
+  if (!storageOK) return;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); $("#saveNote").textContent = "Saved in this browser at " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + "."; }
+  catch (e) { $("#saveNote").textContent = "Could not save in this browser (storage full or blocked). Export your data to keep it."; }
+}
+function download(text, name, type) {
+  var a = el("a", { href: URL.createObjectURL(new Blob([text], { type: type })), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- tooltip ---------- */
+var tip = $("#tip");
+function showTip(evt, rows) {
+  tip.textContent = "";
+  rows.forEach(function (r, i) {
+    var line = el("div", { class: i === 0 && r.head ? "tl" : "tr" });
+    if (r.head) line.textContent = r.head;
+    else {
+      if (r.key) line.appendChild(el("i", { class: r.key === "dash" ? "dash" : "", style: r.color ? "border-top-color:" + r.color : null }));
+      line.appendChild(el("span", { class: "tv", text: r.value }));
+      line.appendChild(el("span", { class: "tl", text: r.label }));
+    }
+    tip.appendChild(line);
+  });
+  tip.style.display = "block";
+  var x, y;
+  if (evt.clientX !== undefined && evt.type !== "focus") { x = evt.clientX; y = evt.clientY; }
+  else { var r = evt.target.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; }
+  var w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x + 12)) + "px";
+  tip.style.top = Math.max(8, y - h - 12) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+/* ---------- status ---------- */
+function statusEl(level, text) {
+  var sym = level === "good" ? "✓" : level === "warn" ? "!" : "✕";
+  return el("span", { class: "status " + level }, [el("span", { class: "ic", "aria-hidden": "true", text: sym }), text]);
+}
+function vsTarget(actual, target, cautionGap) {
+  if (actual >= target) return "good";
+  return (target - actual) <= (cautionGap || 0) ? "warn" : "bad";
+}
+
+/* ---------- charts ---------- */
+function chartBox(id) { var c = $("#" + id); c.textContent = ""; var w = Math.max(220, Math.round(c.clientWidth || 300)); return { c: c, w: w }; }
+function niceRange(vals, floor, ceil) {
+  var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+  var span = Math.max(hi - lo, 2), mn = Math.floor((lo - span * 0.6) / 5) * 5, mx = Math.ceil((hi + span * 0.4) / 5) * 5;
+  if (floor !== undefined) mn = Math.max(floor, mn);
+  if (ceil !== undefined) mx = Math.min(ceil, mx);
+  if (mx <= mn) mx = mn + 5;
+  return [mn, mx];
+}
+function ticks(mn, mx, n) {
+  var step = (mx - mn) / n, mag = Math.pow(10, Math.floor(Math.log10(step))), f = step / mag;
+  step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+  var out = []; for (var v = Math.ceil(mn / step) * step; v <= mx + 1e-9; v += step) out.push(+v.toFixed(6)); return out;
+}
+function dataTable(container, caption, headers, rows) {
+  var d = el("details", { class: "tbl" }, [el("summary", { text: "Show the data as a table" })]);
+  var t = el("table", { class: "data" }, [el("caption", { class: "skip", text: caption })]);
+  var thead = el("tr"); headers.forEach(function (h, i) { thead.appendChild(el("th", { class: i ? "num" : "", scope: "col", text: h })); });
+  t.appendChild(el("thead", null, [thead]));
+  var tb = el("tbody"); rows.forEach(function (r) { var tr = el("tr"); r.forEach(function (v, i) { tr.appendChild(el(i ? "td" : "th", { class: i ? "num" : "", scope: i ? null : "row", text: String(v) })); }); tb.appendChild(tr); });
+  t.appendChild(tb); d.appendChild(t); container.appendChild(d);
+}
+
+// Line chart with dashed target line, crosshair tooltip
+function lineChart(id, opt) {
+  var b = chartBox(id), W = b.w, H = 170, m = { l: 34, r: 10, t: 10, b: 24 };
+  var vals = opt.values, n = vals.length;
+  if (!n) { b.c.textContent = "No data yet."; return; }
+  var rg = niceRange(vals.concat([opt.target]), opt.floor, opt.ceil), mn = rg[0], mx = rg[1];
+  var x = function (i) { return m.l + (n === 1 ? (W - m.l - m.r) / 2 : i * (W - m.l - m.r) / (n - 1)); };
+  var y = function (v) { return m.t + (1 - (v - mn) / (mx - mn)) * (H - m.t - m.b); };
+  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": opt.aria });
+  ticks(mn, mx, 4).forEach(function (t) {
+    svg.appendChild(sv("line", { class: "gridline", x1: m.l, x2: W - m.r, y1: y(t), y2: y(t) }));
+    svg.appendChild(sv("text", { x: m.l - 6, y: y(t) + 4, "text-anchor": "end" }, fmtN(t, t % 1 ? 1 : 0)));
+  });
+  svg.appendChild(sv("line", { class: "baseline", x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }));
+  var every = Math.ceil(n / Math.max(1, Math.floor((W - m.l) / 52)));
+  opt.labels.forEach(function (l, i) { if ((i % every === 0 && n - 1 - i >= every) || i === n - 1) svg.appendChild(sv("text", { x: x(i), y: H - 7, "text-anchor": "middle" }, l)); });
+  svg.appendChild(sv("line", { class: "target", x1: m.l, x2: W - m.r, y1: y(opt.target), y2: y(opt.target) }));
+  svg.appendChild(sv("path", { class: "series", d: vals.map(function (v, i) { return (i ? "L" : "M") + x(i) + " " + y(v); }).join(" ") }));
+  var xh = sv("line", { class: "xhair", x1: 0, x2: 0, y1: m.t, y2: H - m.b, visibility: "hidden" }); svg.appendChild(xh);
+  vals.forEach(function (v, i) { svg.appendChild(sv("circle", { class: "dot", cx: x(i), cy: y(v), r: i === n - 1 ? 5 : 4 })); });
+  // last value direct label
+  svg.appendChild(sv("text", { x: Math.min(x(n - 1), W - m.r), y: y(vals[n - 1]) - 9, "text-anchor": "end", style: "fill:var(--ink);font-weight:700" }, fmtN(vals[n - 1], opt.dp) + opt.unit));
+  var hit = sv("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent", tabindex: 0, "aria-label": opt.aria + ". Use the left and right arrow keys to read each day." });
+  var cur = n - 1;
+  function at(i, evt) {
+    cur = i; xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
+    showTip(evt, [{ head: opt.full[i] }, { key: "line", value: fmtN(vals[i], opt.dp) + opt.unit, label: opt.name }, { key: "dash", value: fmtN(opt.target, opt.dp) + opt.unit, label: "Target" }].concat(opt.extra ? opt.extra(i) : []));
+  }
+  hit.addEventListener("pointermove", function (e) {
+    var r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
+    var i = n === 1 ? 0 : Math.round((px - m.l) / ((W - m.l - m.r) / (n - 1))); at(Math.max(0, Math.min(n - 1, i)), e);
+  });
+  hit.addEventListener("focus", function (e) { at(cur, e); });
+  hit.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); at(Math.max(0, Math.min(n - 1, cur + (e.key === "ArrowLeft" ? -1 : 1))), { target: hit, type: "focus" }); }
+  });
+  function off() { xh.setAttribute("visibility", "hidden"); hideTip(); }
+  hit.addEventListener("pointerleave", off); hit.addEventListener("blur", off);
+  svg.appendChild(hit);
+  b.c.appendChild(svg);
+  var lg = el("div", { class: "legend" }, [el("span", null, [el("i", { class: "ln" }), opt.name]), el("span", null, [el("i", { class: "ln dash" }), "Target " + fmtN(opt.target, opt.dp) + opt.unit])]);
+  b.c.appendChild(lg);
+  dataTable(b.c, opt.aria, ["Day", opt.name, "Target"], vals.map(function (v, i) { return [opt.full[i], fmtN(v, opt.dp) + opt.unit, fmtN(opt.target, opt.dp) + opt.unit]; }));
+}
+
+// Throughput bars, target as dashed step line
+function barChart(id, days) {
+  var b = chartBox(id), W = b.w, H = 170, m = { l: 34, r: 10, t: 14, b: 24 }, n = days.length;
+  if (!n) { b.c.textContent = "No data yet."; return; }
+  var mx = Math.max.apply(null, days.map(function (d) { return Math.max(num(d.actual), num(d.target)); })) * 1.12;
+  var tk = ticks(0, mx, 4); mx = Math.max(mx, tk[tk.length - 1]);
+  var y = function (v) { return m.t + (1 - v / mx) * (H - m.t - m.b); };
+  var slot = (W - m.l - m.r) / n, bw = Math.min(28, slot * 0.62);
+  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Throughput by day against target" });
+  tk.forEach(function (t) {
+    svg.appendChild(sv("line", { class: "gridline", x1: m.l, x2: W - m.r, y1: y(t), y2: y(t) }));
+    svg.appendChild(sv("text", { x: m.l - 6, y: y(t) + 4, "text-anchor": "end" }, fmtN(t)));
+  });
+  var tp = "";
+  days.forEach(function (d, i) {
+    var cx = m.l + slot * (i + 0.5), a = num(d.actual), t = num(d.target), miss = a < t;
+    var top = y(a), h = Math.max(0, H - m.b - top), r = Math.min(4, h, bw / 2);
+    var path = "M" + (cx - bw / 2) + " " + (H - m.b) + "V" + (top + r) + "Q" + (cx - bw / 2) + " " + top + " " + (cx - bw / 2 + r) + " " + top + "H" + (cx + bw / 2 - r) + "Q" + (cx + bw / 2) + " " + top + " " + (cx + bw / 2) + " " + (top + r) + "V" + (H - m.b) + "Z";
+    var bar = sv("path", { class: "bar" + (miss ? " miss" : ""), d: path });
+    var hit = sv("rect", { class: "hit", x: cx - slot / 2, y: m.t, width: slot, height: H - m.t - m.b, tabindex: 0, "aria-label": fmtDay(d.date) + ": " + a + " units, target " + t });
+    var rows = [{ head: fmtDate(d.date) }, { key: "line", color: miss ? "var(--series-2)" : "var(--series-1)", value: fmtN(a) + " units", label: miss ? "Actual (below target)" : "Actual" }, { key: "dash", value: fmtN(t), label: "Target" }];
+    hit.addEventListener("pointermove", function (e) { bar.classList.add("on"); showTip(e, rows); });
+    hit.addEventListener("focus", function (e) { bar.classList.add("on"); showTip(e, rows); });
+    function off() { bar.classList.remove("on"); hideTip(); }
+    hit.addEventListener("pointerleave", off); hit.addEventListener("blur", off);
+    svg.appendChild(bar); svg.appendChild(hit);
+    tp += (i ? "L" : "M") + (cx - slot / 2) + " " + y(t) + "H" + (cx + slot / 2);
+    var ev = Math.ceil(n / Math.max(1, Math.floor((W - m.l) / 44)));
+    if ((i % ev === 0 && n - 1 - i >= ev) || i === n - 1) svg.appendChild(sv("text", { x: cx, y: H - 7, "text-anchor": "middle" }, fmtDay(d.date)));
+  });
+  svg.insertBefore(sv("line", { class: "baseline", x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }), svg.firstChild.nextSibling);
+  var tpath = sv("path", { class: "target", d: tp }); tpath.style.pointerEvents = "none"; svg.appendChild(tpath);
+  b.c.appendChild(svg);
+  b.c.appendChild(el("div", { class: "legend" }, [
+    el("span", null, [el("i", { class: "sw", style: "background:var(--series-1)" }), "Met target"]),
+    el("span", null, [el("i", { class: "sw", style: "background:var(--series-2)" }), "Below target"]),
+    el("span", null, [el("i", { class: "ln dash" }), "Target"])]));
+  dataTable(b.c, "Throughput by day", ["Day", "Actual", "Target"], days.map(function (d) { return [fmtDate(d.date), fmtN(num(d.actual)), fmtN(num(d.target))]; }));
+}
+
+// Horizontal Pareto bars with cumulative %
+function paretoChart(id, rows) {
+  var b = chartBox(id), list = rows.slice().sort(function (a, c) { return num(c.mins) - num(a.mins); });
+  if (!list.length) { b.c.textContent = "No downtime recorded."; return; }
+  var total = list.reduce(function (s, r) { return s + num(r.mins); }, 0) || 1;
+  var W = b.w, rowH = 24, labW = Math.min(150, W * 0.42), H = list.length * rowH + 4, valW = 70;
+  var mx = Math.max.apply(null, list.map(function (r) { return num(r.mins); })) || 1;
+  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Downtime minutes by reason code" });
+  var cum = 0;
+  list.forEach(function (r, i) {
+    var v = num(r.mins); cum += v;
+    var y0 = i * rowH + 3, bh = rowH - 8, w = Math.max(2, (W - labW - valW) * v / mx);
+    svg.appendChild(sv("text", { x: labW - 8, y: y0 + bh / 2 + 4, "text-anchor": "end", style: "fill:var(--ink)" }, (r.code ? r.code + " " : "") + r.reason));
+    var rr = Math.min(4, w / 2);
+    var bar = sv("path", { class: "bar", d: "M" + labW + " " + y0 + "H" + (labW + w - rr) + "Q" + (labW + w) + " " + y0 + " " + (labW + w) + " " + (y0 + rr) + "V" + (y0 + bh - rr) + "Q" + (labW + w) + " " + (y0 + bh) + " " + (labW + w - rr) + " " + (y0 + bh) + "H" + labW + "Z" });
+    svg.appendChild(bar);
+    svg.appendChild(sv("text", { x: labW + w + 6, y: y0 + bh / 2 + 4 }, v + " min"));
+    var c = Math.round(cum / total * 100);
+    var hit = sv("rect", { class: "hit", x: 0, y: y0 - 3, width: W, height: rowH, tabindex: 0, "aria-label": r.reason + ": " + v + " minutes, " + Math.round(v / total * 100) + "% of downtime" });
+    var tipRows = [{ head: (r.code ? r.code + " · " : "") + r.reason }, { key: "line", value: v + " min", label: Math.round(v / total * 100) + "% of total" }, { value: c + "%", label: "cumulative" }];
+    hit.addEventListener("pointermove", function (e) { bar.classList.add("on"); showTip(e, tipRows); });
+    hit.addEventListener("focus", function (e) { bar.classList.add("on"); showTip(e, tipRows); });
+    function off() { bar.classList.remove("on"); hideTip(); }
+    hit.addEventListener("pointerleave", off); hit.addEventListener("blur", off);
+    svg.appendChild(hit);
+  });
+  svg.appendChild(sv("line", { class: "baseline", x1: labW, x2: labW, y1: 0, y2: H }));
+  b.c.appendChild(svg);
+  var c2 = 0;
+  dataTable(b.c, "Downtime by reason", ["Reason", "Minutes", "Share", "Cumulative"], list.map(function (r) { c2 += num(r.mins); return [(r.code ? r.code + " " : "") + r.reason, num(r.mins), Math.round(num(r.mins) / total * 100) + "%", Math.round(c2 / total * 100) + "%"]; }));
+}
+
+function kpi(id, label, value, target, level, sub) {
+  var k = $("#" + id); k.textContent = "";
+  k.appendChild(el("div", { class: "k-label", text: label }));
+  k.appendChild(el("div", { class: "k-val", text: value }));
+  if (target) k.appendChild(el("div", { class: "k-sub", text: target }));
+  if (level) k.appendChild(el("div", { style: "margin-top:4px" }, [statusEl(level, sub)]));
+}
+
+/* ---------- derived figures ---------- */
+function oeeOf(d) { return num(d.avail) * num(d.perf) * num(d.qual) / 10000; }
+function safetyStats() {
+  var m = S.safety.month, p = m.split("-"), y = +p[0], mo = +p[1], dim = new Date(y, mo, 0).getDate();
+  var board = parseISO(S.meta.date), lastDay = (board.getFullYear() === y && board.getMonth() + 1 === mo) ? board.getDate() : (board > new Date(y, mo, 0) ? dim : 0);
+  var c = { ok: 0, near: 0, incident: 0, obs: 0 }, lastInc = 0;
+  for (var d = 1; d <= dim; d++) { var s = S.safety.days[d]; if (s && c[s] !== undefined) c[s]++; if (s === "incident" && d <= lastDay) lastInc = d; }
+  var since = null;
+  if (lastInc) since = lastDay - lastInc;
+  else if (S.safety.lastIncidentDate) since = Math.round((board - parseISO(S.safety.lastIncidentDate)) / 864e5);
+  return { y: y, mo: mo, dim: dim, lastDay: lastDay, counts: c, since: since };
+}
+function costRows() {
+  return S.cost.map(function (r) {
+    var a = num(r.actual), b = num(r.budget), v = a - b, pct = b ? v / b * 100 : 0;
+    return { cat: r.cat, a: a, b: b, v: v, pct: pct, level: pct <= 5 ? "good" : pct <= 10 ? "warn" : "bad" };
+  });
+}
+function skillCoverage() {
+  var sk = S.skills, minQ = num(S.meta.minQualified, 3);
+  return sk.tasks.map(function (t, ti) {
+    var q = 0; sk.people.forEach(function (p, pi) { if (num(sk.levels[ti + "|" + pi]) >= 3) q++; });
+    return { task: t, q: q, ok: q >= minQ };
+  });
+}
+
+/* ---------- render ---------- */
+function render() {
+  var M = S.meta, days = S.days.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }), last = days[days.length - 1] || {};
+  document.title = M.title || "SQCDP Production Board";
+  $("header h1").textContent = M.title || "SQCDP Production Board";
+  var meta = $("#meta"); meta.textContent = "";
+  [["Date", fmtDate(M.date)], ["Shift", M.shift], ["Area", M.line], ["Period", days.length ? fmtShort(days[0].date) + " – " + fmtDate(days[days.length - 1].date) : "–"], ["Owner", M.owner]].forEach(function (p) {
+    if (p[1]) meta.appendChild(el("span", null, [p[0] + ": ", el("b", { text: p[1] })]));
+  });
+  $("#motto").textContent = M.motto || "";
+  var cur = M.currency || "£";
+
+  // Safety
+  var ss = safetyStats();
+  $("#safetyMonth").textContent = new Date(ss.y, ss.mo - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  renderCross(ss);
+  $("#daysSince").textContent = ss.since === null ? (ss.counts.incident ? "–" : (ss.lastDay ? ss.lastDay + "+" : "–")) : String(ss.since);
+  var sc = $("#safetyCounts"); sc.textContent = "";
+  [["Incidents", ss.counts.incident], ["Near misses", ss.counts.near], ["Safety observations", ss.counts.obs], ["Days with no incident", ss.counts.ok]].forEach(function (r) { sc.appendChild(el("span", { text: r[0] })); sc.appendChild(el("span", { text: String(r[1]) })); });
+
+  // Quality
+  var T = S.targets;
+  lineChart("cFpy", { values: days.map(function (d) { return num(d.fpy); }), labels: days.map(function (d) { return fmtDay(d.date); }), full: days.map(function (d) { return fmtDate(d.date); }), target: num(T.fpy), unit: "%", dp: 1, ceil: 100, name: "FPY", aria: "First pass yield by day against goal" });
+  var fpyGap = num(last.fpy) - num(T.fpy), fpyL = vsTarget(num(last.fpy), num(T.fpy), 1);
+  kpi("kFpy", "Latest", fmtN(num(last.fpy), 1) + "%", "Goal " + fmtN(num(T.fpy), 1) + "%", fpyL, (fpyGap >= 0 ? "+" : "") + fmtN(fpyGap, 1) + " pts");
+
+  // Cost
+  var cr = costRows(), tc = $("#tCost"); tc.textContent = "";
+  tc.appendChild(el("thead", null, [el("tr", null, [el("th", { text: "Category" }), el("th", { class: "num", text: "Actual" }), el("th", { class: "num", text: "Budget" }), el("th", { class: "num", text: "Variance" }), el("th", { text: "Status" })])]));
+  var tb = el("tbody"), ta = 0, tbu = 0;
+  cr.forEach(function (r) {
+    ta += r.a; tbu += r.b;
+    tb.appendChild(el("tr", null, [el("th", { scope: "row", text: r.cat }), el("td", { class: "num", text: cur + fmtN(r.a) }), el("td", { class: "num", text: cur + fmtN(r.b) }), el("td", { class: "num", text: (r.v > 0 ? "+" : r.v < 0 ? "−" : "") + cur + fmtN(Math.abs(r.v)) }), el("td", null, [statusEl(r.level, (r.pct > 0 ? "+" : "") + fmtN(r.pct, 1) + "%")])]));
+  });
+  tc.appendChild(tb);
+  var tv = ta - tbu, tpct = tbu ? tv / tbu * 100 : 0, tl = tpct <= 5 ? "good" : tpct <= 10 ? "warn" : "bad";
+  tc.appendChild(el("tfoot", null, [el("tr", null, [el("td", { text: "Total" }), el("td", { class: "num", text: cur + fmtN(ta) }), el("td", { class: "num", text: cur + fmtN(tbu) }), el("td", { class: "num", text: (tv > 0 ? "+" : tv < 0 ? "−" : "") + cur + fmtN(Math.abs(tv)) }), el("td", null, [statusEl(tl, (tpct > 0 ? "+" : "") + fmtN(tpct, 1) + "%")])])]));
+
+  // Delivery
+  barChart("cThr", days);
+  var thrPct = num(last.target) ? num(last.actual) / num(last.target) * 100 : 0;
+  kpi("kThr", "Latest", fmtN(num(last.actual)), "Target " + fmtN(num(last.target)), vsTarget(thrPct, 100, 3), fmtN(thrPct) + "% of target");
+  lineChart("cOtd", { values: days.map(function (d) { return num(d.otd); }), labels: days.map(function (d) { return fmtDay(d.date); }), full: days.map(function (d) { return fmtDate(d.date); }), target: num(T.otd), unit: "%", dp: 0, ceil: 100, name: "On-time delivery", aria: "On-time delivery by day against target" });
+  kpi("kOtd", "Latest", fmtN(num(last.otd)) + "%", "Target " + fmtN(num(T.otd)) + "%", vsTarget(num(last.otd), num(T.otd), 2), num(last.otd) >= num(T.otd) ? "On target" : "Below target");
+  var oees = days.map(oeeOf);
+  lineChart("cOee", { values: oees, labels: days.map(function (d) { return fmtDay(d.date); }), full: days.map(function (d) { return fmtDate(d.date); }), target: num(T.oee), unit: "%", dp: 1, ceil: 100, name: "OEE", aria: "OEE by day against target",
+    extra: function (i) { var d = days[i]; return [{ value: num(d.avail) + "%", label: "Availability" }, { value: num(d.perf) + "%", label: "Performance" }, { value: num(d.qual) + "%", label: "Quality" }]; } });
+  var lo = oeeOf(last);
+  kpi("kOee", "Latest", fmtN(lo, 1) + "%", "Target " + fmtN(num(T.oee)) + "%", vsTarget(lo, num(T.oee), 3), lo >= num(T.oee) ? "On target" : "Below target");
+  var op = $("#oeeParts"); op.textContent = "";
+  [["Availability", last.avail], ["Performance", last.perf], ["Quality", last.qual]].forEach(function (p) { op.appendChild(el("span", null, [p[0] + ": ", el("b", { style: "color:var(--ink)", text: num(p[1]) + "%" })])); });
+
+  // Downtime
+  paretoChart("cDt", S.downtime);
+  var dtTotal = S.downtime.reduce(function (s, r) { return s + num(r.mins); }, 0);
+  var top = S.downtime.slice().sort(function (a, b) { return num(b.mins) - num(a.mins); })[0];
+  kpi("kDt", "Total downtime", dtTotal + " min", top ? "Top: " + top.reason : "");
+
+  // People
+  renderSkills();
+  renderSuggestions();
+  renderKaizen();
+
+  // Summary letters
+  var cov = skillCoverage(), covOK = cov.filter(function (c) { return c.ok; }).length;
+  var open = S.suggestions.filter(function (s) { return ["new", "review", "progress"].indexOf(s.status) >= 0; }).length;
+  var sL = ss.counts.incident ? "bad" : ss.counts.near ? "warn" : "good";
+  var dL = [vsTarget(thrPct, 100, 3), vsTarget(num(last.otd), num(T.otd), 2), vsTarget(lo, num(T.oee), 3)];
+  var dLevel = dL.indexOf("bad") >= 0 ? "bad" : dL.indexOf("warn") >= 0 ? "warn" : "good";
+  var pLevel = covOK === cov.length ? "good" : covOK >= cov.length - 1 ? "warn" : "bad";
+  var letters = [
+    ["S", "Safety", ss.since === null ? (ss.counts.incident ? "–" : "No incidents") : ss.since + " days safe", ss.counts.incident + " incident" + (ss.counts.incident === 1 ? "" : "s") + ", " + ss.counts.near + " near miss" + (ss.counts.near === 1 ? "" : "es") + " this month", sL],
+    ["Q", "Quality", fmtN(num(last.fpy), 1) + "% FPY", "Goal " + fmtN(num(T.fpy), 1) + "%", fpyL],
+    ["C", "Cost", (tpct > 0 ? "+" : "") + fmtN(tpct, 1) + "% vs budget", cur + fmtN(Math.abs(tv)) + (tv > 0 ? " over" : " under") + " · " + dtTotal + " min downtime", tl],
+    ["D", "Delivery", fmtN(num(last.otd)) + "% on time", fmtN(num(last.actual)) + "/" + fmtN(num(last.target)) + " units · OEE " + fmtN(lo, 1) + "%", dLevel],
+    ["P", "People", covOK + "/" + cov.length + " tasks covered", open + " open suggestion" + (open === 1 ? "" : "s"), pLevel]
+  ];
+  var LW = $("#letters"); LW.textContent = "";
+  letters.forEach(function (l) {
+    var word = l[4] === "good" ? "On target" : l[4] === "warn" ? "Watch" : "Action needed";
+    LW.appendChild(el("div", { class: "letter " + l[4] }, [
+      el("div", { class: "L", "aria-hidden": "true", text: l[0] }),
+      el("div", { class: "name" }, [l[1] + " ", statusEl(l[4], word)]),
+      el("div", { class: "val", text: l[2] }),
+      el("div", { class: "sub", text: l[3] })]));
+  });
+}
+
+var CROSS_ORDER = ["", "ok", "near", "incident", "obs"];
+var CROSS_NAME = { "": "not recorded", ok: "no incident", near: "near miss", incident: "incident", obs: "safety observation" };
+var CROSS_SYM = { near: "!", incident: "✕", obs: "o" };
+function crossPositions() {
+  var pos = [], r, c;
+  for (r = 0; r < 2; r++) for (c = 2; c < 5; c++) pos.push([r, c]);
+  for (r = 2; r < 5; r++) for (c = 0; c < 7; c++) pos.push([r, c]);
+  for (r = 5; r < 7; r++) for (c = 2; c < 5; c++) pos.push([r, c]);
+  return pos; // 33 slots
+}
+function renderCross(ss) {
+  var box = $("#cross"); box.textContent = "";
+  var pos = crossPositions();
+  for (var d = 1; d <= ss.dim; d++) (function (d) {
+    var st = S.safety.days[d] || "", p = pos[d - 1], future = d > ss.lastDay;
+    var bt = el("button", { type: "button", class: (st || "") + (future ? " future" : "") + (d === ss.lastDay ? " today" : ""), style: "grid-row:" + (p[0] + 1) + ";grid-column:" + (p[1] + 1),
+      "aria-label": "Day " + d + ": " + CROSS_NAME[st] + (future ? " (future day)" : ""), "aria-disabled": future ? "true" : null, text: String(d) });
+    if (CROSS_SYM[st]) bt.appendChild(el("span", { class: "sym", "aria-hidden": "true", text: CROSS_SYM[st] }));
+    bt.addEventListener("click", function () {
+      if (future) return;
+      var i = CROSS_ORDER.indexOf(st); S.safety.days[d] = CROSS_ORDER[(i + 1) % CROSS_ORDER.length];
+      if (!S.safety.days[d]) delete S.safety.days[d];
+      commit(); var nb = $("#cross").children[d - 1]; if (nb) nb.focus();
+    });
+    box.appendChild(bt);
+  })(d);
+}
+
+var LEVELS = ["Not trained", "In training", "Can do with support", "Qualified", "Can train others"];
+function pie(level, size) {
+  var s = size || 22, r = s / 2 - 2, c = s / 2, svg = sv("svg", { width: s, height: s, viewBox: "0 0 " + s + " " + s, class: "pie", "aria-hidden": "true" });
+  var q = Math.max(0, Math.min(4, level));
+  if (q === 4) svg.appendChild(sv("circle", { cx: c, cy: c, r: r, style: "fill:var(--brand)" }));
+  else if (q > 0) {
+    var a = q * Math.PI / 2, x = c + r * Math.sin(a), y = c - r * Math.cos(a);
+    svg.appendChild(sv("path", { d: "M" + c + " " + c + "L" + c + " " + (c - r) + "A" + r + " " + r + " 0 " + (q > 2 ? 1 : 0) + " 1 " + x + " " + y + "Z" }));
+  }
+  svg.appendChild(sv("circle", { class: "ring", cx: c, cy: c, r: r }));
+  return svg;
+}
+function renderSkills() {
+  var sk = S.skills, t = $("#tSkills"); t.textContent = "";
+  $("#minQ").textContent = num(S.meta.minQualified, 3);
+  var hr = el("tr", null, [el("th", { scope: "col", text: "Skill / task" })]);
+  sk.people.forEach(function (p) { hr.appendChild(el("th", { scope: "col", class: "num", style: "text-align:center", text: p })); });
+  hr.appendChild(el("th", { scope: "col", class: "num", text: "Qualified" }));
+  t.appendChild(el("thead", null, [hr]));
+  var tb = el("tbody"), cov = skillCoverage();
+  sk.tasks.forEach(function (task, ti) {
+    var tr = el("tr", null, [el("th", { scope: "row", text: task })]);
+    sk.people.forEach(function (p, pi) {
+      var k = ti + "|" + pi, lv = num(sk.levels[k]);
+      var b = el("button", { type: "button", class: "lvl", "aria-label": p + ", " + task + ": " + LEVELS[lv] + ". Select to change." }, [pie(lv)]);
+      b.addEventListener("click", function () { sk.levels[k] = (lv + 1) % 5; commit(); var nb = $("#tSkills").querySelector('[data-k="' + k + '"]'); if (nb) nb.focus(); });
+      b.setAttribute("data-k", k);
+      tr.appendChild(el("td", { class: "cell" }, [b]));
+    });
+    tr.appendChild(el("td", { class: "num" }, [statusEl(cov[ti].ok ? "good" : "bad", String(cov[ti].q))]));
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+  var foot = el("tr", null, [el("td", { text: "Tasks qualified per person" })]);
+  sk.people.forEach(function (p, pi) { var n = 0; sk.tasks.forEach(function (t2, ti) { if (num(sk.levels[ti + "|" + pi]) >= 3) n++; }); foot.appendChild(el("td", { style: "text-align:center", text: String(n) })); });
+  foot.appendChild(el("td"));
+  t.appendChild(el("tfoot", null, [foot]));
+  var key = $("#pieKey"); key.textContent = "";
+  LEVELS.forEach(function (l, i) { key.appendChild(el("span", null, [pie(i, 16), l])); });
+}
+
+var SUGG = { new: "New", review: "Under review", progress: "In progress", implemented: "Implemented", closed: "Closed", rejected: "Rejected" };
+function renderSuggestions() {
+  var t = $("#tSugg"); t.textContent = "";
+  t.appendChild(el("thead", null, [el("tr", null, ["Suggestion", "Owner", "Raised", "Status", "Due", "Expected benefit"].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
+  var tb = el("tbody"), today = S.meta.date;
+  if (!S.suggestions.length) tb.appendChild(el("tr", null, [el("td", { colspan: 6, text: "No suggestions yet." })]));
+  S.suggestions.forEach(function (s) {
+    var late = s.due && s.due < today && ["new", "review", "progress"].indexOf(s.status) >= 0;
+    tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:500", text: s.title }), el("td", { text: s.owner }), el("td", { text: fmtShort(s.raised) }),
+      el("td", null, [el("span", { class: "chip " + s.status, text: SUGG[s.status] || s.status })]),
+      el("td", null, late ? [statusEl("bad", fmtShort(s.due) + " overdue")] : [fmtShort(s.due)]), el("td", { text: s.benefit })]));
+  });
+  t.appendChild(tb);
+}
+function renderKaizen() {
+  var k = S.kaizen, box = $("#kaizen"); box.textContent = "";
+  $("#kTitle").textContent = k.title || "";
+  [["Before", k.beforeImg, k.before], ["After", k.afterImg, k.after]].forEach(function (p) {
+    var ph = el("div", { class: "ph" });
+    if (p[1]) ph.appendChild(el("img", { src: p[1], alt: p[0] + ": " + (p[2] || k.title || "") }));
+    else ph.textContent = "No photo yet. Add one with Edit.";
+    box.appendChild(el("figure", null, [ph, el("figcaption", null, [el("b", { text: p[0] }), p[2] || ""])]));
+  });
+  var kt = $("#kText"); kt.textContent = "";
+  if (k.improvement) kt.appendChild(document.createTextNode(k.improvement + " "));
+  if (k.by || k.date) kt.appendChild(el("span", { style: "color:var(--ink-2)", text: "Completed by " + (k.by || "–") + (k.date ? ", " + fmtDate(k.date) : "") + "." }));
+}
+
+function commit() { save(); render(); }
+
+/* ---------- editors ---------- */
+var dlg = $("#dlg");
+function openDialog(title, body, onSave, extraFoot) {
+  $("#dlgTitle").textContent = title;
+  var b = $("#dlgBody"); b.textContent = ""; b.appendChild(body);
+  var f = $("#dlgFoot"); f.textContent = "";
+  (extraFoot || []).forEach(function (x) { f.appendChild(x); });
+  f.appendChild(el("button", { class: "btn", type: "submit", value: "cancel", text: "Cancel" }));
+  var sb = el("button", { class: "btn primary", type: "button", text: "Save" });
+  sb.addEventListener("click", function () { if (onSave() !== false) { dlg.close(); commit(); } });
+  f.appendChild(sb);
+  dlg.showModal();
+}
+function field(label, input) { return el("label", { class: "f" }, [label, input]); }
+function inp(type, value, extra) { var a = Object.assign({ type: type, value: value === undefined || value === null ? "" : value }, extra || {}); return el("input", a); }
+
+// Generic row editor
+function rowEditor(cols, rows, blank, hint) {
+  var wrap = el("div"), data = clone(rows);
+  if (hint) wrap.appendChild(el("p", { class: "hint", text: hint }));
+  var t = el("table", { class: "edit" }), tb = el("tbody");
+  var hr = el("tr"); cols.forEach(function (c) { hr.appendChild(el("th", { scope: "col", text: c.label })); }); hr.appendChild(el("th"));
+  t.appendChild(el("thead", null, [hr])); t.appendChild(tb);
+  function draw() {
+    tb.textContent = "";
+    data.forEach(function (r, i) {
+      var tr = el("tr");
+      cols.forEach(function (c) {
+        var input;
+        if (c.options) { input = el("select", { "aria-label": c.label + " row " + (i + 1) }); Object.keys(c.options).forEach(function (k) { var o = el("option", { value: k, text: c.options[k] }); if (r[c.key] === k) o.selected = true; input.appendChild(o); }); }
+        else input = inp(c.type || "text", r[c.key], { "aria-label": c.label + " row " + (i + 1), step: c.step || null, min: c.min, max: c.max, style: c.width ? "min-width:" + c.width : null });
+        input.addEventListener("input", function () { r[c.key] = c.type === "number" ? num(input.value) : input.value; });
+        input.addEventListener("change", function () { r[c.key] = c.type === "number" ? num(input.value) : input.value; });
+        tr.appendChild(el("td", null, [input]));
+      });
+      tr.appendChild(el("td", null, [el("button", { class: "btn small", type: "button", "aria-label": "Remove row " + (i + 1), text: "Remove", onclick: function () { data.splice(i, 1); draw(); } })]));
+      tb.appendChild(tr);
+    });
+  }
+  draw();
+  wrap.appendChild(el("div", { class: "scroll-x" }, [t]));
+  wrap.appendChild(el("button", { class: "btn small", type: "button", style: "margin-top:8px", text: "Add row", onclick: function () { data.push(typeof blank === "function" ? blank(data) : clone(blank)); draw(); } }));
+  return { node: wrap, get: function () { return data; } };
+}
+
+var editors = {
+  meta: function () {
+    var M = S.meta, T = S.targets, f = el("div", { class: "fields" }), I = {};
+    [["title", "Board title", "text", M.title], ["line", "Line / area", "text", M.line], ["shift", "Shift", "text", M.shift], ["date", "Board date", "date", M.date], ["owner", "Owner", "text", M.owner], ["currency", "Currency symbol", "text", M.currency], ["motto", "Footer motto", "text", M.motto], ["minQualified", "Qualified people needed per task", "number", M.minQualified]]
+      .forEach(function (x) { I[x[0]] = inp(x[2], x[3]); f.appendChild(field(x[1], I[x[0]])); });
+    [["oee", "OEE target %"], ["otd", "On-time delivery target %"], ["fpy", "First pass yield goal %"]].forEach(function (x) { I["t_" + x[0]] = inp("number", T[x[0]], { step: "0.1" }); f.appendChild(field(x[1], I["t_" + x[0]])); });
+    openDialog("Board details and targets", f, function () {
+      ["title", "line", "shift", "date", "owner", "currency", "motto"].forEach(function (k) { M[k] = I[k].value; });
+      M.minQualified = Math.max(1, Math.round(num(I.minQualified.value, 3)));
+      ["oee", "otd", "fpy"].forEach(function (k) { T[k] = num(I["t_" + k].value); });
+    });
+  },
+  days: function () {
+    var ed = rowEditor([
+      { key: "date", label: "Date", type: "date" }, { key: "actual", label: "Units made", type: "number" }, { key: "target", label: "Unit target", type: "number" },
+      { key: "avail", label: "Avail. %", type: "number", step: "0.1" }, { key: "perf", label: "Perf. %", type: "number", step: "0.1" }, { key: "qual", label: "Quality %", type: "number", step: "0.1" },
+      { key: "otd", label: "OTD %", type: "number", step: "0.1" }, { key: "fpy", label: "FPY %", type: "number", step: "0.1" }
+    ], S.days, function (data) {
+      var lastD = data.length ? parseISO(data[data.length - 1].date) : parseISO(S.meta.date); lastD.setDate(lastD.getDate() + 1);
+      var p = data[data.length - 1] || {}; return { date: iso(lastD), actual: 0, target: p.target || 400, avail: 0, perf: 0, qual: 0, otd: 0, fpy: 0 };
+    }, "One row per production day. The board shows these rows in date order; the last row is treated as the latest day. OEE is worked out from availability, performance and quality.");
+    openDialog("Daily figures: throughput, OEE, delivery and yield", ed.node, function () { S.days = ed.get().filter(function (d) { return d.date; }); });
+  },
+  downtime: function () {
+    var ed = rowEditor([{ key: "code", label: "Code" }, { key: "reason", label: "Reason", width: "180px" }, { key: "mins", label: "Minutes", type: "number" }], S.downtime, { code: "", reason: "", mins: 0 }, "Downtime minutes for the period, by reason code.");
+    openDialog("Breakdown downtime", ed.node, function () { S.downtime = ed.get().filter(function (r) { return r.reason || r.code; }); });
+  },
+  cost: function () {
+    var ed = rowEditor([{ key: "cat", label: "Category", width: "160px" }, { key: "actual", label: "Actual", type: "number" }, { key: "budget", label: "Budget", type: "number" }], S.cost, { cat: "", actual: 0, budget: 0 }, "Spend for the period. Status: on target up to 5% over budget, caution 5 to 10% over, over budget beyond 10%.");
+    openDialog("Manufacturing cost", ed.node, function () { S.cost = ed.get().filter(function (r) { return r.cat; }); });
+  },
+  safety: function () {
+    var f = el("div", { class: "fields" }), month = inp("month", S.safety.month), last = inp("date", S.safety.lastIncidentDate || "");
+    f.appendChild(field("Month shown on the cross", month));
+    f.appendChild(field("Date of last incident before this month (optional)", last));
+    var body = el("div", null, [el("p", { class: "hint", text: "Change a day's status by selecting it on the cross. Changing the month starts a blank cross; the previous month's marks are cleared." }), f]);
+    var clear = el("button", { class: "btn", type: "button", text: "Clear all days" });
+    clear.addEventListener("click", function () { if (confirm("Clear every day on the safety cross?")) { S.safety.days = {}; dlg.close(); commit(); } });
+    openDialog("Safety cross", body, function () {
+      if (month.value && month.value !== S.safety.month) { S.safety.month = month.value; S.safety.days = {}; }
+      S.safety.lastIncidentDate = last.value || "";
+    }, [clear]);
+  },
+  skills: function () {
+    var sk = S.skills, p = el("textarea", { rows: 7 }), t = el("textarea", { rows: 7 });
+    p.value = sk.people.join("\n"); t.value = sk.tasks.join("\n");
+    var f = el("div", { class: "fields" }, [field("People (one per line)", p), field("Skills / tasks (one per line)", t)]);
+    var body = el("div", null, [el("p", { class: "hint", text: "Levels are kept by name, so you can reorder, add or remove people and tasks. Set levels by selecting the circles on the board." }), f]);
+    openDialog("Skill matrix", body, function () {
+      var np = p.value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean), nt = t.value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+      var byName = {}; sk.tasks.forEach(function (tn, ti) { sk.people.forEach(function (pn, pi) { byName[tn + "\u0000" + pn] = sk.levels[ti + "|" + pi]; }); });
+      var lv = {}; nt.forEach(function (tn, ti) { np.forEach(function (pn, pi) { lv[ti + "|" + pi] = byName[tn + "\u0000" + pn] || 0; }); });
+      sk.people = np; sk.tasks = nt; sk.levels = lv;
+    });
+  },
+  suggestions: function () {
+    var ed = rowEditor([{ key: "title", label: "Suggestion", width: "180px" }, { key: "owner", label: "Owner" }, { key: "raised", label: "Raised", type: "date" }, { key: "status", label: "Status", options: SUGG }, { key: "due", label: "Due", type: "date" }, { key: "benefit", label: "Expected benefit" }],
+      S.suggestions, function () { return { title: "", owner: "", raised: S.meta.date, status: "new", due: "", benefit: "" }; });
+    openDialog("Suggestions", ed.node, function () { S.suggestions = ed.get().filter(function (s) { return s.title; }); });
+  },
+  kaizen: function () {
+    var k = S.kaizen, I = {}, f = el("div", { class: "fields" });
+    [["title", "Kaizen title", "text"], ["before", "Before (caption)", "text"], ["after", "After (caption)", "text"], ["improvement", "Improvement", "text"], ["by", "Completed by", "text"], ["date", "Date", "date"]]
+      .forEach(function (x) { I[x[0]] = inp(x[2], k[x[0]]); f.appendChild(field(x[1], I[x[0]])); });
+    var imgs = { beforeImg: k.beforeImg, afterImg: k.afterImg };
+    ["beforeImg", "afterImg"].forEach(function (key) {
+      var fi = inp("file", "", { accept: "image/*" }), status = el("span", { style: "font-size:12px", text: imgs[key] ? "Photo set." : "No photo." });
+      fi.addEventListener("change", function () {
+        var file = fi.files[0]; if (!file) return; status.textContent = "Reading…";
+        shrink(file, function (url) { imgs[key] = url; status.textContent = url ? "Photo ready." : "Could not read that image."; });
+      });
+      var rm = el("button", { class: "btn small", type: "button", text: "Remove photo", onclick: function () { imgs[key] = ""; status.textContent = "No photo."; fi.value = ""; } });
+      f.appendChild(el("div", { class: "f", style: "display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink-2)" }, [(key === "beforeImg" ? "Before" : "After") + " photo", fi, el("div", { style: "display:flex;gap:8px;align-items:center" }, [status, rm])]));
+    });
+    var body = el("div", null, [el("p", { class: "hint", text: "Photos are shrunk and stored in this browser with the rest of the board." }), f]);
+    openDialog("Kaizen before and after", body, function () {
+      Object.keys(I).forEach(function (key) { k[key] = I[key].value; });
+      k.beforeImg = imgs.beforeImg; k.afterImg = imgs.afterImg;
+    });
+  }
+};
+function shrink(file, cb) {
+  var fr = new FileReader();
+  fr.onload = function () {
+    var img = new Image();
+    img.onload = function () {
+      var s = Math.min(1, 640 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      try { cb(c.toDataURL("image/jpeg", 0.78)); } catch (e) { cb(""); }
+    };
+    img.onerror = function () { cb(""); };
+    img.src = fr.result;
+  };
+  fr.onerror = function () { cb(""); };
+  fr.readAsDataURL(file);
+}
+
+/* ---------- toolbar ---------- */
+document.addEventListener("click", function (e) {
+  var t = e.target.closest("[data-edit]"); if (t && editors[t.getAttribute("data-edit")]) editors[t.getAttribute("data-edit")]();
+});
+$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "sqcdp-board-" + (S.meta.date || "data") + ".json", "application/json"); });
+$("#fileImport").addEventListener("change", function () {
+  var f = this.files[0]; if (!f) return; var input = this;
+  f.text().then(function (txt) {
+    try { var d = JSON.parse(txt); if (!d || !d.meta || !Array.isArray(d.days)) throw new Error(); S = Object.assign(example(), d); commit(); }
+    catch (e) { banner("That file is not board data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
+    input.value = "";
+  });
+});
+$("#btnPrint").addEventListener("click", function () { window.print(); });
+$("#btnReset").addEventListener("click", function () {
+  if (!confirm("Replace everything on this board with the example data? Export first if you want to keep your figures.")) return;
+  S = example(); commit();
+});
+var themes = ["auto", "light", "dark"], th = "auto";
+try { th = localStorage.getItem(THEME_KEY) || "auto"; } catch (e) {}
+function applyTheme() {
+  if (th === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", th);
+  $("#btnTheme").textContent = "Theme: " + th;
+}
+$("#btnTheme").addEventListener("click", function () { th = themes[(themes.indexOf(th) + 1) % 3]; try { localStorage.setItem(THEME_KEY, th); } catch (e) {} applyTheme(); });
+window.addEventListener("storage", function (e) {
+  if (e.key !== KEY || document.getElementById("tabWarn")) return;
+  var b = banner("This board was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
+  b.id = "tabWarn";
+});
+
+/* ---------- start ---------- */
+applyTheme();
+S = load();
+if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
+render();
+var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
+})();
+</script>
+</body>
+</html>
