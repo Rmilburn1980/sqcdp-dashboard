@@ -173,6 +173,12 @@ svg.pie path { fill: var(--p); }
 .about p { margin: 0 0 8px; }
 @media (max-width: 760px) { .about .cols { grid-template-columns: 1fr; } }
 @media print { .about { display: none; } }
+.related { margin-top: 16px; }
+.related h2 { margin: 0 0 4px; font-size: 15px; }
+.related ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 24px; }
+.related li { font-size: 13px; color: var(--ink-2); }
+.related li a { font-weight: 700; display: inline-block; margin-bottom: 1px; }
+@media print { .related { display: none; } }
 footer { text-align: center; color: var(--ink-2); font-size: 12px; margin: 20px 0 8px; letter-spacing: .06em; }
 footer .motto { font-weight: 700; color: var(--brand); letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
 
@@ -362,6 +368,20 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
       </div>
     </details>
   </main>
+
+  <nav class="card related" aria-labelledby="h-related">
+    <h2 id="h-related">Related tools</h2>
+    <p class="desc" style="margin:0">Each panel on this board has a fuller tool in my portfolio. They are separate pages, and no data passes between them.</p>
+    <ul>
+        <li class="p-s"><a href="https://rmilburn1980.github.io/incident-log.html" style="color:var(--pc)">Incident and Near-Miss Log</a><br>Record each incident and near miss in full. The safety cross only marks the day.</li>
+        <li class="p-q"><a href="https://rmilburn1980.github.io/spc-control-chart.html" style="color:var(--pc)">SPC Control Chart</a><br>Tell a real shift in first pass yield from normal variation.</li>
+        <li class="p-c"><a href="https://rmilburn1980.github.io/oee-downtime-log.html" style="color:var(--pc)">OEE and Downtime Log</a><br>Shift-by-shift runs and stops, worked into OEE and a downtime Pareto like the ones here.</li>
+        <li class="p-d"><a href="https://rmilburn1980.github.io/daily-management-board.html" style="color:var(--pc)">Daily Management Board</a><br>The tier meeting: readings against target, the reason for each miss and the action on it.</li>
+        <li class="p-p"><a href="https://rmilburn1980.github.io/skills-matrix-builder.html" style="color:var(--pc)">Skills Matrix Builder</a><br>A full matrix with sign-offs that expire, for more detail than the skill matrix here.</li>
+        <li class="p-p"><a href="https://rmilburn1980.github.io/kaizen-idea-log.html" style="color:var(--pc)">Kaizen and Improvement Idea Log</a><br>Where suggestions from the floor are decided, acted on and checked.</li>
+        <li class=""><a href="./" style="color:var(--pc)">SQCDP interview evidence dashboard</a><br>The results I led, organised on the same five measures.</li>
+    </ul>
+  </nav>
 
   <footer>
     <div class="motto" id="motto"></div>
