@@ -149,7 +149,7 @@
   function build(){
     var host=document.querySelector("footer"),parent=host?host.parentNode:(document.querySelector("main")||document.body);
     var d=document.createElement("details");d.id="rmLogBox";
-    d.style.cssText="box-sizing:border-box;max-width:1100px;width:calc(100% - 24px);margin:16px auto;padding:10px 14px;border:1px solid rgba(140,140,160,.55);border-radius:10px;font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;overflow-wrap:anywhere";
+    d.style.cssText="box-sizing:border-box;max-width:1100px;width:calc(100% - 24px);margin:16px auto;padding:10px 14px;border:1px solid rgba(140,140,160,.55);border-radius:10px;color:#c9c8e6;font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;overflow-wrap:anywhere";
     var sm=document.createElement("summary");sm.style.cssText="cursor:pointer;font-weight:700";d.appendChild(sm);
     var body=document.createElement("div");d.appendChild(body);
     if(host)parent.insertBefore(d,host);else parent.appendChild(d);
@@ -184,7 +184,7 @@
 })();
 </script>
 </head>
-<body><nav aria-label="Portfolio"><a href="https://rmilburn1980.github.io/" style="display:block;padding:10px 20px;background:#11192B;border-bottom:1px solid #2A3A52;color:#00D9C0;font-size:14px;font-weight:600;text-decoration:none;">&larr; Back to portfolio hub</a></nav>
+<body><nav aria-label="Portfolio"><a href="https://rmilburn1980.github.io/" style="display:block;padding:10px 20px;background:#11192B;border-bottom:1px solid #2A3A52;color:#00D9C0;font:600 14px 'Special Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;text-decoration:none;">&larr; Back to portfolio hub</a></nav>
 
 <div id="loading">
   <div class="spinner"></div>
@@ -1107,11 +1107,13 @@ const Stat = ({
     border: `1px solid ${C.border}`,
     borderRadius: 10,
     padding: "14px 16px",
-    borderLeft: `3px solid ${color}`
+    borderLeft: `3px solid ${color}`,
+    minWidth: 0
   }
 }, /*#__PURE__*/React.createElement("div", {
   style: {
-    fontSize: 22,
+    fontSize: ba ? "clamp(16px, 4.4vw, 19px)" : 22,
+    whiteSpace: "nowrap",
     fontWeight: 900,
     color,
     lineHeight: 1,
@@ -4540,6 +4542,9 @@ function TweaksPanel({
   }, "Saved to this browser. Default tab applies on next load.")), /*#__PURE__*/React.createElement("button", {
     onClick: () => setOpen(o => !o),
     title: "Tweaks",
+    "aria-label": "Tweaks",
+    onMouseEnter: e => { e.currentTarget.style.opacity = 1; },
+    onMouseLeave: e => { if (!open) e.currentTarget.style.opacity = 0.55; },
     style: {
       width: 46,
       height: 46,
@@ -4551,6 +4556,7 @@ function TweaksPanel({
       lineHeight: 1,
       cursor: "pointer",
       boxShadow: "0 8px 24px rgba(0,0,0,0.4)",
+      opacity: open ? 1 : 0.55,
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
