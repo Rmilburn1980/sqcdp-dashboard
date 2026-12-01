@@ -170,6 +170,15 @@ svg.pie path { fill: var(--brand); }
 .kaizen figcaption { font-size: 12px; margin-top: 4px; }
 .kaizen figcaption b { display: block; font-size: 11px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .05em; }
 
+.about { margin-top: 16px; }
+.about summary { cursor: pointer; font-weight: 700; font-size: 15px; color: var(--brand); padding: 2px 0; }
+.about .cols { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 28px; margin-top: 10px; font-size: 13.5px; }
+.about h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); margin: 6px 0 6px; }
+.about ul, .about ol { margin: 0; padding-left: 20px; }
+.about li { margin-bottom: 6px; }
+.about p { margin: 0 0 8px; }
+@media (max-width: 760px) { .about .cols { grid-template-columns: 1fr; } }
+@media print { .about { display: none; } }
 footer { text-align: center; color: var(--ink-2); font-size: 12px; margin: 20px 0 8px; letter-spacing: .06em; }
 footer .motto { font-weight: 700; color: var(--brand); text-transform: uppercase; font-size: 13px; }
 
@@ -328,6 +337,32 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
         <p style="margin:8px 0 0;font-size:12.5px" id="kText"></p>
       </section>
     </div>
+    <details class="card about" id="about">
+      <summary>About this board: prototype and route to a site rollout</summary>
+      <div class="cols">
+        <div>
+          <h3>What this is</h3>
+          <p>A working prototype of a daily SQCDP board for one production line, built as a single HTML page with no install and no server. A team leader can run a stand-up from it on a laptop, tablet or shop-floor screen.</p>
+          <ul>
+            <li><b>Status from rules, not opinion.</b> Each S, Q, C, D and P tile is worked out from the data: cost is on target up to 5% over budget, caution at 5–10% and over beyond 10%; a task is flagged when fewer people are qualified than the minimum you set; delivery and OEE are compared with their targets.</li>
+            <li><b>Marked up like a physical board.</b> Select a safety cross day or a skill circle and the whole board updates.</li>
+            <li><b>Readable by everyone.</b> Status always has an icon and a word as well as a colour, every chart can be read as a table, and it works with a keyboard and in light or dark.</li>
+          </ul>
+          <h3>Limits of the prototype</h3>
+          <p>Data is kept in one browser, entered by hand, for one line, with no sign-in or change history. The safety cross is a visual aid, not an incident record. The figures it opens with are illustrative.</p>
+        </div>
+        <div>
+          <h3>Route to a site rollout</h3>
+          <ol>
+            <li><b>Shared data.</b> Move storage to SharePoint or a small database so the team leader's laptop and the shop-floor screen show the same board, with nothing lost when a browser is cleared.</li>
+            <li><b>Feeds from existing systems.</b> Pull output, OEE and downtime from MES or ERP, and cost from finance, so nobody retypes figures that already exist.</li>
+            <li><b>Several lines and a site roll-up.</b> One board per line feeding an area and site view, to support tiered daily meetings.</li>
+            <li><b>Sign-in and audit trail.</b> Record who changed what and when; link the safety cross to the site's incident reporting system rather than replacing it.</li>
+            <li><b>Data protection.</b> Keep skill matrix names and kaizen photos on company-controlled storage under the site's data protection rules.</li>
+          </ol>
+        </div>
+      </div>
+    </details>
   </main>
 
   <footer>
