@@ -13,49 +13,44 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
 <style>
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:500;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:600;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-700-normal.woff2') format('woff2')}
+/* Same palette as the SQCDP interview evidence dashboard and the portfolio hub */
 :root {
-  color-scheme: light;
-  --page: #f3f4f8;
-  --surface: #ffffff;
-  --surface-2: #f6f7fb;
-  --ink: #191919;
-  --ink-2: #5c5f6a;
-  --line: #e3e5ec;
-  --axis: #c2c2c2;
-  --grid: #ececf1;
-  --brand: #1f3a8a;
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --target: #5c5f6a;
-  --good: #0aac23;  --good-ink: #006c10;
-  --warn: #fbb315;  --warn-ink: #8a5a00;
-  --bad:  #dc3c3d;  --bad-ink: #b3261e;
-  --obs:  #257de0;
-  --empty: #e9ebf1;
-  --focus: #1f3a8a;
-  --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --page: #070a1a; --surface: #10132e; --surface-2: #161a3b; --ink: #f2f1ff; --ink-2: #a9a8cc;
-    --line: #262b5a; --axis: #4a4f80; --grid: #1f2350; --brand: #8fb4ff;
-    --series-1: #338ced; --series-2: #e76624; --target: #a9a8cc;
-    --good: #0aac23; --good-ink: #53c556; --warn: #fbb315; --warn-ink: #fbb315; --bad: #dc3c3d; --bad-ink: #ff8a8a;
-    --obs: #338ced; --empty: #1c2046; --focus: #8fb4ff; --shadow: none;
-  }
-}
-:root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #070a1a; --surface: #10132e; --surface-2: #161a3b; --ink: #f2f1ff; --ink-2: #a9a8cc;
-  --line: #262b5a; --axis: #4a4f80; --grid: #1f2350; --brand: #8fb4ff;
-  --series-1: #338ced; --series-2: #e76624; --target: #a9a8cc;
-  --good: #0aac23; --good-ink: #53c556; --warn: #fbb315; --warn-ink: #fbb315; --bad: #dc3c3d; --bad-ink: #ff8a8a;
-  --obs: #338ced; --empty: #1c2046; --focus: #8fb4ff; --shadow: none;
+  --page: #070a1a;
+  --surface: #12143a;
+  --surface-2: #090b24;
+  --ink: #f2f1ff;
+  --ink-2: #bcbbdc;
+  --line: #343a7a;
+  --axis: #4a4f80;
+  --grid: #23285e;
+  --brand: #22d3ee;
+  --violet: #8b5cf6;
+  --label: #7EB8F7;
+  --pc: #22d3ee;             /* pillar colour, set per card */
+  --s: #00E68A; --q: #00D9C0; --c: #FFB800; --d: #B57AF9; --p: #FF3D9A;
+  --miss: #FF8066;
+  --target: #bcbbdc;
+  --good: #10B981;  --good-ink: #34d399;
+  --warn: #F59E0B;  --warn-ink: #fbbf24;
+  --bad:  #EF4444;  --bad-ink: #f87171;
+  --obs:  #7EB8F7;
+  --empty: #1c2050;
+  --focus: #22d3ee;
+  --shadow: 0 12px 32px -20px rgba(124,58,237,.65);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { background-color: var(--page); background-image: radial-gradient(900px 520px at 88% -6%, rgba(124,58,237,.34), transparent 70%), radial-gradient(800px 500px at -10% 8%, rgba(34,211,238,.14), transparent 70%); background-repeat: no-repeat; color: var(--ink); font: 14px/1.45 "Special Gothic", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.hubbar { display: block; padding: 10px 20px; background: #11192B; border-bottom: 1px solid #2A3A52; color: #00D9C0; font-size: 14px; font-weight: 600; text-decoration: none; }
+.hubbar:hover { text-decoration: underline; }
+.stripe { height: 4px; background: linear-gradient(90deg, var(--s) 0 20%, var(--q) 20% 40%, var(--c) 40% 60%, var(--d) 60% 80%, var(--p) 80% 100%); }
+.kicker { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin-bottom: 4px; }
+.p-s { --pc: var(--s); } .p-q { --pc: var(--q); } .p-c { --pc: var(--c); } .p-d { --pc: var(--d); } .p-p { --pc: var(--p); }
 a { color: var(--brand); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -65,39 +60,38 @@ button { cursor: pointer; }
 .skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 8px 12px; z-index: 10; }
 
 /* Header */
-header.board-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; border-bottom: 3px solid var(--brand); padding-bottom: 12px; margin-bottom: 16px; }
-header h1 { margin: 0; font-size: clamp(22px, 3vw, 32px); letter-spacing: .02em; color: var(--brand); text-transform: uppercase; }
+header.board-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid var(--brand); padding-bottom: 12px; margin-bottom: 16px; }
+header h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: .01em; color: var(--ink); }
 .meta { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); font-size: 13px; }
 .meta b { color: var(--ink); font-weight: 600; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; align-items: center; }
-.btn { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
-.btn:hover { border-color: var(--axis); }
-.btn.primary { background: var(--brand); border-color: var(--brand); color: var(--surface); font-weight: 600; }
+.btn { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--brand); }
+.btn.primary { background-image: linear-gradient(90deg, var(--violet), var(--brand)); border-color: transparent; color: #06061a; font-weight: 700; }
 .btn.small { min-height: 30px; padding: 3px 9px; font-size: 12px; }
 .toolbar .note { color: var(--ink-2); font-size: 12px; margin-left: auto; }
 .banner { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
 
 /* Summary letters */
 .letters { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
-.letter { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; box-shadow: var(--shadow); border-top: 6px solid var(--axis); }
-.letter.good { border-top-color: var(--good); } .letter.warn { border-top-color: var(--warn); } .letter.bad { border-top-color: var(--bad); }
-.letter .L { grid-row: span 2; font-size: 40px; font-weight: 800; line-height: 1; color: var(--brand); width: 40px; text-align: center; }
+.letter { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, transparent); border-left: 3px solid var(--pc); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; box-shadow: var(--shadow); }
+.letter .L { grid-row: span 2; font-size: 26px; font-weight: 900; line-height: 1; color: var(--pc); background: color-mix(in srgb, var(--pc) 13%, transparent); border-radius: 8px; width: 46px; height: 46px; display: grid; place-items: center; }
 .letter .name { font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; color: var(--ink-2); }
 .letter .val { font-size: 20px; font-weight: 700; }
 .letter .sub { grid-column: 1 / -1; color: var(--ink-2); font-size: 12px; }
 
 /* Pillars */
 .pillars { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 16px; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); min-width: 0; display: flex; flex-direction: column; }
+.card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, var(--line)); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); min-width: 0; display: flex; flex-direction: column; }
 .card h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
-.card h2 .tag { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--brand); color: var(--surface); font-size: 13px; font-weight: 800; flex: none; }
+.card h2 .tag { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: color-mix(in srgb, var(--pc) 13%, transparent); color: var(--pc); font-size: 14px; font-weight: 900; flex: none; }
 .card .head { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .card .desc { color: var(--ink-2); font-size: 12px; margin: 0 0 8px; }
 .span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
 .chart-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
 .kpi { text-align: right; min-width: 92px; }
-.kpi .k-label { font-size: 11px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .05em; }
-.kpi .k-val { font-size: 28px; font-weight: 800; line-height: 1.1; }
+.kpi .k-label { font-size: 10px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; }
+.kpi .k-val { font-size: 28px; font-weight: 900; color: var(--pc); line-height: 1.1; }
 .kpi .k-sub { font-size: 12px; color: var(--ink-2); }
 .chart { width: 100%; min-height: 170px; position: relative; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -105,17 +99,17 @@ header h1 { margin: 0; font-size: clamp(22px, 3vw, 32px); letter-spacing: .02em;
 .chart .gridline { stroke: var(--grid); stroke-width: 1; }
 .chart .baseline { stroke: var(--axis); stroke-width: 1; }
 .chart .target { stroke: var(--target); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
-.chart .series { stroke: var(--series-1); stroke-width: 2; fill: none; }
-.chart .dot { fill: var(--series-1); stroke: var(--surface); stroke-width: 2; }
-.chart .bar { fill: var(--series-1); }
-.chart .bar.miss { fill: var(--series-2); }
+.chart .series { stroke: var(--pc); stroke-width: 2; fill: none; }
+.chart .dot { fill: var(--pc); stroke: var(--surface); stroke-width: 2; }
+.chart .bar { fill: var(--pc); }
+.chart .bar.miss { fill: var(--miss); }
 .chart .hit { fill: transparent; }
 .chart .hit:hover + .bar, .chart .bar.on { opacity: .8; }
 .chart .xhair { stroke: var(--axis); stroke-width: 1; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin-top: 6px; }
 .legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
 .legend i.sw { width: 12px; height: 12px; border-radius: 3px; }
-.legend i.ln { width: 16px; height: 0; border-top: 2px solid var(--series-1); }
+.legend i.ln { width: 16px; height: 0; border-top: 2px solid var(--pc); }
 .legend i.ln.dash { border-top: 2px dashed var(--target); }
 details.tbl { margin-top: 8px; font-size: 12px; }
 details.tbl summary { color: var(--ink-2); cursor: pointer; }
@@ -136,14 +130,14 @@ table.data tfoot td { font-weight: 700; border-bottom: 0; }
 .cross-wrap { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
 .cross { display: grid; grid-template-columns: repeat(7, 32px); grid-auto-rows: 32px; gap: 3px; }
 .cross button { border: 1px solid var(--line); border-radius: 5px; background: var(--empty); font-size: 11px; font-weight: 700; padding: 0; position: relative; color: var(--ink-2); }
-.cross button.ok { background: var(--good); color: #fff; border-color: var(--good); }
+.cross button.ok { background: var(--good); color: #04140d; border-color: var(--good); }
 .cross button.near { background: var(--warn); color: #0b0b0b; border-color: var(--warn); }
 .cross button.incident { background: var(--bad); color: #fff; border-color: var(--bad); }
-.cross button.obs { background: var(--obs); color: #fff; border-color: var(--obs); }
+.cross button.obs { background: var(--obs); color: #06061a; border-color: var(--obs); }
 .cross button.future { opacity: .45; cursor: default; }
-.cross button.today { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cross button.today { outline: 2px solid var(--brand); outline-offset: 1px; }
 .cross button span.sym { position: absolute; right: 2px; top: 0; font-size: 9px; }
-.big-num { font-size: 44px; font-weight: 800; line-height: 1; }
+.big-num { font-size: 44px; font-weight: 900; line-height: 1; color: var(--s); }
 .counts { display: grid; grid-template-columns: auto auto; gap: 2px 10px; font-size: 13px; margin-top: 10px; }
 .counts span:nth-child(even) { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-2); margin-top: 8px; }
@@ -153,13 +147,13 @@ table.data tfoot td { font-weight: 700; border-bottom: 0; }
 .skills td.cell { text-align: center; padding: 3px; }
 .skills button.lvl { border: 0; background: none; padding: 2px; border-radius: 50%; line-height: 0; }
 svg circle.ring { fill: none; stroke: var(--ink-2); stroke-width: 1.5; }
-svg.pie path { fill: var(--brand); }
+svg.pie path { fill: var(--p); }
 .pie-key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--ink-2); margin-top: 8px; align-items: center; }
 .pie-key svg { vertical-align: middle; margin-right: 4px; }
 
 /* Suggestions */
 .chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
-.chip.new { color: var(--ink-2); } .chip.review { color: var(--series-1); } .chip.progress { color: var(--warn-ink); }
+.chip.new { color: var(--ink-2); } .chip.review { color: var(--label); } .chip.progress { color: var(--warn-ink); }
 .chip.implemented { color: var(--good-ink); } .chip.closed { color: var(--ink-2); background: var(--surface-2); } .chip.rejected { color: var(--bad-ink); }
 
 /* Kaizen */
@@ -173,26 +167,26 @@ svg.pie path { fill: var(--brand); }
 .about { margin-top: 16px; }
 .about summary { cursor: pointer; font-weight: 700; font-size: 15px; color: var(--brand); padding: 2px 0; }
 .about .cols { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 28px; margin-top: 10px; font-size: 13.5px; }
-.about h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); margin: 6px 0 6px; }
+.about h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--label); margin: 6px 0 6px; }
 .about ul, .about ol { margin: 0; padding-left: 20px; }
 .about li { margin-bottom: 6px; }
 .about p { margin: 0 0 8px; }
 @media (max-width: 760px) { .about .cols { grid-template-columns: 1fr; } }
 @media print { .about { display: none; } }
 footer { text-align: center; color: var(--ink-2); font-size: 12px; margin: 20px 0 8px; letter-spacing: .06em; }
-footer .motto { font-weight: 700; color: var(--brand); text-transform: uppercase; font-size: 13px; }
+footer .motto { font-weight: 700; color: var(--brand); letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
 
 /* Tooltip */
-#tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 50; display: none; max-width: 240px; }
+#tip { position: fixed; pointer-events: none; background: #191c4d; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 50; display: none; max-width: 240px; }
 #tip .tv { font-weight: 700; font-size: 13px; }
 #tip .tr { display: flex; align-items: center; gap: 6px; }
-#tip .tr i { width: 12px; border-top: 2px solid var(--series-1); }
+#tip .tr i { width: 12px; border-top: 2px solid var(--brand); }
 #tip .tr i.dash { border-top: 2px dashed var(--target); }
 #tip .tl { color: var(--ink-2); }
 
 /* Dialog editor */
 dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); padding: 0; width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 32px); }
-dialog::backdrop { background: rgba(5,8,20,.55); }
+dialog::backdrop { background: rgba(5,8,20,.7); }
 dialog form { display: flex; flex-direction: column; max-height: calc(100vh - 34px); }
 dialog .d-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
 dialog .d-head h3 { margin: 0; font-size: 16px; }
@@ -223,7 +217,9 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
   .chart-row .kpi { order: -1; text-align: left; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
 }
 @media print {
-  :root { color-scheme: light; --page:#fff; --surface:#fff; --shadow:none; }
+  :root { color-scheme: light; --page:#fff; --surface:#fff; --surface-2:#f6f7fb; --ink:#191919; --ink-2:#555; --line:#ccc; --grid:#e5e5e5; --axis:#999; --label:#1f4f8a; --brand:#0e7490; --target:#555; --empty:#eee; --shadow:none; --s:#008a4e; --q:#00897b; --c:#a86f00; --d:#7a3fd1; --p:#c2185b; --good-ink:#006c10; --warn-ink:#8a5a00; --bad-ink:#b3261e; }
+  body { background-image: none; }
+  .hubbar, .stripe { display: none; }
   .toolbar, .btn, details.tbl, .no-print { display: none !important; }
   .wrap { max-width: none; padding: 0; }
   .card { break-inside: avoid; }
@@ -236,13 +232,16 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
 </head>
 <body>
 <a class="skip" href="#board">Skip to the board</a>
+<a class="hubbar no-print" href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
+<div class="stripe" aria-hidden="true"></div>
 <div class="wrap">
   <header class="board-head">
     <div>
+      <div class="kicker">Daily visual management · Example line</div>
       <h1>SQCDP Production Board</h1>
       <div class="meta" id="meta"></div>
     </div>
-    <div class="meta"><a href="./">Interview evidence dashboard</a><a href="https://rmilburn1980.github.io/">Portfolio hub</a></div>
+    <div class="meta"><a href="./">SQCDP interview evidence dashboard</a></div>
   </header>
 
   <div class="toolbar" role="toolbar" aria-label="Board tools">
@@ -251,7 +250,6 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
     <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
     <input type="file" id="fileImport" accept="application/json,.json" hidden>
     <button class="btn" type="button" id="btnPrint">Print</button>
-    <button class="btn" type="button" id="btnTheme" aria-pressed="false">Theme: auto</button>
     <button class="btn" type="button" id="btnReset">Reset to example data</button>
     <span class="note" id="saveNote">Data is saved in this browser only.</span>
   </div>
@@ -262,7 +260,7 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
 
     <div class="pillars">
       <!-- SAFETY -->
-      <section class="card span-4" aria-labelledby="h-safety">
+      <section class="card span-4 p-s" aria-labelledby="h-safety">
         <div class="head"><h2 id="h-safety"><span class="tag">S</span>Safety cross</h2><button class="btn small" type="button" data-edit="safety">Edit</button></div>
         <p class="desc">Select a day to change its status. One square per day of <span id="safetyMonth"></span>.</p>
         <div class="cross-wrap">
@@ -277,14 +275,14 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
       </section>
 
       <!-- QUALITY -->
-      <section class="card span-4" aria-labelledby="h-fpy">
+      <section class="card span-4 p-q" aria-labelledby="h-fpy">
         <div class="head"><h2 id="h-fpy"><span class="tag">Q</span>Yield / first pass yield</h2><button class="btn small" type="button" data-edit="days">Edit</button></div>
         <p class="desc">FPY % by day against the goal.</p>
         <div class="chart-row"><div class="chart" id="cFpy"></div><div class="kpi" id="kFpy"></div></div>
       </section>
 
       <!-- PEOPLE kaizen goes later; Cost here -->
-      <section class="card span-4" aria-labelledby="h-cost">
+      <section class="card span-4 p-c" aria-labelledby="h-cost">
         <div class="head"><h2 id="h-cost"><span class="tag">C</span>Cost matrix</h2><button class="btn small" type="button" data-edit="cost">Edit</button></div>
         <p class="desc">Spend against budget for the period.</p>
         <div class="scroll-x"><table class="data" id="tCost"></table></div>
@@ -292,45 +290,45 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
       </section>
 
       <!-- DELIVERY -->
-      <section class="card span-4" aria-labelledby="h-thr">
+      <section class="card span-4 p-d" aria-labelledby="h-thr">
         <div class="head"><h2 id="h-thr"><span class="tag">D</span>Throughput (units)</h2><button class="btn small" type="button" data-edit="days">Edit</button></div>
         <p class="desc">Units made each day against the target. Orange bars missed the target.</p>
         <div class="chart-row"><div class="chart" id="cThr"></div><div class="kpi" id="kThr"></div></div>
       </section>
 
-      <section class="card span-4" aria-labelledby="h-otd">
+      <section class="card span-4 p-d" aria-labelledby="h-otd">
         <div class="head"><h2 id="h-otd"><span class="tag">D</span>On-time delivery</h2><button class="btn small" type="button" data-edit="days">Edit</button></div>
         <p class="desc">% of orders shipped on time.</p>
         <div class="chart-row"><div class="chart" id="cOtd"></div><div class="kpi" id="kOtd"></div></div>
       </section>
 
-      <section class="card span-4" aria-labelledby="h-oee">
+      <section class="card span-4 p-d" aria-labelledby="h-oee">
         <div class="head"><h2 id="h-oee"><span class="tag">D</span>OEE trend</h2><button class="btn small" type="button" data-edit="days">Edit</button></div>
         <p class="desc">OEE = Availability × Performance × Quality.</p>
         <div class="chart-row"><div class="chart" id="cOee"></div><div class="kpi" id="kOee"></div></div>
         <div class="legend" id="oeeParts"></div>
       </section>
 
-      <section class="card span-5" aria-labelledby="h-dt">
+      <section class="card span-5 p-c" aria-labelledby="h-dt">
         <div class="head"><h2 id="h-dt"><span class="tag">C</span>Breakdown Pareto</h2><button class="btn small" type="button" data-edit="downtime">Edit</button></div>
         <p class="desc">Downtime minutes by reason code, largest first.</p>
         <div class="chart-row"><div class="chart" id="cDt"></div><div class="kpi" id="kDt"></div></div>
       </section>
 
       <!-- PEOPLE -->
-      <section class="card span-7" aria-labelledby="h-skills">
+      <section class="card span-7 p-p" aria-labelledby="h-skills">
         <div class="head"><h2 id="h-skills"><span class="tag">P</span>Skill matrix</h2><button class="btn small" type="button" data-edit="skills">Edit</button></div>
         <p class="desc">Select a circle to step its level. Each task should have at least <span id="minQ"></span> qualified people.</p>
         <div class="scroll-x"><table class="data skills" id="tSkills"></table></div>
         <div class="pie-key" id="pieKey"></div>
       </section>
 
-      <section class="card span-7" aria-labelledby="h-sugg">
+      <section class="card span-7 p-p" aria-labelledby="h-sugg">
         <div class="head"><h2 id="h-sugg"><span class="tag">P</span>Suggestions</h2><button class="btn small" type="button" data-edit="suggestions">Edit</button></div>
         <div class="scroll-x"><table class="data" id="tSugg"></table></div>
       </section>
 
-      <section class="card span-5" aria-labelledby="h-kaizen">
+      <section class="card span-5 p-p" aria-labelledby="h-kaizen">
         <div class="head"><h2 id="h-kaizen"><span class="tag">P</span>Kaizen before and after</h2><button class="btn small" type="button" data-edit="kaizen">Edit</button></div>
         <p class="desc" id="kTitle"></p>
         <div class="kaizen" id="kaizen"></div>
@@ -381,7 +379,7 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
 <script>
 (function () {
 "use strict";
-var KEY = "sqcdp_board_v1", THEME_KEY = "sqcdp_board_theme";
+var KEY = "sqcdp_board_v1";
 
 /* ---------- helpers ---------- */
 function $(s, r) { return (r || document).querySelector(s); }
@@ -502,11 +500,12 @@ function download(text, name, type) {
 var tip = $("#tip");
 function showTip(evt, rows) {
   tip.textContent = "";
+  var src = evt.target && evt.target.closest ? evt.target.closest(".card") : null, pc = src ? getComputedStyle(src).getPropertyValue("--pc").trim() : "";
   rows.forEach(function (r, i) {
     var line = el("div", { class: i === 0 && r.head ? "tl" : "tr" });
     if (r.head) line.textContent = r.head;
     else {
-      if (r.key) line.appendChild(el("i", { class: r.key === "dash" ? "dash" : "", style: r.color ? "border-top-color:" + r.color : null }));
+      if (r.key) line.appendChild(el("i", { class: r.key === "dash" ? "dash" : "", style: (r.color || (r.key === "line" && pc)) ? "border-top-color:" + (r.color || pc) : null }));
       line.appendChild(el("span", { class: "tv", text: r.value }));
       line.appendChild(el("span", { class: "tl", text: r.label }));
     }
@@ -621,7 +620,7 @@ function barChart(id, days) {
     var path = "M" + (cx - bw / 2) + " " + (H - m.b) + "V" + (top + r) + "Q" + (cx - bw / 2) + " " + top + " " + (cx - bw / 2 + r) + " " + top + "H" + (cx + bw / 2 - r) + "Q" + (cx + bw / 2) + " " + top + " " + (cx + bw / 2) + " " + (top + r) + "V" + (H - m.b) + "Z";
     var bar = sv("path", { class: "bar" + (miss ? " miss" : ""), d: path });
     var hit = sv("rect", { class: "hit", x: cx - slot / 2, y: m.t, width: slot, height: H - m.t - m.b, tabindex: 0, "aria-label": fmtDay(d.date) + ": " + a + " units, target " + t });
-    var rows = [{ head: fmtDate(d.date) }, { key: "line", color: miss ? "var(--series-2)" : "var(--series-1)", value: fmtN(a) + " units", label: miss ? "Actual (below target)" : "Actual" }, { key: "dash", value: fmtN(t), label: "Target" }];
+    var rows = [{ head: fmtDate(d.date) }, { key: "line", color: miss ? "var(--miss)" : null, value: fmtN(a) + " units", label: miss ? "Actual (below target)" : "Actual" }, { key: "dash", value: fmtN(t), label: "Target" }];
     hit.addEventListener("pointermove", function (e) { bar.classList.add("on"); showTip(e, rows); });
     hit.addEventListener("focus", function (e) { bar.classList.add("on"); showTip(e, rows); });
     function off() { bar.classList.remove("on"); hideTip(); }
@@ -635,8 +634,8 @@ function barChart(id, days) {
   var tpath = sv("path", { class: "target", d: tp }); tpath.style.pointerEvents = "none"; svg.appendChild(tpath);
   b.c.appendChild(svg);
   b.c.appendChild(el("div", { class: "legend" }, [
-    el("span", null, [el("i", { class: "sw", style: "background:var(--series-1)" }), "Met target"]),
-    el("span", null, [el("i", { class: "sw", style: "background:var(--series-2)" }), "Below target"]),
+    el("span", null, [el("i", { class: "sw", style: "background:var(--pc)" }), "Met target"]),
+    el("span", null, [el("i", { class: "sw", style: "background:var(--miss)" }), "Below target"]),
     el("span", null, [el("i", { class: "ln dash" }), "Target"])]));
   dataTable(b.c, "Throughput by day", ["Day", "Actual", "Target"], days.map(function (d) { return [fmtDate(d.date), fmtN(num(d.actual)), fmtN(num(d.target))]; }));
 }
@@ -787,7 +786,7 @@ function render() {
   var LW = $("#letters"); LW.textContent = "";
   letters.forEach(function (l) {
     var word = l[4] === "good" ? "On target" : l[4] === "warn" ? "Watch" : "Action needed";
-    LW.appendChild(el("div", { class: "letter " + l[4] }, [
+    LW.appendChild(el("div", { class: "letter p-" + l[0].toLowerCase() }, [
       el("div", { class: "L", "aria-hidden": "true", text: l[0] }),
       el("div", { class: "name" }, [l[1] + " ", statusEl(l[4], word)]),
       el("div", { class: "val", text: l[2] }),
@@ -827,7 +826,7 @@ var LEVELS = ["Not trained", "In training", "Can do with support", "Qualified", 
 function pie(level, size) {
   var s = size || 22, r = s / 2 - 2, c = s / 2, svg = sv("svg", { width: s, height: s, viewBox: "0 0 " + s + " " + s, class: "pie", "aria-hidden": "true" });
   var q = Math.max(0, Math.min(4, level));
-  if (q === 4) svg.appendChild(sv("circle", { cx: c, cy: c, r: r, style: "fill:var(--brand)" }));
+  if (q === 4) svg.appendChild(sv("circle", { cx: c, cy: c, r: r, style: "fill:var(--p)" }));
   else if (q > 0) {
     var a = q * Math.PI / 2, x = c + r * Math.sin(a), y = c - r * Math.cos(a);
     svg.appendChild(sv("path", { d: "M" + c + " " + c + "L" + c + " " + (c - r) + "A" + r + " " + r + " 0 " + (q > 2 ? 1 : 0) + " 1 " + x + " " + y + "Z" }));
@@ -1055,13 +1054,6 @@ $("#btnReset").addEventListener("click", function () {
   if (!confirm("Replace everything on this board with the example data? Export first if you want to keep your figures.")) return;
   S = example(); commit();
 });
-var themes = ["auto", "light", "dark"], th = "auto";
-try { th = localStorage.getItem(THEME_KEY) || "auto"; } catch (e) {}
-function applyTheme() {
-  if (th === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", th);
-  $("#btnTheme").textContent = "Theme: " + th;
-}
-$("#btnTheme").addEventListener("click", function () { th = themes[(themes.indexOf(th) + 1) % 3]; try { localStorage.setItem(THEME_KEY, th); } catch (e) {} applyTheme(); });
 window.addEventListener("storage", function (e) {
   if (e.key !== KEY || document.getElementById("tabWarn")) return;
   var b = banner("This board was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
@@ -1069,7 +1061,6 @@ window.addEventListener("storage", function (e) {
 });
 
 /* ---------- start ---------- */
-applyTheme();
 S = load();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
 render();
