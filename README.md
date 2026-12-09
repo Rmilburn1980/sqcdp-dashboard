@@ -33,7 +33,7 @@ The board is a working single-user prototype. It shows how the SQCDP status rule
 **Route to a site rollout:**
 
 1. **Shared data.** Move storage to SharePoint or a small database so every screen shows the same board and nothing is lost when a browser is cleared.
-2. **Feeds from existing systems.** Pull output, OEE and downtime from MES or ERP, and cost from finance, so nobody retypes figures that already exist.
+2. **Feeds from existing systems.** Pull output, OEE and downtime from MES or ERP, and cost from finance, so nobody retypes figures that already exist. Each feed has a named owner who checks automated figures before they reach the board. Any tool that reads or summarises the figures, AI included, supports the meeting but does not make safety decisions or sign anything off. This is [Diligence in the 4D framework](https://rmilburn1980.github.io/sqcdp-dashboard/#rm-4d-h).
 3. **Several lines and a site roll-up.** One board per line feeding an area and site view, to support tiered daily meetings.
 4. **Sign-in and audit trail.** Record who changed what and when, and link the safety cross to the site's incident reporting system rather than replacing it.
 5. **Data protection.** Keep skill matrix names and kaizen photos on company-controlled storage under the site's data protection rules.
