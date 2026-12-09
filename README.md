@@ -8,6 +8,8 @@ Live: https://rmilburn1980.github.io/sqcdp-dashboard/
 
 Interview evidence organised on the SQCDP framework: Safety, Quality, Cost, Delivery and People. Each pillar has headline figures, a short narrative of what I did, and the actions still open. A scorecard radar compares the pillars.
 
+A "Responsible AI and data" section maps the page to the 4D AI Fluency framework (Delegation, Description, Discernment and Diligence). The page makes no AI calls; the mapping shows the data habits that framework asks for.
+
 It is a single HTML page with no build step and no server. Data stays in your browser.
 
 ## About the figures
