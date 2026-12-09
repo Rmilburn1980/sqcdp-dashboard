@@ -1,6 +1,6 @@
 # RICHARD MILBURN
 
-**Production Cell Leader | 21 years in assembly manufacturing, including hands-on electrical installation**
+**Production Cell Leader | 21 years in assembly manufacturing, including managing the gas and electrical team**
 
 Consett, County Durham | linkedin.com/in/richard-milburn-manufacturing | Full UK driving licence | Available immediately | Portfolio: rmilburn1980.github.io
 
@@ -9,7 +9,7 @@ Consett, County Durham | linkedin.com/in/richard-milburn-manufacturing | Full UK
 
 ## Professional Profile
 
-I have 21 years at Erwin Hymer Group UK. I started on the shop floor fitting electrical systems and rose to Cell Leader of a 29-person production team covering 260 processes. I run a team on safety, quality, delivery and cost: a clear daily plan, progress checked through the shift, problems caught and escalated early, and operatives who own the quality of their own work.
+I have 21 years at Erwin Hymer Group UK. I started on the shop floor fitting electrical systems and rose to Cell Leader of a 29-person production team covering 260 processes, including managing the gas and electrical installation team. I run a team on safety, quality, delivery and cost: a clear daily plan, progress checked through the shift, problems caught and escalated early, and operatives who own the quality of their own work.
 
 Results include line first pass yield up from an average of 58% to 92%, faults per vehicle down 40%, scrap held 17.7% under budget and skills cover up from 36% to 86.6%.
 
@@ -18,7 +18,7 @@ I hold a Lean Six Sigma Green Belt and IOSH Managing Safely, and I'm studying fo
 
 ## How I Match the Role
 
-- **Leading and developing a skilled team:** led 29 operatives, including the electrical fitting bays. I ran 1:1s, performance and disciplinary processes and pay evaluation, and built a training cycle that took 11 team members to fully skilled.
+- **Leading and developing a skilled team:** led 29 operatives and managed the gas and electrical installation team. I ran 1:1s, performance and disciplinary processes and pay evaluation, and built a training cycle that took 11 team members to fully skilled.
 - **Electrical build background:** six years installing electrical systems myself (2004–2010): PDUs, alarms, battery boxes, lighting, solar systems, heating controls, bonding and final quality checks.
 - **Right-first-time quality:** in-process and end-of-line checks, root cause analysis on faults and scrap, control of SOPs and QVAs, and non-conforming work escalated through Design Change Requests.
 - **Drawings and technical documents:** worked to build drawings, specifications and SOPs. I used AutoCAD to draft and validate layout changes.
@@ -43,7 +43,7 @@ I hold a Lean Six Sigma Green Belt and IOSH Managing Safely, and I'm studying fo
 
 *The role ended in June 2026 when production transferred from the Consett site. The title changed to Cell Leader in 2025 under a contract update; the role and team stayed the same.*
 
-- Led a 29-person production team across 260 processes. I owned SQCDP performance, pay evaluation and disciplinary processes.
+- Led a 29-person production team across 260 processes, including managing the gas and electrical installation team. I owned SQCDP performance, pay evaluation and disciplinary processes.
 - Planned and monitored daily output against build schedules. I logged breakdown time daily and targeted the worst offenders through planned maintenance and fast fault escalation.
 - Ran the cell through daily visual management, reviewing the SQCDP and skills boards with the team so everyone knew the targets, the risks and who owned what.
 - Audited SOPs and QVAs. I carried out in-process quality checks and ran root cause investigations on faults and scrap, turning the findings into corrective actions.
