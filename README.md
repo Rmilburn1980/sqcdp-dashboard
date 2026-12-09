@@ -40,4 +40,12 @@ The board is a working single-user prototype. It shows how the SQCDP status rule
 4. **Sign-in and audit trail.** Record who changed what and when, and link the safety cross to the site's incident reporting system rather than replacing it.
 5. **Data protection.** Keep skill matrix names and kaizen photos on company-controlled storage under the site's data protection rules.
 
+**AI and data governance:** these apply once feeds or AI tools reach the board. They put Diligence from the [4D framework](https://rmilburn1980.github.io/sqcdp-dashboard/#rm-4d-h) into the design.
+
+- **People make the decisions.** AI or automated tools may fetch, check or summarise figures, but status calls, safety decisions and sign-off stay with named people (step 2).
+- **Automated figures are marked.** The board shows which figures came from a feed or tool and when, so the meeting knows what it is looking at.
+- **Assessed before use.** Any AI tool goes through the site's risk assessment and change control before it touches the board, with its limits written down.
+- **Included in investigations.** If an automated figure or an AI output plays a part in an incident, the investigation covers it like any other cause.
+- **Trained to challenge.** Team leaders are shown how to question an automated figure and how to report one that looks wrong.
+
 The same summary is on the page itself, under "About this board".
