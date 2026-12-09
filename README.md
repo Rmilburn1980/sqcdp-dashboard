@@ -49,3 +49,14 @@ The board is a working single-user prototype. It shows how the SQCDP status rule
 - **Trained to challenge.** Team leaders are shown how to question an automated figure and how to report one that looks wrong.
 
 The same summary is on the page itself, under "About this board".
+
+**Strategy and implementation:** the rollout splits into deciding what AI and automation should do for the line, and making it work day to day.
+
+| | Strategy | Implementation |
+|---|---|---|
+| **Question** | Which figures are worth automating, and why? | Do the feeds and tools work on the line, shift after shift? |
+| **Rollout steps** | Shared data and site roll-up (steps 1 and 3): agree the business case, which lines go first and what the site view needs | Feeds, sign-in and data protection (steps 2, 4 and 5): build, test, deploy and keep each feed running |
+| **Governance** | The rules above, written into risk assessment and change control before any tool is used | Named owners check automated figures before each meeting and report any that look wrong |
+| **Review** | Quarterly: is the board saving time and improving decisions, and should it reach more lines? | Daily at the board, weekly and monthly on feed accuracy and downtime |
+| **Signs it is working** | Fewer figures retyped, faster tiered meetings, actions closed sooner | Feeds on time and accurate, no unexplained gaps, team leaders confident to challenge a figure |
+| **Mistakes to avoid** | Automating before the manual board is used well; adding tools because they are new | Going live without measuring the result; leaving out the team leaders who run the meeting |
