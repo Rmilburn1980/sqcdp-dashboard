@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bowtie</title>
+<meta name="description" content="A bowtie for one hazardous event: threats, prevention and mitigation barriers with their status, escalation factors and consequences, editable in the browser.">
+<meta property="og:title" content="Bowtie">
+<meta property="og:description" content="A bowtie for one hazardous event: threats, prevention and mitigation barriers with their status, escalation factors and consequences, editable in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rmilburn1980.github.io/sqcdp-dashboard/bowtie.html">
+<meta property="og:image" content="https://rmilburn1980.github.io/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
+<style>
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:500;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:600;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-700-normal.woff2') format('woff2')}
+/* Same palette as the SQCDP interview evidence dashboard and the portfolio hub */
+:root {
+  color-scheme: dark;
+  --page: #070a1a;
+  --surface: #12143a;
+  --surface-2: #090b24;
+  --ink: #f2f1ff;
+  --ink-2: #bcbbdc;
+  --line: #343a7a;
+  --axis: #4a4f80;
+  --grid: #23285e;
+  --brand: #22d3ee;
+  --violet: #8b5cf6;
+  --label: #7EB8F7;
+  --pc: #22d3ee;             /* pillar colour, set per card */
+  --s: #00E68A; --q: #00D9C0; --c: #FFB800; --d: #B57AF9; --p: #FF3D9A;
+  --miss: #FF8066;
+  --target: #bcbbdc;
+  --good: #10B981;  --good-ink: #34d399;
+  --warn: #F59E0B;  --warn-ink: #fbbf24;
+  --bad:  #EF4444;  --bad-ink: #f87171;
+  --obs:  #7EB8F7;
+  --empty: #1c2050;
+  --focus: #22d3ee;
+  --shadow: 0 12px 32px -20px rgba(124,58,237,.65);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background-color: var(--page); background-image: radial-gradient(900px 520px at 88% -6%, rgba(124,58,237,.34), transparent 70%), radial-gradient(800px 500px at -10% 8%, rgba(34,211,238,.14), transparent 70%); background-repeat: no-repeat; color: var(--ink); font: 14px/1.45 "Special Gothic", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.hubbar { display: block; padding: 10px 20px; background: #11192B; border-bottom: 1px solid #2A3A52; color: #00D9C0; font-size: 14px; font-weight: 600; text-decoration: none; }
+.hubbar:hover { text-decoration: underline; }
+.stripe { height: 4px; background: linear-gradient(90deg, var(--s) 0 20%, var(--q) 20% 40%, var(--c) 40% 60%, var(--d) 60% 80%, var(--p) 80% 100%); }
+.kicker { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin-bottom: 4px; }
+.p-s { --pc: var(--s); } .p-q { --pc: var(--q); } .p-c { --pc: var(--c); } .p-d { --pc: var(--d); } .p-p { --pc: var(--p); }
+a { color: var(--brand); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 16px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 8px 12px; z-index: 10; }
+
+/* Header */
+header.board-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid var(--brand); padding-bottom: 12px; margin-bottom: 16px; }
+header h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: .01em; color: var(--ink); }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); font-size: 13px; }
+.meta b { color: var(--ink); font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; align-items: center; }
+.btn { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--brand); }
+.btn.primary { background-image: linear-gradient(90deg, var(--violet), var(--brand)); border-color: transparent; color: #06061a; font-weight: 700; }
+.btn.small { min-height: 30px; padding: 3px 9px; font-size: 12px; }
+.toolbar .note { color: var(--ink-2); font-size: 12px; margin-left: auto; }
+.banner { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+
+/* Summary letters */
+.letters { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.letter { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, transparent); border-left: 3px solid var(--pc); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; box-shadow: var(--shadow); }
+.letter .L { grid-row: span 2; font-size: 26px; font-weight: 900; line-height: 1; color: var(--pc); background: color-mix(in srgb, var(--pc) 13%, transparent); border-radius: 8px; width: 46px; height: 46px; display: grid; place-items: center; }
+.letter .name { font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; color: var(--ink-2); }
+.letter .val { font-size: 20px; font-weight: 700; }
+.letter .sub { grid-column: 1 / -1; color: var(--ink-2); font-size: 12px; }
+
+/* Pillars */
+.pillars { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, var(--line)); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); min-width: 0; display: flex; flex-direction: column; }
+.card h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.card h2 .tag { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: color-mix(in srgb, var(--pc) 13%, transparent); color: var(--pc); font-size: 14px; font-weight: 900; flex: none; }
+.card .head { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.card .desc { color: var(--ink-2); font-size: 12px; margin: 0 0 8px; }
+.span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+.chart-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
+.kpi { text-align: right; min-width: 92px; }
+.kpi .k-label { font-size: 10px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; }
+.kpi .k-val { font-size: 28px; font-weight: 900; color: var(--pc); line-height: 1.1; }
+.kpi .k-sub { font-size: 12px; color: var(--ink-2); }
+.chart { width: 100%; min-height: 170px; position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .baseline { stroke: var(--axis); stroke-width: 1; }
+.chart .target { stroke: var(--target); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+.chart .series { stroke: var(--pc); stroke-width: 2; fill: none; }
+.chart .dot { fill: var(--pc); stroke: var(--surface); stroke-width: 2; }
+.chart .bar { fill: var(--pc); }
+.chart .bar.miss { fill: var(--miss); }
+.chart .hit { fill: transparent; }
+.chart .hit:hover + .bar, .chart .bar.on { opacity: .8; }
+.chart .xhair { stroke: var(--axis); stroke-width: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin-top: 6px; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.legend i.sw { width: 12px; height: 12px; border-radius: 3px; }
+.legend i.ln { width: 16px; height: 0; border-top: 2px solid var(--pc); }
+.legend i.ln.dash { border-top: 2px dashed var(--target); }
+details.tbl { margin-top: 8px; font-size: 12px; }
+details.tbl summary { color: var(--ink-2); cursor: pointer; }
+.status { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 12px; }
+.status .ic { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 800; }
+.status.good { color: var(--good-ink); } .status.good .ic { background: var(--good); }
+.status.warn { color: var(--warn-ink); } .status.warn .ic { background: var(--warn); color: #0b0b0b; }
+.status.bad { color: var(--bad-ink); } .status.bad .ic { background: var(--bad); }
+
+table.data { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.data th, table.data td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+table.data th { color: var(--ink-2); font-weight: 600; font-size: 11.5px; }
+table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data tfoot td { font-weight: 700; border-bottom: 0; }
+.scroll-x { overflow-x: auto; }
+
+.about { margin-top: 16px; }
+.about summary { cursor: pointer; font-weight: 700; font-size: 15px; color: var(--brand); padding: 2px 0; }
+.about .cols { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 28px; margin-top: 10px; font-size: 13.5px; }
+.about h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--label); margin: 6px 0 6px; }
+.about ul, .about ol { margin: 0; padding-left: 20px; }
+.about li { margin-bottom: 6px; }
+.about p { margin: 0 0 8px; }
+@media (max-width: 760px) { .about .cols { grid-template-columns: 1fr; } }
+@media print { .about { display: none; } }
+.related { margin-top: 16px; }
+.related h2 { margin: 0 0 4px; font-size: 15px; }
+.related ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 24px; }
+.related li { font-size: 13px; color: var(--ink-2); }
+.related li a { font-weight: 700; display: inline-block; margin-bottom: 1px; }
+@media print { .related { display: none; } }
+footer { text-align: center; color: var(--ink-2); font-size: 12px; margin: 20px 0 8px; letter-spacing: .06em; }
+footer .motto { font-weight: 700; color: var(--brand); letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
+
+/* Tooltip */
+#tip { position: fixed; pointer-events: none; background: #191c4d; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 50; display: none; max-width: 240px; }
+#tip .tv { font-weight: 700; font-size: 13px; }
+#tip .tr { display: flex; align-items: center; gap: 6px; }
+#tip .tr i { width: 12px; border-top: 2px solid var(--brand); }
+#tip .tr i.dash { border-top: 2px dashed var(--target); }
+#tip .tl { color: var(--ink-2); }
+
+/* Dialog editor */
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); padding: 0; width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(5,8,20,.7); }
+dialog form { display: flex; flex-direction: column; max-height: calc(100vh - 34px); }
+dialog .d-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+dialog .d-head h3 { margin: 0; font-size: 16px; }
+dialog .d-body { padding: 12px 16px; overflow: auto; }
+dialog .d-foot { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+dialog input, dialog select, dialog textarea { width: 100%; min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
+dialog table.edit { border-collapse: collapse; width: 100%; font-size: 13px; }
+dialog table.edit th { text-align: left; font-size: 12px; color: var(--ink-2); padding: 4px; font-weight: 600; }
+dialog table.edit td { padding: 3px 4px; }
+dialog .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+dialog label.f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); }
+dialog label.f > * { color: var(--ink); }
+dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
+
+
+/* Bowtie */
+.summary { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); min-width: 0; }
+.tile .name { font-weight: 700; text-transform: uppercase; font-size: 11.5px; letter-spacing: .06em; color: var(--ink-2); }
+.tile .val { font-size: 20px; font-weight: 800; margin: 2px 0; overflow-wrap: anywhere; }
+.tile .sub { color: var(--ink-2); font-size: 12px; }
+.card .head .btn { flex: none; }
+.head .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.scrollnote { font-size: 12px; color: var(--ink-2); margin: 0 0 6px; }
+.gy { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 18px; font-size: 13.5px; }
+.gy-item .q { display: block; font-size: 11px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+.bt { overflow-x: auto; }
+.bt svg { display: block; }
+.bt text { font-size: 11px; fill: var(--ink); }
+.bt text.small { font-size: 10px; }
+.bt text.side { font-size: 11px; font-weight: 700; letter-spacing: .08em; fill: var(--ink-2); text-transform: uppercase; }
+.bt .node { cursor: pointer; }
+.bt .node:focus { outline: none; }
+.bt .path { stroke: var(--axis); stroke-width: 2; fill: none; }
+.bt .box { stroke-width: 1.5; }
+.bt .threat .box { fill: color-mix(in srgb, var(--brand) 13%, var(--surface)); stroke: var(--brand); }
+.bt .cons .box { fill: color-mix(in srgb, var(--p) 13%, var(--surface)); stroke: var(--p); }
+.bt .bar .box { fill: var(--surface-2); }
+.bt .bar.effective .box { stroke: var(--good); }
+.bt .bar.degraded .box { stroke: var(--warn); stroke-dasharray: 6 3; }
+.bt .bar.failed .box { stroke: var(--bad); stroke-dasharray: 2 3; fill: color-mix(in srgb, var(--bad) 12%, var(--surface-2)); }
+.bt .ic.effective { fill: var(--good); } .bt .ic.degraded { fill: var(--warn); } .bt .ic.failed { fill: var(--bad); }
+.bt .ict { font-size: 9px; font-weight: 800; fill: #fff; }
+.bt .ict.degraded { fill: #0b0b0b; }
+.bt .knot { fill: color-mix(in srgb, var(--c) 20%, var(--surface)); stroke: var(--c); stroke-width: 2.5; }
+.bt .hazard .inner { fill: var(--surface); }
+.bt .ef { fill: var(--empty); stroke: var(--line); }
+.bt .ef.open { fill: color-mix(in srgb, var(--warn) 22%, var(--surface)); stroke: var(--warn); }
+.bt .node:focus-visible .box, .bt .node:focus-visible .knot, .bt .node.sel .box, .bt .node.sel .knot { stroke: var(--focus); stroke-width: 3.5; stroke-dasharray: none; }
+.bt .pst.good { fill: var(--good-ink); } .bt .pst.warn { fill: var(--warn-ink); } .bt .pst.bad { fill: var(--bad-ink); }
+.inspect { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 12px; background: var(--surface-2); }
+.inspect h3 { margin: 0 0 4px; font-size: 15px; }
+.inspect .kind { font-size: 11px; color: var(--label); text-transform: uppercase; letter-spacing: .06em; }
+.inspect .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.inspect dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 18px; margin: 8px 0 0; font-size: 13px; }
+.inspect dt { font-size: 11px; color: var(--ink-2); }
+.inspect dd { margin: 0; }
+.inspect ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+.inspect li { margin: 2px 0; }
+.chips { display: inline-flex; gap: 3px; vertical-align: middle; }
+.chips i { width: 14px; height: 14px; border-radius: 3px; border: 2px solid; display: inline-block; }
+.chips i.effective { border-color: var(--good); background: color-mix(in srgb, var(--good) 35%, transparent); }
+.chips i.degraded { border-color: var(--warn); border-style: dashed; }
+.chips i.failed { border-color: var(--bad); border-style: dotted; }
+table.data .why { color: var(--ink-2); font-size: 11px; font-weight: 400; }
+table.data tr.grp th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--label); padding-top: 10px; }
+table.data td.note { color: var(--ink-2); font-size: 12px; max-width: 280px; }
+#tPaths { min-width: 440px; }
+#tReg { min-width: 760px; }
+.filter { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--ink-2); }
+dialog .wide { grid-column: 1 / -1; }
+dialog .efb { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+dialog .efb .ctl { display: grid; grid-template-columns: minmax(0,1fr) 150px auto; gap: 6px; align-items: end; }
+dialog .efb .btn { align-self: flex-start; }
+@media (max-width: 1100px) { .summary { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 1180px) { .span-5, .span-7 { grid-column: span 12; } }
+@media (max-width: 640px) { .wrap { padding: 12px 16px; } .toolbar .note { margin-left: 0; } .summary { grid-template-columns: 1fr; } dialog .efb .ctl { grid-template-columns: 1fr; } .card .head { flex-wrap: wrap; gap: 8px; } }
+@media print {
+  :root { color-scheme: light; --page:#fff; --surface:#fff; --surface-2:#f6f7fb; --ink:#191919; --ink-2:#555; --line:#ccc; --grid:#e5e5e5; --axis:#999; --label:#1f4f8a; --brand:#0e7490; --target:#555; --empty:#eee; --shadow:none; --good-ink:#006c10; --warn-ink:#8a5a00; --bad-ink:#b3261e; }
+  body { background-image: none; }
+  .hubbar, .stripe, .toolbar, .btn, .no-print, .inspect { display: none !important; }
+  .wrap { max-width: none; padding: 0; }
+  .card { break-inside: avoid; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the bowtie</a>
+<a class="hubbar no-print" href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
+<div class="stripe" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="board-head">
+    <div>
+      <div class="kicker">Risk · Example line</div>
+      <h1>Bowtie</h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="meta"><a href="fta.html">Fault tree analysis</a><a href="fmea.html">Process FMEA</a><a href="board.html">SQCDP production board</a></div>
+  </header>
+
+  <div class="toolbar" role="toolbar" aria-label="Bowtie tools">
+    <button class="btn primary" type="button" id="btnMeta">Hazard and top event</button>
+    <button class="btn" type="button" id="btnExport">Export data</button>
+    <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
+    <input type="file" id="fileImport" accept="application/json,.json" hidden>
+    <button class="btn" type="button" id="btnPrint">Print</button>
+    <button class="btn" type="button" id="btnReset">Reset to example</button>
+    <span class="note" id="saveNote">Data is saved in this browser only.</span>
+  </div>
+  <div id="banners"></div>
+
+  <main id="main">
+    <section class="summary" aria-label="Bowtie summary" id="summary"></section>
+
+    <div class="pillars">
+      <section class="card span-12" aria-labelledby="h-def">
+        <div class="head"><h2 id="h-def"><span class="tag" aria-hidden="true">1</span>Hazard and top event</h2><button class="btn small" type="button" id="btnDef">Edit</button></div>
+        <p class="desc">The hazard is what could cause harm when it is not kept under control. The top event is the moment control is lost: before it, barriers prevent it happening; after it, barriers limit the harm.</p>
+        <div class="gy" id="def"></div>
+      </section>
+
+      <section class="card span-12" aria-labelledby="h-bt">
+        <div class="head"><h2 id="h-bt"><span class="tag" aria-hidden="true">2</span>Bowtie diagram</h2><div class="acts"><button class="btn small" type="button" id="btnAddT">Add threat</button><button class="btn small" type="button" id="btnAddC">Add consequence</button></div></div>
+        <p class="desc">Threats on the left lead to the top event in the middle, and the top event leads to consequences on the right. Prevention barriers sit on the left-hand paths and mitigation barriers on the right. Select any box to see its details and edit it.</p>
+        <div class="bt" id="bt"></div>
+        <div class="legend"><span><i class="sw" style="background:var(--brand)"></i>Threat</span><span><i class="sw" style="background:var(--c)"></i>Top event</span><span><i class="sw" style="background:var(--p)"></i>Consequence</span><span><span class="chips"><i class="effective"></i></span> Effective barrier</span><span><span class="chips"><i class="degraded"></i></span> Degraded</span><span><span class="chips"><i class="failed"></i></span> Failed or not in place</span><span><i class="sw" style="background:var(--warn)"></i>Escalation factor with no effective control</span></div>
+        <div class="inspect" id="inspect" aria-live="polite"></div>
+      </section>
+
+      <section class="card span-12" aria-labelledby="h-paths">
+        <div class="head"><h2 id="h-paths"><span class="tag" aria-hidden="true">3</span>Barrier strength by path</h2></div>
+        <p class="desc" id="pathsDesc"></p>
+        <div class="scroll-x"><table class="data" id="tPaths"></table></div>
+      </section>
+
+      <section class="card span-12" aria-labelledby="h-reg">
+        <div class="head"><h2 id="h-reg"><span class="tag" aria-hidden="true">4</span>Barrier register</h2><label class="filter"><input type="checkbox" id="onlyAttn"> Only barriers needing attention</label></div>
+        <p class="desc">Every barrier with its owner and last check, worst first. Escalation factors are conditions that make a barrier fail, such as a bypass or wear; each needs its own control.</p>
+        <div class="scroll-x"><table class="data" id="tReg"></table></div>
+      </section>
+    </div>
+
+    <details class="card about">
+      <summary>About this page</summary>
+      <div class="cols">
+        <div>
+          <h3>What this is</h3>
+          <p>A working bowtie as a single HTML page with no install and no server. A bowtie shows one hazardous event and every barrier around it on one picture, so a team can see where protection is thin.</p>
+          <ol>
+            <li><b>Hazard and top event.</b> Name what could cause harm and the moment control of it is lost.</li>
+            <li><b>Threats and consequences.</b> List what could cause the top event, and what could follow from it.</li>
+            <li><b>Barriers.</b> Put each prevention barrier on the threat path it blocks and each mitigation barrier on the consequence path it limits, in the order they act. Record its type, owner, last check and whether it works today.</li>
+            <li><b>Escalation factors.</b> Add the conditions that could defeat a barrier, and the controls that stop them.</li>
+          </ol>
+          <h3>The rules the page applies</h3>
+          <ul>
+            <li>A path meets the minimum when it has at least the set number of effective barriers (2 by default). If it only gets there by counting degraded barriers, or every effective barrier relies on human action, it is flagged.</li>
+            <li>An escalation factor is open when none of its controls is effective.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Limits</h3>
+          <ul>
+            <li><b>Qualitative.</b> The page counts barriers; it does not work out a probability. Use the fault tree page to quantify the left-hand side.</li>
+            <li><b>Independence is not checked.</b> Two barriers that share a part, such as the same safety relay, can fail together. Check that by hand.</li>
+            <li><b>Not every control is a barrier.</b> A barrier must be able to stop the sequence on its own: detect, decide and act. Training, procedures and inspections usually support a barrier rather than being one.</li>
+            <li><b>Not a risk assessment.</b> Machinery safety has its own legal and standards requirements, and this page does not replace them. The example is illustrative.</li>
+            <li><b>A prototype.</b> Data is kept in this browser, with no sign-in or change history.</li>
+          </ul>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <nav class="card related" aria-labelledby="h-related">
+    <h2 id="h-related">Related tools</h2>
+    <p class="desc" style="margin:0">Separate pages; no data passes between them.</p>
+    <ul>
+      <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>The safety cross records the near misses and injuries a weak path lets through.</li>
+      <li><a href="fta.html" style="color:var(--brand)">Fault tree analysis</a><br>Puts numbers on the left-hand side: how causes combine into the top event.</li>
+      <li><a href="fmea.html" style="color:var(--brand)">Process FMEA</a><br>Rates every failure mode in the process; a bowtie looks at one serious event in depth.</li>
+      <li><a href="red-x.html" style="color:var(--brand)">Red X search</a><br>Finds the main cause of a quality problem by comparing the best and worst parts.</li>
+    </ul>
+  </nav>
+
+  <footer>
+    <p>The example data is illustrative. Replace it with your own using the Edit buttons.</p>
+  </footer>
+</div>
+
+<div id="tip" role="status" aria-live="polite"></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" id="dlgForm">
+  <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" aria-label="Close">Close</button></div>
+  <div class="d-body" id="dlgBody"></div>
+  <div class="d-foot" id="dlgFoot"></div>
+</form></dialog>
+
+<script>
+(function () {
+"use strict";
+/* ---------- helpers ---------- */
+function $(s, r) { return (r || document).querySelector(s); }
+function el(tag, attrs, kids) {
+  var n = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    if (k === "text") n.textContent = attrs[k];
+    else if (k === "class") n.className = attrs[k];
+    else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), attrs[k]);
+    else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) n.setAttribute(k, attrs[k]);
+  }
+  (kids || []).forEach(function (c) { if (c !== null && c !== undefined) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return n;
+}
+var SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, text) {
+  var n = document.createElementNS(SVGNS, tag);
+  for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function num(v, d) { var x = parseFloat(v); return isFinite(x) ? x : (d === undefined ? 0 : d); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function parseISO(s) { var p = String(s || "").split("-"); return new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1); }
+function fmtDay(s) { return parseISO(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }); }
+function fmtDate(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""; }
+function fmtShort(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""; }
+function fmtN(n, dp) { return Number(n).toLocaleString("en-GB", { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+
+function banner(text, buttons) {
+  var b = el("div", { class: "banner", role: "alert" }, [el("p", { style: "margin:0 0 6px", text: text })]);
+  var row = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" });
+  (buttons || []).forEach(function (x) { row.appendChild(el("button", { class: "btn small", type: "button", text: x[0], onclick: function () { x[1](b); } })); });
+  b.appendChild(row); $("#banners").appendChild(b); return b;
+}
+function download(text, name, type) {
+  var a = el("a", { href: URL.createObjectURL(new Blob([text], { type: type })), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+
+/* ---------- tooltip ---------- */
+var tip = $("#tip");
+function showTip(evt, rows) {
+  tip.textContent = "";
+  var src = evt.target && evt.target.closest ? evt.target.closest(".card") : null, pc = src ? getComputedStyle(src).getPropertyValue("--pc").trim() : "";
+  rows.forEach(function (r, i) {
+    var line = el("div", { class: i === 0 && r.head ? "tl" : "tr" });
+    if (r.head) line.textContent = r.head;
+    else {
+      if (r.key) line.appendChild(el("i", { class: r.key === "dash" ? "dash" : "", style: (r.color || (r.key === "line" && pc)) ? "border-top-color:" + (r.color || pc) : null }));
+      line.appendChild(el("span", { class: "tv", text: r.value }));
+      line.appendChild(el("span", { class: "tl", text: r.label }));
+    }
+    tip.appendChild(line);
+  });
+  tip.style.display = "block";
+  var x, y;
+  if (evt.clientX !== undefined && evt.type !== "focus") { x = evt.clientX; y = evt.clientY; }
+  else { var r = evt.target.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; }
+  var w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x + 12)) + "px";
+  tip.style.top = Math.max(8, y - h - 12) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+/* ---------- status ---------- */
+function statusEl(level, text) {
+  var sym = level === "good" ? "✓" : level === "warn" ? "!" : "✕";
+  return el("span", { class: "status " + level }, [el("span", { class: "ic", "aria-hidden": "true", text: sym }), text]);
+}
+function vsTarget(actual, target, cautionGap) {
+  if (actual >= target) return "good";
+  return (target - actual) <= (cautionGap || 0) ? "warn" : "bad";
+}
+
+
+function ticks(mn, mx, n) {
+  var step = (mx - mn) / n, mag = Math.pow(10, Math.floor(Math.log10(step))), f = step / mag;
+  step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+  var out = []; for (var v = Math.ceil(mn / step) * step; v <= mx + 1e-9; v += step) out.push(+v.toFixed(6)); return out;
+}
+
+var dlg = $("#dlg");
+function openDialog(title, body, onSave, extraFoot) {
+  $("#dlgTitle").textContent = title;
+  var b = $("#dlgBody"); b.textContent = ""; b.appendChild(body);
+  var f = $("#dlgFoot"); f.textContent = "";
+  (extraFoot || []).forEach(function (x) { f.appendChild(x); });
+  f.appendChild(el("button", { class: "btn", type: "submit", value: "cancel", text: "Cancel" }));
+  var sb = el("button", { class: "btn primary", type: "button", text: "Save" });
+  sb.addEventListener("click", function () { if (onSave() !== false) { dlg.close(); commit(); } });
+  f.appendChild(sb);
+  dlg.showModal();
+}
+function field(label, input) { return el("label", { class: "f" }, [label, input]); }
+function inp(type, value, extra) { var a = Object.assign({ type: type, value: value === undefined || value === null ? "" : value }, extra || {}); return el("input", a); }
+
+
+var KEY = "sqcdp_bowtie_v1";
+var seq = 0;
+function uid(p) { seq += 1; return p + Date.now().toString(36) + seq; }
+var TYPES = [["passive", "Passive hardware"], ["active", "Active hardware"], ["hwhuman", "Hardware and human"], ["human", "Human action"]];
+var STATES = [["effective", "Effective"], ["degraded", "Degraded"], ["failed", "Failed or not in place"]];
+function lab(list, k) { for (var i = 0; i < list.length; i++) if (list[i][0] === k) return list[i][1]; return k || "–"; }
+var SYM = { effective: "✓", degraded: "!", failed: "✕" }, LVL = { effective: "good", degraded: "warn", failed: "bad" };
+
+function B(id, name, type, status, owner, checked, note, esc) { return { id: id, name: name, type: type, status: status, owner: owner, checked: checked, note: note || "", esc: esc || [] }; }
+function example() {
+  return {
+    version: 1,
+    meta: { title: "Bowtie", hazard: "Hydraulic bearing press at station 20 (25 kN ram)", topEvent: "Hand in the ram area during a stroke", scope: "Station 20 bearing press: production on all shifts, setting and maintenance", owner: "Area manager", date: "2026-12-01", minBarriers: 2 },
+    threats: [
+      { id: "t1", text: "Operator reaches in to reposition a bearing during the stroke", barriers: [
+        B("b1", "Bearing loaded in a fixture outside the guard", "passive", "effective", "Engineering", "2026-11-20"),
+        B("b2", "Two-hand start control", "active", "effective", "Maintenance", "2026-11-24"),
+        B("b3", "Light curtain stops the ram", "active", "effective", "Maintenance", "2026-11-24", "", [
+          { id: "e1", text: "Light curtain bypassed to keep the line running", controls: [{ name: "Safety relay shows any bypass on the press screen", status: "effective" }, { name: "Weekly bypass audit by the team leader", status: "degraded" }] }])
+      ] },
+      { id: "t2", text: "Two-hand control defeated, one button taped down", barriers: [
+        B("b4", "Anti-tie-down: both buttons within 0.5 s", "active", "effective", "Maintenance", "2026-11-24"),
+        B("b5", "Light curtain stops the ram", "active", "effective", "Maintenance", "2026-11-24")
+      ] },
+      { id: "t3", text: "Ram drifts down while the operator clears a jam", barriers: [
+        B("b6", "Hydraulic lock valve holds the ram", "active", "degraded", "Maintenance", "2026-11-12", "3 mm drift in 10 minutes at the November test. Seal kit ordered.", [
+          { id: "e2", text: "Seal wear between six-monthly drift tests", controls: [{ name: "Drift test every six months", status: "degraded" }] }]),
+        B("b7", "Ram block fitted before clearing a jam", "hwhuman", "failed", "Team leader", "2026-11-12", "Block missing from station 20 since 12 Nov; jams cleared without it.")
+      ] },
+      { id: "t4", text: "Maintenance under the ram with stored hydraulic pressure", barriers: [
+        B("b8", "Accumulator dump valve opens at isolation", "active", "effective", "Maintenance", "2026-10-30"),
+        B("b9", "Lockout with pressure dump and test", "hwhuman", "effective", "Maintenance", "2026-10-30", "", [
+          { id: "e3", text: "Contractor not trained in the site lockout", controls: [{ name: "Permit to work checks training records", status: "effective" }] }])
+      ] }
+    ],
+    cons: [
+      { id: "c1", text: "Crush injury to fingers or hand", barriers: [
+        B("m1", "Pinch-point mode: 4 kN in the first 6 mm", "active", "effective", "Engineering", "2026-11-24"),
+        B("m2", "Emergency stop in reach, ram retracts", "hwhuman", "effective", "Maintenance", "2026-11-24"),
+        B("m3", "Trained first aider on every shift", "human", "effective", "Area manager", "2026-11-01")
+      ] },
+      { id: "c2", text: "Tooling damaged and parts scrapped", barriers: [
+        B("m4", "Force monitor stops the press at its limit", "active", "effective", "Quality engineer", "2026-11-20"),
+        B("m5", "Tooling check after any emergency stop", "human", "degraded", "Team leader", "2026-11-05", "Check sheet not filled in after 2 of the last 5 stops.")
+      ] },
+      { id: "c3", text: "Line stopped for investigation", barriers: [
+        B("m6", "Spare tooling kit at the line", "passive", "effective", "Maintenance", "2026-11-15"),
+        B("m7", "Backup press fixture at station 19", "hwhuman", "effective", "Production manager", "2026-11-15")
+      ] }
+    ]
+  };
+}
+
+/* ---------- storage ---------- */
+var S, storageOK = true;
+function validPath(p) { return p && typeof p === "object" && Array.isArray(p.barriers) && p.barriers.every(function (b) { return b && typeof b === "object" && typeof b.name === "string"; }); }
+function valid(d) { return d && typeof d === "object" && d.meta && Array.isArray(d.threats) && Array.isArray(d.cons) && d.threats.every(validPath) && d.cons.every(validPath); }
+function normalise(d) {
+  var seen = {};
+  function fix(o, p) { if (!o.id || seen[o.id]) o.id = uid(p); seen[o.id] = 1; }
+  d.threats.concat(d.cons).forEach(function (p, i) {
+    fix(p, i < d.threats.length ? "t" : "c"); p.text = String(p.text || "");
+    p.barriers.forEach(function (b) {
+      fix(b, "b");
+      if (!LVL[b.status]) b.status = "effective";
+      if (!b.esc || !Array.isArray(b.esc)) b.esc = [];
+      b.esc.forEach(function (e) { fix(e, "e"); if (!Array.isArray(e.controls)) e.controls = []; e.controls.forEach(function (c) { if (!LVL[c.status]) c.status = "effective"; }); });
+    });
+  });
+  return d;
+}
+function load() {
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
+  if (raw === null) return example();
+  try { var d = JSON.parse(raw); if (valid(d)) return normalise(d); throw new Error("bad shape"); }
+  catch (e) {
+    try { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } catch (e2) {}
+    setTimeout(function () {
+      banner("The data saved in this browser could not be read, so the example is shown instead. A copy of the unreadable data has been kept and nothing has been saved over it.", [
+        ["Download the unreadable copy", function () { download(raw, "bowtie-unreadable.txt", "text/plain"); }],
+        ["Dismiss", function (b) { b.remove(); }]]);
+    });
+    return example();
+  }
+}
+function save() {
+  if (!storageOK) return;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); $("#saveNote").textContent = "Saved in this browser at " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + "."; }
+  catch (e) { $("#saveNote").textContent = "Could not save in this browser (storage full or blocked). Export your data to keep it."; }
+}
+
+/* ---------- analysis ---------- */
+function minB() { var m = parseInt(S.meta.minBarriers, 10); return m >= 1 && m <= 5 ? m : 2; }
+function efOpen(e) { return !(e.controls || []).some(function (c) { return c.status === "effective"; }); }
+function pathInfo(p) {
+  var min = minB(), n = { effective: 0, degraded: 0, failed: 0 }, human = 0, lvl, why;
+  p.barriers.forEach(function (b) { n[b.status] += 1; if (b.status === "effective" && b.type === "human") human += 1; });
+  if (n.effective >= min && human === n.effective) { lvl = "warn"; why = "Relies on human action only"; }
+  else if (n.effective >= min) { lvl = "good"; why = "Meets the minimum"; }
+  else if (n.effective + n.degraded >= min) { lvl = "warn"; why = "Meets it only by counting degraded barriers"; }
+  else { lvl = "bad"; why = n.effective ? "Below the minimum" : "No effective barrier"; }
+  return { n: n, min: min, lvl: lvl, why: why };
+}
+function allBarriers() {
+  var out = [];
+  [["prev", S.threats], ["mit", S.cons]].forEach(function (s) { s[1].forEach(function (p, pi) { p.barriers.forEach(function (b, bi) { out.push({ b: b, side: s[0], path: p, pi: pi, bi: bi }); }); }); });
+  return out;
+}
+function needsAttention(b) { return b.status !== "effective" || b.esc.some(efOpen); }
+function find(id) {
+  if (id === "top") return { kind: "top" };
+  var i, j, lists = [["threat", "prev", S.threats], ["cons", "mit", S.cons]];
+  for (var k = 0; k < 2; k++) {
+    var L = lists[k][2];
+    for (i = 0; i < L.length; i++) {
+      if (L[i].id === id) return { kind: lists[k][0], side: lists[k][1], obj: L[i], pi: i, list: L };
+      for (j = 0; j < L[i].barriers.length; j++) if (L[i].barriers[j].id === id) return { kind: "barrier", side: lists[k][1], obj: L[i].barriers[j], path: L[i], pi: i, bi: j, list: L[i].barriers };
+    }
+  }
+  return null;
+}
+function plural(n, w, ws) { return n + " " + (n === 1 ? w : (ws || w + "s")); }
+
+/* ---------- render ---------- */
+var sel = null;
+function render() {
+  var M = S.meta;
+  document.title = (M.title || "Bowtie") + (M.topEvent ? " – " + M.topEvent : "");
+  $("header h1").textContent = M.title || "Bowtie";
+  var meta = $("#meta"); meta.textContent = "";
+  [["Hazard", M.hazard], ["Reviewed", fmtDate(M.date)], ["Owner", M.owner]].forEach(function (p) { if (p[1]) meta.appendChild(el("span", null, [p[0] + ": ", el("b", { text: p[1] })])); });
+  if (sel && !find(sel)) sel = null;
+  renderSummary(); renderDef(); drawBowtie(); renderInspect(); renderPaths(); renderReg();
+}
+function sideTile(name, list, noun, nouns) {
+  var info = list.map(pathInfo), ok = info.filter(function (x) { return x.lvl === "good"; }).length;
+  var bad = info.filter(function (x) { return x.lvl === "bad"; }).length, warn = info.filter(function (x) { return x.lvl === "warn"; }).length;
+  if (!list.length) return [name, "None yet", "Add " + nouns + " to the diagram", null, ""];
+  return [name, ok + " of " + plural(list.length, noun, nouns), "meet the minimum of " + minB() + " effective barrier" + (minB() === 1 ? "" : "s"),
+    bad ? "bad" : warn ? "warn" : "good", bad ? plural(bad, noun, nouns) + " below the minimum" + (warn ? ", " + warn + " flagged" : "") : warn ? plural(warn, noun, nouns) + " flagged" : "All " + nouns + " covered"];
+}
+function renderSummary() {
+  var M = S.meta, all = allBarriers(), deg = 0, fail = 0, open = 0;
+  all.forEach(function (x) { if (x.b.status === "degraded") deg++; if (x.b.status === "failed") fail++; open += x.b.esc.filter(efOpen).length; });
+  var attn = all.filter(function (x) { return needsAttention(x.b); }).length, parts = [];
+  if (deg) parts.push(deg + " degraded"); if (fail) parts.push(fail + " failed");
+  var sub = (parts.length ? parts.join(", ") : "No degraded or failed barriers") + (open ? "; " + plural(open, "open escalation factor") : "");
+  var tiles = [
+    ["1 · Top event", M.topEvent || "–", M.hazard ? "Hazard: " + M.hazard : "", null, ""],
+    sideTile("2 · Prevention", S.threats, "threat"),
+    sideTile("3 · Mitigation", S.cons, "consequence"),
+    ["4 · Needs attention", plural(attn, "barrier"), sub, fail ? "bad" : (deg || open) ? "warn" : all.length ? "good" : null, fail ? "Fix the failed barrier" + (fail > 1 ? "s" : "") + " first" : (deg || open) ? "Plan the repairs" : "All barriers effective"]
+  ];
+  var box = $("#summary"); box.textContent = "";
+  tiles.forEach(function (t) {
+    var d = el("div", { class: "tile" }, [el("div", { class: "name", text: t[0] }), el("div", { class: "val", text: t[1] }), el("div", { class: "sub", text: t[2] })]);
+    if (t[3]) d.appendChild(el("div", { style: "margin-top:4px" }, [statusEl(t[3], t[4])]));
+    box.appendChild(d);
+  });
+}
+function renderDef() {
+  var M = S.meta, box = $("#def"); box.textContent = "";
+  [["Hazard", M.hazard], ["Top event", M.topEvent], ["Scope", M.scope], ["Minimum per path", plural(minB(), "effective barrier")]].forEach(function (r) {
+    box.appendChild(el("div", { class: "gy-item" }, [el("span", { class: "q", text: r[0] }), r[1] || "–"]));
+  });
+}
+
+/* text measuring and wrapping for the SVG */
+var MEAS = null;
+function textW(s, size, weight) {
+  if (!MEAS) MEAS = document.createElement("canvas").getContext("2d");
+  MEAS.font = (weight || 400) + " " + size + "px " + getComputedStyle(document.body).fontFamily;
+  return MEAS.measureText(s).width;
+}
+function wrap(s, maxW, size, maxLines, weight) {
+  var words = String(s || "").split(/\s+/).filter(Boolean), lines = [], cur = "";
+  words.forEach(function (w) { var t = cur ? cur + " " + w : w; if (!cur || textW(t, size, weight) <= maxW) cur = t; else { lines.push(cur); cur = w; } });
+  if (cur) lines.push(cur);
+  if (lines.length > maxLines) {
+    lines = lines.slice(0, maxLines);
+    var last = lines[maxLines - 1];
+    while (last.length > 1 && textW(last + "…", size, weight) > maxW) last = last.slice(0, -1);
+    lines[maxLines - 1] = last.replace(/\s+$/, "") + "…";
+  }
+  return lines;
+}
+function textBlock(g, lines, cx, cy, size, weight, cls) {
+  var lh = size * 1.25, y0 = cy - (lines.length - 1) * lh / 2 + size * 0.35;
+  lines.forEach(function (l, i) { g.appendChild(sv("text", { x: cx, y: y0 + i * lh, "text-anchor": "middle", class: cls || "", style: "font-size:" + size + "px" + (weight ? ";font-weight:" + weight : "") }, l)); });
+}
+function nodeG(cls, id, label) {
+  var g = sv("g", { class: "node " + cls + (sel === id ? " sel" : ""), tabindex: 0, role: "button", "aria-label": label, "aria-pressed": sel === id ? "true" : "false", "data-id": id });
+  g.addEventListener("click", function () { select(id, true); });
+  g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(id, true); } });
+  return g;
+}
+function select(id, refocus) {
+  sel = id; render();
+  if (refocus) { var n = document.querySelector('#bt [data-id="' + id + '"]'); if (n) n.focus(); }
+}
+
+function drawBowtie() {
+  var host = $("#bt"); host.textContent = "";
+  var T = S.threats, C = S.cons, M = S.meta;
+  var BW = 96, BH = 54, BG = 8, NW = 120, NH = 64, CW = 270, R = 56, ROW = 96, HZW = 150, HZH = 70, TOP = 26;
+  var maxL = Math.max(1, Math.max.apply(null, [0].concat(T.map(function (p) { return p.barriers.length; })))),
+      maxR = Math.max(1, Math.max.apply(null, [0].concat(C.map(function (p) { return p.barriers.length; }))));
+  var sideL = NW + 16 + maxL * (BW + BG) + 12, sideR = NW + 16 + maxR * (BW + BG) + 12;
+  var minW = sideL + CW + sideR, W = Math.max(minW, Math.floor(host.clientWidth || minW));
+  sideL += (W - minW) / 2; sideR += (W - minW) / 2;
+  var cx = sideL + CW / 2, n = Math.max(T.length, C.length, 1);
+  var cy = Math.max(TOP + n * ROW / 2, TOP + HZH + 30 + R), H = Math.max(cy + n * ROW / 2, cy + R) + 8;
+  var leftEnd = cx - CW / 2, rightStart = cx + CW / 2;
+  var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "Bowtie diagram. The same information is in the tables below." });
+  var defs = sv("defs", {}), pat = sv("pattern", { id: "hzp", width: 12, height: 12, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+  pat.appendChild(sv("rect", { width: 6, height: 12, fill: "#FFB800" })); pat.appendChild(sv("rect", { x: 6, width: 6, height: 12, fill: "#16161a" }));
+  defs.appendChild(pat); svg.appendChild(defs);
+
+  var lStep = (leftEnd - 12 - (NW + 16)) / maxL, rStep = (W - NW - 16 - (rightStart + 12)) / maxR;
+  [["Threats", 2 + NW / 2], ["Prevention barriers", (NW + 16 + leftEnd - 12) / 2], ["Mitigation barriers", (rightStart + 12 + W - NW - 16) / 2], ["Consequences", W - 2 - NW / 2]].forEach(function (l) {
+    svg.appendChild(sv("text", { x: l[1], y: 14, "text-anchor": "middle", class: "side" }, l[0]));
+  });
+  function rowY(i, k) { return cy + (i - (k - 1) / 2) * ROW; }
+  function edge(x, y) { var dx = x - cx, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy) || 1; return [cx + dx / d * R, cy + dy / d * R]; }
+  var layer = sv("g", {}); svg.appendChild(layer);
+
+  function drawSide(list, side) {
+    list.forEach(function (p, i) {
+      var y = rowY(i, list.length), left = side === "prev";
+      var nx = left ? 2 : W - NW - 2, joinX = left ? leftEnd : rightStart, e = edge(joinX, y);
+      layer.appendChild(sv("path", { class: "path", d: left ? "M" + (nx + NW) + " " + y + "H" + joinX + "L" + e[0] + " " + e[1] : "M" + e[0] + " " + e[1] + "L" + joinX + " " + y + "H" + nx }));
+      var info = pathInfo(p), noun = left ? "Threat" : "Consequence";
+      var g = nodeG(left ? "threat" : "cons", p.id, noun + ": " + p.text + ". " + info.why + ", " + info.n.effective + " effective barrier" + (info.n.effective === 1 ? "" : "s") + ".");
+      g.appendChild(sv("rect", { class: "box", x: nx, y: y - NH / 2, width: NW, height: NH, rx: 8 }));
+      textBlock(g, wrap(p.text, NW - 14, 11.5, 4, 600), nx + NW / 2, y, 11.5, 600);
+      g.appendChild(sv("text", { x: nx + NW / 2, y: y + NH / 2 + 14, "text-anchor": "middle", class: "small pst " + info.lvl }, (info.lvl === "good" ? "✓ " : info.lvl === "warn" ? "! " : "✕ ") + info.n.effective + " effective of " + info.min));
+      svg.appendChild(g);
+      p.barriers.forEach(function (b, k) {
+        var bx = left ? NW + 16 + lStep * (k + 0.5) : rightStart + 12 + rStep * (k + 0.5), x0 = bx - BW / 2, y0 = y - BH / 2;
+        var open = b.esc.filter(efOpen).length;
+        var bg = nodeG("bar " + b.status, b.id, (left ? "Prevention" : "Mitigation") + " barrier: " + b.name + ". " + lab(STATES, b.status) + ". " + lab(TYPES, b.type) + "." + (b.esc.length ? " " + plural(b.esc.length, "escalation factor") + (open ? ", " + open + " open." : ".") : ""));
+        bg.appendChild(sv("rect", { class: "box", x: x0, y: y0, width: BW, height: BH, rx: 6 }));
+        textBlock(bg, wrap(b.name, BW - 14, 11, 3), bx, y, 11);
+        bg.appendChild(sv("circle", { class: "ic " + b.status, cx: x0 + BW - 2, cy: y0 + 2, r: 7 }));
+        bg.appendChild(sv("text", { class: "ict " + b.status, x: x0 + BW - 2, y: y0 + 5.2, "text-anchor": "middle" }, SYM[b.status]));
+        if (b.esc.length) {
+          var t = plural(b.esc.length, "escalation factor"), tw = textW(t, 10) + 12;
+          bg.appendChild(sv("rect", { class: "ef" + (open ? " open" : ""), x: bx - tw / 2, y: y0 + BH + 5, width: tw, height: 15, rx: 7.5 }));
+          bg.appendChild(sv("text", { class: "small", x: bx, y: y0 + BH + 16, "text-anchor": "middle" }, t));
+        }
+        bg.appendChild(sv("title", {}, b.name));
+        svg.appendChild(bg);
+      });
+    });
+  }
+  drawSide(T, "prev"); drawSide(C, "mit");
+
+  layer.appendChild(sv("line", { class: "path", x1: cx, y1: TOP + HZH, x2: cx, y2: cy - R }));
+  var tg = nodeG("top", "top", "Top event: " + (M.topEvent || "not set") + ". Hazard: " + (M.hazard || "not set") + ".");
+  tg.appendChild(sv("rect", { class: "box", x: cx - HZW / 2, y: TOP, width: HZW, height: HZH, rx: 4, fill: "url(#hzp)", stroke: "none" }));
+  tg.appendChild(sv("rect", { class: "inner", x: cx - HZW / 2 + 6, y: TOP + 6, width: HZW - 12, height: HZH - 12, rx: 2 }));
+  tg.appendChild(sv("text", { x: cx, y: TOP + 19, "text-anchor": "middle", class: "side", style: "font-size:9.5px" }, "Hazard"));
+  textBlock(tg, wrap(M.hazard, HZW - 24, 10.5, 3), cx, TOP + 19 + (HZH - 25) / 2 + 2, 10.5);
+  tg.appendChild(sv("circle", { class: "knot", cx: cx, cy: cy, r: R }));
+  textBlock(tg, wrap(M.topEvent, 2 * R - 18, 11.5, 5, 700), cx, cy, 11.5, 700);
+  svg.appendChild(tg);
+  if (minW > (host.clientWidth || minW) + 1) host.appendChild(el("p", { class: "scrollnote", text: "The diagram is wider than the screen: scroll sideways to see all of it." }));
+  host.appendChild(svg);
+}
+
+function dl(rows) {
+  var d = el("dl");
+  rows.forEach(function (r) { if (r[1]) { d.appendChild(el("div", null, [el("dt", { text: r[0] }), el("dd", { text: r[1] })])); } });
+  return d;
+}
+function btn(text, fn, cls) { return el("button", { class: "btn small" + (cls ? " " + cls : ""), type: "button", text: text, onclick: fn }); }
+function renderInspect() {
+  var box = $("#inspect"); box.textContent = "";
+  var f = sel ? find(sel) : null, M = S.meta;
+  if (!f) { box.appendChild(el("p", { style: "margin:0;color:var(--ink-2);font-size:13px", text: "Select a threat, barrier, consequence or the top event in the diagram to see its details and edit it." })); return; }
+  if (f.kind === "top") {
+    box.appendChild(el("div", { class: "kind", text: "Top event" }));
+    box.appendChild(el("h3", { text: M.topEvent || "Not set" }));
+    box.appendChild(dl([["Hazard", M.hazard], ["Scope", M.scope], ["Owner", M.owner], ["Reviewed", fmtDate(M.date)]]));
+    box.appendChild(el("div", { class: "row" }, [btn("Edit", editMeta)]));
+    return;
+  }
+  if (f.kind === "threat" || f.kind === "cons") {
+    var info = pathInfo(f.obj), isT = f.kind === "threat";
+    box.appendChild(el("div", { class: "kind", text: (isT ? "Threat " : "Consequence ") + (f.pi + 1) + " of " + f.list.length }));
+    box.appendChild(el("h3", { text: f.obj.text }));
+    box.appendChild(statusEl(info.lvl, info.why + ": " + info.n.effective + " effective of " + info.min + " needed"));
+    var ul = el("ul");
+    f.obj.barriers.forEach(function (b) { ul.appendChild(el("li", null, [b.name + " · ", el("span", { class: "status " + LVL[b.status], text: lab(STATES, b.status) })])); });
+    if (!f.obj.barriers.length) ul.appendChild(el("li", { text: "No barriers yet." }));
+    box.appendChild(el("div", { style: "margin-top:8px;font-size:12px;color:var(--ink-2)", text: (isT ? "Prevention barriers, from the threat to the top event:" : "Mitigation barriers, from the top event to the consequence:") }));
+    box.appendChild(ul);
+    box.appendChild(el("div", { class: "row" }, [btn("Edit", function () { editPath(f.kind, f.pi); }), btn("Add barrier", function () { editBarrier(f.kind, f.pi, -1); })]));
+    return;
+  }
+  var b = f.obj, left = f.side === "prev";
+  box.appendChild(el("div", { class: "kind", text: (left ? "Prevention barrier " : "Mitigation barrier ") + (f.bi + 1) + " of " + f.list.length + " on: " + f.path.text }));
+  box.appendChild(el("h3", { text: b.name }));
+  box.appendChild(statusEl(LVL[b.status], lab(STATES, b.status)));
+  box.appendChild(dl([["Type", lab(TYPES, b.type)], ["Owner", b.owner], ["Last checked", fmtDate(b.checked)], ["Notes", b.note]]));
+  if (b.esc.length) {
+    box.appendChild(el("div", { style: "margin-top:10px;font-size:12px;color:var(--ink-2)", text: "Escalation factors" }));
+    var eul = el("ul");
+    b.esc.forEach(function (e) {
+      var li = el("li", null, [el("b", { text: e.text }), " ", efOpen(e) ? statusEl("warn", "Open: no effective control") : statusEl("good", "Controlled")]);
+      var cl = el("ul");
+      e.controls.forEach(function (c) { cl.appendChild(el("li", null, [c.name + " · ", el("span", { class: "status " + LVL[c.status], text: lab(STATES, c.status) })])); });
+      if (!e.controls.length) cl.appendChild(el("li", { text: "No controls yet." }));
+      li.appendChild(cl); eul.appendChild(li);
+    });
+    box.appendChild(eul);
+  }
+  var row = el("div", { class: "row" }, [btn("Edit", function () { editBarrier(f.side === "prev" ? "threat" : "cons", f.pi, f.bi); })]);
+  var lbl = left ? ["Move toward the threat", "Move toward the top event"] : ["Move toward the top event", "Move toward the consequence"];
+  if (f.bi > 0) row.appendChild(btn(lbl[0], function () { move(f, -1); }));
+  if (f.bi < f.list.length - 1) row.appendChild(btn(lbl[1], function () { move(f, 1); }));
+  box.appendChild(row);
+}
+function move(f, dir) {
+  var L = f.list, i = f.bi, j = i + dir, t = L[i]; L[i] = L[j]; L[j] = t;
+  commit(); var n = document.querySelector('#bt [data-id="' + f.obj.id + '"]'); if (n) n.focus();
+}
+function chips(p) { var c = el("span", { class: "chips", "aria-hidden": "true" }); p.barriers.forEach(function (b) { c.appendChild(el("i", { class: b.status })); }); return c; }
+function renderPaths() {
+  $("#pathsDesc").textContent = "Each path needs at least " + plural(minB(), "effective barrier") + ". Degraded and failed barriers do not count towards it.";
+  var t = $("#tPaths"); t.textContent = "";
+  t.appendChild(el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "Path" }), el("th", { scope: "col", text: "Barriers" }), el("th", { scope: "col", class: "num", text: "Effective" }), el("th", { scope: "col", text: "Status" })])]));
+  var tb = el("tbody");
+  [["Prevention: threats", S.threats], ["Mitigation: consequences", S.cons]].forEach(function (g) {
+    tb.appendChild(el("tr", { class: "grp" }, [el("th", { colspan: 4, scope: "colgroup", text: g[0] })]));
+    if (!g[1].length) tb.appendChild(el("tr", null, [el("td", { colspan: 4, class: "note", text: "None yet." })]));
+    g[1].forEach(function (p) {
+      var info = pathInfo(p);
+      tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:500" }, [p.text]), el("td", { style: "white-space:nowrap" }, [chips(p), el("span", { class: "why", text: " " + p.barriers.length })]),
+        el("td", { class: "num", style: "font-weight:800", text: String(info.n.effective) }), el("td", null, [statusEl(info.lvl, info.why)])]));
+    });
+  });
+  t.appendChild(tb);
+}
+function renderReg() {
+  var only = $("#onlyAttn").checked, t = $("#tReg"); t.textContent = "";
+  t.appendChild(el("thead", null, [el("tr", null, ["Barrier", "Path", "Status", "Owner", "Last checked", "Escalation factors", ""].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
+  var order = { failed: 0, degraded: 1, effective: 2 }, list = allBarriers().filter(function (x) { return !only || needsAttention(x.b); });
+  list.sort(function (a, c) { var d = order[a.b.status] - order[c.b.status]; if (d) return d; var oa = c.b.esc.filter(efOpen).length - a.b.esc.filter(efOpen).length; if (oa) return oa; return 0; });
+  var tb = el("tbody");
+  if (!list.length) tb.appendChild(el("tr", null, [el("td", { colspan: 7, class: "note", text: only ? "No barriers need attention." : "No barriers yet. Select a threat or consequence in the diagram and add one." })]));
+  list.forEach(function (x) {
+    var b = x.b, open = b.esc.filter(efOpen).length;
+    tb.appendChild(el("tr", null, [
+      el("th", { scope: "row", style: "font-weight:600" }, [b.name, el("div", { class: "why", text: lab(TYPES, b.type) })]),
+      el("td", { class: "note" }, [el("div", { style: "font-size:11px;color:var(--label)", text: x.side === "prev" ? "Prevention" : "Mitigation" }), x.path.text]),
+      el("td", null, [statusEl(LVL[b.status], lab(STATES, b.status))]),
+      el("td", { text: b.owner || "–" }),
+      el("td", { text: b.checked ? fmtDate(b.checked) : "–" }),
+      el("td", null, b.esc.length ? [String(b.esc.length), open ? el("div", null, [statusEl("warn", open + " open")]) : null] : [el("span", { class: "why", text: "None" })]),
+      el("td", null, [el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit " + b.name, onclick: function () { editBarrier(x.side === "prev" ? "threat" : "cons", x.pi, x.bi); } })])
+    ]));
+  });
+  t.appendChild(tb);
+}
+
+/* ---------- editors ---------- */
+function bad(input, msg) { input.focus(); input.setCustomValidity(msg); input.reportValidity(); input.addEventListener("input", function () { input.setCustomValidity(""); }, { once: true }); return false; }
+function selectEl(list, value, label) { var s = el("select", label ? { "aria-label": label } : null); list.forEach(function (o) { var op = el("option", { value: o[0], text: o[1] }); if (value === o[0]) op.selected = true; s.appendChild(op); }); return s; }
+function editMeta() {
+  var M = S.meta, I = {}, fl = el("div", { class: "fields" });
+  I.title = inp("text", M.title); fl.appendChild(field("Title", I.title));
+  I.owner = inp("text", M.owner); fl.appendChild(field("Owner", I.owner));
+  I.date = inp("date", M.date); fl.appendChild(field("Reviewed on", I.date));
+  I.minBarriers = inp("number", minB(), { min: 1, max: 5, step: 1 }); fl.appendChild(field("Minimum effective barriers per path", I.minBarriers));
+  I.hazard = inp("text", M.hazard); fl.appendChild(el("label", { class: "f wide" }, ["Hazard: what could cause harm", I.hazard]));
+  I.topEvent = inp("text", M.topEvent); fl.appendChild(el("label", { class: "f wide" }, ["Top event: the moment control is lost", I.topEvent]));
+  I.scope = inp("text", M.scope); fl.appendChild(el("label", { class: "f wide" }, ["Scope", I.scope]));
+  openDialog("Hazard and top event", el("div", null, [el("p", { class: "hint", text: "Describe the top event as a loss of control, not as harm: harm belongs in the consequences." }), fl]), function () {
+    var m = Number(I.minBarriers.value);
+    if (!(m >= 1 && m <= 5 && Math.round(m) === m)) return bad(I.minBarriers, "Use a whole number from 1 to 5.");
+    if (!I.topEvent.value.trim()) return bad(I.topEvent, "Name the top event.");
+    ["title", "owner", "date", "hazard", "topEvent", "scope"].forEach(function (k) { M[k] = I[k].value.trim(); });
+    M.minBarriers = m;
+  });
+}
+function editPath(kind, index) {
+  var isT = kind === "threat", L = isT ? S.threats : S.cons, isNew = index < 0, p = isNew ? null : L[index];
+  var ta = el("textarea", { rows: 3 }); ta.value = p ? p.text : "";
+  var extra = [];
+  if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () {
+    if (!confirm("Delete this " + (isT ? "threat" : "consequence") + (p.barriers.length ? " and its " + plural(p.barriers.length, "barrier") : "") + "?")) return;
+    L.splice(index, 1); sel = null; dlg.close(); commit();
+  } }));
+  openDialog((isNew ? "Add " : "Edit ") + (isT ? "threat" : "consequence"), el("div", null, [
+    el("p", { class: "hint", text: isT ? "Something that could cause the top event on its own, such as an action, a failure or a condition." : "An outcome that could follow the top event. Keep each one separate." }),
+    el("div", { class: "fields" }, [el("label", { class: "f wide" }, [isT ? "Threat" : "Consequence", ta])])]), function () {
+    var v = ta.value.trim(); if (!v) return bad(ta, "Describe it in a few words.");
+    if (isNew) { var np = { id: uid(isT ? "t" : "c"), text: v, barriers: [] }; L.push(np); sel = np.id; } else p.text = v;
+  }, extra);
+}
+function editBarrier(kind, pi, bi) {
+  var L = (kind === "threat" ? S.threats : S.cons)[pi].barriers, isNew = bi < 0;
+  var b = isNew ? B("", "", "active", "effective", "", "", "", []) : clone(L[bi]), I = {}, fl = el("div", { class: "fields" });
+  I.name = inp("text", b.name); fl.appendChild(el("label", { class: "f wide" }, ["Barrier", I.name]));
+  I.type = selectEl(TYPES, b.type); fl.appendChild(field("Type", I.type));
+  I.status = selectEl(STATES, b.status); fl.appendChild(field("Status today", I.status));
+  I.owner = inp("text", b.owner); fl.appendChild(field("Owner", I.owner));
+  I.checked = inp("date", b.checked); fl.appendChild(field("Last checked", I.checked));
+  I.note = inp("text", b.note); fl.appendChild(el("label", { class: "f wide" }, ["Notes", I.note]));
+  var efWrap = el("div"), efs = [];
+  function addEF(e) {
+    var rec = { id: e.id || uid("e"), text: inp("text", e.text, { "aria-label": "Escalation factor" }), ctl: [], box: null, list: el("div", { style: "display:flex;flex-direction:column;gap:6px" }) };
+    function addCtl(c) {
+      var cr = { name: inp("text", c.name, { "aria-label": "Control" }), status: selectEl(STATES, c.status, "Control status") };
+      var rm = el("button", { class: "btn small", type: "button", text: "Remove" });
+      cr.row = el("div", { class: "ctl" }, [el("label", { class: "f" }, ["Control", cr.name]), el("label", { class: "f" }, ["Status", cr.status]), rm]);
+      rm.addEventListener("click", function () { rec.ctl.splice(rec.ctl.indexOf(cr), 1); cr.row.remove(); });
+      rec.ctl.push(cr); rec.list.appendChild(cr.row);
+    }
+    var rmE = el("button", { class: "btn small", type: "button", text: "Remove escalation factor" });
+    rec.box = el("div", { class: "efb" }, [el("label", { class: "f" }, ["Escalation factor: what could make this barrier fail", rec.text]), rec.list, el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, [btn("Add control", function () { addCtl({ name: "", status: "effective" }); }), rmE])]);
+    rmE.addEventListener("click", function () { efs.splice(efs.indexOf(rec), 1); rec.box.remove(); });
+    (e.controls || []).forEach(addCtl);
+    efs.push(rec); efWrap.appendChild(rec.box);
+  }
+  b.esc.forEach(addEF);
+  var extra = [];
+  if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () {
+    if (!confirm("Delete the barrier \"" + b.name + "\"?")) return;
+    L.splice(bi, 1); if (sel === b.id) sel = null; dlg.close(); commit();
+  } }));
+  openDialog(isNew ? "Add barrier" : "Edit barrier", el("div", null, [
+    el("p", { class: "hint", text: "A barrier must be able to stop the sequence on its own. Training and procedures usually support a barrier rather than being one." }),
+    fl, el("h4", { style: "margin:14px 0 0;font-size:13px", text: "Escalation factors" }), efWrap,
+    btn("Add escalation factor", function () { addEF({ text: "", controls: [{ name: "", status: "effective" }] }); }, "")]), function () {
+    if (!I.name.value.trim()) return bad(I.name, "Name the barrier.");
+    var esc = [];
+    for (var i = 0; i < efs.length; i++) {
+      var r = efs[i], ctls = r.ctl.filter(function (c) { return c.name.value.trim(); }).map(function (c) { return { name: c.name.value.trim(), status: c.status.value }; });
+      if (!r.text.value.trim()) { if (ctls.length) return bad(r.text, "Describe the escalation factor, or remove it."); continue; }
+      esc.push({ id: r.id, text: r.text.value.trim(), controls: ctls });
+    }
+    var nb = { id: b.id || uid("b"), name: I.name.value.trim(), type: I.type.value, status: I.status.value, owner: I.owner.value.trim(), checked: I.checked.value, note: I.note.value.trim(), esc: esc };
+    if (isNew) { L.push(nb); sel = nb.id; } else L[bi] = nb;
+  }, extra);
+}
+function commit() { save(); render(); }
+
+/* ---------- toolbar ---------- */
+$("#btnMeta").addEventListener("click", editMeta);
+$("#btnDef").addEventListener("click", editMeta);
+$("#btnAddT").addEventListener("click", function () { editPath("threat", -1); });
+$("#btnAddC").addEventListener("click", function () { editPath("cons", -1); });
+$("#onlyAttn").addEventListener("change", renderReg);
+$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "bowtie-" + (S.meta.date || "data") + ".json", "application/json"); });
+$("#fileImport").addEventListener("change", function () {
+  var fl = this.files[0]; if (!fl) return; var input = this;
+  fl.text().then(function (txt) {
+    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); S = normalise(d); sel = null; commit(); }
+    catch (e) { banner("That file is not data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
+    input.value = "";
+  });
+});
+$("#btnPrint").addEventListener("click", function () { window.print(); });
+$("#btnReset").addEventListener("click", function () { if (!confirm("Replace everything with the example? Export first if you want to keep yours.")) return; S = example(); sel = null; commit(); });
+window.addEventListener("storage", function (e) {
+  if (e.key !== KEY || document.getElementById("tabWarn")) return;
+  var b = banner("This page was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
+  b.id = "tabWarn";
+});
+
+/* ---------- start ---------- */
+S = load();
+if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
+render();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+var rt, lastW = window.innerWidth; window.addEventListener("resize", function () { if (window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(render, 120); });
+
+})();
+</script>
+</body>
+</html>
