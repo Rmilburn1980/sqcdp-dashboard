@@ -26,6 +26,8 @@ Part of my portfolio: https://rmilburn1980.github.io/
 
 [`board.html`](board.html) is a daily SQCDP production board for a line: a status summary for Safety, Quality, Cost, Delivery and People, then a safety cross, first pass yield, cost against budget, throughput, on-time delivery, OEE (availability × performance × quality), a downtime Pareto, a skill matrix, suggestions and a kaizen before-and-after. A problem-solving panel takes each problem through a fishbone (possible causes under People, Machine, Method, Material, Measurement and Environment, with the likely ones marked) and the 5 Whys to a root cause and a countermeasure with an owner and due date. An 8D tracker takes bigger problems, such as customer complaints, through the eight disciplines (D1 to D8), each step with a status, owner, due date and notes; its D4 root-cause step links to a fishbone and 5 Whys record. Every panel has an Edit button; the safety cross days and skill levels change when you select them. Data is saved in your browser and can be exported and imported as JSON. The data it opens with is illustrative.
 
+[![Problem-solving panel with a fishbone diagram and 5 Whys chain, and an 8D tracker with eight step tiles](docs/board-problem-solving-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html#rca)
+
 ### Prototype and route to a site rollout
 
 The board is a working single-user prototype. It shows how the SQCDP status rules, the safety cross, the skill matrix and the trend charts fit together, and it is usable as it stands for one line run from one browser. These are its limits and the steps that would take it to a site rollout.
