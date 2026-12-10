@@ -12,6 +12,8 @@ A "Responsible AI and data" section maps the page to the 4D AI Fluency framework
 
 [![Responsible AI and data section: a table mapping Delegation, Description, Discernment and Diligence to where the dashboard shows each one](docs/4d-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/#rm-4d-h)
 
+At the foot of the page, a "Problem-solving and risk tools" list links to the process FMEA, fault tree analysis, Red X search, bowtie and DMAIC project pages in this repository.
+
 It is a single HTML page with no build step and no server. Data stays in your browser.
 
 ## About the figures
