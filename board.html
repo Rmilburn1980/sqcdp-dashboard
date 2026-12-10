@@ -485,6 +485,7 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
         <li class=""><a href="fmea.html" style="color:var(--pc)">Process FMEA</a><br>Rate how each process step could fail, act on the highest risks, and update it at step D7 of an 8D.</li>
         <li class=""><a href="fta.html" style="color:var(--pc)">Fault tree analysis</a><br>How causes combine into a serious failure, with the minimal cut sets and the top event probability.</li>
         <li class=""><a href="red-x.html" style="color:var(--pc)">Red X search</a><br>Narrow a stubborn quality problem down to its main cause by comparing the best and worst parts.</li>
+        <li class=""><a href="dmaic.html" style="color:var(--pc)">DMAIC project</a><br>Run a bigger improvement through Define, Measure, Analyse, Improve and Control, with tollgates and a before-and-after test.</li>
         <li class=""><a href="bowtie.html" style="color:var(--pc)">Bowtie</a><br>Every barrier around one serious hazard on one picture, with the weak paths flagged.</li>
         <li class=""><a href="./" style="color:var(--pc)">SQCDP interview evidence dashboard</a><br>The results I led, organised on the same five measures.</li>
     </ul>
@@ -498,7 +499,7 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
 
 <div id="tip" role="status" aria-live="polite"></div>
 <dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" id="dlgForm">
-  <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" aria-label="Close">Close</button></div>
+  <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" formnovalidate aria-label="Close">Close</button></div>
   <div class="d-body" id="dlgBody"></div>
   <div class="d-foot" id="dlgFoot"></div>
 </form></dialog>
@@ -1072,7 +1073,7 @@ function openDialog(title, body, onSave, extraFoot) {
   var b = $("#dlgBody"); b.textContent = ""; b.appendChild(body);
   var f = $("#dlgFoot"); f.textContent = "";
   (extraFoot || []).forEach(function (x) { f.appendChild(x); });
-  f.appendChild(el("button", { class: "btn", type: "submit", value: "cancel", text: "Cancel" }));
+  f.appendChild(el("button", { class: "btn", type: "submit", value: "cancel", formnovalidate: "formnovalidate", text: "Cancel" }));
   var sb = el("button", { class: "btn primary", type: "button", text: "Save" });
   sb.addEventListener("click", function () { if (onSave() !== false) { dlg.close(); commit(); } });
   f.appendChild(sb);

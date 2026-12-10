@@ -320,7 +320,7 @@ dialog .wide { grid-column: 1 / -1; }
 </div>
 
 <dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" id="dlgForm">
-  <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" aria-label="Close">Close</button></div>
+  <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" formnovalidate aria-label="Close">Close</button></div>
   <div class="d-body" id="dlgBody"></div>
   <div class="d-foot" id="dlgFoot"></div>
 </form></dialog>
@@ -388,7 +388,7 @@ function openDialog(title, body, onSave, extraFoot) {
   var b = $("#dlgBody"); b.textContent = ""; b.appendChild(body);
   var f = $("#dlgFoot"); f.textContent = "";
   (extraFoot || []).forEach(function (x) { f.appendChild(x); });
-  f.appendChild(el("button", { class: "btn", type: "submit", value: "cancel", text: "Cancel" }));
+  f.appendChild(el("button", { class: "btn", type: "submit", value: "cancel", formnovalidate: "formnovalidate", text: "Cancel" }));
   var sb = el("button", { class: "btn primary", type: "button", text: "Save" });
   sb.addEventListener("click", function () { if (onSave() !== false) { dlg.close(); commit(); } });
   f.appendChild(sb);

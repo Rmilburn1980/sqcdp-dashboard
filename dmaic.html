@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DMAIC project</title>
+<meta name="description" content="A DMAIC improvement project tracker: phases and tollgates, project charter, before-and-after results with Welch's t-test, and a control plan, editable in the browser.">
+<meta property="og:title" content="DMAIC project">
+<meta property="og:description" content="A DMAIC improvement project tracker: phases and tollgates, project charter, before-and-after results with Welch's t-test, and a control plan, editable in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rmilburn1980.github.io/sqcdp-dashboard/dmaic.html">
+<meta property="og:image" content="https://rmilburn1980.github.io/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
+<style>
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:500;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:600;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-700-normal.woff2') format('woff2')}
+/* Same palette as the SQCDP interview evidence dashboard and the portfolio hub */
+:root {
+  color-scheme: dark;
+  --page: #070a1a;
+  --surface: #12143a;
+  --surface-2: #090b24;
+  --ink: #f2f1ff;
+  --ink-2: #bcbbdc;
+  --line: #343a7a;
+  --axis: #4a4f80;
+  --grid: #23285e;
+  --brand: #22d3ee;
+  --violet: #8b5cf6;
+  --label: #7EB8F7;
+  --pc: #22d3ee;             /* pillar colour, set per card */
+  --s: #00E68A; --q: #00D9C0; --c: #FFB800; --d: #B57AF9; --p: #FF3D9A;
+  --miss: #FF8066;
+  --target: #bcbbdc;
+  --good: #10B981;  --good-ink: #34d399;
+  --warn: #F59E0B;  --warn-ink: #fbbf24;
+  --bad:  #EF4444;  --bad-ink: #f87171;
+  --obs:  #7EB8F7;
+  --empty: #1c2050;
+  --focus: #22d3ee;
+  --shadow: 0 12px 32px -20px rgba(124,58,237,.65);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background-color: var(--page); background-image: radial-gradient(900px 520px at 88% -6%, rgba(124,58,237,.34), transparent 70%), radial-gradient(800px 500px at -10% 8%, rgba(34,211,238,.14), transparent 70%); background-repeat: no-repeat; color: var(--ink); font: 14px/1.45 "Special Gothic", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.hubbar { display: block; padding: 10px 20px; background: #11192B; border-bottom: 1px solid #2A3A52; color: #00D9C0; font-size: 14px; font-weight: 600; text-decoration: none; }
+.hubbar:hover { text-decoration: underline; }
+.stripe { height: 4px; background: linear-gradient(90deg, var(--s) 0 20%, var(--q) 20% 40%, var(--c) 40% 60%, var(--d) 60% 80%, var(--p) 80% 100%); }
+.kicker { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin-bottom: 4px; }
+.p-s { --pc: var(--s); } .p-q { --pc: var(--q); } .p-c { --pc: var(--c); } .p-d { --pc: var(--d); } .p-p { --pc: var(--p); }
+a { color: var(--brand); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 16px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 8px 12px; z-index: 10; }
+
+/* Header */
+header.board-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid var(--brand); padding-bottom: 12px; margin-bottom: 16px; }
+header h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: .01em; color: var(--ink); }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); font-size: 13px; }
+.meta b { color: var(--ink); font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; align-items: center; }
+.btn { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--brand); }
+.btn.primary { background-image: linear-gradient(90deg, var(--violet), var(--brand)); border-color: transparent; color: #06061a; font-weight: 700; }
+.btn.small { min-height: 30px; padding: 3px 9px; font-size: 12px; }
+.toolbar .note { color: var(--ink-2); font-size: 12px; margin-left: auto; }
+.banner { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+
+/* Summary letters */
+.letters { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.letter { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, transparent); border-left: 3px solid var(--pc); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; box-shadow: var(--shadow); }
+.letter .L { grid-row: span 2; font-size: 26px; font-weight: 900; line-height: 1; color: var(--pc); background: color-mix(in srgb, var(--pc) 13%, transparent); border-radius: 8px; width: 46px; height: 46px; display: grid; place-items: center; }
+.letter .name { font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; color: var(--ink-2); }
+.letter .val { font-size: 20px; font-weight: 700; }
+.letter .sub { grid-column: 1 / -1; color: var(--ink-2); font-size: 12px; }
+
+/* Pillars */
+.pillars { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, var(--line)); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); min-width: 0; display: flex; flex-direction: column; }
+.card h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.card h2 .tag { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: color-mix(in srgb, var(--pc) 13%, transparent); color: var(--pc); font-size: 14px; font-weight: 900; flex: none; }
+.card .head { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.card .desc { color: var(--ink-2); font-size: 12px; margin: 0 0 8px; }
+.span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+.chart-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
+.kpi { text-align: right; min-width: 92px; }
+.kpi .k-label { font-size: 10px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; }
+.kpi .k-val { font-size: 28px; font-weight: 900; color: var(--pc); line-height: 1.1; }
+.kpi .k-sub { font-size: 12px; color: var(--ink-2); }
+.chart { width: 100%; min-height: 170px; position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .baseline { stroke: var(--axis); stroke-width: 1; }
+.chart .target { stroke: var(--target); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+.chart .series { stroke: var(--pc); stroke-width: 2; fill: none; }
+.chart .dot { fill: var(--pc); stroke: var(--surface); stroke-width: 2; }
+.chart .bar { fill: var(--pc); }
+.chart .bar.miss { fill: var(--miss); }
+.chart .hit { fill: transparent; }
+.chart .hit:hover + .bar, .chart .bar.on { opacity: .8; }
+.chart .xhair { stroke: var(--axis); stroke-width: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin-top: 6px; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.legend i.sw { width: 12px; height: 12px; border-radius: 3px; }
+.legend i.ln { width: 16px; height: 0; border-top: 2px solid var(--pc); }
+.legend i.ln.dash { border-top: 2px dashed var(--target); }
+details.tbl { margin-top: 8px; font-size: 12px; }
+details.tbl summary { color: var(--ink-2); cursor: pointer; }
+.status { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 12px; }
+.status .ic { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 800; }
+.status.good { color: var(--good-ink); } .status.good .ic { background: var(--good); }
+.status.warn { color: var(--warn-ink); } .status.warn .ic { background: var(--warn); color: #0b0b0b; }
+.status.bad { color: var(--bad-ink); } .status.bad .ic { background: var(--bad); }
+
+table.data { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.data th, table.data td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+table.data th { color: var(--ink-2); font-weight: 600; font-size: 11.5px; }
+table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data tfoot td { font-weight: 700; border-bottom: 0; }
+.scroll-x { overflow-x: auto; }
+
+.about { margin-top: 16px; }
+.about summary { cursor: pointer; font-weight: 700; font-size: 15px; color: var(--brand); padding: 2px 0; }
+.about .cols { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 28px; margin-top: 10px; font-size: 13.5px; }
+.about h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--label); margin: 6px 0 6px; }
+.about ul, .about ol { margin: 0; padding-left: 20px; }
+.about li { margin-bottom: 6px; }
+.about p { margin: 0 0 8px; }
+@media (max-width: 760px) { .about .cols { grid-template-columns: 1fr; } }
+@media print { .about { display: none; } }
+.related { margin-top: 16px; }
+.related h2 { margin: 0 0 4px; font-size: 15px; }
+.related ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 24px; }
+.related li { font-size: 13px; color: var(--ink-2); }
+.related li a { font-weight: 700; display: inline-block; margin-bottom: 1px; }
+@media print { .related { display: none; } }
+footer { text-align: center; color: var(--ink-2); font-size: 12px; margin: 20px 0 8px; letter-spacing: .06em; }
+footer .motto { font-weight: 700; color: var(--brand); letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
+
+/* Tooltip */
+#tip { position: fixed; pointer-events: none; background: #191c4d; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 50; display: none; max-width: 240px; }
+#tip .tv { font-weight: 700; font-size: 13px; }
+#tip .tr { display: flex; align-items: center; gap: 6px; }
+#tip .tr i { width: 12px; border-top: 2px solid var(--brand); }
+#tip .tr i.dash { border-top: 2px dashed var(--target); }
+#tip .tl { color: var(--ink-2); }
+
+/* Dialog editor */
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); padding: 0; width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(5,8,20,.7); }
+dialog form { display: flex; flex-direction: column; max-height: calc(100vh - 34px); }
+dialog .d-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+dialog .d-head h3 { margin: 0; font-size: 16px; }
+dialog .d-body { padding: 12px 16px; overflow: auto; }
+dialog .d-foot { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+dialog input, dialog select, dialog textarea { width: 100%; min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
+dialog table.edit { border-collapse: collapse; width: 100%; font-size: 13px; }
+dialog table.edit th { text-align: left; font-size: 12px; color: var(--ink-2); padding: 4px; font-weight: 600; }
+dialog table.edit td { padding: 3px 4px; }
+dialog .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+dialog label.f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); }
+dialog label.f > * { color: var(--ink); }
+dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
+
+
+/* DMAIC */
+.summary { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); min-width: 0; }
+.tile .name { font-weight: 700; text-transform: uppercase; font-size: 11.5px; letter-spacing: .06em; color: var(--ink-2); }
+.tile .val { font-size: 20px; font-weight: 800; margin: 2px 0; overflow-wrap: anywhere; }
+.tile .sub { color: var(--ink-2); font-size: 12px; }
+.card .head .btn { flex: none; }
+.gy { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 18px; font-size: 13.5px; }
+.gy-item .q { display: block; font-size: 11px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+.gy-item.wide { grid-column: span 2; }
+.steps { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; margin: 6px 0 12px; padding: 0; list-style: none; }
+.step { width: 100%; text-align: left; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; position: relative; }
+.step .ltr { grid-row: span 3; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 18px; border: 2px solid var(--axis); color: var(--ink-2); }
+.step .nm { font-weight: 700; font-size: 14px; }
+.step .st { font-size: 11.5px; color: var(--ink-2); }
+.step .bar { height: 5px; background: var(--empty); border-radius: 3px; overflow: hidden; margin-top: 3px; }
+.step .bar i { display: block; height: 100%; background: var(--brand); }
+.step.passed .ltr { border-color: var(--good); background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--ink); }
+.step.passed .bar i { background: var(--good); }
+.step.doing .ltr { border-color: var(--c); color: var(--ink); }
+.step.doing .bar i { background: var(--c); }
+.step[aria-pressed="true"] { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus) inset; background: color-mix(in srgb, var(--brand) 8%, var(--surface-2)); }
+.phase { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--surface-2); }
+.phase h3 { margin: 0; font-size: 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.phase .purpose { color: var(--ink-2); font-size: 13px; margin: 4px 0 10px; }
+.phase .cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px; }
+.checklist { list-style: none; margin: 0; padding: 0; }
+.checklist li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid var(--grid); font-size: 13.5px; }
+.checklist li:last-child { border-bottom: 0; }
+.checklist input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--good); }
+.checklist label { flex: 1; }
+.checklist li.done label { color: var(--ink-2); }
+.checklist .tool { font-size: 12px; white-space: nowrap; }
+.phase .notes { font-size: 13px; white-space: pre-wrap; margin: 0; }
+.phase .q { display: block; font-size: 11px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+.chart circle.base { fill: var(--d); stroke: var(--surface); stroke-width: 2; }
+.chart circle.after { fill: var(--good); stroke: var(--surface); stroke-width: 2; }
+.chart .pt:focus { outline: none; stroke: var(--focus); stroke-width: 3; }
+.chart .mline { stroke-width: 2; stroke-dasharray: 6 3; }
+.chart .mline.base { stroke: var(--d); } .chart .mline.after { stroke: var(--good); }
+.chart .run { stroke: var(--axis); stroke-width: 1.2; fill: none; }
+.chart .chg { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 2 3; }
+.chart text.ml { font-size: 10.5px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.chart text.ml.base { fill: var(--d); } .chart text.ml.after { fill: var(--good-ink); }
+.chart text.goal { fill: var(--ink); font-size: 10.5px; }
+table.data .why { color: var(--ink-2); font-size: 11px; font-weight: 400; }
+table.data td.note { color: var(--ink-2); font-size: 12px; }
+#tStats { min-width: 300px; }
+#tCp { min-width: 900px; }
+.verdict { font-size: 13px; margin: 10px 0 0; }
+dialog .wide { grid-column: 1 / -1; }
+dialog textarea { font-variant-numeric: tabular-nums; }
+dialog .itemrow { display: grid; grid-template-columns: auto minmax(0,1fr) 190px auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+dialog .itemrow input[type=checkbox] { width: 18px; min-height: 18px; }
+dialog .itemrow .btn { justify-self: start; }
+@media (max-width: 1100px) { .summary { grid-template-columns: repeat(2, minmax(0,1fr)); } .steps { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (max-width: 1180px) { .span-5, .span-7 { grid-column: span 12; } }
+@media (max-width: 760px) { .phase .cols { grid-template-columns: 1fr; } .gy-item.wide { grid-column: auto; } }
+@media (max-width: 640px) { .wrap { padding: 12px 16px; } .toolbar .note { margin-left: 0; } .summary { grid-template-columns: 1fr; } .steps { grid-template-columns: repeat(2, minmax(0,1fr)); } .card .head { flex-wrap: wrap; } dialog .itemrow { grid-template-columns: auto minmax(0,1fr); } dialog .itemrow select, dialog .itemrow .btn { grid-column: 2; } }
+@media print {
+  :root { color-scheme: light; --page:#fff; --surface:#fff; --surface-2:#f6f7fb; --ink:#191919; --ink-2:#555; --line:#ccc; --grid:#e5e5e5; --axis:#999; --label:#1f4f8a; --brand:#0e7490; --target:#555; --empty:#eee; --shadow:none; --good-ink:#006c10; --warn-ink:#8a5a00; --bad-ink:#b3261e; }
+  body { background-image: none; }
+  .hubbar, .stripe, .toolbar, .btn, .no-print { display: none !important; }
+  .wrap { max-width: none; padding: 0; }
+  .card { break-inside: avoid; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the DMAIC project</a>
+<a class="hubbar no-print" href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
+<div class="stripe" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="board-head">
+    <div>
+      <div class="kicker">Improvement project · Example line</div>
+      <h1>DMAIC project</h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="meta"><a href="red-x.html">Red X search</a><a href="fmea.html">Process FMEA</a><a href="board.html">SQCDP production board</a></div>
+  </header>
+
+  <div class="toolbar" role="toolbar" aria-label="DMAIC project tools">
+    <button class="btn primary" type="button" id="btnCharter">Project charter</button>
+    <button class="btn" type="button" id="btnExport">Export data</button>
+    <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
+    <input type="file" id="fileImport" accept="application/json,.json" hidden>
+    <button class="btn" type="button" id="btnPrint">Print</button>
+    <button class="btn" type="button" id="btnReset">Reset to example</button>
+    <span class="note" id="saveNote">Data is saved in this browser only.</span>
+  </div>
+  <div id="banners"></div>
+
+  <main id="main">
+    <section class="summary" aria-label="Project summary" id="summary"></section>
+
+    <div class="pillars">
+      <section class="card span-12" aria-labelledby="h-ph">
+        <div class="head"><h2 id="h-ph">Phases and tollgates</h2></div>
+        <p class="desc">Each phase ends with a tollgate review before the next starts. Select a phase to see its checklist; tick items off as they are done. The links open the tools on this site that fit each step.</p>
+        <ul class="steps" id="steps" aria-label="DMAIC phases"></ul>
+        <div class="phase" id="phase" aria-live="polite"></div>
+      </section>
+
+      <section class="card span-12" aria-labelledby="h-ch">
+        <div class="head"><h2 id="h-ch"><span class="tag" aria-hidden="true">D</span>Project charter</h2><button class="btn small" type="button" id="btnCharter2">Edit</button></div>
+        <p class="desc">What the project will fix, by how much and by when, what is in and out of scope, and who is involved.</p>
+        <div class="gy" id="charter"></div>
+      </section>
+
+      <section class="card span-7" aria-labelledby="h-run">
+        <div class="head"><h2 id="h-run"><span class="tag" aria-hidden="true">M</span>The CTQ before and after the change</h2><button class="btn small" type="button" id="btnData">Edit data</button></div>
+        <p class="desc" id="runDesc"></p>
+        <div class="chart" id="cRun"></div>
+        <div class="legend"><span><i class="sw" style="background:var(--d)"></i>Baseline</span><span><i class="sw" style="background:var(--good)"></i>After the change</span><span><i class="ln" style="border-top:2px dashed var(--ink-2)"></i>Mean of each period</span><span><i class="ln dash"></i>Goal</span></div>
+      </section>
+
+      <section class="card span-5" aria-labelledby="h-st">
+        <div class="head"><h2 id="h-st"><span class="tag" aria-hidden="true">I</span>Is the change real?</h2></div>
+        <p class="desc">Baseline against after the change, with Welch's t-test: how likely a difference this big would be by chance if nothing had really changed.</p>
+        <div class="scroll-x"><table class="data" id="tStats"></table></div>
+        <p class="verdict" id="verdict" role="status"></p>
+      </section>
+
+      <section class="card span-12" aria-labelledby="h-cp">
+        <div class="head"><h2 id="h-cp"><span class="tag" aria-hidden="true">C</span>Control plan</h2><button class="btn small" type="button" id="btnCpAdd">Add row</button></div>
+        <p class="desc">How the gain is held once the project closes: what is checked, how, how often, by whom, and what to do when it goes wrong.</p>
+        <div class="scroll-x"><table class="data" id="tCp"></table></div>
+      </section>
+    </div>
+
+    <details class="card about">
+      <summary>About this page</summary>
+      <div class="cols">
+        <div>
+          <h3>What this is</h3>
+          <p>A working DMAIC project tracker as a single HTML page with no install and no server. DMAIC is the five-phase improvement cycle used in Six Sigma: Define, Measure, Analyse, Improve and Control.</p>
+          <ol>
+            <li><b>Phases and tollgates.</b> Each phase has a checklist of the usual deliverables, which you can edit, and a tollgate status and date.</li>
+            <li><b>Project charter.</b> The problem, goal, scope, business case and team.</li>
+            <li><b>Before and after.</b> The CTQ (critical to quality) measure for the baseline and after the change, on a run chart, with the mean of each period.</li>
+            <li><b>Is the change real?</b> Welch's t-test compares the two means without assuming the spread is the same, and gives a 95% confidence interval for the change.</li>
+            <li><b>Control plan.</b> How the gain is held after handover.</li>
+          </ol>
+          <h3>How it fits with the other tools</h3>
+          <p>DMAIC is the frame; the other pages are tools used inside it. The example follows the under-pressed bearing: the Red X search found the housing bore in Analyse, and the B vs C test confirmed the fix in Improve.</p>
+        </div>
+        <div>
+          <h3>Limits</h3>
+          <ul>
+            <li><b>The t-test assumes independent results.</b> Weekly figures from a process often drift or run in patterns, which makes the p-value look better than it is. Check the run chart, and use a control chart to confirm the process is stable after the change.</li>
+            <li><b>Statistical is not practical.</b> A significant change can still be too small to matter, and a real change can miss significance with few weeks of data. Read the goal and the p-value together.</li>
+            <li><b>No sigma level.</b> The page does not convert results to a sigma level, which depends on the 1.5 sigma shift convention.</li>
+            <li><b>A prototype.</b> Data is kept in this browser, with no sign-in or change history. The example data is illustrative.</li>
+          </ul>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <nav class="card related" aria-labelledby="h-related">
+    <h2 id="h-related">Related tools</h2>
+    <p class="desc" style="margin:0">Separate pages; no data passes between them.</p>
+    <ul>
+      <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>Where the problem shows up first, with a fishbone, 5 Whys and an 8D tracker.</li>
+      <li><a href="red-x.html" style="color:var(--brand)">Red X search</a><br>Analyse and Improve: find the main cause and confirm the fix with B vs C.</li>
+      <li><a href="fmea.html" style="color:var(--brand)">Process FMEA</a><br>Improve and Control: assess the risk of the change and update the controls.</li>
+      <li><a href="https://rmilburn1980.github.io/spc-control-chart.html" style="color:var(--brand)">SPC Control Chart</a><br>Control: keep watch on the process once the gain is made.</li>
+    </ul>
+  </nav>
+
+  <footer>
+    <p>The example data is illustrative. Replace it with your own using the Edit buttons.</p>
+  </footer>
+</div>
+
+<div id="tip" role="status" aria-live="polite"></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" id="dlgForm">
+  <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" formnovalidate aria-label="Close">Close</button></div>
+  <div class="d-body" id="dlgBody"></div>
+  <div class="d-foot" id="dlgFoot"></div>
+</form></dialog>
+
+<script>
+(function () {
+"use strict";
+/* ---------- helpers ---------- */
+function $(s, r) { return (r || document).querySelector(s); }
+function el(tag, attrs, kids) {
+  var n = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    if (k === "text") n.textContent = attrs[k];
+    else if (k === "class") n.className = attrs[k];
+    else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), attrs[k]);
+    else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) n.setAttribute(k, attrs[k]);
+  }
+  (kids || []).forEach(function (c) { if (c !== null && c !== undefined) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return n;
+}
+var SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, text) {
+  var n = document.createElementNS(SVGNS, tag);
+  for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function num(v, d) { var x = parseFloat(v); return isFinite(x) ? x : (d === undefined ? 0 : d); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function parseISO(s) { var p = String(s || "").split("-"); return new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1); }
+function fmtDay(s) { return parseISO(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }); }
+function fmtDate(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""; }
+function fmtShort(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""; }
+function fmtN(n, dp) { return Number(n).toLocaleString("en-GB", { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+
+function banner(text, buttons) {
+  var b = el("div", { class: "banner", role: "alert" }, [el("p", { style: "margin:0 0 6px", text: text })]);
+  var row = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" });
+  (buttons || []).forEach(function (x) { row.appendChild(el("button", { class: "btn small", type: "button", text: x[0], onclick: function () { x[1](b); } })); });
+  b.appendChild(row); $("#banners").appendChild(b); return b;
+}
+function download(text, name, type) {
+  var a = el("a", { href: URL.createObjectURL(new Blob([text], { type: type })), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+
+/* ---------- tooltip ---------- */
+var tip = $("#tip");
+function showTip(evt, rows) {
+  tip.textContent = "";
+  var src = evt.target && evt.target.closest ? evt.target.closest(".card") : null, pc = src ? getComputedStyle(src).getPropertyValue("--pc").trim() : "";
+  rows.forEach(function (r, i) {
+    var line = el("div", { class: i === 0 && r.head ? "tl" : "tr" });
+    if (r.head) line.textContent = r.head;
+    else {
+      if (r.key) line.appendChild(el("i", { class: r.key === "dash" ? "dash" : "", style: (r.color || (r.key === "line" && pc)) ? "border-top-color:" + (r.color || pc) : null }));
+      line.appendChild(el("span", { class: "tv", text: r.value }));
+      line.appendChild(el("span", { class: "tl", text: r.label }));
+    }
+    tip.appendChild(line);
+  });
+  tip.style.display = "block";
+  var x, y;
+  if (evt.clientX !== undefined && evt.type !== "focus") { x = evt.clientX; y = evt.clientY; }
+  else { var r = evt.target.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; }
+  var w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x + 12)) + "px";
+  tip.style.top = Math.max(8, y - h - 12) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+/* ---------- status ---------- */
+function statusEl(level, text) {
+  var sym = level === "good" ? "✓" : level === "warn" ? "!" : "✕";
+  return el("span", { class: "status " + level }, [el("span", { class: "ic", "aria-hidden": "true", text: sym }), text]);
+}
+function vsTarget(actual, target, cautionGap) {
+  if (actual >= target) return "good";
+  return (target - actual) <= (cautionGap || 0) ? "warn" : "bad";
+}
+
+
+function ticks(mn, mx, n) {
+  var step = (mx - mn) / n, mag = Math.pow(10, Math.floor(Math.log10(step))), f = step / mag;
+  step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+  var out = []; for (var v = Math.ceil(mn / step) * step; v <= mx + 1e-9; v += step) out.push(+v.toFixed(6)); return out;
+}
+
+var dlg = $("#dlg");
+function openDialog(title, body, onSave, extraFoot) {
+  $("#dlgTitle").textContent = title;
+  var b = $("#dlgBody"); b.textContent = ""; b.appendChild(body);
+  var f = $("#dlgFoot"); f.textContent = "";
+  (extraFoot || []).forEach(function (x) { f.appendChild(x); });
+  f.appendChild(el("button", { class: "btn", type: "submit", value: "cancel", formnovalidate: "formnovalidate", text: "Cancel" }));
+  var sb = el("button", { class: "btn primary", type: "button", text: "Save" });
+  sb.addEventListener("click", function () { if (onSave() !== false) { dlg.close(); commit(); } });
+  f.appendChild(sb);
+  dlg.showModal();
+}
+function field(label, input) { return el("label", { class: "f" }, [label, input]); }
+function inp(type, value, extra) { var a = Object.assign({ type: type, value: value === undefined || value === null ? "" : value }, extra || {}); return el("input", a); }
+
+
+var KEY = "sqcdp_dmaic_v1";
+var seq = 0;
+function uid(p) { seq += 1; return p + Date.now().toString(36) + seq; }
+var TOOLS = [["", "No link"], ["board", "SQCDP board: fishbone, 5 Whys, 8D"], ["redx", "Red X search"], ["fmea", "Process FMEA"], ["fta", "Fault tree analysis"], ["bowtie", "Bowtie"], ["spc", "SPC Control Chart"]];
+var TOOL_URL = { board: "board.html", redx: "red-x.html", fmea: "fmea.html", fta: "fta.html", bowtie: "bowtie.html", spc: "https://rmilburn1980.github.io/spc-control-chart.html" };
+var TOOL_NAME = { board: "SQCDP board", redx: "Red X search", fmea: "Process FMEA", fta: "Fault tree", bowtie: "Bowtie", spc: "SPC Control Chart" };
+var PSTAT = [["todo", "Not started"], ["doing", "In progress"], ["passed", "Tollgate passed"]];
+var PHASES = [
+  ["D", "Define", "Agree the problem, the goal, the scope and the team, and what the customer needs: the CTQ."],
+  ["M", "Measure", "Define how the CTQ is measured, check that the measurement can be trusted, and collect baseline data."],
+  ["A", "Analyse", "Find the root causes and prove them with data."],
+  ["I", "Improve", "Choose, test and put in the fix, and show that it works."],
+  ["C", "Control", "Hold the gain: a control plan, monitoring, updated documents and a handover to the process owner."]
+];
+function lab(list, k) { for (var i = 0; i < list.length; i++) if (list[i][0] === k) return list[i][1]; return k || "–"; }
+function it(id, text, done, tool) { return { id: id, text: text, done: !!done, tool: tool || "" }; }
+
+function example() {
+  var wk = function (a, b, vals, period) { return vals.map(function (v, i) { return { label: "Wk " + (a + i), value: v, period: period }; }); };
+  return {
+    version: 1,
+    meta: { title: "DMAIC project", project: "Reduce under-pressed bearings at station 20",
+      problem: "Since June, 4 to 5% of bearings pressed at station 20 come out under depth, although the press completes its cycle. Each one is caught at end-of-line test and reworked, and two reached a customer in Q2.",
+      goal: "Cut under-pressed bearings to 2% or less of bearings pressed by the end of January 2027, and keep them there.",
+      metric: "Under-pressed bearings, % of bearings pressed each week", unit: "%", direction: "lower", goalValue: 2.0,
+      scopeIn: "Station 20 bearing press, the housing bore, the press settings and the incoming housings", scopeOut: "Other stations; the bearing supplier; end-of-line test equipment",
+      business: "About £38k a year of rework and scrap, plus the risk of further customer escapes",
+      champion: "Operations manager", lead: "Quality engineer", team: "Production team leader, maintenance technician, process engineer, supplier quality",
+      start: "2026-08-24", due: "2027-01-29" },
+    phases: [
+      { status: "passed", date: "2026-09-04", notes: "Charter signed off by the operations manager.", items: [
+        it("i1", "Project charter agreed with the champion", true), it("i2", "Problem traced to the board's quality pillar and its 8D", true, "board"), it("i3", "SIPOC drawn for the press cell", true), it("i4", "CTQ and its target agreed with the customer quality engineer", true), it("i5", "Team named and meeting slot set", true) ] },
+      { status: "passed", date: "2026-10-02", notes: "Depth gauge R&R 9% of tolerance: acceptable.", items: [
+        it("i6", "Operational definition: depth below 11.94 mm counts as under-pressed", true), it("i7", "Gauge R&R on the depth probe", true), it("i8", "Ten weeks of baseline data collected", true), it("i9", "Baseline stable on a control chart", true, "spc") ] },
+      { status: "passed", date: "2026-10-23", notes: "Multi-vari showed part-to-part variation; paired comparisons named the housing bore.", items: [
+        it("i10", "Fishbone and 5 Whys of potential causes", true, "board"), it("i11", "Multi-vari study and paired comparisons", true, "redx"), it("i12", "Root cause confirmed: small housing bores reach the force limit first", true, "redx") ] },
+      { status: "passed", date: "2026-11-13", notes: "Supplier tightened the bore tolerance to 35.008–35.018 mm from week 44.", items: [
+        it("i13", "Options compared: bore tolerance, higher force limit, sorting", true), it("i14", "Risk of the change assessed in the FMEA", true, "fmea"), it("i15", "B vs C trial: every B part better than every C part", true, "redx"), it("i16", "Change made and six weeks of results collected", true) ] },
+      { status: "doing", date: "", notes: "Handover planned for 15 January; finance sign-off after 12 weeks of results.", items: [
+        it("i17", "Control plan written and agreed", true), it("i18", "SPC chart on the housing bore at goods-in", true, "spc"), it("i19", "FMEA, work instruction and supplier drawing updated", true, "fmea"), it("i20", "Handover to the process owner", false), it("i21", "Benefits signed off by finance", false) ] }
+    ],
+    data: wk(34, 43, [4.6, 5.1, 3.9, 4.8, 5.4, 4.2, 4.9, 4.4, 5.0, 4.7], "base").concat(wk(44, 49, [1.4, 1.8, 1.2, 1.6, 1.1, 1.5], "after")),
+    control: [
+      { id: "k1", what: "Housing bore diameter (key input)", how: "Air gauge, 5 housings per batch, on an X-bar and R chart", spec: "35.008–35.018 mm", freq: "Every batch at goods-in", owner: "Quality engineer", react: "Hold the batch, check 100%, and raise it with the supplier." },
+      { id: "k2", what: "Bearing press depth (the CTQ)", how: "Depth probe on every bearing", spec: "12.00 ± 0.10 mm", freq: "Every part", owner: "Production", react: "Automatic reject. Three rejects in an hour: stop and call the team leader." },
+      { id: "k3", what: "Supplier bore capability", how: "Capability study on the supplier's certificate", spec: "Cpk 1.33 or more", freq: "Every delivery", owner: "Supplier quality", react: "Hold deliveries below 1.33 and check them 100%." },
+      { id: "k4", what: "Press force limit setting", how: "Setting check against the set-up sheet", spec: "28 kN", freq: "Every start-up", owner: "Maintenance", react: "Reset, record, and recheck the parts made since the last good check." }
+    ]
+  };
+}
+
+/* ---------- storage ---------- */
+var S, storageOK = true;
+function valid(d) { return d && typeof d === "object" && d.meta && Array.isArray(d.phases) && d.phases.length === 5 && d.phases.every(function (p) { return p && Array.isArray(p.items); }) && Array.isArray(d.data) && Array.isArray(d.control); }
+function normalise(d) {
+  var seen = {};
+  function fix(o, p) { if (!o.id || seen[o.id]) o.id = uid(p); seen[o.id] = 1; }
+  d.phases.forEach(function (p) { if (!lab(PSTAT, p.status) || ["todo", "doing", "passed"].indexOf(p.status) < 0) p.status = "todo"; p.items.forEach(function (i) { fix(i, "i"); i.done = !!i.done; if (!TOOL_URL[i.tool]) i.tool = ""; }); });
+  d.control.forEach(function (c) { fix(c, "k"); });
+  d.data = d.data.filter(function (x) { return x && isFinite(+x.value); }).map(function (x) { return { label: String(x.label || ""), value: +x.value, period: x.period === "after" ? "after" : "base" }; });
+  return d;
+}
+function load() {
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
+  if (raw === null) return example();
+  try { var d = JSON.parse(raw); if (valid(d)) return normalise(d); throw new Error("bad shape"); }
+  catch (e) {
+    try { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } catch (e2) {}
+    setTimeout(function () {
+      banner("The data saved in this browser could not be read, so the example is shown instead. A copy of the unreadable data has been kept and nothing has been saved over it.", [
+        ["Download the unreadable copy", function () { download(raw, "dmaic-unreadable.txt", "text/plain"); }],
+        ["Dismiss", function (b) { b.remove(); }]]);
+    });
+    return example();
+  }
+}
+function save() {
+  if (!storageOK) return;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); $("#saveNote").textContent = "Saved in this browser at " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + "."; }
+  catch (e) { $("#saveNote").textContent = "Could not save in this browser (storage full or blocked). Export your data to keep it."; }
+}
+
+/* ---------- statistics ---------- */
+function mean(a) { return a.reduce(function (s, x) { return s + x; }, 0) / a.length; }
+function sd(a) { if (a.length < 2) return NaN; var m = mean(a); return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1)); }
+function lgamma(x) {
+  var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+  var y = x, tmp = x + 5.5; tmp -= (x + 0.5) * Math.log(tmp);
+  var ser = 1.000000000190015; for (var j = 0; j < 6; j++) { y += 1; ser += c[j] / y; }
+  return -tmp + Math.log(2.5066282746310005 * ser / x);
+}
+function betacf(a, b, x) {
+  var FPMIN = 1e-300, qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap;
+  if (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; var h = d;
+  for (var m = 1; m <= 300; m++) {
+    var m2 = 2 * m, aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; d = 1 / d;
+    var del = d * c; h *= del; if (Math.abs(del - 1) < 3e-15) break;
+  }
+  return h;
+}
+function betai(a, b, x) {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  var bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+}
+function pTwo(t, df) { return betai(df / 2, 0.5, df / (df + t * t)); }
+function tCrit(df, alpha) { var lo = 0, hi = 1000; for (var i = 0; i < 200; i++) { var mid = (lo + hi) / 2; if (pTwo(mid, df) > alpha) lo = mid; else hi = mid; } return (lo + hi) / 2; }
+function welch(a, b) {
+  var n1 = a.length, n2 = b.length;
+  if (n1 < 2 || n2 < 2) return { ok: false, why: "Needs at least two results before and two after the change." };
+  var m1 = mean(a), m2 = mean(b), v1 = Math.pow(sd(a), 2) / n1, v2 = Math.pow(sd(b), 2) / n2, se = Math.sqrt(v1 + v2);
+  if (!(se > 0)) return { ok: false, why: "Every result is the same, so there is no spread to test against." };
+  var t = (m2 - m1) / se, df = Math.pow(v1 + v2, 2) / (v1 * v1 / (n1 - 1) + v2 * v2 / (n2 - 1)), p = pTwo(Math.abs(t), df), tc = tCrit(df, 0.05);
+  return { ok: true, t: t, df: df, p: p, diff: m2 - m1, lo: m2 - m1 - tc * se, hi: m2 - m1 + tc * se };
+}
+function analysis() {
+  var base = S.data.filter(function (x) { return x.period === "base"; }).map(function (x) { return x.value; });
+  var after = S.data.filter(function (x) { return x.period === "after"; }).map(function (x) { return x.value; });
+  var M = S.meta, g = M.goalValue === "" || M.goalValue === null ? NaN : +M.goalValue, lower = M.direction !== "higher";
+  var r = { base: base, after: after, mb: base.length ? mean(base) : NaN, ma: after.length ? mean(after) : NaN, goal: g, lower: lower };
+  r.t = welch(base, after);
+  r.better = isFinite(r.mb) && isFinite(r.ma) ? (lower ? r.ma < r.mb : r.ma > r.mb) : false;
+  r.met = isFinite(g) && isFinite(r.ma) ? (lower ? r.ma <= g : r.ma >= g) : null;
+  r.progress = isFinite(g) && isFinite(r.mb) && isFinite(r.ma) && g !== r.mb ? (r.ma - r.mb) / (g - r.mb) : NaN;
+  return r;
+}
+function decs() { var d = 0; S.data.forEach(function (x) { var s = String(x.value).split(".")[1]; d = Math.max(d, s ? s.length : 0); }); var gs = String(S.meta.goalValue).split(".")[1]; if (gs) d = Math.max(d, gs.length); return Math.min(4, d); }
+function u(v, d) { if (!isFinite(v)) return "–"; var un = S.meta.unit || ""; return fmtN(v, d === undefined ? decs() + 1 : d) + (un === "%" ? "%" : un ? " " + un : ""); }
+function signed(v, d) { var pts = S.meta.unit === "%"; return (v > 0 ? "+" : v < 0 ? "−" : "") + (pts ? fmtN(Math.abs(v), d === undefined ? decs() + 1 : d) : u(Math.abs(v), d)); }
+function minus(v, d) { return (v < 0 ? "−" : "") + fmtN(Math.abs(v), d); }
+function fmtP(p) { return p < 0.001 ? "p < 0.001" : "p = " + (p < 0.01 ? p.toFixed(3) : p.toFixed(2)); }
+function currentPhase() { for (var i = 0; i < 5; i++) if (S.phases[i].status !== "passed") return i; return 5; }
+
+/* ---------- render ---------- */
+var selPhase = null;
+function render() {
+  var M = S.meta;
+  document.title = (M.title || "DMAIC project") + (M.project ? " – " + M.project : "");
+  $("header h1").textContent = M.project || M.title || "DMAIC project";
+  var meta = $("#meta"); meta.textContent = "";
+  [["Lead", M.lead], ["Champion", M.champion], ["Started", fmtDate(M.start)], ["Due", fmtDate(M.due)]].forEach(function (p) { if (p[1]) meta.appendChild(el("span", null, [p[0] + ": ", el("b", { text: p[1] })])); });
+  if (selPhase === null) selPhase = Math.min(currentPhase(), 4);
+  R = analysis();
+  renderSummary(); renderSteps(); renderPhase(); renderCharter(); drawRun(); renderStats(); renderCP();
+}
+var R;
+function renderSummary() {
+  var M = S.meta, cp = currentPhase(), passed = S.phases.filter(function (p) { return p.status === "passed"; }).length, t = R.t;
+  var openItems = cp < 5 ? S.phases[cp].items.filter(function (i) { return !i.done; }).length : 0;
+  var tiles = [
+    ["Current phase", cp < 5 ? PHASES[cp][1] : "Closed", passed + " of 5 tollgates passed" + (M.due ? " · due " + fmtDate(M.due) : ""), cp < 5 ? (openItems ? null : "good") : "good", cp < 5 ? (openItems ? "" : "Ready for the tollgate") : "All tollgates passed"],
+    ["Baseline to now", isFinite(R.mb) && isFinite(R.ma) ? u(R.mb) + " → " + u(R.ma) : isFinite(R.mb) ? u(R.mb) + " → ?" : "–", isFinite(R.mb) && isFinite(R.ma) ? (R.mb ? fmtN(Math.abs(R.ma - R.mb) / Math.abs(R.mb) * 100, 0) + "% " + (R.ma < R.mb ? "lower" : "higher") + " than the baseline mean" : "") : "Add results before and after the change", null, ""],
+    ["Goal", isFinite(R.goal) ? (R.lower ? "≤ " : "≥ ") + u(R.goal, decs()) : "Not set", R.met === null ? "Set a goal in the charter" : R.met ? "The mean after the change meets it" : (isFinite(R.progress) && R.progress > 0 ? fmtN(Math.min(R.progress, 0.99) * 100, 0) + "% of the way from the baseline" : "No progress towards it yet"), R.met === null ? null : R.met ? "good" : "warn", R.met === null ? "" : R.met ? "Goal met" : "Not met yet"],
+    ["Is the change real?", t.ok ? fmtP(t.p) : "–", t.ok ? "Welch's t-test, " + R.base.length + " baseline against " + R.after.length + " after" : t.why, t.ok ? (t.p < 0.05 && R.better ? "good" : "warn") : null, t.ok ? (t.p < 0.05 ? (R.better ? "Real improvement" : "Real, but in the wrong direction") : "Could be chance") : ""]
+  ];
+  var box = $("#summary"); box.textContent = "";
+  tiles.forEach(function (x) {
+    var d = el("div", { class: "tile" }, [el("div", { class: "name", text: x[0] }), el("div", { class: "val", text: x[1] }), el("div", { class: "sub", text: x[2] })]);
+    if (x[3]) d.appendChild(el("div", { style: "margin-top:4px" }, [statusEl(x[3], x[4])]));
+    box.appendChild(d);
+  });
+}
+function renderSteps() {
+  var ul = $("#steps"); ul.textContent = "";
+  S.phases.forEach(function (p, i) {
+    var done = p.items.filter(function (x) { return x.done; }).length, n = p.items.length;
+    var st = p.status === "passed" ? "Passed " + fmtShort(p.date) : p.status === "doing" ? "In progress" : "Not started";
+    var b = el("button", { class: "step " + p.status, type: "button", "aria-pressed": selPhase === i ? "true" : "false", "aria-label": PHASES[i][1] + ": " + lab(PSTAT, p.status) + (p.status === "passed" && p.date ? " on " + fmtDate(p.date) : "") + ", " + done + " of " + n + " items done", onclick: function () { selPhase = i; renderSteps(); renderPhase(); } }, [
+      el("span", { class: "ltr", "aria-hidden": "true", text: p.status === "passed" ? "✓" : PHASES[i][0] }),
+      el("span", { class: "nm", text: PHASES[i][1] }),
+      el("span", { class: "st", text: st + " · " + done + "/" + n }),
+      el("span", { class: "bar", "aria-hidden": "true" }, [el("i", { style: "width:" + (n ? Math.round(done / n * 100) : 0) + "%" })])
+    ]);
+    ul.appendChild(el("li", null, [b]));
+  });
+}
+function renderPhase() {
+  var i = selPhase, p = S.phases[i], box = $("#phase"); box.textContent = "";
+  var open = p.items.filter(function (x) { return !x.done; }).length;
+  var badge = p.status === "passed" ? statusEl(open ? "warn" : "good", "Tollgate passed" + (p.date ? " " + fmtDate(p.date) : "") + (open ? " with " + plural(open, "open item") : "")) : p.status === "doing" ? statusEl(open ? "warn" : "good", open ? "In progress: " + plural(open, "item") + " to do" : "In progress: ready for the tollgate") : el("span", { class: "why", style: "color:var(--ink-2);font-size:12px", text: "Not started" });
+  box.appendChild(el("h3", null, [el("span", { text: PHASES[i][0] + " · " + PHASES[i][1] }), badge, el("button", { class: "btn small", type: "button", style: "margin-left:auto", text: "Edit phase", onclick: function () { editPhase(i); } })]));
+  box.appendChild(el("p", { class: "purpose", text: PHASES[i][2] }));
+  var ul = el("ul", { class: "checklist", "aria-label": PHASES[i][1] + " checklist" });
+  if (!p.items.length) ul.appendChild(el("li", { text: "No items yet. Select Edit phase to add them." }));
+  p.items.forEach(function (x) {
+    var cbId = "cb-" + x.id, cb = el("input", { type: "checkbox", id: cbId, "data-id": x.id });
+    cb.checked = x.done;
+    cb.addEventListener("change", function () { x.done = cb.checked; save(); render(); var n = document.getElementById(cbId); if (n) n.focus(); });
+    ul.appendChild(el("li", { class: x.done ? "done" : "" }, [cb, el("label", { for: cbId, text: x.text }), x.tool ? el("a", { class: "tool", href: TOOL_URL[x.tool], text: "Open " + TOOL_NAME[x.tool] }) : null]));
+  });
+  var left = el("div", null, [el("span", { class: "q", text: "Checklist" }), ul]);
+  var right = el("div", null, [el("span", { class: "q", text: "Tollgate notes" }), el("p", { class: "notes", text: p.notes || "None yet." })]);
+  box.appendChild(el("div", { class: "cols" }, [left, right]));
+}
+function plural(n, w, ws) { return n + " " + (n === 1 ? w : (ws || w + "s")); }
+function renderCharter() {
+  var M = S.meta, box = $("#charter"); box.textContent = "";
+  [["Problem statement", M.problem, true], ["Goal", M.goal, true], ["CTQ measure", M.metric + (isFinite(R.goal) ? " · goal " + (R.lower ? "≤ " : "≥ ") + u(R.goal, decs()) : "")], ["In scope", M.scopeIn], ["Out of scope", M.scopeOut], ["Business case", M.business], ["Champion", M.champion], ["Project lead", M.lead], ["Team", M.team], ["Dates", (fmtDate(M.start) || "–") + " to " + (fmtDate(M.due) || "–")]].forEach(function (r) {
+    box.appendChild(el("div", { class: "gy-item" + (r[2] ? " wide" : "") }, [el("span", { class: "q", text: r[0] }), r[1] || "–"]));
+  });
+}
+function drawRun() {
+  var c = $("#cRun"); c.textContent = "";
+  var M = S.meta, pts = S.data.filter(function (x) { return x.period === "base"; }).concat(S.data.filter(function (x) { return x.period === "after"; }));
+  $("#runDesc").textContent = (M.metric || "The CTQ") + ", for the baseline and after the change. Dashed lines are the mean of each period.";
+  if (!pts.length) { c.textContent = "No results yet. Select Edit data."; return; }
+  var vals = pts.map(function (x) { return x.value; }); if (isFinite(R.goal)) vals.push(R.goal);
+  var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = (hi - lo) * 0.1 || 1; lo = Math.max(lo - pad, Math.min(0, lo)); hi += pad;
+  if (Math.min.apply(null, vals) >= 0 && lo < hi * 0.4) lo = 0;
+  var W = Math.max(320, Math.round(c.clientWidth || 640)), H = 250, m = { l: 48, r: 58, t: 22, b: 40 };
+  var step = (W - m.l - m.r) / pts.length, x = function (i) { return m.l + step * (i + 0.5); }, y = function (v) { return m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b); };
+  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Run chart of " + (M.metric || "the CTQ") + ". Baseline mean " + u(R.mb) + ", mean after the change " + u(R.ma) + ". The results are in the table below." });
+  ticks(lo, hi, 5).forEach(function (t) {
+    svg.appendChild(sv("line", { class: "gridline", x1: m.l, x2: W - m.r, y1: y(t), y2: y(t) }));
+    svg.appendChild(sv("text", { x: m.l - 6, y: y(t) + 4, "text-anchor": "end" }, fmtN(t, decs()) + (M.unit === "%" ? "%" : "")));
+  });
+  if (isFinite(R.goal)) { svg.appendChild(sv("line", { class: "target", x1: m.l, x2: W - m.r, y1: y(R.goal), y2: y(R.goal) })); svg.appendChild(sv("text", { class: "goal", x: W - m.r + 4, y: y(R.goal) + 4 }, "Goal")); }
+  var nb = pts.filter(function (p) { return p.period === "base"; }).length;
+  if (nb && nb < pts.length) {
+    var cx = m.l + step * nb;
+    svg.appendChild(sv("line", { class: "chg", x1: cx, x2: cx, y1: m.t - 6, y2: H - m.b }));
+    svg.appendChild(sv("text", { x: cx, y: m.t - 10, "text-anchor": "middle", style: "fill:var(--ink)" }, "Change made"));
+  }
+  svg.appendChild(sv("path", { class: "run", d: pts.map(function (p, i) { return (i ? "L" : "M") + x(i) + " " + y(p.value); }).join(" ") }));
+  var labels = [];
+  [["base", 0, nb, R.mb], ["after", nb, pts.length, R.ma]].forEach(function (s) {
+    if (s[2] <= s[1] || !isFinite(s[3])) return;
+    var x1 = m.l + step * s[1] + 4, x2 = m.l + step * s[2] - 4;
+    svg.appendChild(sv("line", { class: "mline " + s[0], x1: x1, x2: x2, y1: y(s[3]), y2: y(s[3]) }));
+    var lastSeg = s[0] === "after" || nb === pts.length;
+    labels.push(sv("text", { class: "ml " + s[0], x: lastSeg ? W - m.r + 4 : x1 + 2, y: y(s[3]) + (lastSeg ? 4 : 15), "text-anchor": "start" }, "Mean " + fmtN(s[3], decs() + 1)));
+  });
+  var every = Math.ceil(pts.length / Math.max(2, Math.floor((W - m.l - m.r) / 46)));
+  pts.forEach(function (p, i) {
+    var d = sv("circle", { class: "pt " + p.period, cx: x(i), cy: y(p.value), r: 4.5, tabindex: 0, "aria-label": (p.label || "Result " + (i + 1)) + ": " + u(p.value, decs()) + (p.period === "after" ? ", after the change" : ", baseline") });
+    var tr = [{ head: (p.label || "Result " + (i + 1)) + " · " + (p.period === "after" ? "after the change" : "baseline") }, { value: u(p.value, decs()), label: "" }];
+    d.addEventListener("pointermove", function (e) { showTip(e, tr); }); d.addEventListener("focus", function (e) { showTip(e, tr); });
+    d.addEventListener("pointerleave", hideTip); d.addEventListener("blur", hideTip);
+    svg.appendChild(d);
+    if (i % every === 0) svg.appendChild(sv("text", { x: x(i), y: H - m.b + 16, "text-anchor": "middle" }, p.label));
+  });
+  labels.forEach(function (l) { svg.appendChild(l); });
+  c.appendChild(svg);
+  var dt = el("details", { class: "tbl" }, [el("summary", { text: "Show the results as a table" })]);
+  var t = el("table", { class: "data" }, [el("thead", null, [el("tr", null, ["Result", "Period", "Value"].map(function (h, i) { return el("th", { scope: "col", class: i === 2 ? "num" : "", text: h }); }))])]);
+  var tb = el("tbody"); pts.forEach(function (p) { tb.appendChild(el("tr", null, [el("th", { scope: "row", text: p.label }), el("td", { text: p.period === "after" ? "After the change" : "Baseline" }), el("td", { class: "num", text: u(p.value, decs()) })])); });
+  t.appendChild(tb); dt.appendChild(el("div", { class: "scroll-x" }, [t])); c.appendChild(dt);
+}
+function renderStats() {
+  var t = $("#tStats"); t.textContent = "";
+  t.appendChild(el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "" }), el("th", { scope: "col", class: "num", text: "Baseline" }), el("th", { scope: "col", class: "num", text: "After" })])]));
+  var tb = el("tbody"), d = decs();
+  function rng(a) { return a.length ? u(Math.min.apply(null, a), d) + " – " + u(Math.max.apply(null, a), d) : "–"; }
+  [["Results", String(R.base.length), String(R.after.length)], ["Mean", u(R.mb), u(R.ma)], ["Standard deviation", u(sd(R.base)), u(sd(R.after))], ["Lowest – highest", rng(R.base), rng(R.after)]].forEach(function (r) {
+    tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:500", text: r[0] }), el("td", { class: "num", text: r[1] }), el("td", { class: "num", text: r[2] })]));
+  });
+  t.appendChild(tb);
+  var v = $("#verdict"); v.textContent = "";
+  var w = R.t;
+  if (!w.ok) { v.textContent = w.why; return; }
+  v.appendChild(el("div", { style: "margin-bottom:6px" }, [statusEl(w.p < 0.05 && R.better ? "good" : "warn", w.p < 0.05 ? (R.better ? "The improvement is statistically significant" : "The change is significant, but in the wrong direction") : "The difference could be chance")]));
+  var pp = S.meta.unit === "%" ? " percentage points" : "";
+  v.appendChild(document.createTextNode("Change in the mean: " + signed(w.diff) + pp + " (95% confidence interval " + signed(w.lo) + " to " + signed(w.hi) + pp + "). Welch's t = " + minus(w.t, 2) + " with " + fmtN(w.df, 1) + " degrees of freedom, " + fmtP(w.p) + ". "));
+  v.appendChild(document.createTextNode(w.p < 0.05 ? "A difference this big would happen by chance less than 1 time in 20 if nothing had changed." : "Collect more results after the change before deciding."));
+}
+function renderCP() {
+  var t = $("#tCp"); t.textContent = "";
+  t.appendChild(el("thead", null, [el("tr", null, ["What is controlled", "How it is checked", "Limit", "How often", "Owner", "If it goes wrong", ""].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
+  var tb = el("tbody");
+  if (!S.control.length) tb.appendChild(el("tr", null, [el("td", { colspan: 7, class: "note", text: "No rows yet. Select Add row." })]));
+  S.control.forEach(function (r, i) {
+    tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:600", text: r.what }), el("td", { class: "note", text: r.how }), el("td", { style: "white-space:nowrap", text: r.spec }), el("td", { text: r.freq }), el("td", { text: r.owner }), el("td", { class: "note", text: r.react }),
+      el("td", null, [el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit " + r.what, onclick: function () { editCP(i); } })])]));
+  });
+  t.appendChild(tb);
+}
+
+/* ---------- editors ---------- */
+function bad(input, msg) { input.focus(); input.setCustomValidity(msg); input.reportValidity(); input.addEventListener("input", function () { input.setCustomValidity(""); }, { once: true }); return false; }
+function selectEl(list, value, label) { var s = el("select", label ? { "aria-label": label } : null); list.forEach(function (o) { var op = el("option", { value: o[0], text: o[1] }); if (value === o[0]) op.selected = true; s.appendChild(op); }); return s; }
+function editCharter() {
+  var M = S.meta, I = {}, fl = el("div", { class: "fields" });
+  I.project = inp("text", M.project); fl.appendChild(el("label", { class: "f wide" }, ["Project name", I.project]));
+  [["problem", "Problem statement: what, where, since when, how big"], ["goal", "Goal: how much, by when"]].forEach(function (x) { I[x[0]] = el("textarea", { rows: 3 }); I[x[0]].value = M[x[0]] || ""; fl.appendChild(el("label", { class: "f wide" }, [x[1], I[x[0]]])); });
+  I.metric = inp("text", M.metric); fl.appendChild(el("label", { class: "f wide" }, ["CTQ measure", I.metric]));
+  I.unit = inp("text", M.unit); fl.appendChild(field("Unit", I.unit));
+  I.direction = selectEl([["lower", "Lower is better"], ["higher", "Higher is better"]], M.direction); fl.appendChild(field("Which way is better", I.direction));
+  I.goalValue = inp("number", M.goalValue, { step: "any" }); fl.appendChild(field("Goal value", I.goalValue));
+  [["scopeIn", "In scope"], ["scopeOut", "Out of scope"], ["business", "Business case"], ["team", "Team"]].forEach(function (x) { I[x[0]] = inp("text", M[x[0]]); fl.appendChild(el("label", { class: "f wide" }, [x[1], I[x[0]]])); });
+  I.champion = inp("text", M.champion); fl.appendChild(field("Champion", I.champion));
+  I.lead = inp("text", M.lead); fl.appendChild(field("Project lead", I.lead));
+  I.start = inp("date", M.start); fl.appendChild(field("Start", I.start));
+  I.due = inp("date", M.due); fl.appendChild(field("Due", I.due));
+  openDialog("Project charter", el("div", null, [el("p", { class: "hint", text: "State the problem as facts, without a cause or a solution in it. The goal should say how much and by when." }), fl]), function () {
+    if (!I.project.value.trim()) return bad(I.project, "Name the project.");
+    if (I.start.value && I.due.value && I.due.value < I.start.value) return bad(I.due, "The due date is before the start.");
+    Object.keys(I).forEach(function (k) { M[k] = k === "goalValue" ? (I[k].value === "" ? "" : Number(I[k].value)) : I[k].value.trim(); });
+  });
+}
+function editPhase(i) {
+  var p = S.phases[i], I = {}, fl = el("div", { class: "fields" }), rows = [];
+  I.status = selectEl(PSTAT, p.status); fl.appendChild(field("Status", I.status));
+  I.date = inp("date", p.date); fl.appendChild(field("Tollgate date", I.date));
+  I.notes = el("textarea", { rows: 3 }); I.notes.value = p.notes || ""; fl.appendChild(el("label", { class: "f wide" }, ["Tollgate notes", I.notes]));
+  var list = el("div");
+  function addRow(x) {
+    var r = { id: x.id || uid("i"), done: el("input", { type: "checkbox", "aria-label": "Done" }), text: inp("text", x.text, { "aria-label": "Item" }), tool: selectEl(TOOLS, x.tool || "", "Link to a tool") };
+    r.done.checked = !!x.done;
+    var rm = el("button", { class: "btn small", type: "button", text: "Remove" });
+    r.row = el("div", { class: "itemrow" }, [r.done, r.text, r.tool, rm]);
+    rm.addEventListener("click", function () { rows.splice(rows.indexOf(r), 1); r.row.remove(); });
+    rows.push(r); list.appendChild(r.row);
+  }
+  p.items.forEach(addRow);
+  openDialog(PHASES[i][1] + " phase", el("div", null, [el("p", { class: "hint", text: PHASES[i][2] }), fl, el("h4", { style: "margin:14px 0 6px;font-size:13px", text: "Checklist" }), list,
+    el("button", { class: "btn small", type: "button", text: "Add item", onclick: function () { addRow({ text: "" }); } })]), function () {
+    if (I.status.value === "passed" && !I.date.value) return bad(I.date, "Give the date the tollgate was passed.");
+    p.status = I.status.value; p.date = I.status.value === "passed" ? I.date.value : I.date.value; p.notes = I.notes.value.trim();
+    p.items = rows.filter(function (r) { return r.text.value.trim(); }).map(function (r) { return { id: r.id, text: r.text.value.trim(), done: r.done.checked, tool: r.tool.value }; });
+  });
+}
+function editData() {
+  var fl = el("div", { class: "fields" }), I = {};
+  function lines(period) { return S.data.filter(function (x) { return x.period === period; }).map(function (x) { return (x.label ? x.label + ", " : "") + x.value; }).join("\n"); }
+  I.base = el("textarea", { rows: 10 }); I.base.value = lines("base"); fl.appendChild(el("label", { class: "f" }, ["Baseline results", I.base]));
+  I.after = el("textarea", { rows: 10 }); I.after.value = lines("after"); fl.appendChild(el("label", { class: "f" }, ["Results after the change", I.after]));
+  function parse(ta, period) {
+    var out = [], badLine = false;
+    ta.value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean).forEach(function (l) {
+      var m = l.match(/^(.*?)[,;\t]\s*(-?[\d.]+)\s*%?$/) || l.match(/^()(-?[\d.]+)\s*%?$/);
+      if (!m || !isFinite(parseFloat(m[2]))) { badLine = true; return; }
+      out.push({ label: m[1].trim(), value: parseFloat(m[2]), period: period });
+    });
+    return badLine ? null : out;
+  }
+  openDialog("CTQ results", el("div", null, [el("p", { class: "hint", text: "One result per line, oldest first: a label, a comma, then the value (for example \"Wk 34, 4.6\"). The label can be left out." }), fl]), function () {
+    var b = parse(I.base, "base"); if (!b) return bad(I.base, "Each line needs a number at the end, after a comma.");
+    var a = parse(I.after, "after"); if (!a) return bad(I.after, "Each line needs a number at the end, after a comma.");
+    S.data = b.concat(a);
+  });
+}
+function editCP(i) {
+  var isNew = i < 0, r = isNew ? { what: "", how: "", spec: "", freq: "", owner: "", react: "" } : S.control[i], I = {}, fl = el("div", { class: "fields" });
+  [["what", "What is controlled", true], ["how", "How it is checked", true], ["spec", "Limit or specification"], ["freq", "How often"], ["owner", "Owner"], ["react", "Reaction plan: what to do if it goes wrong", true]].forEach(function (x) {
+    I[x[0]] = inp("text", r[x[0]]); fl.appendChild(el("label", { class: "f" + (x[2] ? " wide" : "") }, [x[1], I[x[0]]]));
+  });
+  var extra = [];
+  if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () { if (confirm("Delete the row \"" + r.what + "\"?")) { S.control.splice(i, 1); dlg.close(); commit(); } } }));
+  openDialog(isNew ? "Add control plan row" : "Edit control plan row", el("div", null, [el("p", { class: "hint", text: "Control the key inputs found in Analyse as well as the output." }), fl]), function () {
+    if (!I.what.value.trim()) return bad(I.what, "Say what is controlled.");
+    var nr = { id: r.id || uid("k") }; Object.keys(I).forEach(function (k) { nr[k] = I[k].value.trim(); });
+    if (isNew) S.control.push(nr); else S.control[i] = nr;
+  }, extra);
+}
+function commit() { save(); render(); }
+
+/* ---------- toolbar ---------- */
+$("#btnCharter").addEventListener("click", editCharter);
+$("#btnCharter2").addEventListener("click", editCharter);
+$("#btnData").addEventListener("click", editData);
+$("#btnCpAdd").addEventListener("click", function () { editCP(-1); });
+$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "dmaic-project.json", "application/json"); });
+$("#fileImport").addEventListener("change", function () {
+  var fl = this.files[0]; if (!fl) return; var input = this;
+  fl.text().then(function (txt) {
+    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); S = normalise(d); selPhase = null; commit(); }
+    catch (e) { banner("That file is not data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
+    input.value = "";
+  });
+});
+$("#btnPrint").addEventListener("click", function () { window.print(); });
+$("#btnReset").addEventListener("click", function () { if (!confirm("Replace everything with the example? Export first if you want to keep yours.")) return; S = example(); selPhase = null; commit(); });
+window.addEventListener("storage", function (e) {
+  if (e.key !== KEY || document.getElementById("tabWarn")) return;
+  var b = banner("This page was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
+  b.id = "tabWarn";
+});
+
+/* ---------- start ---------- */
+S = load();
+if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
+render();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+var rt, lastW = window.innerWidth; window.addEventListener("resize", function () { if (window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(render, 120); });
+
+})();
+</script>
+</body>
+</html>

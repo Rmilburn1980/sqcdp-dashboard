@@ -318,6 +318,7 @@ dialog .slot .btn { align-self: flex-start; }
       <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>The daily board, with a fishbone and 5 Whys for each problem and an 8D tracker.</li>
       <li><a href="fmea.html" style="color:var(--brand)">Process FMEA</a><br>Rates each failure mode; a confirmed Red X belongs in its causes and controls.</li>
       <li><a href="fta.html" style="color:var(--brand)">Fault tree analysis</a><br>How causes combine into a serious failure, with cut sets and probability.</li>
+      <li><a href="dmaic.html" style="color:var(--brand)">DMAIC project</a><br>The project frame: a Red X search fits in Analyse, and B vs C in Improve.</li>
       <li><a href="bowtie.html" style="color:var(--brand)">Bowtie</a><br>For a safety hazard: the barriers around one serious event and how well each works.</li>
       <li><a href="https://rmilburn1980.github.io/spc-control-chart.html" style="color:var(--brand)">SPC Control Chart</a><br>Keep watch on the Green Y once the fix is in.</li>
     </ul>
@@ -330,7 +331,7 @@ dialog .slot .btn { align-self: flex-start; }
 
 <div id="tip" role="status" aria-live="polite"></div>
 <dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" id="dlgForm">
-  <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" aria-label="Close">Close</button></div>
+  <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" formnovalidate aria-label="Close">Close</button></div>
   <div class="d-body" id="dlgBody"></div>
   <div class="d-foot" id="dlgFoot"></div>
 </form></dialog>
@@ -429,7 +430,7 @@ function openDialog(title, body, onSave, extraFoot) {
   var b = $("#dlgBody"); b.textContent = ""; b.appendChild(body);
   var f = $("#dlgFoot"); f.textContent = "";
   (extraFoot || []).forEach(function (x) { f.appendChild(x); });
-  f.appendChild(el("button", { class: "btn", type: "submit", value: "cancel", text: "Cancel" }));
+  f.appendChild(el("button", { class: "btn", type: "submit", value: "cancel", formnovalidate: "formnovalidate", text: "Cancel" }));
   var sb = el("button", { class: "btn primary", type: "button", text: "Save" });
   sb.addEventListener("click", function () { if (onSave() !== false) { dlg.close(); commit(); } });
   f.appendChild(sb);
