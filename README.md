@@ -107,3 +107,15 @@ The Related tools panel at the foot of the page links the bowtie to the board, w
 The Related tools panel at the foot of the page links the project to the tools for each phase: the board, where the problem shows up first; Red X search, to find the main cause in Analyse and confirm the fix with B vs C in Improve; fault tree analysis, in Analyse, for a serious failure with more than one route; the process FMEA, to assess the risk of the change and update the controls in Improve and Control; the bowtie, in Improve and Control, for the barriers around a safety hazard; and the portfolio's SPC control chart, to keep watch on the process once the gain is made.
 
 [![Related tools panel linking the DMAIC project to the SQCDP production board, Red X search, fault tree analysis, process FMEA, bowtie and the SPC control chart](docs/dmaic-related-tools-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/dmaic.html#h-related)
+
+## Tests
+
+The pages need no build step, but the repository has browser tests that run on every pull request. They open each page in headless Chromium and check that it loads without errors, fits a 390px phone screen without scrolling sideways, rejects a bad import without touching saved data, still loads when the browser blocks storage, and keeps its links and Related tools panel complete. They also check that each tool page still shows its example's headline figures, so a change to a calculation is noticed.
+
+To run them locally (Node.js 18 or later):
+
+```
+npm ci
+npx playwright install chromium
+npm test
+```
