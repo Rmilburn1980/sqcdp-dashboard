@@ -92,6 +92,10 @@ The Related tools panel at the foot of the page links the search to the process 
 
 [`bowtie.html`](bowtie.html) is a bowtie for one serious event. The hazard and the top event, the moment control is lost, sit in the middle. Threats on the left lead to the top event through prevention barriers, and consequences on the right follow it through mitigation barriers. Each barrier has a type, an owner, a last-check date and a status (effective, degraded, or failed or not in place). Escalation factors, the conditions that could defeat a barrier, have controls of their own. The page flags any path with fewer effective barriers than the minimum (2 by default), any path that only reaches it by counting degraded barriers or relies on human action alone, and any escalation factor with no effective control. Select any box in the diagram to see its details and edit it; a path table and a barrier register give the same information in text. Data is saved in the browser and can be exported and imported as JSON. The example is the bearing press at station 20 from the other pages; it is illustrative and is not a machinery risk assessment.
 
+The Related tools panel at the foot of the page links the bowtie to the board, whose safety cross records the near misses and injuries a weak path lets through, and to fault tree analysis, which puts numbers on the left-hand side. It also links to the process FMEA, which rates every failure mode rather than one serious event, and to Red X search.
+
+[![Related tools panel linking the bowtie to the SQCDP production board, fault tree analysis, process FMEA and Red X search](docs/bowtie-related-tools-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/bowtie.html#h-related)
+
 ## DMAIC project
 
 [![DMAIC project with summary tiles, the five phases and their tollgates, and the Control phase checklist](docs/dmaic-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/dmaic.html)
