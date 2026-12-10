@@ -28,6 +28,10 @@ Part of my portfolio: https://rmilburn1980.github.io/
 
 [![Problem-solving panel with a fishbone diagram and 5 Whys chain, and an 8D tracker with eight step tiles](docs/board-problem-solving-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html#rca)
 
+The Related tools panel at the foot of the board links each panel to a fuller tool in the portfolio, and to the problem-solving and risk pages in this repository: the process FMEA, fault tree analysis, Red X search, DMAIC project and bowtie.
+
+[![Related tools panel linking the board to the management operating system, the incident log, SPC, OEE, daily management, skills and kaizen tools, and the FMEA, fault tree, Red X, DMAIC and bowtie pages](docs/board-related-tools-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html#h-related)
+
 ### Prototype and route to a site rollout
 
 The board is a working single-user prototype. It shows how the SQCDP status rules, the safety cross, the skill matrix and the trend charts fit together, and it is usable as it stands for one line run from one browser. These are its limits and the steps that would take it to a site rollout.
