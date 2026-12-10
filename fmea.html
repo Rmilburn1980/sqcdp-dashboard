@@ -200,6 +200,8 @@ table.fmea td.rt { font-weight: 700; }
 table.fmea td.sev { color: var(--bad-ink); }
 table.fmea td.rpn { font-weight: 800; font-size: 13px; }
 table.fmea td.rpn.over { color: var(--bad-ink); }
+.ap { display: inline-block; min-width: 22px; padding: 1px 6px; border-radius: 4px; font-weight: 800; font-size: 12px; text-align: center; border: 1px solid currentColor; }
+.ap.H { color: var(--bad-ink); } .ap.M { color: var(--warn-ink); } .ap.L { color: var(--good-ink); }
 table.fmea tr.hot { background: color-mix(in srgb, var(--bad) 6%, transparent); }
 table.fmea .why { color: var(--ink-2); font-size: 11px; margin-top: 2px; }
 table.fmea .nowrap { white-space: nowrap; }
@@ -255,15 +257,15 @@ dialog .wide { grid-column: 1 / -1; }
     <div class="pillars">
       <section class="card span-12" aria-labelledby="h-top">
         <div class="head"><h2 id="h-top"><span class="tag" aria-hidden="true">!</span>Highest risks</h2></div>
-        <p class="desc">The ten highest Risk Priority Numbers (RPN = Severity × Occurrence × Detection). Red bars need action; amber bars have a finished action, with the RPN after it shown as the green line. The dashed line is the action threshold of <span id="thr"></span>.</p>
+        <p class="desc">The ten highest Risk Priority Numbers (RPN = Severity × Occurrence × Detection). Red bars need action; amber bars have a finished action, with the RPN after it shown as the green line. <span id="thrNote"></span></p>
         <div class="chart" id="cRpn"></div>
       </section>
 
       <section class="card span-12" aria-labelledby="h-ws">
         <div class="head"><h2 id="h-ws"><span class="tag" aria-hidden="true">≡</span>FMEA worksheet</h2></div>
-        <p class="desc">One row per failure mode and cause. Select Edit on a row to change it. Severity 9 or 10 always needs an action, whatever the RPN.</p>
+        <p class="desc">One row per failure mode and cause. Select Edit on a row to change it. <span id="ruleNote"></span> AP is the Action Priority: High, Medium or Low.</p>
         <div class="filters">
-          <label>Order by<select id="sortBy"><option value="order">Process step</option><option value="rpn">RPN, highest first</option><option value="sev">Severity, highest first</option></select></label>
+          <label>Order by<select id="sortBy"><option value="order">Process step</option><option value="rpn">RPN, highest first</option><option value="ap">Action Priority, High first</option><option value="sev">Severity, highest first</option></select></label>
           <label><input type="checkbox" id="onlyNeed">Only rows that need action</label>
         </div>
         <div class="scroll-x" tabindex="0" aria-label="FMEA worksheet, scrolls sideways"><table class="data fmea" id="tFmea"><caption class="skip">FMEA worksheet</caption></table></div>
@@ -284,14 +286,15 @@ dialog .wide { grid-column: 1 / -1; }
           <p>A working process FMEA (failure mode and effects analysis) for one line, as a single HTML page with no install and no server. The team lists how each process step could fail, what the effect would be and why it could happen, then rates each one and agrees actions on the highest risks.</p>
           <ul>
             <li><b>Ratings to risk.</b> Severity, occurrence and detection are each rated 1 to 10. The RPN is their product, from 1 to 1,000.</li>
-            <li><b>Which rows need action.</b> Any row with an RPN at or above the threshold (100 unless you change it), and any row with a severity of 9 or 10, whatever its RPN. A high-severity failure that is rare and well detected is still worth acting on.</li>
+            <li><b>Which rows need action.</b> By default, any row with an RPN at or above the threshold (100 unless you change it), and any row with a severity of 9 or 10, whatever its RPN. A high-severity failure that is rare and well detected is still worth acting on.</li>
+            <li><b>Action Priority.</b> Every row also shows its Action Priority (High, Medium or Low) from the AIAG and VDA FMEA Handbook (2019), which ranks severity first, then occurrence, then detection, instead of multiplying them. Switch to it in FMEA details and threshold: High rows are then flagged for action, and Medium rows are marked for the team to act on or record why not.</li>
             <li><b>Closing the loop.</b> Each action has an owner, a due date and a status. Once it is in place, re-rate the row to show the risk after it.</li>
           </ul>
         </div>
         <div>
           <h3>Limits</h3>
           <ul>
-            <li><b>RPN, not Action Priority.</b> The AIAG and VDA FMEA handbook (2019) ranks risk with an Action Priority table rather than the RPN. This page uses the RPN and the severity rule above. Where a customer requires Action Priority, use their method.</li>
+            <li><b>Action Priority table.</b> The priorities follow the PFMEA Action Priority table in the AIAG and VDA FMEA Handbook (2019). Check them against your own copy of the handbook, and against any customer-specific requirements, before relying on them.</li>
             <li><b>A prototype.</b> Data is kept in this browser, with no sign-in or change history. Keep the controlled copy of a real FMEA in your quality system; this page can export it as CSV.</li>
             <li><b>Illustrative example.</b> The failure modes it opens with match the example line on the production board, including the press stoppages and the torque failures worked through there. The ratings are illustrative.</li>
           </ul>
@@ -451,7 +454,7 @@ function example() {
   function r(o) { return Object.assign({ step: "", func: "", mode: "", effect: "", s: 5, cause: "", o: 5, prev: "", det: "", d: 5, action: "", owner: "", due: "", act: "none", rs: "", ro: "", rd: "" }, o); }
   return {
     version: 1,
-    meta: { title: "Process FMEA", process: "Line 1 – Assembly", item: "Housing assembly", team: "Quality engineer, team leader, maintenance lead, operators", owner: "Quality engineer", date: "2026-11-30", rev: "B", threshold: 100 },
+    meta: { title: "Process FMEA", process: "Line 1 – Assembly", item: "Housing assembly", team: "Quality engineer, team leader, maintenance lead, operators", owner: "Quality engineer", date: "2026-11-30", rev: "B", threshold: 100, method: "rpn" },
     rows: [
       r({ step: "10 Load housing", func: "Seat housing in the fixture the right way round", mode: "Housing loaded rotated", effect: "Misaligned assembly; scrap found at station 4", s: 6, cause: "Fixture accepts the housing both ways", o: 4, prev: "Work instruction with photo", det: "Operator looks at it", d: 8, action: "Add a locating pin so the housing only fits one way", owner: "Maintenance lead", due: "2026-12-18", act: "open" }),
       r({ step: "20 Press bearing", func: "Press bearing to 12.0 ± 0.1 mm depth", mode: "Bearing under-pressed", effect: "Bearing works loose in use; customer return", s: 8, cause: "Press stops mid-stroke when the worn strip guide jams", o: 4, prev: "Planned maintenance (no guide rail check)", det: "Depth gauge on 1 part in 50", d: 7, action: "Guide rail check in weekly PM; depth checked on every part", owner: "Maintenance lead", due: "2026-12-12", act: "progress", rs: 8, ro: 2, rd: 4 }),
@@ -494,17 +497,40 @@ function save() {
 function rating(v) { var n = Math.round(num(v, 0)); return n >= 1 && n <= 10 ? n : 0; }
 function rpn(s, o, d) { s = rating(s); o = rating(o); d = rating(d); return s && o && d ? s * o * d : 0; }
 function threshold() { return Math.max(1, num(S.meta.threshold, 100)); }
+function useAP() { return S.meta.method === "ap"; }
+/* Action Priority from the AIAG and VDA FMEA Handbook (2019), PFMEA table.
+   Rows: severity band (9-10, 7-8, 4-6, 2-3); within each, occurrence band (8-10, 6-7, 4-5, 2-3);
+   each string gives the priority for detection 7-10, 5-6, 2-4 and 1. Severity 1 or occurrence 1 is always Low. */
+var AP_TABLE = [
+  ["HHHH", "HHHH", "HHHM", "HMLL"],
+  ["HHHH", "HHHM", "HMMM", "MMLL"],
+  ["HHMM", "MMML", "MLLL", "LLLL"],
+  ["MMLL", "LLLL", "LLLL", "LLLL"]
+];
+function ap(s, o, d) {
+  s = rating(s); o = rating(o); d = rating(d);
+  if (!s || !o || !d) return "";
+  if (s === 1 || o === 1) return "L";
+  var si = s >= 9 ? 0 : s >= 7 ? 1 : s >= 4 ? 2 : 3, oi = o >= 8 ? 0 : o >= 6 ? 1 : o >= 4 ? 2 : 3, di = d >= 7 ? 0 : d >= 5 ? 1 : d >= 2 ? 2 : 3;
+  return AP_TABLE[si][oi].charAt(di);
+}
+var AP_NAME = { H: "High", M: "Medium", L: "Low" };
+function apEl(p) { return p ? el("span", { class: "ap " + p, title: "Action Priority " + AP_NAME[p], text: p }) : "–"; }
 function assess(r) {
   var R = rpn(r.s, r.o, r.d), revised = rpn(r.rs, r.ro, r.rd), hiS = rating(r.s) >= 9;
-  var need = hiS || R >= threshold();
-  if (!R && !hiS) return { rpn: 0, revised: revised, hiS: false, need: false, late: false, level: "warn", word: "Not rated yet", why: "Rate S, O and D" };
+  var P = ap(r.s, r.o, r.d), revisedP = ap(r.rs, r.ro, r.rd), byAP = useAP();
+  var need = byAP ? P === "H" : hiS || R >= threshold();
+  if (!R && !(hiS && !byAP)) return { rpn: 0, ap: "", revised: revised, revisedAp: revisedP, hiS: hiS, need: false, late: false, level: "warn", word: "Not rated yet", why: "Rate S, O and D" };
   var late = r.due && r.due < S.meta.date && (r.act === "open" || r.act === "progress");
-  // after a finished action, the revised RPN says whether the risk is still high
-  var stillHigh = r.act === "done" && revised ? revised >= threshold() : need;
-  var level = !need ? "good" : r.act === "done" ? (stillHigh ? "warn" : "good") : (r.action ? "warn" : "bad");
-  var word = !need ? "Below threshold" : r.act === "done" ? (stillHigh ? "Done, still high" : "Action done") : r.action ? "Action planned" : "Action needed";
-  if (need && late) { level = "bad"; word = "Action overdue"; }
-  return { rpn: R, revised: revised, hiS: hiS, need: need, late: late, level: level, word: word, why: hiS && R < threshold() ? "Severity " + rating(r.s) + " (9 or 10 always needs action)" : need ? "RPN " + R + " at or above " + threshold() : "" };
+  // after a finished action, the revised ratings say whether the risk is still high
+  var stillHigh = r.act === "done" && revised ? (byAP ? revisedP === "H" : revised >= threshold()) : need;
+  var level = !need ? (byAP && P === "M" ? "warn" : "good") : r.act === "done" ? (stillHigh ? "warn" : "good") : (r.action ? "warn" : "bad");
+  var word = !need ? (byAP ? (P === "M" ? "Medium: review" : "Low priority") : "Below threshold") : r.act === "done" ? (stillHigh ? "Done, still high" : "Action done") : r.action ? "Action planned" : "Action needed";
+  if (!need && byAP && P === "M" && r.action) { level = r.act === "done" ? "good" : "warn"; word = r.act === "done" ? "Action done" : "Action planned"; }
+  if ((need || (byAP && P === "M" && r.action)) && late) { level = "bad"; word = "Action overdue"; }
+  var why = byAP ? (P === "H" ? "Action Priority High" : P === "M" ? "Action Priority Medium: act or record why not" : "") :
+    hiS && R < threshold() ? "Severity " + rating(r.s) + " (9 or 10 always needs action)" : need ? "RPN " + R + " at or above " + threshold() : "";
+  return { rpn: R, ap: P, revised: revised, revisedAp: revisedP, hiS: hiS, need: need, late: late, level: level, word: word, why: why };
 }
 
 /* ---------- render ---------- */
@@ -516,7 +542,8 @@ function render() {
   var meta = $("#meta"); meta.textContent = "";
   [["Process", M.process], ["Item", M.item], ["Revision", M.rev], ["Date", fmtDate(M.date)], ["Owner", M.owner]].forEach(function (p) { if (p[1]) meta.appendChild(el("span", null, [p[0] + ": ", el("b", { text: p[1] })])); });
   $("#team").textContent = M.team ? "Team: " + M.team : "";
-  $("#thr").textContent = threshold();
+  $("#ruleNote").textContent = useAP() ? "Rows are flagged for action by Action Priority High; Medium rows are for the team to act on or record why not." : "Severity 9 or 10 always needs an action, whatever the RPN.";
+  $("#thrNote").textContent = useAP() ? "Rows are flagged by Action Priority, so there is no threshold line." : "The dashed line is the action threshold of " + threshold() + ".";
   var A = S.rows.map(function (r, i) { return { r: r, i: i, a: assess(r) }; });
   renderSummary(A);
   rpnChart(A);
@@ -528,10 +555,12 @@ function renderSummary(A) {
   var hiS = A.filter(function (x) { return x.a.hiS; }).length;
   var done = A.filter(function (x) { return x.r.act === "done" && x.a.revised; });
   var before = done.reduce(function (s, x) { return s + x.a.rpn; }, 0), after = done.reduce(function (s, x) { return s + x.a.revised; }, 0);
+  function apCount(p) { return A.filter(function (x) { return x.a.ap === p; }).length; }
   var tiles = [
     ["Failure modes", String(A.length), hiS + " with severity 9 or 10", null],
-    ["Need action", String(need.length), "RPN ≥ " + threshold() + " or severity 9–10", need.length ? (open.length ? "warn" : "good") : "good", need.length ? (open.length ? open.length + " not finished" : "All actioned") : "None"],
-    ["Highest RPN", String(hi.a.rpn || 0), hi.r.mode ? hi.r.step + ": " + hi.r.mode : "", null],
+    ["Need action", String(need.length), useAP() ? "Action Priority High" : "RPN ≥ " + threshold() + " or severity 9–10", need.length ? (open.length ? "warn" : "good") : "good", need.length ? (open.length ? open.length + " not finished" : "All actioned") : "None"],
+    useAP() ? ["Action Priority", apCount("H") + " · " + apCount("M") + " · " + apCount("L"), "High · Medium · Low", apCount("M") ? "warn" : null, apCount("M") + " Medium to review"]
+      : ["Highest RPN", String(hi.a.rpn || 0), hi.r.mode ? hi.r.step + ": " + hi.r.mode : "", null],
     ["Overdue actions", String(late.length), "Open past their due date", late.length ? "bad" : "good", late.length ? "Action needed" : "On time"],
     ["RPN cut by finished actions", done.length ? fmtN(before) + " → " + fmtN(after) : "–", done.length ? done.length + " action" + (done.length === 1 ? "" : "s") + " done, " + Math.round((1 - after / (before || 1)) * 100) + "% lower" : "No finished actions with revised ratings", null]
   ];
@@ -548,9 +577,9 @@ function rpnChart(A) {
   var list = A.slice().sort(function (x, y) { return y.a.rpn - x.a.rpn; }).slice(0, 10);
   if (!list.length) { c.textContent = "No failure modes yet."; return; }
   var W = Math.max(300, Math.round(c.clientWidth || 600)), rowH = 26, labW = Math.min(300, W * 0.42), valW = 96, H = list.length * rowH + 30;
-  var mx = Math.max(threshold() * 1.15, list[0].a.rpn) || 1;
+  var mx = Math.max(useAP() ? 0 : threshold() * 1.15, list[0].a.rpn) || 1;
   var x = function (v) { return labW + (W - labW - valW) * v / mx; };
-  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "The " + list.length + " highest RPNs, with the action threshold. The same figures are in the table below." });
+  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "The " + list.length + " highest RPNs" + (useAP() ? ", coloured by whether the Action Priority calls for action" : ", with the action threshold") + ". The same figures are in the table below." });
   svg.appendChild(sv("text", { class: "probe", x: -999, y: -999 }));
   var probe = svg.lastChild;
   c.appendChild(svg);
@@ -564,7 +593,7 @@ function rpnChart(A) {
     if (it.r.act === "done" && a.revised) svg.appendChild(sv("rect", { class: "bar after", x: labW, y: y0 + bh / 2 - 3, width: Math.max(2, x(a.revised) - labW), height: 6, rx: 2 }));
     svg.appendChild(sv("text", { x: labW + w + 6, y: y0 + bh / 2 + 4, style: "fill:var(--ink);font-weight:700" }, String(a.rpn) + (it.r.act === "done" && a.revised ? " → " + a.revised : "")));
     var hit = sv("rect", { x: 0, y: y0 - 4, width: W, height: rowH, fill: "transparent", tabindex: 0, "aria-label": rowLabel(it.r) + ": RPN " + a.rpn + (a.revised && it.r.act === "done" ? ", " + a.revised + " after action" : "") + ". " + a.word });
-    var tr = [{ head: rowLabel(it.r) }, { value: "RPN " + a.rpn, label: "S" + rating(it.r.s) + " × O" + rating(it.r.o) + " × D" + rating(it.r.d) }];
+    var tr = [{ head: rowLabel(it.r) }, { value: "RPN " + a.rpn, label: "S" + rating(it.r.s) + " × O" + rating(it.r.o) + " × D" + rating(it.r.d) }, { value: "AP " + (AP_NAME[a.ap] || "–"), label: "Action Priority" }];
     if (a.revised) tr.push({ value: "→ " + a.revised, label: "after action (S" + rating(it.r.rs) + " × O" + rating(it.r.ro) + " × D" + rating(it.r.rd) + ")" });
     tr.push({ value: a.word, label: "" });
     hit.addEventListener("pointermove", function (e) { showTip(e, tr); }); hit.addEventListener("focus", function (e) { showTip(e, tr); });
@@ -572,8 +601,10 @@ function rpnChart(A) {
     svg.appendChild(hit);
   });
   var tx = x(threshold()), base = list.length * rowH + 4;
-  svg.appendChild(sv("line", { class: "target", x1: tx, x2: tx, y1: 0, y2: base }));
-  svg.appendChild(sv("text", { x: tx, y: base + 16, "text-anchor": "middle" }, "Threshold " + threshold()));
+  if (!useAP()) {
+    svg.appendChild(sv("line", { class: "target", x1: tx, x2: tx, y1: 0, y2: base }));
+    svg.appendChild(sv("text", { x: tx, y: base + 16, "text-anchor": "middle" }, "Threshold " + threshold()));
+  }
   svg.appendChild(sv("line", { class: "baseline", x1: labW, x2: labW, y1: 0, y2: base }));
   probe.remove();
 }
@@ -582,29 +613,31 @@ function rcell(v, hi) { var n = rating(v); return el("td", { class: "num rt" + (
 function renderTable(A) {
   var list = A.slice();
   if (sortBy === "rpn") list.sort(function (x, y) { return y.a.rpn - x.a.rpn || x.i - y.i; });
+  else if (sortBy === "ap") { var rank = { H: 0, M: 1, L: 2, "": 3 }; list.sort(function (x, y) { return rank[x.a.ap] - rank[y.a.ap] || rating(y.r.s) - rating(x.r.s) || y.a.rpn - x.a.rpn; }); }
   else if (sortBy === "sev") list.sort(function (x, y) { return rating(y.r.s) - rating(x.r.s) || y.a.rpn - x.a.rpn; });
   if (onlyNeed) list = list.filter(function (x) { return x.a.need; });
   var t = $("#tFmea"); t.textContent = "";
   var h1 = el("tr"), h2 = el("tr");
   function th(text, span, title, cls) { var n = el("th", { scope: "col", class: cls || "", text: text, title: title || null }); if (span) n.setAttribute("colspan", span); return n; }
-  [["Process step"], ["Function / requirement"], ["Failure mode"], ["Effect"], ["S", 0, "Severity", "num"], ["Cause"], ["Prevention controls"], ["O", 0, "Occurrence", "num"], ["Detection controls"], ["D", 0, "Detection", "num"], ["RPN", 0, "Risk Priority Number = S × O × D", "num"], ["Status"], ["Recommended action"], ["Owner"], ["Due"], ["Action"], ["S", 0, "Severity after action", "num rev"], ["O", 0, "Occurrence after action", "num rev"], ["D", 0, "Detection after action", "num rev"], ["RPN", 0, "RPN after action", "num rev"], [""]].forEach(function (c) { h2.appendChild(th(c[0], 0, c[2] || null, c[3])); });
-  h1.appendChild(el("th", { colspan: 11, class: "grp", text: "Failure, causes and controls now" }));
+  [["Process step"], ["Function / requirement"], ["Failure mode"], ["Effect"], ["S", 0, "Severity", "num"], ["Cause"], ["Prevention controls"], ["O", 0, "Occurrence", "num"], ["Detection controls"], ["D", 0, "Detection", "num"], ["RPN", 0, "Risk Priority Number = S × O × D", "num"], ["AP", 0, "Action Priority (AIAG and VDA): High, Medium or Low"], ["Status"], ["Recommended action"], ["Owner"], ["Due"], ["Action"], ["S", 0, "Severity after action", "num rev"], ["O", 0, "Occurrence after action", "num rev"], ["D", 0, "Detection after action", "num rev"], ["RPN", 0, "RPN after action", "num rev"], ["AP", 0, "Action Priority after action", "rev"], [""]].forEach(function (c) { h2.appendChild(th(c[0], 0, c[2] || null, c[3])); });
+  h1.appendChild(el("th", { colspan: 12, class: "grp", text: "Failure, causes and controls now" }));
   h1.appendChild(el("th", { colspan: 1, class: "grp" }));
   h1.appendChild(el("th", { colspan: 4, class: "grp", text: "Actions" }));
-  h1.appendChild(el("th", { colspan: 4, class: "grp rev", text: "After action" }));
+  h1.appendChild(el("th", { colspan: 5, class: "grp rev", text: "After action" }));
   h1.appendChild(el("th", { class: "grp" }));
   t.appendChild(el("thead", null, [h1, h2]));
   var tb = el("tbody");
-  if (!list.length) tb.appendChild(el("tr", null, [el("td", { colspan: 21, text: onlyNeed ? "No failure modes need action." : "No failure modes yet. Select Add failure mode." })]));
+  if (!list.length) tb.appendChild(el("tr", null, [el("td", { colspan: 23, text: onlyNeed ? "No failure modes need action." : "No failure modes yet. Select Add failure mode." })]));
   list.forEach(function (x) {
     var r = x.r, a = x.a;
     var tr = el("tr", { class: a.need && a.level !== "good" ? "hot" : "" }, [
       el("th", { scope: "row", text: r.step || "–" }), cell(r.func), cell(r.mode, "strong"), cell(r.effect), rcell(r.s, true), cell(r.cause), cell(r.prev), rcell(r.o), cell(r.det), rcell(r.d),
-      el("td", { class: "num rpn" + (a.need ? " over" : "") }, [String(a.rpn || "–")]),
+      el("td", { class: "num rpn" + (a.need && !useAP() ? " over" : "") }, [String(a.rpn || "–")]),
+      el("td", null, [apEl(a.ap)]),
       el("td", null, [statusEl(a.level, a.word), a.why ? el("div", { class: "why", text: a.why }) : null]),
       cell(r.action), cell(r.owner), el("td", { class: "nowrap" }, a.late ? [statusEl("bad", fmtShort(r.due))] : [fmtShort(r.due)]),
       el("td", null, r.action || r.act !== "none" ? [el("span", { class: "chip " + (ACT_CHIP[r.act] || "new"), text: ACT[r.act] || r.act })] : []),
-      rcell(r.rs, true), rcell(r.ro), rcell(r.rd), el("td", { class: "num rpn", text: a.revised ? String(a.revised) : "–" }),
+      rcell(r.rs, true), rcell(r.ro), rcell(r.rd), el("td", { class: "num rpn", text: a.revised ? String(a.revised) : "–" }), el("td", null, [apEl(a.revisedAp)]),
       el("td", null, [el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit " + rowLabel(r), onclick: function () { editRow(x.i); } })])
     ]);
     tb.appendChild(tr);
@@ -631,7 +664,11 @@ function editRow(index) {
   body.appendChild(el("h4", { text: "Cause and controls now" }));
   body.appendChild(grid([txt("cause", "Cause", true, "Why the failure could happen"), txt("prev", "Prevention controls", true, "What stops the cause happening"), rs("o", "o", "Occurrence (O)"), txt("det", "Detection controls", true, "What would catch the failure before it leaves"), rs("d", "d", "Detection (D)")]));
   var live = el("p", { class: "hint", role: "status" });
-  function upd() { var n = rpn(I.s.value, I.o.value, I.d.value), hi = rating(I.s.value) >= 9; live.textContent = !n ? (hi ? "Severity 9 or 10 always needs an action. Rate O and D to work out the RPN." : "Rate S, O and D to work out the RPN.") : "RPN " + n + (hi ? ". Severity 9 or 10 always needs an action." : n >= threshold() ? ". At or above the threshold of " + threshold() + ", so it needs an action." : ". Below the threshold of " + threshold() + "."); }
+  function upd() {
+    var n = rpn(I.s.value, I.o.value, I.d.value), hi = rating(I.s.value) >= 9, p = ap(I.s.value, I.o.value, I.d.value);
+    if (useAP()) { live.textContent = !p ? "Rate S, O and D to work out the Action Priority." : "Action Priority " + AP_NAME[p] + " (RPN " + n + ")" + (p === "H" ? ", so it needs an action." : p === "M" ? ": act, or record why not." : "."); return; }
+    live.textContent = !n ? (hi ? "Severity 9 or 10 always needs an action. Rate O and D to work out the RPN." : "Rate S, O and D to work out the RPN.") : "RPN " + n + " (Action Priority " + AP_NAME[p] + ")" + (hi ? ". Severity 9 or 10 always needs an action." : n >= threshold() ? ". At or above the threshold of " + threshold() + ", so it needs an action." : ". Below the threshold of " + threshold() + ".");
+  }
   body.appendChild(live);
   body.appendChild(el("h4", { text: "Action" }));
   I.act = el("select", { "aria-label": "Action status" }); Object.keys(ACT).forEach(function (k) { var o = el("option", { value: k, text: ACT[k] }); if (r.act === k) o.selected = true; I.act.appendChild(o); });
@@ -656,10 +693,14 @@ function editMeta() {
   var M = S.meta, I = {}, f = el("div", { class: "fields" });
   [["title", "Title", "text"], ["process", "Process / line", "text"], ["item", "Item or product", "text"], ["owner", "Owner", "text"], ["rev", "Revision", "text"], ["date", "Date", "date"], ["threshold", "RPN action threshold", "number"]].forEach(function (x) { I[x[0]] = inp(x[2], M[x[0]], x[2] === "number" ? { min: 1, max: 1000, step: 1 } : null); f.appendChild(field(x[1], I[x[0]])); });
   I.team = inp("text", M.team); f.appendChild(el("label", { class: "f wide" }, ["Team", I.team]));
-  var body = el("div", null, [el("p", { class: "hint", text: "Failure modes with an RPN at or above the threshold, or a severity of 9 or 10, are flagged for action. Set the threshold your site uses." }), f]);
+  I.method = el("select", { "aria-label": "Flag rows for action by" });
+  [["rpn", "RPN threshold and the severity 9–10 rule"], ["ap", "Action Priority (AIAG and VDA, 2019)"]].forEach(function (o) { var op = el("option", { value: o[0], text: o[1] }); if ((M.method === "ap" ? "ap" : "rpn") === o[0]) op.selected = true; I.method.appendChild(op); });
+  f.appendChild(el("label", { class: "f wide" }, ["Flag rows for action by", I.method]));
+  var body = el("div", null, [el("p", { class: "hint", text: "With the RPN, rows at or above the threshold, or with a severity of 9 or 10, are flagged for action; set the threshold your site uses. With Action Priority, rows rated High are flagged and Medium rows are marked for review. Both are shown in the worksheet either way." }), f]);
   openDialog("FMEA details", body, function () {
     ["title", "process", "item", "owner", "rev", "date", "team"].forEach(function (k) { M[k] = I[k].value.trim ? I[k].value.trim() : I[k].value; });
     M.threshold = Math.max(1, Math.min(1000, Math.round(num(I.threshold.value, 100))));
+    M.method = I.method.value === "ap" ? "ap" : "rpn";
   });
 }
 function commit() { save(); render(); }
@@ -676,10 +717,10 @@ function renderGuide() {
 
 /* ---------- CSV ---------- */
 function csv() {
-  var head = ["Process step", "Function / requirement", "Failure mode", "Effect", "Severity", "Cause", "Prevention controls", "Occurrence", "Detection controls", "Detection", "RPN", "Status", "Recommended action", "Owner", "Due", "Action status", "Severity after", "Occurrence after", "Detection after", "RPN after"];
+  var head = ["Process step", "Function / requirement", "Failure mode", "Effect", "Severity", "Cause", "Prevention controls", "Occurrence", "Detection controls", "Detection", "RPN", "Action Priority", "Status", "Recommended action", "Owner", "Due", "Action status", "Severity after", "Occurrence after", "Detection after", "RPN after", "Action Priority after"];
   function q(v) { v = v === undefined || v === null ? "" : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   var lines = [head.map(q).join(",")];
-  S.rows.forEach(function (r) { var a = assess(r); lines.push([r.step, r.func, r.mode, r.effect, rating(r.s), r.cause, r.prev, rating(r.o), r.det, rating(r.d), a.rpn, a.word, r.action, r.owner, r.due, r.action || r.act !== "none" ? ACT[r.act] : "", rating(r.rs) || "", rating(r.ro) || "", rating(r.rd) || "", a.revised || ""].map(q).join(",")); });
+  S.rows.forEach(function (r) { var a = assess(r); lines.push([r.step, r.func, r.mode, r.effect, rating(r.s), r.cause, r.prev, rating(r.o), r.det, rating(r.d), a.rpn, AP_NAME[a.ap] || "", a.word, r.action, r.owner, r.due, r.action || r.act !== "none" ? ACT[r.act] : "", rating(r.rs) || "", rating(r.ro) || "", rating(r.rd) || "", a.revised || "", AP_NAME[a.revisedAp] || ""].map(q).join(",")); });
   return "﻿" + lines.join("\r\n");
 }
 

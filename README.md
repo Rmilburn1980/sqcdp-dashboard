@@ -12,6 +12,8 @@ A "Responsible AI and data" section maps the page to the 4D AI Fluency framework
 
 [![Responsible AI and data section: a table mapping Delegation, Description, Discernment and Diligence to where the dashboard shows each one](docs/4d-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/#rm-4d-h)
 
+At the foot of the page, a "Problem-solving and risk tools" list links to the process FMEA, fault tree analysis, Red X search, bowtie and DMAIC project pages in this repository.
+
 It is a single HTML page with no build step and no server. Data stays in your browser.
 
 ## About the figures
@@ -58,9 +60,9 @@ The same summary is on the page itself, under "About this board".
 
 ## Process FMEA
 
-[![Process FMEA with summary tiles, a chart of the highest RPNs against the action threshold, and the worksheet](docs/fmea-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/fmea.html)
+[![Process FMEA with summary tiles, a chart of the highest RPNs against the action threshold, and the worksheet with each row's RPN and Action Priority](docs/fmea-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/fmea.html)
 
-[`fmea.html`](fmea.html) is a process FMEA (failure mode and effects analysis) worksheet for the same example line. Each row is a process step, how it could fail, the effect and the cause, with the current prevention and detection controls. Severity, occurrence and detection are rated 1 to 10 from a plain-language guide, and the RPN (S × O × D) is worked out. Rows at or above the action threshold (100 by default), and any with a severity of 9 or 10, are flagged for action. Each action has an owner, due date and status, and the row is re-rated once the action is done. The page sorts and filters the worksheet, charts the highest risks, and exports JSON or CSV. It uses the RPN rather than the Action Priority table from the AIAG and VDA FMEA handbook, and says so on the page. The example data is illustrative and matches the board's examples.
+[`fmea.html`](fmea.html) is a process FMEA (failure mode and effects analysis) worksheet for the same example line. Each row is a process step, how it could fail, the effect and the cause, with the current prevention and detection controls. Severity, occurrence and detection are rated 1 to 10 from a plain-language guide, and the RPN (S × O × D) is worked out. Rows at or above the action threshold (100 by default), and any with a severity of 9 or 10, are flagged for action. Each action has an owner, due date and status, and the row is re-rated once the action is done. The page sorts and filters the worksheet, charts the highest risks, and exports JSON or CSV. Every row also shows its Action Priority (High, Medium or Low) from the PFMEA table in the AIAG and VDA FMEA Handbook (2019), which ranks severity first, then occurrence, then detection, instead of multiplying them. The FMEA details dialog switches between flagging rows by the RPN threshold and severity rule, or by Action Priority High, with Medium rows marked for review. The example data is illustrative and matches the board's examples.
 
 The Related tools panel at the foot of the page links the FMEA to the board, where step D7 of an 8D updates it, and to the other problem-solving and risk pages: fault tree analysis, DMAIC project, bowtie and Red X search. It also links to the portfolio's SPC control chart, as evidence for an occurrence rating, and to the incident and near-miss log.
 
@@ -102,6 +104,22 @@ The Related tools panel at the foot of the page links the bowtie to the board, w
 
 [`dmaic.html`](dmaic.html) tracks an improvement project through the five DMAIC phases: Define, Measure, Analyse, Improve and Control. Each phase has an editable checklist of the usual deliverables, linked to the tools on this site that fit each step, and a tollgate status, date and notes. The page holds the project charter, a run chart of the CTQ measure before and after the change with the mean of each period, and a control plan for holding the gain. Welch's t-test compares the baseline with the results after the change and gives a p-value and a 95% confidence interval for the change in the mean. The page notes that the test assumes independent results, which weekly process data often are not. Data is saved in the browser and can be exported and imported as JSON. The example follows the under-pressed bearing from the other pages, and its figures are illustrative.
 
+A capability card checks whether the process can meet its specification. For a measured characteristic, entered as subgroups before and after the change, it works out Cp and Cpk from the spread within subgroups (average range over d2), Pp and Ppk from the overall spread, and the expected parts per million out of specification, and compares Cpk with a target (1.33 by default). Alongside, it records the gauge R&R result for the measurement and applies the AIAG MSA guidelines: up to 10% of tolerance acceptable, 10 to 30% depending on the use, over 30% not acceptable, and at least 5 distinct categories. In the example, the bearing press depth goes from Cpk 1.00 to 1.53.
+
+[![Capability and measurement system card: Cp, Cpk, Pp and Ppk for bearing press depth before and after the change, normal curves against the specification limits, and the gauge R&R result](docs/dmaic-capability-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/dmaic.html#h-cap)
+
 The Related tools panel at the foot of the page links the project to the tools for each phase: the board, where the problem shows up first; Red X search, to find the main cause in Analyse and confirm the fix with B vs C in Improve; fault tree analysis, in Analyse, for a serious failure with more than one route; the process FMEA, to assess the risk of the change and update the controls in Improve and Control; the bowtie, in Improve and Control, for the barriers around a safety hazard; and the portfolio's SPC control chart, to keep watch on the process once the gain is made.
 
 [![Related tools panel linking the DMAIC project to the SQCDP production board, Red X search, fault tree analysis, process FMEA, bowtie and the SPC control chart](docs/dmaic-related-tools-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/dmaic.html#h-related)
+
+## Tests
+
+The pages need no build step, but the repository has browser tests that run on every pull request. They open each page in headless Chromium and check that it loads without errors, fits a 390px phone screen without scrolling sideways, rejects a bad import without touching saved data, still loads when the browser blocks storage, and keeps its links and Related tools panel complete. They also check that each tool page still shows its example's headline figures, so a change to a calculation is noticed.
+
+To run them locally (Node.js 18 or later):
+
+```
+npm ci
+npx playwright install chromium
+npm test
+```

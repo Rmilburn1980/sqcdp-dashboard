@@ -220,6 +220,15 @@ table.data td.note { color: var(--ink-2); font-size: 12px; }
 #tStats { min-width: 300px; }
 #tCp { min-width: 900px; }
 .verdict { font-size: 13px; margin: 10px 0 0; }
+.capgrid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 18px; align-items: start; }
+@media (max-width: 900px) { .capgrid { grid-template-columns: 1fr; } }
+.chart .curve { fill: none; stroke-width: 2.5; }
+.chart .curve.base { stroke: var(--d); } .chart .curve.after { stroke: var(--good); }
+.chart .area.base { fill: var(--d); opacity: .12; } .chart .area.after { fill: var(--good); opacity: .14; }
+.chart .spec { stroke: var(--bad-ink); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.chart text.spec-l { fill: var(--bad-ink); font-weight: 700; }
+.grr { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
+.grr h3 { font-size: 13.5px; margin: 0 0 4px; }
 dialog .wide { grid-column: 1 / -1; }
 dialog textarea { font-variant-numeric: tabular-nums; }
 dialog .itemrow { display: grid; grid-template-columns: auto minmax(0,1fr) 190px auto; gap: 6px; align-items: center; margin-bottom: 6px; }
@@ -295,6 +304,22 @@ dialog .itemrow .btn { justify-self: start; }
         <p class="verdict" id="verdict" role="status"></p>
       </section>
 
+      <section class="card span-12" aria-labelledby="h-cap">
+        <div class="head"><h2 id="h-cap"><span class="tag" aria-hidden="true">C</span>Capability and measurement system</h2><button class="btn small" type="button" id="btnCap">Edit data</button></div>
+        <p class="desc" id="capDesc"></p>
+        <div class="capgrid">
+          <div>
+            <div class="scroll-x"><table class="data" id="tCap"></table></div>
+            <p class="verdict" id="capVerdict" role="status"></p>
+            <div class="grr" id="grr"></div>
+          </div>
+          <div>
+            <div class="chart" id="cCap"></div>
+            <div class="legend"><span><i class="sw" style="background:var(--d)"></i>Baseline</span><span><i class="sw" style="background:var(--good)"></i>After the change</span><span><i class="ln" style="border-top:2px dashed var(--bad-ink)"></i>Specification limits</span></div>
+          </div>
+        </div>
+      </section>
+
       <section class="card span-12" aria-labelledby="h-cp">
         <div class="head"><h2 id="h-cp"><span class="tag" aria-hidden="true">C</span>Control plan</h2><button class="btn small" type="button" id="btnCpAdd">Add row</button></div>
         <p class="desc">How the gain is held once the project closes: what is checked, how, how often, by whom, and what to do when it goes wrong.</p>
@@ -313,6 +338,7 @@ dialog .itemrow .btn { justify-self: start; }
             <li><b>Project charter.</b> The problem, goal, scope, business case and team.</li>
             <li><b>Before and after.</b> The CTQ (critical to quality) measure for the baseline and after the change, on a run chart, with the mean of each period.</li>
             <li><b>Is the change real?</b> Welch's t-test compares the two means without assuming the spread is the same, and gives a 95% confidence interval for the change.</li>
+            <li><b>Capability and measurement system.</b> Cp and Cpk (from the spread within subgroups) and Pp and Ppk (from the overall spread) for a measured characteristic before and after the change, against its specification limits, with the gauge R&amp;R result that says the measurements can be trusted.</li>
             <li><b>Control plan.</b> How the gain is held after handover.</li>
           </ol>
           <h3>How it fits with the other tools</h3>
@@ -323,6 +349,8 @@ dialog .itemrow .btn { justify-self: start; }
           <ul>
             <li><b>The t-test assumes independent results.</b> Weekly figures from a process often drift or run in patterns, which makes the p-value look better than it is. Check the run chart, and use a control chart to confirm the process is stable after the change.</li>
             <li><b>Statistical is not practical.</b> A significant change can still be too small to matter, and a real change can miss significance with few weeks of data. Read the goal and the p-value together.</li>
+            <li><b>Capability assumes a stable, roughly normal process.</b> Cpk from a few subgroups is a rough estimate: aim for at least 25 subgroups, check stability on a control chart first, and check the shape of the data. The expected parts out of specification use the normal curve and are only as good as that assumption.</li>
+            <li><b>Gauge R&amp;R is recorded, not calculated.</b> Enter the result of a study run to the AIAG MSA method; the page applies the usual 10% and 30% guidelines and the 5-category rule to it.</li>
             <li><b>No sigma level.</b> The page does not convert results to a sigma level, which depends on the 1.5 sigma shift convention.</li>
             <li><b>A prototype.</b> Data is kept in this browser, with no sign-in or change history. The example data is illustrative.</li>
           </ul>
@@ -501,6 +529,12 @@ function example() {
       { status: "doing", date: "", notes: "Handover planned for 15 January; finance sign-off after 12 weeks of results.", items: [
         it("i17", "Control plan written and agreed", true), it("i18", "SPC chart on the housing bore at goods-in", true, "spc"), it("i19", "FMEA, work instruction and supplier drawing updated", true, "fmea"), it("i20", "Handover to the process owner", false), it("i21", "Benefits signed off by finance", false) ] }
     ],
+    cap: {
+      name: "Bearing press depth", unit: "mm", lsl: 11.90, usl: 12.10, target: 1.33,
+      base: [[11.934, 12.026, 12.03, 11.953, 11.984], [12.04, 11.982, 11.974, 12.004, 12.011], [12.015, 12.002, 12.014, 12.006, 12.06], [11.99, 11.978, 12.041, 12.001, 11.979], [11.974, 11.974, 11.976, 11.924, 12.011]],
+      after: [[11.978, 11.981, 11.998, 11.996, 11.974], [12.047, 11.971, 12.025, 11.995, 11.998], [12.042, 11.969, 11.98, 11.992, 12.021], [12.004, 11.957, 11.969, 11.974, 11.96], [11.987, 11.999, 11.995, 11.986, 11.995]],
+      grr: { pct: 9, ndc: 7, date: "2026-09-25", study: "Depth probe: 10 parts, 3 operators, 3 trials each (average and range method)" }
+    },
     data: wk(34, 43, [4.6, 5.1, 3.9, 4.8, 5.4, 4.2, 4.9, 4.4, 5.0, 4.7], "base").concat(wk(44, 49, [1.4, 1.8, 1.2, 1.6, 1.1, 1.5], "after")),
     control: [
       { id: "k1", what: "Housing bore diameter (key input)", how: "Air gauge, 5 housings per batch, on an X-bar and R chart", spec: "35.008–35.018 mm", freq: "Every batch at goods-in", owner: "Quality engineer", react: "Hold the batch, check 100%, and raise it with the supplier." },
@@ -519,8 +553,17 @@ function normalise(d) {
   function fix(o, p) { if (!o.id || seen[o.id]) o.id = uid(p); seen[o.id] = 1; }
   d.phases.forEach(function (p) { if (!lab(PSTAT, p.status) || ["todo", "doing", "passed"].indexOf(p.status) < 0) p.status = "todo"; p.items.forEach(function (i) { fix(i, "i"); i.done = !!i.done; if (!TOOL_URL[i.tool]) i.tool = ""; }); });
   d.control.forEach(function (c) { fix(c, "k"); });
+  d.cap = normCap(d.cap);
   d.data = d.data.filter(function (x) { return x && isFinite(+x.value); }).map(function (x) { return { label: String(x.label || ""), value: +x.value, period: x.period === "after" ? "after" : "base" }; });
   return d;
+}
+function normCap(c) {
+  c = c && typeof c === "object" ? c : {};
+  function groups(g) { return Array.isArray(g) ? g.filter(Array.isArray).map(function (a) { return a.map(Number).filter(isFinite); }).filter(function (a) { return a.length; }) : []; }
+  function opt(v) { return v === "" || v === null || v === undefined || !isFinite(+v) ? null : +v; }
+  var g = c.grr && typeof c.grr === "object" ? c.grr : {};
+  return { name: String(c.name || ""), unit: String(c.unit || ""), lsl: opt(c.lsl), usl: opt(c.usl), target: opt(c.target) || 1.33, base: groups(c.base), after: groups(c.after),
+    grr: { pct: opt(g.pct), ndc: opt(g.ndc), date: String(g.date || ""), study: String(g.study || "") } };
 }
 function load() {
   var raw = null;
@@ -571,6 +614,34 @@ function betai(a, b, x) {
 }
 function pTwo(t, df) { return betai(df / 2, 0.5, df / (df + t * t)); }
 function tCrit(df, alpha) { var lo = 0, hi = 1000; for (var i = 0; i < 200; i++) { var mid = (lo + hi) / 2; if (pTwo(mid, df) > alpha) lo = mid; else hi = mid; } return (lo + hi) / 2; }
+/* Capability. Within-subgroup sigma: average range / d2 for equal subgroups of 2 to 10,
+   average moving range / 1.128 for single values, otherwise the pooled standard deviation. */
+var D2 = [0, 0, 1.128, 1.693, 2.059, 2.326, 2.534, 2.704, 2.847, 2.970, 3.078];
+function normCdf(z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989422804014327 * Math.exp(-z * z / 2); var p = d * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); return z > 0 ? 1 - p : p; }
+function limDp() { var C = S.cap; return Math.max(2, Math.min(4, [C.lsl, C.usl].reduce(function (d, x) { var f = x === null ? "" : String(x).split(".")[1]; return Math.max(d, f ? f.length : 0); }, 0))); }
+function capability(groups, lsl, usl) {
+  var all = [].concat.apply([], groups), n = all.length;
+  if (n < 2) return { ok: false, n: n };
+  var m = mean(all), so = sd(all), sizes = groups.map(function (g) { return g.length; }), k = groups.length, sw, how;
+  var same = sizes.every(function (z) { return z === sizes[0]; });
+  if (same && sizes[0] >= 2 && sizes[0] <= 10 && k >= 1) { sw = mean(groups.map(function (g) { return Math.max.apply(null, g) - Math.min.apply(null, g); })) / D2[sizes[0]]; how = "average range of " + k + " subgroups of " + sizes[0]; }
+  else if (same && sizes[0] === 1) { var mr = []; for (var i = 1; i < n; i++) mr.push(Math.abs(all[i] - all[i - 1])); sw = mean(mr) / D2[2]; how = "average moving range"; }
+  else { var num = 0, den = 0; groups.forEach(function (g) { if (g.length > 1) { num += (g.length - 1) * Math.pow(sd(g), 2); den += g.length - 1; } }); sw = den ? Math.sqrt(num / den) : NaN; how = "pooled standard deviation"; }
+  var hasL = lsl !== null, hasU = usl !== null, two = hasL && hasU;
+  function idx(s) { if (!(s > 0)) return { p: NaN, pk: NaN }; var lo = hasL ? (m - lsl) / (3 * s) : Infinity, hi = hasU ? (usl - m) / (3 * s) : Infinity; return { p: two ? (usl - lsl) / (6 * s) : NaN, pk: Math.min(lo, hi) }; }
+  var w = idx(sw), o = idx(so);
+  var out = so > 0 ? ((hasL ? normCdf((lsl - m) / so) : 0) + (hasU ? 1 - normCdf((usl - m) / so) : 0)) * 1e6 : NaN;
+  var actual = all.filter(function (v) { return (hasL && v < lsl) || (hasU && v > usl); }).length;
+  return { ok: true, n: n, k: k, mean: m, sw: sw, so: so, how: how, cp: w.p, cpk: w.pk, pp: o.p, ppk: o.pk, ppm: out, actual: actual };
+}
+function grrVerdict(g) {
+  if (g.pct === null) return null;
+  var lvl = g.pct <= 10 ? "good" : g.pct <= 30 ? "warn" : "bad";
+  if (g.ndc !== null && g.ndc < 5 && lvl === "good") lvl = "warn";
+  var word = g.pct <= 10 ? "Acceptable" : g.pct <= 30 ? "May be acceptable, depending on the use" : "Not acceptable: fix the gauge first";
+  if (g.ndc !== null && g.ndc < 5) word += "; fewer than 5 distinct categories";
+  return { level: lvl, word: word };
+}
 function welch(a, b) {
   var n1 = a.length, n2 = b.length;
   if (n1 < 2 || n2 < 2) return { ok: false, why: "Needs at least two results before and two after the change." };
@@ -607,7 +678,7 @@ function render() {
   [["Lead", M.lead], ["Champion", M.champion], ["Started", fmtDate(M.start)], ["Due", fmtDate(M.due)]].forEach(function (p) { if (p[1]) meta.appendChild(el("span", null, [p[0] + ": ", el("b", { text: p[1] })])); });
   if (selPhase === null) selPhase = Math.min(currentPhase(), 4);
   R = analysis();
-  renderSummary(); renderSteps(); renderPhase(); renderCharter(); drawRun(); renderStats(); renderCP();
+  renderSummary(); renderSteps(); renderPhase(); renderCharter(); drawRun(); renderStats(); renderCap(); renderCP();
 }
 var R;
 function renderSummary() {
@@ -729,6 +800,76 @@ function renderStats() {
   v.appendChild(document.createTextNode("Change in the mean: " + signed(w.diff) + pp + " (95% confidence interval " + signed(w.lo) + " to " + signed(w.hi) + pp + "). Welch's t = " + minus(w.t, 2) + " with " + fmtN(w.df, 1) + " degrees of freedom, " + fmtP(w.p) + ". "));
   v.appendChild(document.createTextNode(w.p < 0.05 ? "A difference this big would happen by chance less than 1 time in 20 if nothing had changed." : "Collect more results after the change before deciding."));
 }
+function renderCap() {
+  var C = S.cap, t = $("#tCap"), v = $("#capVerdict"), c = $("#cCap"), g = $("#grr");
+  t.textContent = ""; v.textContent = ""; c.textContent = ""; g.textContent = "";
+  var un = C.unit ? " " + C.unit : "", lim = [C.lsl !== null ? "LSL " + fmtN(C.lsl, limDp()) + un : "", C.usl !== null ? "USL " + fmtN(C.usl, limDp()) + un : ""].filter(Boolean).join(", ");
+  $("#capDesc").textContent = (C.name || "A measured characteristic") + (lim ? " (" + lim + ")" : "") + ", before and after the change: can the process meet its specification? The target is Cpk " + fmtN(C.target, 2) + " or more.";
+  var B = capability(C.base, C.lsl, C.usl), A = capability(C.after, C.lsl, C.usl);
+  var dp = Math.max(2, Math.min(4, [].concat.apply([], C.base.concat(C.after)).reduce(function (d, x) { var f = String(x).split(".")[1]; return Math.max(d, f ? f.length : 0); }, 0)));
+  function f(x, d) { return isFinite(x) ? fmtN(x, d) : "–"; }
+  if (!B.ok && !A.ok) { v.textContent = "No measurements yet. Select Edit data to add subgroups of the characteristic before and after the change."; }
+  else if (C.lsl === null && C.usl === null) { v.textContent = "Add at least one specification limit to work out capability."; }
+  t.appendChild(el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "" }), el("th", { scope: "col", class: "num", text: "Baseline" }), el("th", { scope: "col", class: "num", text: "After" })])]));
+  var tb = el("tbody");
+  [["Measurements", B.ok ? B.n + " in " + B.k + " subgroups" : "–", A.ok ? A.n + " in " + A.k + " subgroups" : "–"],
+   ["Mean", B.ok ? f(B.mean, dp + 1) + un : "–", A.ok ? f(A.mean, dp + 1) + un : "–"],
+   ["Standard deviation within subgroups", B.ok ? f(B.sw, dp + 1) : "–", A.ok ? f(A.sw, dp + 1) : "–"],
+   ["Standard deviation overall", B.ok ? f(B.so, dp + 1) : "–", A.ok ? f(A.so, dp + 1) : "–"],
+   ["Cp (potential, within)", f(B.cp, 2), f(A.cp, 2)],
+   ["Cpk (within)", f(B.cpk, 2), f(A.cpk, 2), true],
+   ["Pp (potential, overall)", f(B.pp, 2), f(A.pp, 2)],
+   ["Ppk (overall)", f(B.ppk, 2), f(A.ppk, 2), true],
+   ["Expected out of specification", B.ok ? f(B.ppm, 0) + " ppm" : "–", A.ok ? f(A.ppm, 0) + " ppm" : "–"]].forEach(function (r) {
+    tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:" + (r[3] ? 700 : 500), text: r[0] }), el("td", { class: "num", style: r[3] ? "font-weight:700" : null, text: r[1] }), el("td", { class: "num", style: r[3] ? "font-weight:700" : null, text: r[2] })]));
+  });
+  t.appendChild(tb);
+  if (A.ok && isFinite(A.cpk)) {
+    var lvl = A.cpk >= C.target ? "good" : A.cpk >= 1 ? "warn" : "bad";
+    v.appendChild(el("div", { style: "margin-bottom:6px" }, [statusEl(lvl, A.cpk >= C.target ? "Capable: Cpk meets the " + fmtN(C.target, 2) + " target" : A.cpk >= 1 ? "Within specification, but below the " + fmtN(C.target, 2) + " target" : "Not capable: Cpk below 1.00")]));
+    v.appendChild(document.createTextNode("Cpk " + (B.ok && isFinite(B.cpk) ? "went from " + f(B.cpk, 2) + " to " + f(A.cpk, 2) : "is " + f(A.cpk, 2)) + " after the change. "));
+    if (isFinite(A.ppk) && A.ppk < A.cpk - 0.1) v.appendChild(document.createTextNode("Ppk is lower than Cpk, so the process moves between subgroups: check it on a control chart. "));
+    if (A.n < 50) v.appendChild(document.createTextNode("With " + A.n + " measurements this is a rough estimate; collect more before relying on it."));
+  }
+  // measurement system
+  var G = C.grr, gv = grrVerdict(G);
+  g.appendChild(el("h3", { text: "Measurement system (gauge R&R)" }));
+  if (!gv) g.appendChild(el("p", { class: "note", style: "margin:0", text: "No gauge R&R result recorded. Check the gauge before trusting the capability figures: select Edit data to add the result." }));
+  else {
+    g.appendChild(el("div", { style: "margin-bottom:4px" }, [statusEl(gv.level, gv.word)]));
+    g.appendChild(el("p", { style: "margin:0" }, ["%GRR " + fmtN(G.pct, G.pct % 1 ? 1 : 0) + "% of tolerance" + (G.ndc !== null ? ", " + fmtN(G.ndc, 0) + " distinct categories" : "") + (G.date ? ", " + fmtDate(G.date) : "") + ". ", el("span", { class: "note", text: G.study })]));
+    g.appendChild(el("p", { class: "note", style: "margin:4px 0 0", text: "Guide (AIAG MSA): up to 10% acceptable; 10 to 30% may be acceptable depending on the use; over 30% not acceptable. At least 5 distinct categories." }));
+  }
+  drawCap(B, A);
+}
+function drawCap(B, A) {
+  var C = S.cap, c = $("#cCap");
+  var sets = [["base", B], ["after", A]].filter(function (x) { return x[1].ok && x[1].so > 0; });
+  if (!sets.length) return;
+  var xs = []; sets.forEach(function (x) { xs.push(x[1].mean - 4 * x[1].so, x[1].mean + 4 * x[1].so); });
+  if (C.lsl !== null) xs.push(C.lsl); if (C.usl !== null) xs.push(C.usl);
+  var lo = Math.min.apply(null, xs), hi = Math.max.apply(null, xs), padX = (hi - lo) * 0.05; lo -= padX; hi += padX;
+  var W = Math.max(300, Math.round(c.clientWidth || 460)), H = 220, m = { l: 12, r: 12, t: 26, b: 34 };
+  var x = function (v) { return m.l + (v - lo) / (hi - lo) * (W - m.l - m.r); };
+  var peak = Math.max.apply(null, sets.map(function (s) { return 1 / (s[1].so * Math.sqrt(2 * Math.PI)); }));
+  var y = function (d) { return H - m.b - d / peak * (H - m.t - m.b); };
+  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Normal curves for " + (C.name || "the characteristic") + " before and after the change, against the specification limits. The figures are in the table." });
+  ticks(lo, hi, 5).forEach(function (t) { svg.appendChild(sv("text", { x: x(t), y: H - m.b + 16, "text-anchor": "middle" }, fmtN(t, 2))); });
+  svg.appendChild(sv("line", { class: "gridline", x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }));
+  sets.forEach(function (s) {
+    var r = s[1], pts = [];
+    for (var i = 0; i <= 120; i++) { var v = lo + (hi - lo) * i / 120, d = Math.exp(-Math.pow((v - r.mean) / r.so, 2) / 2) / (r.so * Math.sqrt(2 * Math.PI)); pts.push([x(v), y(d)]); }
+    var line = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
+    svg.appendChild(sv("path", { class: "area " + s[0], d: line + " L" + x(hi) + " " + y(0) + " L" + x(lo) + " " + y(0) + " Z" }));
+    svg.appendChild(sv("path", { class: "curve " + s[0], d: line }));
+  });
+  [["LSL", C.lsl], ["USL", C.usl]].forEach(function (l) {
+    if (l[1] === null) return;
+    svg.appendChild(sv("line", { class: "spec", x1: x(l[1]), x2: x(l[1]), y1: m.t - 8, y2: H - m.b }));
+    svg.appendChild(sv("text", { class: "spec-l", x: x(l[1]), y: m.t - 12, "text-anchor": "middle" }, l[0] + " " + fmtN(l[1], limDp())));
+  });
+  c.appendChild(svg);
+}
 function renderCP() {
   var t = $("#tCp"); t.textContent = "";
   t.appendChild(el("thead", null, [el("tr", null, ["What is controlled", "How it is checked", "Limit", "How often", "Owner", "If it goes wrong", ""].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
@@ -805,6 +946,41 @@ function editData() {
     S.data = b.concat(a);
   });
 }
+function editCap() {
+  var C = S.cap, I = {}, fl = el("div", { class: "fields" });
+  function lines(g) { return g.map(function (a) { return a.join(" "); }).join("\n"); }
+  I.name = inp("text", C.name); fl.appendChild(el("label", { class: "f wide" }, ["Characteristic", I.name]));
+  I.unit = inp("text", C.unit); fl.appendChild(field("Unit", I.unit));
+  I.lsl = inp("number", C.lsl, { step: "any" }); fl.appendChild(field("Lower specification limit (LSL)", I.lsl));
+  I.usl = inp("number", C.usl, { step: "any" }); fl.appendChild(field("Upper specification limit (USL)", I.usl));
+  I.target = inp("number", C.target, { step: "0.01", min: "0.5", max: "3" }); fl.appendChild(field("Target Cpk", I.target));
+  I.base = el("textarea", { rows: 7 }); I.base.value = lines(C.base); fl.appendChild(el("label", { class: "f" }, ["Baseline measurements", I.base]));
+  I.after = el("textarea", { rows: 7 }); I.after.value = lines(C.after); fl.appendChild(el("label", { class: "f" }, ["Measurements after the change", I.after]));
+  var gf = el("div", { class: "fields" });
+  I.pct = inp("number", C.grr.pct, { step: "any", min: "0", max: "100" }); gf.appendChild(field("%GRR (% of tolerance)", I.pct));
+  I.ndc = inp("number", C.grr.ndc, { step: "1", min: "0" }); gf.appendChild(field("Number of distinct categories", I.ndc));
+  I.gdate = inp("date", C.grr.date); gf.appendChild(field("Study date", I.gdate));
+  I.study = inp("text", C.grr.study); gf.appendChild(el("label", { class: "f wide" }, ["Study (gauge, parts, operators, trials)", I.study]));
+  function parse(ta) {
+    var out = [], badLine = false;
+    ta.value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean).forEach(function (l) {
+      var vals = l.split(/[\s,;]+/).filter(Boolean).map(Number);
+      if (!vals.length || vals.some(function (x) { return !isFinite(x); })) badLine = true; else out.push(vals);
+    });
+    return badLine ? null : out;
+  }
+  function opt(inpEl) { return inpEl.value === "" ? null : +inpEl.value; }
+  var body = el("div", null, [el("p", { class: "hint", text: "One subgroup per line: consecutive parts measured together, separated by spaces or commas (for example \"12.01 11.98 12.00 11.99 12.02\"). Use the same subgroup size throughout, or one value per line for individual readings." }), fl,
+    el("h4", { text: "Gauge R&R result" }), gf]);
+  openDialog("Capability and measurement system", body, function () {
+    var b = parse(I.base); if (!b) return bad(I.base, "Each line needs numbers only, separated by spaces or commas.");
+    var a = parse(I.after); if (!a) return bad(I.after, "Each line needs numbers only, separated by spaces or commas.");
+    var lsl = opt(I.lsl), usl = opt(I.usl);
+    if (lsl !== null && usl !== null && lsl >= usl) return bad(I.usl, "The upper limit must be above the lower limit.");
+    S.cap = normCap({ name: I.name.value.trim(), unit: I.unit.value.trim(), lsl: lsl, usl: usl, target: opt(I.target), base: b, after: a,
+      grr: { pct: opt(I.pct), ndc: opt(I.ndc), date: I.gdate.value, study: I.study.value.trim() } });
+  });
+}
 function editCP(i) {
   var isNew = i < 0, r = isNew ? { what: "", how: "", spec: "", freq: "", owner: "", react: "" } : S.control[i], I = {}, fl = el("div", { class: "fields" });
   [["what", "What is controlled", true], ["how", "How it is checked", true], ["spec", "Limit or specification"], ["freq", "How often"], ["owner", "Owner"], ["react", "Reaction plan: what to do if it goes wrong", true]].forEach(function (x) {
@@ -825,6 +1001,7 @@ $("#btnCharter").addEventListener("click", editCharter);
 $("#btnCharter2").addEventListener("click", editCharter);
 $("#btnData").addEventListener("click", editData);
 $("#btnCpAdd").addEventListener("click", function () { editCP(-1); });
+$("#btnCap").addEventListener("click", editCap);
 $("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "dmaic-project.json", "application/json"); });
 $("#fileImport").addEventListener("change", function () {
   var fl = this.files[0]; if (!fl) return; var input = this;
