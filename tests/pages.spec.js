@@ -133,3 +133,39 @@ for (const [name, texts] of Object.entries(HEADLINES)) {
     for (const t of texts) await expect(summary).toContainText(t, { ignoreCase: true });
   });
 }
+
+test.describe('fmea.html Action Priority', () => {
+  test('matches the AIAG and VDA PFMEA table at its corners and edges', async ({ page }) => {
+    await open(page, 'fmea');
+    const cases = [
+      [10, 10, 10, 'H'], [9, 4, 1, 'M'], [9, 2, 7, 'H'], [9, 2, 6, 'M'], [9, 3, 4, 'L'], [10, 1, 10, 'L'],
+      [8, 6, 1, 'M'], [7, 4, 7, 'H'], [7, 4, 6, 'M'], [8, 3, 7, 'M'], [8, 2, 4, 'L'],
+      [6, 8, 5, 'H'], [6, 8, 4, 'M'], [5, 6, 7, 'M'], [4, 6, 1, 'L'], [6, 4, 7, 'M'], [6, 5, 6, 'L'],
+      [3, 8, 5, 'M'], [2, 9, 4, 'L'], [3, 7, 10, 'L'], [1, 10, 10, 'L'],
+    ];
+    // ap() lives inside the page's closure, so check it through the editor's live text.
+    await page.locator('#btnAdd').click();
+    const dlg = page.locator('dialog[open]');
+    for (const [s, o, d, want] of cases) {
+      // The first three selects are severity, occurrence and detection now.
+      const sel = dlg.locator('select');
+      await sel.nth(0).selectOption(String(s));
+      await sel.nth(1).selectOption(String(o));
+      await sel.nth(2).selectOption(String(d));
+      const name = { H: 'High', M: 'Medium', L: 'Low' }[want];
+      await expect(dlg.locator('[role=status]'), `S${s} O${o} D${d}`).toContainText(`Action Priority ${name}`);
+    }
+  });
+
+  test('switching to Action Priority flags only High rows', async ({ page }) => {
+    await open(page, 'fmea');
+    await page.locator('#btnMeta').click();
+    await page.locator('dialog[open]').getByLabel('Flag rows for action by').selectOption('ap');
+    await page.locator('dialog[open] button.primary').click();
+    const summary = page.locator('.summary').first();
+    await expect(summary).toContainText('Action Priority High');
+    await expect(summary).toContainText('2 · 2 · 3');
+    await page.getByLabel('Only rows that need action').check();
+    await expect(page.locator('#tFmea tbody tr')).toHaveCount(2);
+  });
+});
