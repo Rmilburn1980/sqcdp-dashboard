@@ -72,6 +72,10 @@ The Related tools panel at the foot of the page links the FMEA to the board, whe
 
 [`fta.html`](fta.html) is a fault tree analysis. It starts from one outcome to prevent, the top event, and breaks it down through AND and OR gates to basic events, each with a probability and a note of where the figure comes from. The page draws the tree, works out the minimal cut sets (the smallest combinations of basic events that cause the top event), flags single-point failures, and gives the top event probability, worked out exactly from the cut sets on the assumption that the basic events are independent. It also shows each basic event's share of the risk. Select any event in the tree to edit it, add inputs under it or delete it; data is saved in the browser and can be exported and imported as JSON. The example follows the FMEA's under-pressed bearing, and its probabilities are illustrative. It is a prototype for learning and discussion, not a safety case.
 
+The Related tools panel at the foot of the page links the fault tree to the process FMEA, which rates each failure mode on its own, and to the board, the bowtie and Red X search. It also links to the portfolio's SPC control chart, as evidence for a basic event's probability.
+
+[![Related tools panel linking the fault tree to the process FMEA, the SQCDP production board, bowtie, Red X search and the SPC control chart](docs/fta-related-tools-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/fta.html#h-related)
+
 ## Red X search
 
 [![Red X search with summary tiles, a multi-vari chart, the families of variation, paired comparisons with end counts and a B vs C check](docs/red-x-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/red-x.html)
