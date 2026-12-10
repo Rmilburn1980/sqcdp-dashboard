@@ -182,6 +182,49 @@ svg.pie path { fill: var(--p); }
 footer { text-align: center; color: var(--ink-2); font-size: 12px; margin: 20px 0 8px; letter-spacing: .06em; }
 footer .motto { font-weight: 700; color: var(--brand); letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
 
+/* Problem solving: fishbone and 5 Whys */
+.rca-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.rca-bar label { font-size: 12px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.rca-bar select { min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); max-width: min(520px, 70vw); }
+.rca-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 12.5px; color: var(--ink-2); margin-bottom: 10px; }
+.rca-head .stmt { flex-basis: 100%; font-size: 15px; font-weight: 700; color: var(--ink); }
+.rca-head b { color: var(--ink); font-weight: 600; }
+.pill { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 6px; background: color-mix(in srgb, var(--pc) 16%, transparent); color: var(--pc); font-weight: 900; font-size: 12px; }
+.rca-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; align-items: start; }
+.rca-grid h3 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--label); }
+.fish { width: 100%; }
+.fish svg { display: block; width: 100%; height: auto; }
+.fish text { font-size: 11px; fill: var(--ink-2); }
+.fish .spine { stroke: var(--pc); stroke-width: 3; fill: none; }
+.fish .bone { stroke: var(--axis); stroke-width: 2; }
+.fish .twig { stroke: var(--axis); stroke-width: 1; }
+.fish .cat { fill: var(--surface-2); stroke: var(--pc); stroke-width: 1; }
+.fish .catt { fill: var(--ink); font-weight: 700; font-size: 11.5px; }
+.fish .likely { fill: var(--ink); font-weight: 700; }
+.fish .star { fill: var(--warn-ink); }
+.fish .headbox { fill: var(--surface-2); stroke: var(--pc); stroke-width: 1.5; }
+.fish .headt { fill: var(--ink); font-weight: 600; font-size: 11.5px; }
+.fish-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 16px; font-size: 12.5px; }
+.fish-list h4 { margin: 0 0 2px; font-size: 12px; color: var(--pc); }
+.fish-list ul { margin: 0; padding-left: 18px; }
+.likely-txt { font-weight: 700; color: var(--ink); }
+.likely-txt::before { content: "★ "; color: var(--warn-ink); }
+.whys { list-style: none; margin: 0; padding: 0; }
+.whys li { position: relative; padding: 0 0 10px 30px; font-size: 13px; }
+.whys li::before { content: ""; position: absolute; left: 10px; top: 20px; bottom: 0; border-left: 2px solid var(--line); }
+.whys li:last-child::before { display: none; }
+.whys .n { position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; background: color-mix(in srgb, var(--pc) 16%, var(--surface)); color: var(--pc); border: 1px solid color-mix(in srgb, var(--pc) 50%, transparent); }
+.whys .q { display: block; font-size: 11px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; }
+.rca-box { border: 1px solid var(--line); border-left: 3px solid var(--pc); border-radius: 8px; padding: 8px 10px; margin-top: 6px; font-size: 13px; background: var(--surface-2); }
+.rca-box.cm { border-left-color: var(--good); }
+.rca-box .q { display: block; font-size: 11px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+.rca-box .who { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--ink-2); align-items: center; }
+.empty-note { color: var(--ink-2); font-size: 12.5px; margin: 0; }
+dialog h4 { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); }
+dialog .wide { grid-column: 1 / -1; }
+@media (max-width: 900px) { .rca-grid { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .fish-list { grid-template-columns: 1fr; } }
+
 /* Tooltip */
 #tip { position: fixed; pointer-events: none; background: #191c4d; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 50; display: none; max-width: 240px; }
 #tip .tv { font-weight: 700; font-size: 13px; }
@@ -340,6 +383,20 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
         <div class="kaizen" id="kaizen"></div>
         <p style="margin:8px 0 0;font-size:12.5px" id="kText"></p>
       </section>
+
+      <!-- PROBLEM SOLVING -->
+      <section class="card span-12" aria-labelledby="h-rca" id="rca">
+        <div class="head"><h2 id="h-rca"><span class="tag" aria-hidden="true">?</span>Problem solving: fishbone and 5 Whys</h2></div>
+        <p class="desc">List the possible causes on the fishbone and mark the likely ones, then ask "why?" of those until you reach a cause you can act on. Five is a guide, not a rule.</p>
+        <div class="rca-bar">
+          <label for="rcaSel">Problem</label>
+          <select id="rcaSel"></select>
+          <button class="btn small" type="button" id="rcaNew">New problem</button>
+          <button class="btn small" type="button" id="rcaEdit">Edit</button>
+          <button class="btn small" type="button" id="rcaDel">Delete</button>
+        </div>
+        <div id="rcaBody"></div>
+      </section>
     </div>
     <details class="card about" id="about">
       <summary>About this board: prototype and route to a site rollout</summary>
@@ -350,6 +407,7 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
           <ul>
             <li><b>Status from rules, not opinion.</b> Each S, Q, C, D and P tile is worked out from the data: cost is on target up to 5% over budget, caution at 5–10% and over beyond 10%; a task is flagged when fewer people are qualified than the minimum you set; delivery and OEE are compared with their targets.</li>
             <li><b>Marked up like a physical board.</b> Select a safety cross day or a skill circle and the whole board updates.</li>
+            <li><b>Problems worked through on the board.</b> A fishbone lists the possible causes of a problem and marks the likely ones; the 5 Whys follows those to a root cause, a countermeasure, an owner and a due date. An overdue countermeasure is flagged.</li>
             <li><b>Readable by everyone.</b> Status always has an icon and a word as well as a colour, every chart can be read as a table, and it works with a keyboard and in light or dark.</li>
           </ul>
           <h3>Limits of the prototype</h3>
@@ -486,7 +544,36 @@ function example() {
       { title: "5S shadow board for tools", owner: "Op E", raised: "2026-11-23", status: "review", due: "2026-12-07", benefit: "Find tools faster" },
       { title: "Repaint floor walkway markings", owner: "Op D", raised: "2026-11-24", status: "new", due: "2026-12-11", benefit: "Safer walkways" }
     ],
-    kaizen: { title: "Workbench 5S at station 2", before: "Cluttered station, tools stored loose", after: "Shadow board, labelled locations, clear access", improvement: "Tidy bench, 5S layout, clear access and labelling.", by: "Team", date: "2026-11-26", beforeImg: "", afterImg: "" }
+    kaizen: { title: "Workbench 5S at station 2", before: "Cluttered station, tools stored loose", after: "Shadow board, labelled locations, clear access", improvement: "Tidy bench, 5S layout, clear access and labelling.", by: "Team", date: "2026-11-26", beforeImg: "", afterImg: "" },
+    rca: { sel: 0, items: [
+      { problem: "Press at station 3 keeps stopping: 46 min of mechanical downtime this week, top of the breakdown Pareto", pillar: "C", owner: "Team leader", raised: "2026-11-27", status: "progress",
+        causes: [
+          { cat: "machine", text: "Strip guide rail worn out of position", likely: "y" },
+          { cat: "machine", text: "Strip position sensor misreads", likely: "" },
+          { cat: "method", text: "PM checklist has no guide rail check", likely: "y" },
+          { cat: "method", text: "No standard for clearing a jam", likely: "" },
+          { cat: "people", text: "Night shift new starter unsure of jam reset", likely: "" },
+          { cat: "material", text: "Strip thickness varies between coil suppliers", likely: "" },
+          { cat: "measurement", text: "All stops logged under one code, so causes are mixed", likely: "" },
+          { cat: "environment", text: "Cold mornings stiffen the lubricant", likely: "" }
+        ],
+        whys: ["The strip jams on the feed.", "The guide rail has worn and moved out of position.", "Nobody checks the rail during planned maintenance.", "The PM checklist was written before the rail was fitted in the 2024 retrofit.", "Engineering changes have no step to update PM checklists."],
+        root: "Engineering changes do not trigger a review of the PM checklist.",
+        action: "Add a guide rail check to the weekly PM now. Add an 'update PM checklists' step to the engineering change form.",
+        actionOwner: "Maintenance lead", due: "2026-12-12" },
+      { problem: "First pass yield fell to 96.2% on 26 Nov: torque failures at station 4", pillar: "Q", owner: "Quality engineer", raised: "2026-11-26", status: "check",
+        causes: [
+          { cat: "machine", text: "Torque driver clutch setting drifted", likely: "y" },
+          { cat: "method", text: "Driver calibration tracked on a paper sheet", likely: "y" },
+          { cat: "material", text: "Batch of screws with tight thread tolerance", likely: "" },
+          { cat: "measurement", text: "Torque check only at start of shift", likely: "" },
+          { cat: "people", text: "Cover operator from another line", likely: "" }
+        ],
+        whys: ["14 units had joints below the torque spec.", "The driver's clutch setting had drifted low.", "The driver had not been calibrated since August.", "Its due date was on a paper sheet that was missed."],
+        root: "Tool calibration due dates are not in a tracked system with reminders.",
+        action: "Checked and recalibrated all station 4 drivers. All torque drivers added to the calibration register with due-date reminders.",
+        actionOwner: "Quality engineer", due: "2026-11-28" }
+    ] }
   };
 }
 
@@ -798,6 +885,7 @@ function render() {
   renderSkills();
   renderSuggestions();
   renderKaizen();
+  renderRCA();
 
   // Summary letters
   var cov = skillCoverage(), covOK = cov.filter(function (c) { return c.ok; }).length;
@@ -1066,6 +1154,196 @@ function shrink(file, cb) {
   fr.readAsDataURL(file);
 }
 
+/* ---------- problem solving: fishbone and 5 Whys ---------- */
+var CATS = { people: "People", machine: "Machine", method: "Method", material: "Material", measurement: "Measurement", environment: "Environment" };
+var CAT_TOP = ["people", "method", "machine"], CAT_BOT = ["material", "measurement", "environment"];
+var RCA_STATUS = { open: "Open", progress: "Countermeasure in progress", check: "Checking it worked", closed: "Closed" };
+var RCA_CHIP = { open: "review", progress: "progress", check: "implemented", closed: "closed" };
+var PILLARS = { S: "Safety", Q: "Quality", C: "Cost", D: "Delivery", P: "People" };
+function rcaState() {
+  if (!S.rca || typeof S.rca !== "object" || !Array.isArray(S.rca.items)) S.rca = { sel: 0, items: [] };
+  S.rca.items.forEach(function (it) { if (!Array.isArray(it.causes)) it.causes = []; if (!Array.isArray(it.whys)) it.whys = []; });
+  var n = S.rca.items.length; S.rca.sel = Math.max(0, Math.min(n - 1, Math.round(num(S.rca.sel))));
+  return S.rca;
+}
+function clip(t, max) { t = String(t || ""); return t.length > max ? t.slice(0, Math.max(1, max - 1)) + "…" : t; }
+function wrapWords(t, max, lines) {
+  var words = String(t || "").split(/\s+/), out = [], cur = "";
+  words.forEach(function (w) { if (!w) return; if ((cur + " " + w).trim().length > max && cur) { out.push(cur); cur = w; } else cur = (cur + " " + w).trim(); });
+  if (cur) out.push(cur);
+  if (out.length > lines) { out = out.slice(0, lines); out[lines - 1] = clip(out[lines - 1] + "…", max); }
+  return out;
+}
+function fishbone(box, it) {
+  box.textContent = "";
+  var W = Math.max(280, Math.round(box.clientWidth || 600));
+  var byCat = {}; Object.keys(CATS).forEach(function (k) { byCat[k] = []; });
+  it.causes.forEach(function (c) { if (c.text && byCat[c.cat]) byCat[c.cat].push(c); });
+  if (W < 560) {
+    var g = el("div", { class: "fish-list" });
+    CAT_TOP.concat(CAT_BOT).forEach(function (k) {
+      var ul = el("ul");
+      byCat[k].forEach(function (c) { ul.appendChild(el("li", null, [el("span", { class: c.likely ? "likely-txt" : "", text: c.text })])); });
+      if (!byCat[k].length) ul.appendChild(el("li", { style: "color:var(--ink-2)", text: "No causes listed" }));
+      g.appendChild(el("div", null, [el("h4", { text: CATS[k] }), ul]));
+    });
+    box.appendChild(g); return;
+  }
+  var maxN = 1; Object.keys(byCat).forEach(function (k) { maxN = Math.max(maxN, Math.min(5, byCat[k].length)); });
+  var gap = 32, H = 2 * (48 + maxN * gap + 14), spineY = H / 2;
+  var headW = Math.min(200, W * 0.24), headX = W - headW, x0 = 6, segW = (headX - x0 - 14) / 3, dx = Math.min(segW * 0.3, 56);
+  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Fishbone diagram for: " + it.problem + ". The causes are listed in the table below the diagram." });
+  box.appendChild(svg);
+  var probe = sv("text", { x: -999, y: -999 }); svg.appendChild(probe);
+  function tw(str, bold) { probe.setAttribute("class", bold ? "likely" : ""); probe.textContent = str; return probe.getComputedTextLength(); }
+  // Wrap into at most two lines that fit the width, ellipsing the second
+  function fit(str, avail, bold) {
+    var words = String(str).split(/\s+/).filter(Boolean), lines = [""], i;
+    for (i = 0; i < words.length; i++) {
+      var tryL = (lines[lines.length - 1] + " " + words[i]).trim();
+      if (tw(tryL, bold) <= avail || !lines[lines.length - 1]) lines[lines.length - 1] = tryL;
+      else if (lines.length < 2) lines.push(words[i]);
+      else { lines[1] += " " + words.slice(i).join(" "); break; }
+    }
+    lines = lines.map(function (l, li) {
+      if (tw(l, bold) <= avail && !(li === 1 && i < words.length)) return l;
+      while (l.length > 1 && tw(l + "…", bold) > avail) l = l.slice(0, -1);
+      return l.replace(/\s+$/, "") + "…";
+    });
+    return lines;
+  }
+  svg.appendChild(sv("line", { class: "spine", x1: x0, y1: spineY, x2: headX, y2: spineY }));
+  svg.appendChild(sv("path", { d: "M" + (headX - 10) + " " + (spineY - 6) + "L" + headX + " " + spineY + "L" + (headX - 10) + " " + (spineY + 6), class: "spine" }));
+  // head
+  var hl = wrapWords(it.problem || "Problem statement", Math.max(10, Math.floor((headW - 20) / 6.4)), 6), hh = hl.length * 15 + 16;
+  svg.appendChild(sv("rect", { class: "headbox", x: headX + 4, y: spineY - hh / 2, width: headW - 6, height: hh, rx: 8 }));
+  hl.forEach(function (l, i) { svg.appendChild(sv("text", { class: "headt", x: headX + 14, y: spineY - hh / 2 + 20 + i * 15 }, l)); });
+  [CAT_TOP, CAT_BOT].forEach(function (row, ri) {
+    var top = ri === 0, endY = top ? 40 : H - 40;
+    row.forEach(function (k, j) {
+      var bx = x0 + segW * (j + 1), ex = bx - dx;
+      svg.appendChild(sv("line", { class: "bone", x1: bx, y1: spineY, x2: ex, y2: endY }));
+      var lw = CATS[k].length * 7 + 16;
+      svg.appendChild(sv("rect", { class: "cat", x: ex - lw / 2, y: top ? endY - 24 : endY + 4, width: lw, height: 20, rx: 10 }));
+      svg.appendChild(sv("text", { class: "catt", x: ex, y: top ? endY - 10 : endY + 18, "text-anchor": "middle" }, CATS[k]));
+      var list = byCat[k], shown = list.slice(0, 5), more = list.length - shown.length;
+      shown.forEach(function (c, i) {
+        var y = top ? endY + 18 + i * gap : endY - 18 - i * gap - 12;
+        var bxAt = bx - dx * Math.abs(spineY - y) / Math.abs(spineY - endY);
+        // room to the left: up to the previous bone (parallel, segW away) or the edge
+        var avail = (j === 0 ? bxAt - 18 - 4 : segW - 26) - (c.likely ? tw("★ ", true) : 0);
+        var lines = fit(c.text, Math.max(40, avail), !!c.likely);
+        svg.appendChild(sv("line", { class: "twig", x1: bxAt - 14, y1: y, x2: bxAt, y2: y }));
+        var t = sv("text", { x: bxAt - 18, y: y + 4, "text-anchor": "end", class: c.likely ? "likely" : "" });
+        t.appendChild(sv("title", {}, (c.likely ? "Likely cause: " : "") + c.text));
+        lines.forEach(function (l, li) {
+          var ts = sv("tspan", { x: bxAt - 18, dy: li ? 13 : 0 });
+          if (c.likely && li === 0) ts.appendChild(sv("tspan", { class: "star" }, "★ "));
+          ts.appendChild(document.createTextNode(l));
+          t.appendChild(ts);
+        });
+        svg.appendChild(t);
+      });
+      if (more > 0) {
+        var my = top ? endY + 18 + 5 * gap : endY - 18 - 5 * gap - 12;
+        svg.appendChild(sv("text", { x: bx - dx * Math.abs(spineY - my) / Math.abs(spineY - endY) - 18, y: my + 4, "text-anchor": "end" }, "+" + more + " more"));
+      }
+    });
+  });
+  probe.remove();
+  var d = el("details", { class: "tbl" }, [el("summary", { text: "Show the causes as a table" })]);
+  var t = el("table", { class: "data" }, [el("caption", { class: "skip", text: "Fishbone causes" }), el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "Category" }), el("th", { scope: "col", text: "Possible cause" }), el("th", { scope: "col", text: "Likely?" })])])]);
+  var tb = el("tbody");
+  CAT_TOP.concat(CAT_BOT).forEach(function (k) { byCat[k].forEach(function (c) { tb.appendChild(el("tr", null, [el("th", { scope: "row", text: CATS[k] }), el("td", { text: c.text }), el("td", { text: c.likely ? "Likely" : "" })])); }); });
+  if (!tb.children.length) tb.appendChild(el("tr", null, [el("td", { colspan: 3, text: "No causes listed yet." })]));
+  t.appendChild(tb); d.appendChild(t); box.appendChild(d);
+}
+function renderRCA() {
+  var R = rcaState(), sel = $("#rcaSel"), body = $("#rcaBody");
+  sel.textContent = ""; body.textContent = "";
+  $("#rcaEdit").disabled = $("#rcaDel").disabled = !R.items.length;
+  sel.disabled = !R.items.length;
+  if (!R.items.length) { sel.appendChild(el("option", { text: "No problems yet" })); body.appendChild(el("p", { class: "empty-note", text: "No problems recorded yet. Select New problem to start one." })); return; }
+  R.items.forEach(function (it, i) {
+    sel.appendChild(el("option", { value: i, text: (it.pillar ? it.pillar + " · " : "") + clip(it.problem || "Untitled problem", 80) + " (" + (RCA_STATUS[it.status] || it.status) + ")" }));
+  });
+  sel.value = String(R.sel);
+  var it = R.items[R.sel], today = S.meta.date;
+  var head = el("div", { class: "rca-head" }, [el("div", { class: "stmt", text: it.problem || "Untitled problem" })]);
+  if (it.pillar) head.appendChild(el("span", { class: "p-" + it.pillar.toLowerCase() }, [el("span", { class: "pill", "aria-hidden": "true", text: it.pillar }), " " + (PILLARS[it.pillar] || it.pillar)]));
+  head.appendChild(el("span", { class: "chip " + (RCA_CHIP[it.status] || "new"), text: RCA_STATUS[it.status] || it.status }));
+  if (it.owner) head.appendChild(el("span", null, ["Owner: ", el("b", { text: it.owner })]));
+  if (it.raised) head.appendChild(el("span", null, ["Raised: ", el("b", { text: fmtDate(it.raised) })]));
+  body.appendChild(head);
+  var fishCol = el("div", null, [el("h3", { text: "Fishbone: possible causes" })]), fish = el("div", { class: "fish" });
+  fishCol.appendChild(fish);
+  fishCol.appendChild(el("div", { class: "key" }, [el("span", null, [el("span", { class: "likely-txt", text: "Likely cause" }), " marked on the team's judgement; followed up with the 5 Whys"])]));
+  var whyCol = el("div", null, [el("h3", { text: "5 Whys" })]);
+  var likely = it.causes.filter(function (c) { return c.likely && c.text; });
+  if (likely.length) whyCol.appendChild(el("p", { class: "empty-note", style: "margin-bottom:8px" }, ["Following: ", el("span", { style: "color:var(--ink)", text: likely.map(function (c) { return c.text; }).join("; ") })]));
+  var whys = it.whys.filter(function (w) { return w && String(w).trim(); });
+  if (whys.length) {
+    var ol = el("ol", { class: "whys" });
+    whys.forEach(function (w, i) { ol.appendChild(el("li", null, [el("span", { class: "n", "aria-hidden": "true", text: String(i + 1) }), el("span", { class: "q", text: "Why " + (i + 1) }), w])); });
+    whyCol.appendChild(ol);
+  } else whyCol.appendChild(el("p", { class: "empty-note", text: "No whys yet. Select Edit to add them." }));
+  whyCol.appendChild(el("div", { class: "rca-box" }, [el("span", { class: "q", text: "Root cause" }), it.root || "Not agreed yet."]));
+  var cm = el("div", { class: "rca-box cm" }, [el("span", { class: "q", text: "Countermeasure" }), it.action || "None yet."]);
+  var who = el("div", { class: "who" });
+  if (it.actionOwner) who.appendChild(el("span", null, ["Owner: ", el("b", { style: "color:var(--ink)", text: it.actionOwner })]));
+  if (it.due) {
+    var late = it.due < today && it.status !== "closed" && it.status !== "check";
+    who.appendChild(late ? statusEl("bad", "Due " + fmtShort(it.due) + ", overdue") : el("span", null, ["Due: ", el("b", { style: "color:var(--ink)", text: fmtDate(it.due) })]));
+  }
+  if (who.children.length) cm.appendChild(who);
+  whyCol.appendChild(cm);
+  body.appendChild(el("div", { class: "rca-grid" }, [fishCol, whyCol]));
+  fishbone(fish, it);
+}
+function blankProblem() { return { problem: "", pillar: "Q", owner: S.meta.owner || "", raised: S.meta.date, status: "open", causes: [], whys: ["", "", "", "", ""], root: "", action: "", actionOwner: "", due: "" }; }
+function editRCA(index) {
+  var R = rcaState(), isNew = index < 0, it = isNew ? blankProblem() : clone(R.items[index]);
+  var body = el("div"), f = el("div", { class: "fields" }), I = {};
+  I.problem = inp("text", it.problem, { placeholder: "What happened, where, when and how much" });
+  f.appendChild(el("label", { class: "f wide" }, ["Problem statement", I.problem]));
+  I.pillar = el("select"); Object.keys(PILLARS).forEach(function (k) { var o = el("option", { value: k, text: k + " · " + PILLARS[k] }); if (it.pillar === k) o.selected = true; I.pillar.appendChild(o); });
+  f.appendChild(field("SQCDP measure", I.pillar));
+  I.owner = inp("text", it.owner); f.appendChild(field("Problem owner", I.owner));
+  I.raised = inp("date", it.raised); f.appendChild(field("Raised", I.raised));
+  I.status = el("select"); Object.keys(RCA_STATUS).forEach(function (k) { var o = el("option", { value: k, text: RCA_STATUS[k] }); if (it.status === k) o.selected = true; I.status.appendChild(o); });
+  f.appendChild(field("Status", I.status));
+  body.appendChild(f);
+  body.appendChild(el("h4", { text: "Fishbone causes" }));
+  var ed = rowEditor([{ key: "cat", label: "Category", options: CATS }, { key: "text", label: "Possible cause", width: "260px" }, { key: "likely", label: "Likely?", options: { "": "No", y: "Likely" } }],
+    it.causes, { cat: "machine", text: "", likely: "" }, "List every possible cause the team can think of, then mark the ones the evidence points to as likely. Up to five per category show on the diagram; the rest are in its table.");
+  body.appendChild(ed.node);
+  body.appendChild(el("h4", { text: "5 Whys" }));
+  body.appendChild(el("p", { class: "hint", text: "Start from the problem or a likely cause and ask why it happened. Each answer should be a fact you have checked. Stop when you reach a cause you can act on; leave the rest blank." }));
+  var wf = el("div", { class: "fields" }), W = [];
+  for (var i = 0; i < 5; i++) { W[i] = inp("text", it.whys[i] || ""); wf.appendChild(el("label", { class: "f wide" }, ["Why " + (i + 1), W[i]])); }
+  I.root = inp("text", it.root); wf.appendChild(el("label", { class: "f wide" }, ["Root cause", I.root]));
+  I.action = inp("text", it.action); wf.appendChild(el("label", { class: "f wide" }, ["Countermeasure", I.action]));
+  I.actionOwner = inp("text", it.actionOwner); wf.appendChild(field("Countermeasure owner", I.actionOwner));
+  I.due = inp("date", it.due); wf.appendChild(field("Due", I.due));
+  body.appendChild(wf);
+  openDialog(isNew ? "New problem" : "Edit problem", body, function () {
+    if (!I.problem.value.trim()) { I.problem.focus(); I.problem.setCustomValidity("Add a problem statement."); I.problem.reportValidity(); I.problem.addEventListener("input", function () { I.problem.setCustomValidity(""); }, { once: true }); return false; }
+    ["problem", "pillar", "owner", "raised", "status", "root", "action", "actionOwner", "due"].forEach(function (k) { it[k] = I[k].value.trim ? I[k].value.trim() : I[k].value; });
+    it.causes = ed.get().filter(function (c) { return c.text && c.text.trim(); });
+    it.whys = W.map(function (w) { return w.value.trim(); });
+    while (it.whys.length && !it.whys[it.whys.length - 1]) it.whys.pop();
+    if (isNew) { R.items.push(it); R.sel = R.items.length - 1; } else R.items[index] = it;
+  });
+}
+$("#rcaSel").addEventListener("change", function () { S.rca.sel = num(this.value); commit(); $("#rcaSel").focus(); });
+$("#rcaNew").addEventListener("click", function () { editRCA(-1); });
+$("#rcaEdit").addEventListener("click", function () { editRCA(rcaState().sel); });
+$("#rcaDel").addEventListener("click", function () {
+  var R = rcaState(), it = R.items[R.sel]; if (!it) return;
+  if (!confirm("Delete the problem \"" + clip(it.problem, 80) + "\" and its fishbone and 5 Whys?")) return;
+  R.items.splice(R.sel, 1); R.sel = Math.max(0, R.sel - 1); commit();
+});
+
 /* ---------- toolbar ---------- */
 document.addEventListener("click", function (e) {
   var t = e.target.closest("[data-edit]"); if (t && editors[t.getAttribute("data-edit")]) editors[t.getAttribute("data-edit")]();
@@ -1094,6 +1372,7 @@ window.addEventListener("storage", function (e) {
 S = load();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
 render();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
 })();
 </script>
