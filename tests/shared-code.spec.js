@@ -1,0 +1,79 @@
+// The pages are single files on purpose, so each carries its own copy of the
+// shared helpers, styles and dialog. These tests fail when one copy drifts
+// from the others, so a fix made on one page is made on all of them.
+const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const PAGES = ['board', 'fmea', 'fta', 'red-x', 'bowtie', 'dmaic'];
+const SRC = Object.fromEntries(PAGES.map((p) => [p, fs.readFileSync(path.join(ROOT, `${p}.html`), 'utf8')]));
+
+// Helpers every page shares. Page-specific functions (example, load, render, ...) are left out.
+const SHARED_FUNCTIONS = ['$', 'el', 'sv', 'num', 'pad', 'iso', 'parseISO', 'fmtDay', 'fmtDate', 'fmtShort', 'fmtN', 'clone',
+  'banner', 'save', 'download', 'showTip', 'hideTip', 'statusEl', 'vsTarget', 'ticks', 'commit', 'openDialog', 'field', 'inp'];
+// CSS rules that differ on purpose (each page's summary has its own number of tiles).
+const CSS_ALLOWED_TO_DIFFER = new Set(['.summary', '.tile', '.tile .val']);
+
+function functionSource(src, name) {
+  const re = new RegExp(`^function ${name.replace(/\$/g, '\\$')}\\s*\\(`, 'm');
+  const m = re.exec(src);
+  if (!m) return null;
+  let i = src.indexOf('{', m.index), depth = 0;
+  for (; i < src.length; i++) {
+    const c = src[i];
+    if (c === '"' || c === "'") { const q = c; for (i++; i < src.length && src[i] !== q; i++) if (src[i] === '\\') i++; continue; }
+    if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return src.slice(m.index, i + 1);
+  }
+  return null;
+}
+
+function cssRules(src) {
+  const css = src.slice(src.indexOf('<style>') + 7, src.indexOf('</style>'))
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/@media[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '');
+  const out = {};
+  css.replace(/([^{}]+)\{([^}]*)\}/g, (_, sel, body) => {
+    sel = sel.trim().replace(/\s+/g, ' ');
+    (out[sel] = out[sel] || []).push(body.trim().replace(/\s+/g, ' '));
+  });
+  for (const k of Object.keys(out)) out[k] = out[k].join(' ; ');
+  return out;
+}
+
+function groupBy(entries) {
+  const groups = {};
+  for (const [page, value] of entries) (groups[value] = groups[value] || []).push(page);
+  return Object.values(groups);
+}
+
+test('shared helper functions are the same on every page', () => {
+  const drift = [];
+  for (const name of SHARED_FUNCTIONS) {
+    const copies = PAGES.map((p) => [p, functionSource(SRC[p], name)]).filter(([, s]) => s !== null);
+    expect(copies.length, `${name} should be on at least two pages`).toBeGreaterThan(1);
+    const groups = groupBy(copies);
+    if (groups.length > 1) drift.push(`${name}: ${groups.map((g) => g.join('+')).join(' | ')}`);
+  }
+  expect(drift, 'Make the same change on every page that has the function').toEqual([]);
+});
+
+test('shared CSS rules are the same on every page that has them', () => {
+  const rules = Object.fromEntries(PAGES.map((p) => [p, cssRules(SRC[p])]));
+  const counts = {};
+  for (const p of PAGES) for (const sel of Object.keys(rules[p])) counts[sel] = (counts[sel] || 0) + 1;
+  const drift = [];
+  for (const [sel, n] of Object.entries(counts)) {
+    if (n < 4 || CSS_ALLOWED_TO_DIFFER.has(sel)) continue;
+    const groups = groupBy(PAGES.filter((p) => sel in rules[p]).map((p) => [p, rules[p][sel]]));
+    if (groups.length > 1) drift.push(`${sel}: ${groups.map((g) => g.join('+')).join(' | ')}`);
+  }
+  expect(drift, 'Make the same change on every page that has the rule, or list it as allowed to differ').toEqual([]);
+});
+
+test('the edit dialog markup is the same on every page', () => {
+  const dialog = (s) => { const i = s.indexOf('<dialog'); return s.slice(i, s.indexOf('</dialog>', i)); };
+  const groups = groupBy(PAGES.map((p) => [p, dialog(SRC[p])]));
+  expect(groups.length, groups.map((g) => g.join('+')).join(' | ')).toBe(1);
+});
