@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Red X search</title>
+<meta name="description" content="A Shainin-style Red X search: Green Y, multi-vari chart, paired comparisons with Tukey's end-count test, and a B vs C check of the fix, editable in the browser.">
+<meta property="og:title" content="Red X search">
+<meta property="og:description" content="A Shainin-style Red X search: Green Y, multi-vari chart, paired comparisons with Tukey's end-count test, and a B vs C check of the fix, editable in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rmilburn1980.github.io/sqcdp-dashboard/red-x.html">
+<meta property="og:image" content="https://rmilburn1980.github.io/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
+<style>
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:500;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:600;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-700-normal.woff2') format('woff2')}
+/* Same palette as the SQCDP interview evidence dashboard and the portfolio hub */
+:root {
+  color-scheme: dark;
+  --page: #070a1a;
+  --surface: #12143a;
+  --surface-2: #090b24;
+  --ink: #f2f1ff;
+  --ink-2: #bcbbdc;
+  --line: #343a7a;
+  --axis: #4a4f80;
+  --grid: #23285e;
+  --brand: #22d3ee;
+  --violet: #8b5cf6;
+  --label: #7EB8F7;
+  --pc: #22d3ee;             /* pillar colour, set per card */
+  --s: #00E68A; --q: #00D9C0; --c: #FFB800; --d: #B57AF9; --p: #FF3D9A;
+  --miss: #FF8066;
+  --target: #bcbbdc;
+  --good: #10B981;  --good-ink: #34d399;
+  --warn: #F59E0B;  --warn-ink: #fbbf24;
+  --bad:  #EF4444;  --bad-ink: #f87171;
+  --obs:  #7EB8F7;
+  --empty: #1c2050;
+  --focus: #22d3ee;
+  --shadow: 0 12px 32px -20px rgba(124,58,237,.65);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background-color: var(--page); background-image: radial-gradient(900px 520px at 88% -6%, rgba(124,58,237,.34), transparent 70%), radial-gradient(800px 500px at -10% 8%, rgba(34,211,238,.14), transparent 70%); background-repeat: no-repeat; color: var(--ink); font: 14px/1.45 "Special Gothic", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.hubbar { display: block; padding: 10px 20px; background: #11192B; border-bottom: 1px solid #2A3A52; color: #00D9C0; font-size: 14px; font-weight: 600; text-decoration: none; }
+.hubbar:hover { text-decoration: underline; }
+.stripe { height: 4px; background: linear-gradient(90deg, var(--s) 0 20%, var(--q) 20% 40%, var(--c) 40% 60%, var(--d) 60% 80%, var(--p) 80% 100%); }
+.kicker { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin-bottom: 4px; }
+.p-s { --pc: var(--s); } .p-q { --pc: var(--q); } .p-c { --pc: var(--c); } .p-d { --pc: var(--d); } .p-p { --pc: var(--p); }
+a { color: var(--brand); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 16px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 8px 12px; z-index: 10; }
+
+/* Header */
+header.board-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid var(--brand); padding-bottom: 12px; margin-bottom: 16px; }
+header h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: .01em; color: var(--ink); }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); font-size: 13px; }
+.meta b { color: var(--ink); font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; align-items: center; }
+.btn { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--brand); }
+.btn.primary { background-image: linear-gradient(90deg, var(--violet), var(--brand)); border-color: transparent; color: #06061a; font-weight: 700; }
+.btn.small { min-height: 30px; padding: 3px 9px; font-size: 12px; }
+.toolbar .note { color: var(--ink-2); font-size: 12px; margin-left: auto; }
+.banner { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+
+/* Summary letters */
+.letters { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.letter { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, transparent); border-left: 3px solid var(--pc); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; box-shadow: var(--shadow); }
+.letter .L { grid-row: span 2; font-size: 26px; font-weight: 900; line-height: 1; color: var(--pc); background: color-mix(in srgb, var(--pc) 13%, transparent); border-radius: 8px; width: 46px; height: 46px; display: grid; place-items: center; }
+.letter .name { font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; color: var(--ink-2); }
+.letter .val { font-size: 20px; font-weight: 700; }
+.letter .sub { grid-column: 1 / -1; color: var(--ink-2); font-size: 12px; }
+
+/* Pillars */
+.pillars { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, var(--line)); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); min-width: 0; display: flex; flex-direction: column; }
+.card h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.card h2 .tag { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: color-mix(in srgb, var(--pc) 13%, transparent); color: var(--pc); font-size: 14px; font-weight: 900; flex: none; }
+.card .head { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.card .desc { color: var(--ink-2); font-size: 12px; margin: 0 0 8px; }
+.span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+.chart-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
+.kpi { text-align: right; min-width: 92px; }
+.kpi .k-label { font-size: 10px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; }
+.kpi .k-val { font-size: 28px; font-weight: 900; color: var(--pc); line-height: 1.1; }
+.kpi .k-sub { font-size: 12px; color: var(--ink-2); }
+.chart { width: 100%; min-height: 170px; position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .baseline { stroke: var(--axis); stroke-width: 1; }
+.chart .target { stroke: var(--target); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+.chart .series { stroke: var(--pc); stroke-width: 2; fill: none; }
+.chart .dot { fill: var(--pc); stroke: var(--surface); stroke-width: 2; }
+.chart .bar { fill: var(--pc); }
+.chart .bar.miss { fill: var(--miss); }
+.chart .hit { fill: transparent; }
+.chart .hit:hover + .bar, .chart .bar.on { opacity: .8; }
+.chart .xhair { stroke: var(--axis); stroke-width: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin-top: 6px; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.legend i.sw { width: 12px; height: 12px; border-radius: 3px; }
+.legend i.ln { width: 16px; height: 0; border-top: 2px solid var(--pc); }
+.legend i.ln.dash { border-top: 2px dashed var(--target); }
+details.tbl { margin-top: 8px; font-size: 12px; }
+details.tbl summary { color: var(--ink-2); cursor: pointer; }
+.status { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 12px; }
+.status .ic { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 800; }
+.status.good { color: var(--good-ink); } .status.good .ic { background: var(--good); }
+.status.warn { color: var(--warn-ink); } .status.warn .ic { background: var(--warn); color: #0b0b0b; }
+.status.bad { color: var(--bad-ink); } .status.bad .ic { background: var(--bad); }
+
+table.data { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.data th, table.data td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+table.data th { color: var(--ink-2); font-weight: 600; font-size: 11.5px; }
+table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data tfoot td { font-weight: 700; border-bottom: 0; }
+.scroll-x { overflow-x: auto; }
+
+.about { margin-top: 16px; }
+.about summary { cursor: pointer; font-weight: 700; font-size: 15px; color: var(--brand); padding: 2px 0; }
+.about .cols { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 28px; margin-top: 10px; font-size: 13.5px; }
+.about h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--label); margin: 6px 0 6px; }
+.about ul, .about ol { margin: 0; padding-left: 20px; }
+.about li { margin-bottom: 6px; }
+.about p { margin: 0 0 8px; }
+@media (max-width: 760px) { .about .cols { grid-template-columns: 1fr; } }
+@media print { .about { display: none; } }
+.related { margin-top: 16px; }
+.related h2 { margin: 0 0 4px; font-size: 15px; }
+.related ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 24px; }
+.related li { font-size: 13px; color: var(--ink-2); }
+.related li a { font-weight: 700; display: inline-block; margin-bottom: 1px; }
+@media print { .related { display: none; } }
+footer { text-align: center; color: var(--ink-2); font-size: 12px; margin: 20px 0 8px; letter-spacing: .06em; }
+footer .motto { font-weight: 700; color: var(--brand); letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
+
+/* Tooltip */
+#tip { position: fixed; pointer-events: none; background: #191c4d; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 50; display: none; max-width: 240px; }
+#tip .tv { font-weight: 700; font-size: 13px; }
+#tip .tr { display: flex; align-items: center; gap: 6px; }
+#tip .tr i { width: 12px; border-top: 2px solid var(--brand); }
+#tip .tr i.dash { border-top: 2px dashed var(--target); }
+#tip .tl { color: var(--ink-2); }
+
+/* Dialog editor */
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); padding: 0; width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(5,8,20,.7); }
+dialog form { display: flex; flex-direction: column; max-height: calc(100vh - 34px); }
+dialog .d-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+dialog .d-head h3 { margin: 0; font-size: 16px; }
+dialog .d-body { padding: 12px 16px; overflow: auto; }
+dialog .d-foot { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+dialog input, dialog select, dialog textarea { width: 100%; min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
+dialog table.edit { border-collapse: collapse; width: 100%; font-size: 13px; }
+dialog table.edit th { text-align: left; font-size: 12px; color: var(--ink-2); padding: 4px; font-weight: 600; }
+dialog table.edit td { padding: 3px 4px; }
+dialog .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+dialog label.f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); }
+dialog label.f > * { color: var(--ink); }
+dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
+
+
+/* Red X search */
+.summary { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); min-width: 0; }
+.tile .name { font-weight: 700; text-transform: uppercase; font-size: 11.5px; letter-spacing: .06em; color: var(--ink-2); }
+.tile .val { font-size: 20px; font-weight: 800; margin: 2px 0; overflow-wrap: anywhere; }
+.tile .sub { color: var(--ink-2); font-size: 12px; }
+.card .head .btn { flex: none; }
+.gy { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 18px; font-size: 13.5px; }
+.gy-item .q, .step-note .q { display: block; font-size: 11px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+.chart .spec { stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart text.specl { fill: var(--bad-ink); font-size: 10.5px; }
+.chart .within { stroke: var(--brand); stroke-width: 2; }
+.chart .tick { stroke: var(--brand); stroke-width: 1.5; }
+.chart .pmean { stroke: var(--ink-2); stroke-width: 1; fill: none; }
+.chart .pdot { fill: var(--brand); stroke: var(--surface); stroke-width: 2; }
+.chart .pdot:focus { outline: none; stroke: var(--focus); stroke-width: 3; }
+.chart .tmean { fill: var(--c); stroke: var(--surface); stroke-width: 1.5; }
+.chart .tline { stroke: var(--c); stroke-width: 2; fill: none; stroke-dasharray: 2 3; }
+.chart .sep { stroke: var(--grid); stroke-width: 1; }
+.chart .rank.rb { fill: color-mix(in srgb, var(--good) 22%, var(--surface)); stroke: var(--good); }
+.chart .rank.rc { fill: color-mix(in srgb, var(--axis) 25%, var(--surface)); stroke: var(--axis); }
+.meter { display: inline-block; width: 90px; height: 8px; background: var(--empty); border-radius: 4px; vertical-align: middle; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--brand); border-radius: 4px; }
+table.data .why { color: var(--ink-2); font-size: 11px; font-weight: 400; }
+table.data tr.hot { background: color-mix(in srgb, var(--warn) 8%, transparent); }
+table.data td.note { color: var(--ink-2); font-size: 12px; max-width: 320px; }
+#tPc { min-width: 860px; }
+#tFam { min-width: 420px; }
+.strip .g { fill: var(--good); }
+.strip .b { fill: var(--bad); }
+.fam-hint { font-size: 13px; margin: 8px 0 0; }
+dialog .wide { grid-column: 1 / -1; }
+dialog textarea { font-variant-numeric: tabular-nums; }
+dialog .slot { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+dialog .slot .btn { align-self: flex-start; }
+.tm { font-size: 11.5px; color: var(--ink-2); margin-top: 8px; }
+@media (max-width: 1100px) { .summary { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 1180px) { .span-5, .span-7 { grid-column: span 12; } }
+@media (max-width: 640px) { .wrap { padding: 12px 16px; } .toolbar .note { margin-left: 0; } .summary { grid-template-columns: 1fr; } }
+@media print {
+  :root { color-scheme: light; --page:#fff; --surface:#fff; --surface-2:#f6f7fb; --ink:#191919; --ink-2:#555; --line:#ccc; --grid:#e5e5e5; --axis:#999; --label:#1f4f8a; --brand:#0e7490; --target:#555; --empty:#eee; --shadow:none; --good-ink:#006c10; --warn-ink:#8a5a00; --bad-ink:#b3261e; }
+  body { background-image: none; }
+  .hubbar, .stripe, .toolbar, .btn, .no-print { display: none !important; }
+  .wrap { max-width: none; padding: 0; }
+  .card { break-inside: avoid; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the Red X search</a>
+<a class="hubbar no-print" href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
+<div class="stripe" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="board-head">
+    <div>
+      <div class="kicker">Problem solving · Example line</div>
+      <h1>Red X search</h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="meta"><a href="fta.html">Fault tree analysis</a><a href="fmea.html">Process FMEA</a><a href="board.html">SQCDP production board</a></div>
+  </header>
+
+  <div class="toolbar" role="toolbar" aria-label="Red X search tools">
+    <button class="btn primary" type="button" id="btnMeta">Problem and Green Y</button>
+    <button class="btn" type="button" id="btnExport">Export data</button>
+    <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
+    <input type="file" id="fileImport" accept="application/json,.json" hidden>
+    <button class="btn" type="button" id="btnPrint">Print</button>
+    <button class="btn" type="button" id="btnReset">Reset to example</button>
+    <span class="note" id="saveNote">Data is saved in this browser only.</span>
+  </div>
+  <div id="banners"></div>
+
+  <main id="main">
+    <section class="summary" aria-label="Red X search summary" id="summary"></section>
+
+    <div class="pillars">
+      <section class="card span-12" aria-labelledby="h-gy">
+        <div class="head"><h2 id="h-gy"><span class="tag" aria-hidden="true">1</span>Define the Green Y</h2><button class="btn small" type="button" id="btnGy">Edit</button></div>
+        <p class="desc">The output you want to fix, measured on a scale, and what the best and worst parts look like. The search compares the extremes, because the cause that matters most, the Red X, shows up most clearly there.</p>
+        <div class="gy" id="gy"></div>
+      </section>
+
+      <section class="card span-7" aria-labelledby="h-mv">
+        <div class="head"><h2 id="h-mv"><span class="tag" aria-hidden="true">2</span>Multi-vari chart</h2><button class="btn small" type="button" id="btnMv">Edit data</button></div>
+        <p class="desc">Consecutive parts sampled at several times, with several readings on each part. Each vertical line spans one part's readings, dots are part means, and diamonds are the mean at each time. The family with the largest spread is where to look next.</p>
+        <div class="chart" id="cMv"></div>
+        <div class="legend"><span><i class="sw" style="background:var(--brand)"></i>Part: readings and mean</span><span><i class="sw" style="background:var(--c)"></i>Mean at each time</span><span><i class="ln" style="border-top:2px dashed var(--bad)"></i>Limits</span><span><i class="ln dash"></i>Target</span></div>
+      </section>
+
+      <section class="card span-5" aria-labelledby="h-fam">
+        <div class="head"><h2 id="h-fam"><span class="tag" aria-hidden="true">2</span>Families of variation</h2></div>
+        <p class="desc">The average range within each part, between consecutive parts, and between sampling times.</p>
+        <div class="scroll-x"><table class="data" id="tFam"></table></div>
+        <p class="fam-hint" id="famHint"></p>
+      </section>
+
+      <section class="card span-12" aria-labelledby="h-pc">
+        <div class="head"><h2 id="h-pc"><span class="tag" aria-hidden="true">3</span>Paired comparisons</h2><button class="btn small" type="button" id="btnPcAdd">Add parameter</button></div>
+        <p class="desc">Measure candidate causes on good and bad parts, then rank each with Tukey's end-count test: put all the readings in order and count how many at each end come from one group only before the groups mix. An end count of 6 gives 90% confidence of a real difference, 7 gives 95%, 10 gives 99% and 13 gives 99.9%. The highest is the Red X candidate.</p>
+        <div class="scroll-x"><table class="data" id="tPc"></table></div>
+      </section>
+
+      <section class="card span-12" aria-labelledby="h-bc">
+        <div class="head"><h2 id="h-bc"><span class="tag" aria-hidden="true">4</span>B vs C: check the fix</h2><button class="btn small" type="button" id="btnBc">Edit</button></div>
+        <p class="desc">Compare parts made the new way (B) with parts made the current way (C). If every B ranks above every C, the chance of that by luck is 1 in the number of possible rankings.</p>
+        <div class="gy" style="margin-bottom:10px"><div class="gy-item"><span class="q">B · better</span><span id="bcB"></span></div><div class="gy-item"><span class="q">C · current</span><span id="bcC"></span></div></div>
+        <div class="chart" id="cBc" style="min-height:0;max-width:640px"></div>
+        <p style="margin:10px 0 0;font-size:13px" id="bcText" role="status"></p>
+      </section>
+    </div>
+
+    <details class="card about">
+      <summary>About this page</summary>
+      <div class="cols">
+        <div>
+          <h3>What this is</h3>
+          <p>A working Red X search, in the style of the Shainin System, as a single HTML page with no install and no server. It narrows a stubborn problem down to its dominant cause by comparing the best and worst parts, instead of listing every possible cause first.</p>
+          <ol>
+            <li><b>Define the Green Y</b>, the output to fix, and the best (BOB) and worst (WOW) parts.</li>
+            <li><b>Multi-vari chart.</b> Find which family of variation is largest: within a part, from part to part, or over time. The family is compared by its average range.</li>
+            <li><b>Paired comparisons.</b> Measure candidate causes on good and bad parts and rank them with Tukey's end-count test. Ties at the boundary count one half. The confidence levels assume the two groups are about the same size.</li>
+            <li><b>B vs C.</b> Confirm the fix: the confidence is 1 minus 1 over the number of ways the B and C results could be ranked.</li>
+          </ol>
+          <h3>How it fits with the other tools</h3>
+          <p>The fishbone and 5 Whys on the board suit problems whose cause the team can reason out. A Red X search suits problems that keep coming back, where the data has to point to the cause. The example follows the under-pressed bearing from the FMEA and fault tree pages.</p>
+        </div>
+        <div>
+          <h3>Limits</h3>
+          <ul>
+            <li><b>A subset of the method.</b> The full Shainin System has more tools, such as component search, variables search and full factorials, and is taught through training and certification. This page covers four steps.</li>
+            <li><b>Correlation, not proof.</b> A high end count shows a parameter differs between good and bad parts; a symptom can score as high as the cause, as the press force does in the example. Use the B vs C test to confirm.</li>
+            <li><b>A prototype.</b> Data is kept in this browser, with no sign-in or change history. The example data is illustrative.</li>
+          </ul>
+          <p class="tm">Red X&reg; and the Shainin System&trade; are trademarks of Shainin LLC. This page is an independent learning tool and is not made, approved or endorsed by Shainin LLC.</p>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <nav class="card related" aria-labelledby="h-related">
+    <h2 id="h-related">Related tools</h2>
+    <p class="desc" style="margin:0">Separate pages; no data passes between them.</p>
+    <ul>
+      <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>The daily board, with a fishbone and 5 Whys for each problem and an 8D tracker.</li>
+      <li><a href="fmea.html" style="color:var(--brand)">Process FMEA</a><br>Rates each failure mode; a confirmed Red X belongs in its causes and controls.</li>
+      <li><a href="fta.html" style="color:var(--brand)">Fault tree analysis</a><br>How causes combine into a serious failure, with cut sets and probability.</li>
+      <li><a href="https://rmilburn1980.github.io/spc-control-chart.html" style="color:var(--brand)">SPC Control Chart</a><br>Keep watch on the Green Y once the fix is in.</li>
+    </ul>
+  </nav>
+
+  <footer>
+    <p>The example data is illustrative. Replace it with your own using the Edit buttons.</p>
+  </footer>
+</div>
+
+<div id="tip" role="status" aria-live="polite"></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" id="dlgForm">
+  <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" aria-label="Close">Close</button></div>
+  <div class="d-body" id="dlgBody"></div>
+  <div class="d-foot" id="dlgFoot"></div>
+</form></dialog>
+
+<script>
+(function () {
+"use strict";
+/* ---------- helpers ---------- */
+function $(s, r) { return (r || document).querySelector(s); }
+function el(tag, attrs, kids) {
+  var n = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    if (k === "text") n.textContent = attrs[k];
+    else if (k === "class") n.className = attrs[k];
+    else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), attrs[k]);
+    else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) n.setAttribute(k, attrs[k]);
+  }
+  (kids || []).forEach(function (c) { if (c !== null && c !== undefined) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return n;
+}
+var SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, text) {
+  var n = document.createElementNS(SVGNS, tag);
+  for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function num(v, d) { var x = parseFloat(v); return isFinite(x) ? x : (d === undefined ? 0 : d); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function parseISO(s) { var p = String(s || "").split("-"); return new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1); }
+function fmtDay(s) { return parseISO(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }); }
+function fmtDate(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""; }
+function fmtShort(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""; }
+function fmtN(n, dp) { return Number(n).toLocaleString("en-GB", { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+
+function banner(text, buttons) {
+  var b = el("div", { class: "banner", role: "alert" }, [el("p", { style: "margin:0 0 6px", text: text })]);
+  var row = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" });
+  (buttons || []).forEach(function (x) { row.appendChild(el("button", { class: "btn small", type: "button", text: x[0], onclick: function () { x[1](b); } })); });
+  b.appendChild(row); $("#banners").appendChild(b); return b;
+}
+function download(text, name, type) {
+  var a = el("a", { href: URL.createObjectURL(new Blob([text], { type: type })), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+
+/* ---------- tooltip ---------- */
+var tip = $("#tip");
+function showTip(evt, rows) {
+  tip.textContent = "";
+  var src = evt.target && evt.target.closest ? evt.target.closest(".card") : null, pc = src ? getComputedStyle(src).getPropertyValue("--pc").trim() : "";
+  rows.forEach(function (r, i) {
+    var line = el("div", { class: i === 0 && r.head ? "tl" : "tr" });
+    if (r.head) line.textContent = r.head;
+    else {
+      if (r.key) line.appendChild(el("i", { class: r.key === "dash" ? "dash" : "", style: (r.color || (r.key === "line" && pc)) ? "border-top-color:" + (r.color || pc) : null }));
+      line.appendChild(el("span", { class: "tv", text: r.value }));
+      line.appendChild(el("span", { class: "tl", text: r.label }));
+    }
+    tip.appendChild(line);
+  });
+  tip.style.display = "block";
+  var x, y;
+  if (evt.clientX !== undefined && evt.type !== "focus") { x = evt.clientX; y = evt.clientY; }
+  else { var r = evt.target.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; }
+  var w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x + 12)) + "px";
+  tip.style.top = Math.max(8, y - h - 12) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+/* ---------- status ---------- */
+function statusEl(level, text) {
+  var sym = level === "good" ? "✓" : level === "warn" ? "!" : "✕";
+  return el("span", { class: "status " + level }, [el("span", { class: "ic", "aria-hidden": "true", text: sym }), text]);
+}
+function vsTarget(actual, target, cautionGap) {
+  if (actual >= target) return "good";
+  return (target - actual) <= (cautionGap || 0) ? "warn" : "bad";
+}
+
+
+function ticks(mn, mx, n) {
+  var step = (mx - mn) / n, mag = Math.pow(10, Math.floor(Math.log10(step))), f = step / mag;
+  step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+  var out = []; for (var v = Math.ceil(mn / step) * step; v <= mx + 1e-9; v += step) out.push(+v.toFixed(6)); return out;
+}
+
+var dlg = $("#dlg");
+function openDialog(title, body, onSave, extraFoot) {
+  $("#dlgTitle").textContent = title;
+  var b = $("#dlgBody"); b.textContent = ""; b.appendChild(body);
+  var f = $("#dlgFoot"); f.textContent = "";
+  (extraFoot || []).forEach(function (x) { f.appendChild(x); });
+  f.appendChild(el("button", { class: "btn", type: "submit", value: "cancel", text: "Cancel" }));
+  var sb = el("button", { class: "btn primary", type: "button", text: "Save" });
+  sb.addEventListener("click", function () { if (onSave() !== false) { dlg.close(); commit(); } });
+  f.appendChild(sb);
+  dlg.showModal();
+}
+function field(label, input) { return el("label", { class: "f" }, [label, input]); }
+function inp(type, value, extra) { var a = Object.assign({ type: type, value: value === undefined || value === null ? "" : value }, extra || {}); return el("input", a); }
+
+
+var KEY = "sqcdp_redx_v1";
+
+function example() {
+  return {
+    version: 1,
+    meta: { title: "Red X search", problem: "Bearings under-pressed at station 20 although the press completes its cycle", owner: "Quality engineer", date: "2026-11-30",
+      greenY: "Bearing press depth", unit: "mm", target: 12.00, lsl: 11.90, usl: 12.10,
+      bob: "Depth within 0.02 mm of 12.00", wow: "Depth below 11.94 mm" },
+    mv: { slots: [
+      { label: "06:00", parts: [[12.02, 12.01, 12.02], [11.93, 11.92, 11.94], [12.03, 12.02, 12.03]] },
+      { label: "09:00", parts: [[12.00, 12.01, 12.00], [12.04, 12.03, 12.04], [11.91, 11.90, 11.92]] },
+      { label: "12:00", parts: [[11.95, 11.94, 11.95], [12.03, 12.04, 12.03], [12.01, 12.02, 12.01]] },
+      { label: "15:00", parts: [[12.02, 12.03, 12.02], [11.92, 11.93, 11.92], [12.03, 12.02, 12.04]] }
+    ], readingNote: "Three depth readings per bearing, at 0°, 120° and 240°" },
+    pc: [
+      { name: "Housing bore diameter", unit: "mm", good: [35.012, 35.015, 35.010, 35.014, 35.011, 35.013], bad: [34.996, 34.999, 34.994, 35.001, 34.997, 34.998], note: "Bad parts have smaller bores, so more interference: the press reaches its force limit before full depth." },
+      { name: "Peak press force", unit: "kN", good: [18.2, 18.9, 17.8, 18.5, 19.1, 18.4], bad: [24.6, 24.9, 23.8, 24.4, 19.0, 24.1], note: "A symptom of the bore size, not a separate cause." },
+      { name: "Bearing outside diameter", unit: "mm", good: [35.030, 35.028, 35.031, 35.029, 35.030, 35.027], bad: [35.029, 35.031, 35.028, 35.030, 35.027, 35.030], note: "" },
+      { name: "Housing hardness", unit: "HRB", good: [62, 65, 63, 61, 64, 66], bad: [63, 61, 66, 64, 62, 65], note: "" },
+      { name: "Press oil temperature", unit: "°C", good: [41, 44, 39, 46, 42, 43], bad: [45, 40, 43, 41, 47, 42], note: "" },
+      { name: "Strip thickness", unit: "mm", good: [1.51, 1.49, 1.50, 1.52, 1.48, 1.50], bad: [1.50, 1.52, 1.49, 1.51, 1.50, 1.48], note: "" }
+    ],
+    bc: { better: "closer", b: [12.01, 11.99, 12.00], c: [11.94, 12.03, 11.92],
+      bLabel: "Housings with the bore at the new 35.008–35.018 mm tolerance", cLabel: "Housings at the current tolerance" }
+  };
+}
+
+/* ---------- storage ---------- */
+var S, storageOK = true;
+function valid(d) { return d && typeof d === "object" && d.meta && d.mv && Array.isArray(d.mv.slots) && Array.isArray(d.pc) && d.bc; }
+function load() {
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
+  if (raw === null) return example();
+  try { var d = JSON.parse(raw); if (valid(d)) return d; throw new Error("bad shape"); }
+  catch (e) {
+    try { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } catch (e2) {}
+    setTimeout(function () {
+      banner("The data saved in this browser could not be read, so the example is shown instead. A copy of the unreadable data has been kept and nothing has been saved over it.", [
+        ["Download the unreadable copy", function () { download(raw, "red-x-unreadable.txt", "text/plain"); }],
+        ["Dismiss", function (b) { b.remove(); }]]);
+    });
+    return example();
+  }
+}
+function save() {
+  if (!storageOK) return;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); $("#saveNote").textContent = "Saved in this browser at " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + "."; }
+  catch (e) { $("#saveNote").textContent = "Could not save in this browser (storage full or blocked). Export your data to keep it."; }
+}
+
+/* ---------- numbers ---------- */
+function nums(list) { return (list || []).map(Number).filter(function (x) { return isFinite(x); }); }
+function parseList(t) { return String(t || "").split(/[\s,;]+/).filter(Boolean).map(Number); }
+function mean(a) { return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : NaN; }
+function range(a) { return a.length ? Math.max.apply(null, a) - Math.min.apply(null, a) : 0; }
+function dp() { var u = S.meta, vals = [u.target, u.lsl, u.usl].map(Number).filter(isFinite); var d = 0; vals.forEach(function (v) { var s = String(v).split(".")[1]; d = Math.max(d, s ? s.length : 0); }); return Math.max(2, Math.min(4, d)); }
+function f(x, d) { return isFinite(x) ? fmtN(x, d === undefined ? dp() : d) : "–"; }
+function decs(a) { var d = 0; a.forEach(function (v) { var s = String(v).split(".")[1]; d = Math.max(d, s ? s.length : 0); }); return Math.min(4, d); }
+
+/* Multi-vari: average range in each family of variation */
+function multiVari() {
+  var slots = S.mv.slots.map(function (s) { return { label: s.label, parts: s.parts.map(nums).filter(function (p) { return p.length; }) }; }).filter(function (s) { return s.parts.length; });
+  var within = [], p2p = [], slotMeans = [];
+  slots.forEach(function (s) {
+    var pm = s.parts.map(mean);
+    s.parts.forEach(function (p) { if (p.length > 1) within.push(range(p)); });
+    if (pm.length > 1) p2p.push(range(pm));
+    s.mean = mean(pm); s.partMeans = pm; slotMeans.push(s.mean);
+  });
+  var fam = [
+    { key: "within", name: "Within part", what: "Variation between readings on the same part", v: within.length ? mean(within) : NaN },
+    { key: "part", name: "Part to part", what: "Variation between consecutive parts", v: p2p.length ? mean(p2p) : NaN },
+    { key: "time", name: "Time to time", what: "Variation between the sampling times", v: slotMeans.length > 1 ? range(slotMeans) : NaN }
+  ];
+  var tot = fam.reduce(function (s, x) { return s + (isFinite(x.v) ? x.v : 0); }, 0);
+  fam.forEach(function (x) { x.share = tot && isFinite(x.v) ? x.v / tot : 0; });
+  var top = fam.filter(function (x) { return isFinite(x.v); }).sort(function (a, b) { return b.v - a.v; })[0];
+  return { slots: slots, fam: fam, top: top };
+}
+
+/* Tukey end-count test (ties at the boundary count one half) */
+function endCount(good, bad) {
+  good = nums(good); bad = nums(bad);
+  if (good.length < 2 || bad.length < 2) return { n: 0, ok: false, why: "Needs at least two good and two bad parts" };
+  var gMax = Math.max.apply(null, good), bMax = Math.max.apply(null, bad), gMin = Math.min.apply(null, good), bMin = Math.min.apply(null, bad);
+  if (gMax === bMax || gMin === bMin) { /* fall through: shared extreme value */ }
+  var hiGroup = gMax > bMax ? "good" : bMax > gMax ? "bad" : null, loGroup = gMin < bMin ? "good" : bMin < gMin ? "bad" : null;
+  if (!hiGroup || !loGroup || hiGroup === loGroup) return { n: 0, ok: true, dir: null, why: hiGroup && hiGroup === loGroup ? "The " + hiGroup + " parts hold both the highest and the lowest value" : "The groups share the extreme value" };
+  var hi = hiGroup === "good" ? good : bad, hiOther = hiGroup === "good" ? bad : good, lo = loGroup === "good" ? good : bad, loOther = loGroup === "good" ? bad : good;
+  var oMax = Math.max.apply(null, hiOther), oMin = Math.min.apply(null, loOther);
+  var top = hi.filter(function (x) { return x > oMax; }).length + 0.5 * hi.filter(function (x) { return x === oMax; }).length;
+  var bot = lo.filter(function (x) { return x < oMin; }).length + 0.5 * lo.filter(function (x) { return x === oMin; }).length;
+  return { n: top + bot, ok: true, dir: hiGroup === "bad" ? "Bad parts higher" : "Bad parts lower", top: top, bot: bot };
+}
+function confidence(n) { return n >= 13 ? 99.9 : n >= 10 ? 99 : n >= 7 ? 95 : n >= 6 ? 90 : 0; }
+function sizeWarn(a, b) { var g = nums(a).length, h = nums(b).length; return g && h && Math.max(g, h) / Math.min(g, h) > 4 / 3 ? "Group sizes differ by more than 4 to 3, so the confidence levels are only approximate." : ""; }
+
+/* B vs C rank test */
+function comb(n, k) { var r = 1; for (var i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); }
+function bvc() {
+  var B = nums(S.bc.b), C = nums(S.bc.c), t = Number(S.meta.target), mode = S.bc.better;
+  if (!B.length || !C.length) return { ok: false };
+  var score = mode === "higher" ? function (x) { return x; } : mode === "lower" ? function (x) { return -x; } : function (x) { return -Math.abs(x - t); };
+  if (mode === "closer" && !isFinite(t)) return { ok: false, why: "Set a target to judge closeness" };
+  var worstB = Math.min.apply(null, B.map(score)), bestC = Math.max.apply(null, C.map(score));
+  var overlap = C.filter(function (x) { return score(x) >= worstB; }).length;
+  var combos = comb(B.length + C.length, B.length), conf = (1 - 1 / combos) * 100;
+  return { ok: true, B: B, C: C, score: score, allBetter: worstB > bestC, overlap: overlap, combos: combos, conf: conf };
+}
+
+/* ---------- render ---------- */
+var R = {};
+function render() {
+  var M = S.meta;
+  document.title = (M.title || "Red X search") + (M.greenY ? " – " + M.greenY : "");
+  $("header h1").textContent = M.title || "Red X search";
+  var meta = $("#meta"); meta.textContent = "";
+  [["Green Y", M.greenY + (M.unit ? " (" + M.unit + ")" : "")], ["Date", fmtDate(M.date)], ["Owner", M.owner]].forEach(function (p) { if (p[1]) meta.appendChild(el("span", null, [p[0] + ": ", el("b", { text: p[1] })])); });
+  R.mv = multiVari();
+  R.pc = S.pc.map(function (p, i) { return { p: p, i: i, e: endCount(p.good, p.bad) }; });
+  R.bc = bvc();
+  renderSummary(); renderGreenY(); drawMultiVari(); renderFamilies(); renderPC(); renderBC();
+}
+function renderSummary() {
+  var M = S.meta, ranked = R.pc.filter(function (x) { return x.e.n >= 6; }).sort(function (a, b) { return b.e.n - a.e.n; });
+  var best = ranked[0], bc = R.bc;
+  var tiles = [
+    ["1 · Green Y", M.greenY || "–", (isFinite(+M.target) ? "Target " + f(+M.target) + " " + (M.unit || "") : "") + (isFinite(+M.lsl) && isFinite(+M.usl) ? ", limits " + f(+M.lsl) + "–" + f(+M.usl) : "")],
+    ["2 · Where the variation lives", R.mv.top ? R.mv.top.name : "–", R.mv.top ? Math.round(R.mv.top.share * 100) + "% of the total average range. Look for the Red X here." : "Add multi-vari data"],
+    ["3 · Strongest clue", best ? best.p.name : "None yet", best ? "End count " + best.e.n + ", " + confidence(best.e.n) + "% confidence" + (ranked.length > 1 ? "; " + (ranked.length - 1) + " other clue" + (ranked.length > 2 ? "s" : "") : "") : "No parameter reaches an end count of 6", best ? "good" : "warn", best ? "Red X candidate" : "Keep looking"],
+    ["4 · Fix verified", bc.ok ? (bc.allBetter ? fmtN(bc.conf, bc.conf >= 99.5 ? 1 : 0) + "%" : "Not shown") : "–", bc.ok ? (bc.allBetter ? "Every B beats every C: " + bc.B.length + " B vs " + bc.C.length + " C" : bc.overlap + " C result" + (bc.overlap === 1 ? "" : "s") + " as good as a B") : "Add B and C results", bc.ok ? (bc.allBetter ? (bc.conf >= 95 ? "good" : "warn") : "bad") : null, bc.ok ? (bc.allBetter ? (bc.conf >= 95 ? "Confirmed" : "Add more tests") : "Not confirmed") : ""]
+  ];
+  var box = $("#summary"); box.textContent = "";
+  tiles.forEach(function (t) {
+    var d = el("div", { class: "tile" }, [el("div", { class: "name", text: t[0] }), el("div", { class: "val", text: t[1] }), el("div", { class: "sub", text: t[2] })]);
+    if (t[3]) d.appendChild(el("div", { style: "margin-top:4px" }, [statusEl(t[3], t[4])]));
+    box.appendChild(d);
+  });
+}
+function renderGreenY() {
+  var M = S.meta, box = $("#gy"); box.textContent = "";
+  [["Problem", M.problem], ["Green Y (the output to fix)", M.greenY + (M.unit ? ", " + M.unit : "")], ["Target and limits", (isFinite(+M.target) ? f(+M.target) : "–") + (isFinite(+M.lsl) && isFinite(+M.usl) ? " (" + f(+M.lsl) + " to " + f(+M.usl) + ")" : "")], ["Best of the best (BOB)", M.bob], ["Worst of the worst (WOW)", M.wow]].forEach(function (r) {
+    box.appendChild(el("div", { class: "gy-item" }, [el("span", { class: "q", text: r[0] }), r[1] || "–"]));
+  });
+}
+function drawMultiVari() {
+  var c = $("#cMv"); c.textContent = "";
+  var slots = R.mv.slots, M = S.meta;
+  if (!slots.length) { c.textContent = "No multi-vari data yet. Select Edit data."; return; }
+  var all = []; slots.forEach(function (s) { s.parts.forEach(function (p) { all = all.concat(p); }); });
+  [M.lsl, M.usl, M.target].forEach(function (v) { if (isFinite(+v) && v !== "" && v !== null) all.push(+v); });
+  var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = (hi - lo) * 0.08 || 0.01; lo -= pad; hi += pad;
+  var W = Math.max(320, Math.round(c.clientWidth || 700)), H = 260, m = { l: 52, r: 14, t: 12, b: 34 };
+  var nP = slots.reduce(function (s, x) { return s + x.parts.length; }, 0), gapSlot = 28;
+  var unitW = (W - m.l - m.r - gapSlot * (slots.length - 1)) / nP;
+  var y = function (v) { return m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b); };
+  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Multi-vari chart of " + M.greenY + ". The readings are in the table below." });
+  ticks(lo, hi, 5).forEach(function (t) {
+    svg.appendChild(sv("line", { class: "gridline", x1: m.l, x2: W - m.r, y1: y(t), y2: y(t) }));
+    svg.appendChild(sv("text", { x: m.l - 6, y: y(t) + 4, "text-anchor": "end" }, f(t)));
+  });
+  [["lsl", "LSL"], ["usl", "USL"]].forEach(function (k) { var v = +M[k[0]]; if (M[k[0]] !== "" && M[k[0]] !== null && isFinite(v)) { svg.appendChild(sv("line", { class: "spec", x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) })); svg.appendChild(sv("text", { x: W - m.r, y: y(v) - 4, "text-anchor": "end", class: "specl" }, k[1] + " " + f(v))); } });
+  if (M.target !== "" && isFinite(+M.target)) svg.appendChild(sv("line", { class: "target", x1: m.l, x2: W - m.r, y1: y(+M.target), y2: y(+M.target) }));
+  var x0 = m.l;
+  slots.forEach(function (s, si) {
+    var xs = [];
+    s.parts.forEach(function (p, pi) {
+      var x = x0 + unitW * (pi + 0.5); xs.push(x);
+      svg.appendChild(sv("line", { class: "within", x1: x, x2: x, y1: y(Math.max.apply(null, p)), y2: y(Math.min.apply(null, p)) }));
+      p.forEach(function (v) { svg.appendChild(sv("line", { class: "tick", x1: x - 4, x2: x + 4, y1: y(v), y2: y(v) })); });
+    });
+    svg.appendChild(sv("path", { class: "pmean", d: s.partMeans.map(function (v, i) { return (i ? "L" : "M") + xs[i] + " " + y(v); }).join(" ") }));
+    s.partMeans.forEach(function (v, i) {
+      var dot = sv("circle", { class: "pdot", cx: xs[i], cy: y(v), r: 4, tabindex: 0, "aria-label": s.label + ", part " + (i + 1) + ": mean " + f(v) + ", readings " + s.parts[i].map(function (r) { return f(r); }).join(", ") });
+      var tr = [{ head: s.label + " · part " + (i + 1) }, { value: f(v), label: "part mean" }, { value: s.parts[i].map(function (r) { return f(r); }).join(", "), label: "" }];
+      dot.addEventListener("pointermove", function (e) { showTip(e, tr); }); dot.addEventListener("focus", function (e) { showTip(e, tr); });
+      dot.addEventListener("pointerleave", hideTip); dot.addEventListener("blur", hideTip);
+      svg.appendChild(dot);
+    });
+    var cx = (xs[0] + xs[xs.length - 1]) / 2;
+    svg.appendChild(sv("path", { class: "tmean", d: "M" + cx + " " + (y(s.mean) - 6) + "L" + (cx + 6) + " " + y(s.mean) + "L" + cx + " " + (y(s.mean) + 6) + "L" + (cx - 6) + " " + y(s.mean) + "Z" }));
+    svg.appendChild(sv("text", { x: cx, y: H - 12, "text-anchor": "middle", style: "fill:var(--ink)" }, s.label));
+    s.cx = cx;
+    x0 += unitW * s.parts.length + gapSlot;
+    if (si < slots.length - 1) svg.appendChild(sv("line", { class: "sep", x1: x0 - gapSlot / 2, x2: x0 - gapSlot / 2, y1: m.t, y2: H - m.b }));
+  });
+  if (slots.length > 1) svg.appendChild(sv("path", { class: "tline", d: slots.map(function (s, i) { return (i ? "L" : "M") + s.cx + " " + y(s.mean); }).join(" ") }));
+  c.appendChild(svg);
+  var rows = []; slots.forEach(function (s) { s.parts.forEach(function (p, i) { rows.push([s.label, "Part " + (i + 1), p.map(function (r) { return f(r); }).join(", "), f(mean(p)), f(range(p))]); }); });
+  var d = el("details", { class: "tbl" }, [el("summary", { text: "Show the readings as a table" })]);
+  var t = el("table", { class: "data" }, [el("thead", null, [el("tr", null, ["Time", "Part", "Readings", "Mean", "Range"].map(function (h, i) { return el("th", { scope: "col", class: i > 2 ? "num" : "", text: h }); }))])]);
+  var tb = el("tbody"); rows.forEach(function (r) { tb.appendChild(el("tr", null, r.map(function (v, i) { return el(i ? "td" : "th", { scope: i ? null : "row", class: i > 2 ? "num" : "", text: v }); }))); });
+  t.appendChild(tb); d.appendChild(el("div", { class: "scroll-x" }, [t])); c.appendChild(d);
+}
+function renderFamilies() {
+  var t = $("#tFam"); t.textContent = "";
+  t.appendChild(el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "Family of variation" }), el("th", { scope: "col", class: "num", text: "Average range" }), el("th", { scope: "col", text: "Share" })])]));
+  var tb = el("tbody");
+  R.mv.fam.forEach(function (x) {
+    var top = R.mv.top && R.mv.top.key === x.key;
+    tb.appendChild(el("tr", { class: top ? "hot" : "" }, [el("th", { scope: "row", style: "font-weight:500" }, [x.name, el("div", { class: "why", text: x.what })]), el("td", { class: "num", text: isFinite(x.v) ? f(x.v) : "–" }),
+      el("td", null, [el("span", { class: "meter", "aria-hidden": "true" }, [el("i", { style: "width:" + Math.round(x.share * 100) + "%" })]), " " + Math.round(x.share * 100) + "%", top ? el("div", null, [statusEl("warn", "Largest: the Red X is here")]) : null])]));
+  });
+  t.appendChild(tb);
+  var hint = { within: "Look at what differs across one part: position, fixture, tooling wear across the part.", part: "Look at what differs from one part to the next: incoming parts, materials, cycle-to-cycle machine behaviour. Compare good and bad parts in step 3.", time: "Look at what changes over time: shifts, temperature, tool wear, set-ups, material batches." };
+  $("#famHint").textContent = R.mv.top ? hint[R.mv.top.key] : "";
+}
+function strip(good, bad) {
+  good = nums(good); bad = nums(bad);
+  var all = good.concat(bad); if (!all.length) return el("span");
+  var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), W = 170, H = 30;
+  var x = function (v) { return 6 + (hi === lo ? 0.5 : (v - lo) / (hi - lo)) * (W - 12); };
+  var s = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, "aria-hidden": "true", class: "strip" });
+  s.appendChild(sv("line", { class: "baseline", x1: 2, x2: W - 2, y1: 15, y2: 15 }));
+  good.forEach(function (v) { s.appendChild(sv("circle", { class: "g", cx: x(v), cy: 9, r: 3.5 })); });
+  bad.forEach(function (v) { s.appendChild(sv("rect", { class: "b", x: x(v) - 3.5, y: 17.5, width: 7, height: 7 })); });
+  return s;
+}
+function renderPC() {
+  var t = $("#tPc"); t.textContent = "";
+  t.appendChild(el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "Parameter" }), el("th", { scope: "col", text: "Good (●) and bad (■) parts" }), el("th", { scope: "col", class: "num", text: "End count" }), el("th", { scope: "col", text: "Confidence" }), el("th", { scope: "col", text: "Notes" }), el("th", { scope: "col" })])]));
+  var tb = el("tbody"), list = R.pc.slice().sort(function (a, b) { return b.e.n - a.e.n; });
+  if (!list.length) tb.appendChild(el("tr", null, [el("td", { colspan: 6, text: "No parameters yet. Select Add parameter." })]));
+  list.forEach(function (x) {
+    var p = x.p, e = x.e, cf = confidence(e.n), sw = sizeWarn(p.good, p.bad);
+    tb.appendChild(el("tr", { class: cf >= 90 ? "hot" : "" }, [
+      el("th", { scope: "row", style: "font-weight:600" }, [p.name + (p.unit ? " (" + p.unit + ")" : ""), el("div", { class: "why", text: nums(p.good).length + " good, " + nums(p.bad).length + " bad" + (e.dir ? " · " + e.dir : "") })]),
+      el("td", null, [strip(p.good, p.bad)]),
+      el("td", { class: "num", style: "font-weight:800;font-size:14px", text: e.ok ? String(e.n) : "–" }),
+      el("td", null, [cf ? statusEl(cf >= 95 ? "good" : "warn", cf + "%") : el("span", { class: "why", text: e.why || "Below 90%" }), sw ? el("div", { class: "why", text: sw }) : null]),
+      el("td", { class: "note", text: p.note || "" }),
+      el("td", null, [el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit " + p.name, onclick: function () { editParam(x.i); } })])
+    ]));
+  });
+  t.appendChild(tb);
+}
+function renderBC() {
+  var c = $("#cBc"); c.textContent = "";
+  var r = R.bc, txt = $("#bcText"); txt.textContent = "";
+  $("#bcB").textContent = S.bc.bLabel || "B (better)"; $("#bcC").textContent = S.bc.cLabel || "C (current)";
+  if (!r.ok) { c.textContent = r.why || "Add B and C results with Edit."; return; }
+  var all = r.B.map(function (v) { return { v: v, g: "B" }; }).concat(r.C.map(function (v) { return { v: v, g: "C" }; })).sort(function (a, b) { return r.score(b.v) - r.score(a.v); });
+  var W = Math.max(280, Math.round(c.clientWidth || 500)), rowH = 24, H = all.length * rowH + 8;
+  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "B and C results ranked from best to worst: " + all.map(function (a) { return a.g + " " + f(a.v); }).join(", ") });
+  all.forEach(function (a, i) {
+    var yy = i * rowH + 4;
+    svg.appendChild(sv("rect", { class: "rank " + (a.g === "B" ? "rb" : "rc"), x: 0, y: yy, width: W, height: rowH - 4, rx: 5 }));
+    svg.appendChild(sv("text", { x: 10, y: yy + 15, style: "fill:var(--ink);font-weight:800" }, String(i + 1)));
+    svg.appendChild(sv("text", { x: 36, y: yy + 15, style: "fill:var(--ink);font-weight:700" }, a.g));
+    svg.appendChild(sv("text", { x: 62, y: yy + 15, style: "fill:var(--ink)" }, f(a.v) + (S.bc.better === "closer" && isFinite(+S.meta.target) ? "  (" + (a.v - S.meta.target >= 0 ? "+" : "−") + f(Math.abs(a.v - S.meta.target)) + " from target)" : "")));
+  });
+  c.appendChild(svg);
+  var how = S.bc.better === "higher" ? "higher is better" : S.bc.better === "lower" ? "lower is better" : "closer to the target of " + f(+S.meta.target) + " is better";
+  txt.appendChild(document.createTextNode("Ranked best first (" + how + "). "));
+  if (r.allBetter) txt.appendChild(document.createTextNode("Every B result is better than every C result. With " + r.B.length + " B and " + r.C.length + " C there are " + fmtN(r.combos) + " possible rankings, so the chance of this by luck is 1 in " + fmtN(r.combos) + ": " + fmtN(r.conf, r.conf >= 99.5 ? 1 : 0) + "% confidence that B is better." + (r.conf < 95 ? " Test more parts to reach 95%." : "")));
+  else txt.appendChild(document.createTextNode(r.overlap + " C result" + (r.overlap === 1 ? " is" : "s are") + " as good as or better than the worst B, so this test does not show that B is better. Check the fix, then test again."));
+}
+
+/* ---------- editors ---------- */
+function editMeta() {
+  var M = S.meta, I = {}, f1 = el("div", { class: "fields" });
+  [["title", "Title", "text"], ["owner", "Owner", "text"], ["date", "Date", "date"], ["greenY", "Green Y: the output to fix", "text"], ["unit", "Unit", "text"], ["target", "Target", "number"], ["lsl", "Lower limit", "number"], ["usl", "Upper limit", "number"]].forEach(function (x) { I[x[0]] = inp(x[2], M[x[0]], x[2] === "number" ? { step: "any" } : null); f1.appendChild(field(x[1], I[x[0]])); });
+  [["problem", "Problem"], ["bob", "Best of the best (BOB): what a good part looks like"], ["wow", "Worst of the worst (WOW): what a bad part looks like"]].forEach(function (x) { I[x[0]] = inp("text", M[x[0]]); f1.appendChild(el("label", { class: "f wide" }, [x[1], I[x[0]]])); });
+  openDialog("Problem and Green Y", el("div", null, [el("p", { class: "hint", text: "The Green Y is the output you want to fix, measured on a scale rather than pass or fail where you can. BOB and WOW parts are the extremes you compare." }), f1]), function () {
+    Object.keys(I).forEach(function (k) { var v = I[k].value; M[k] = I[k].type === "number" ? (v === "" ? "" : Number(v)) : v.trim ? v.trim() : v; });
+  });
+}
+function editMv() {
+  var body = el("div"), areas = [];
+  body.appendChild(el("p", { class: "hint", text: "One block per sampling time. In each block, one line per part with its readings separated by commas or spaces. Take the same number of consecutive parts each time." }));
+  var note = inp("text", S.mv.readingNote || ""); body.appendChild(el("div", { class: "fields" }, [el("label", { class: "f wide" }, ["What the readings on one part are", note])]));
+  var list = el("div", { class: "fields" }); body.appendChild(list);
+  function addSlot(s) {
+    var lab = inp("text", s.label, { "aria-label": "Sampling time" }), ta = el("textarea", { rows: 4, "aria-label": "Readings for " + (s.label || "this time") });
+    ta.value = s.parts.map(function (p) { return p.join(", "); }).join("\n");
+    var rm = el("button", { class: "btn small", type: "button", text: "Remove" });
+    var box = el("div", { class: "f slot" }, [el("label", { class: "f" }, ["Sampling time", lab]), el("label", { class: "f" }, ["Parts (one per line)", ta]), rm]);
+    var rec = { lab: lab, ta: ta, box: box }; areas.push(rec);
+    rm.addEventListener("click", function () { areas.splice(areas.indexOf(rec), 1); box.remove(); });
+    list.appendChild(box);
+  }
+  S.mv.slots.forEach(addSlot);
+  body.appendChild(el("button", { class: "btn small", type: "button", style: "margin-top:8px", text: "Add sampling time", onclick: function () { addSlot({ label: "", parts: [] }); } }));
+  openDialog("Multi-vari data", body, function () {
+    var bad = null;
+    var slots = areas.map(function (a) {
+      var parts = a.ta.value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean).map(parseList);
+      parts.forEach(function (p) { if (p.some(function (v) { return !isFinite(v); })) bad = a.ta; });
+      return { label: a.lab.value.trim(), parts: parts };
+    }).filter(function (s) { return s.parts.length; });
+    if (bad) { bad.focus(); bad.setCustomValidity("Use numbers only, separated by commas or spaces."); bad.reportValidity(); bad.addEventListener("input", function () { bad.setCustomValidity(""); }, { once: true }); return false; }
+    S.mv.slots = slots; S.mv.readingNote = note.value.trim();
+  });
+}
+function editParam(index) {
+  var isNew = index < 0, p = isNew ? { name: "", unit: "", good: [], bad: [], note: "" } : clone(S.pc[index]), I = {}, fl = el("div", { class: "fields" });
+  I.name = inp("text", p.name); fl.appendChild(field("Parameter", I.name));
+  I.unit = inp("text", p.unit); fl.appendChild(field("Unit", I.unit));
+  I.good = el("textarea", { rows: 2 }); I.good.value = p.good.join(", "); fl.appendChild(el("label", { class: "f wide" }, ["Measured on the good (BOB) parts", I.good]));
+  I.bad = el("textarea", { rows: 2 }); I.bad.value = p.bad.join(", "); fl.appendChild(el("label", { class: "f wide" }, ["Measured on the bad (WOW) parts", I.bad]));
+  I.note = inp("text", p.note); fl.appendChild(el("label", { class: "f wide" }, ["Notes", I.note]));
+  var live = el("p", { class: "hint", role: "status" });
+  function upd() { var e = endCount(parseList(I.good.value), parseList(I.bad.value)); live.textContent = e.ok ? "End count " + e.n + (confidence(e.n) ? ": " + confidence(e.n) + "% confidence that this parameter differs between good and bad parts." : ". An end count of 6 or more is needed for 90% confidence.") + (e.why ? " " + e.why + "." : "") : e.why + "."; }
+  [I.good, I.bad].forEach(function (x) { x.addEventListener("input", upd); }); upd();
+  var extra = [];
+  if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () { if (confirm("Delete the parameter \"" + p.name + "\"?")) { S.pc.splice(index, 1); dlg.close(); commit(); } } }));
+  openDialog(isNew ? "Add parameter" : "Edit parameter", el("div", null, [el("p", { class: "hint", text: "Measure the same parameter on each good and each bad part, using the same parts for every parameter. Use the same number of each where you can (six and six is usual)." }), fl, live]), function () {
+    if (!I.name.value.trim()) { I.name.focus(); I.name.setCustomValidity("Name the parameter."); I.name.reportValidity(); I.name.addEventListener("input", function () { I.name.setCustomValidity(""); }, { once: true }); return false; }
+    var g = parseList(I.good.value), b = parseList(I.bad.value);
+    var badF = g.some(function (v) { return !isFinite(v); }) ? I.good : b.some(function (v) { return !isFinite(v); }) ? I.bad : null;
+    if (badF) { badF.focus(); badF.setCustomValidity("Use numbers only, separated by commas or spaces."); badF.reportValidity(); badF.addEventListener("input", function () { badF.setCustomValidity(""); }, { once: true }); return false; }
+    p.name = I.name.value.trim(); p.unit = I.unit.value.trim(); p.good = g; p.bad = b; p.note = I.note.value.trim();
+    if (isNew) S.pc.push(p); else S.pc[index] = p;
+  }, extra);
+}
+function editBc() {
+  var I = {}, fl = el("div", { class: "fields" });
+  I.better = el("select"); [["closer", "Closer to the target is better"], ["higher", "Higher is better"], ["lower", "Lower is better"]].forEach(function (o) { var op = el("option", { value: o[0], text: o[1] }); if (S.bc.better === o[0]) op.selected = true; I.better.appendChild(op); });
+  fl.appendChild(field("Which way is better", I.better));
+  I.bLabel = inp("text", S.bc.bLabel); fl.appendChild(el("label", { class: "f wide" }, ["B: the changed process", I.bLabel]));
+  I.b = el("textarea", { rows: 2 }); I.b.value = S.bc.b.join(", "); fl.appendChild(el("label", { class: "f wide" }, ["B results (Green Y)", I.b]));
+  I.cLabel = inp("text", S.bc.cLabel); fl.appendChild(el("label", { class: "f wide" }, ["C: the current process", I.cLabel]));
+  I.c = el("textarea", { rows: 2 }); I.c.value = S.bc.c.join(", "); fl.appendChild(el("label", { class: "f wide" }, ["C results (Green Y)", I.c]));
+  openDialog("B vs C test", el("div", null, [el("p", { class: "hint", text: "Run B and C parts in random order. Three B and three C, with every B better, gives 95% confidence." }), fl]), function () {
+    var b = parseList(I.b.value), c = parseList(I.c.value), badF = b.some(function (v) { return !isFinite(v); }) ? I.b : c.some(function (v) { return !isFinite(v); }) ? I.c : null;
+    if (badF) { badF.focus(); badF.setCustomValidity("Use numbers only, separated by commas or spaces."); badF.reportValidity(); badF.addEventListener("input", function () { badF.setCustomValidity(""); }, { once: true }); return false; }
+    S.bc.better = I.better.value; S.bc.b = b; S.bc.c = c; S.bc.bLabel = I.bLabel.value.trim(); S.bc.cLabel = I.cLabel.value.trim();
+  });
+}
+function commit() { save(); render(); }
+
+/* ---------- toolbar ---------- */
+$("#btnMeta").addEventListener("click", editMeta);
+$("#btnGy").addEventListener("click", editMeta);
+$("#btnMv").addEventListener("click", editMv);
+$("#btnPcAdd").addEventListener("click", function () { editParam(-1); });
+$("#btnBc").addEventListener("click", editBc);
+$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "red-x-search-" + (S.meta.date || "data") + ".json", "application/json"); });
+$("#fileImport").addEventListener("change", function () {
+  var fl = this.files[0]; if (!fl) return; var input = this;
+  fl.text().then(function (txt) {
+    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); S = d; commit(); }
+    catch (e) { banner("That file is not data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
+    input.value = "";
+  });
+});
+$("#btnPrint").addEventListener("click", function () { window.print(); });
+$("#btnReset").addEventListener("click", function () { if (!confirm("Replace everything with the example? Export first if you want to keep yours.")) return; S = example(); commit(); });
+window.addEventListener("storage", function (e) {
+  if (e.key !== KEY || document.getElementById("tabWarn")) return;
+  var b = banner("This page was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
+  b.id = "tabWarn";
+});
+
+/* ---------- start ---------- */
+S = load();
+if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
+render();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
+
+})();
+</script>
+</body>
+</html>
