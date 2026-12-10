@@ -1,6 +1,6 @@
 # SQCDP Interview Evidence Dashboard
 
-[![SQCDP interview evidence dashboard overview: pillar tabs and evidence at a glance](docs/screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/)
+[![SQCDP interview evidence dashboard scorecard: my overall rating, a pillar balance radar and a card for each pillar](docs/screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/)
 
 [Try it live](https://rmilburn1980.github.io/sqcdp-dashboard/) · [Production board](https://rmilburn1980.github.io/sqcdp-dashboard/board.html) · [Portfolio hub](https://rmilburn1980.github.io/)
 
