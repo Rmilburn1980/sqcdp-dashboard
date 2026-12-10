@@ -114,7 +114,7 @@ The Related tools panel at the foot of the page links the project to the tools f
 
 ## Tests
 
-The pages need no build step, but the repository has browser tests that run on every pull request. They open each page in headless Chromium and check that it loads without errors, fits a 390px phone screen without scrolling sideways, rejects a bad import without touching saved data, still loads when the browser blocks storage, and keeps its links and Related tools panel complete. They also check that each tool page still shows its example's headline figures, so a change to a calculation is noticed.
+The pages need no build step, but the repository has browser tests that run on every pull request. They open each page in headless Chromium and check that it loads without errors, fits a 390px phone screen without scrolling sideways, rejects a bad import without touching saved data, still loads when the browser blocks storage, and keeps its links and Related tools panel complete. They also check that each tool page still shows its example's headline figures, so a change to a calculation is noticed. Because each page is a single file with its own copy of the shared helpers, styles and dialog, a further check fails when one copy drifts from the others, so a fix made on one page is made on all of them.
 
 To run them locally (Node.js 18 or later):
 
