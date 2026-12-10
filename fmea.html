@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Process FMEA</title>
+<meta name="description" content="A process FMEA worksheet: failure modes, effects and causes rated for severity, occurrence and detection, with RPN, actions and re-rating, editable in the browser.">
+<meta property="og:title" content="Process FMEA">
+<meta property="og:description" content="A process FMEA worksheet: failure modes, effects and causes rated for severity, occurrence and detection, with RPN, actions and re-rating, editable in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rmilburn1980.github.io/sqcdp-dashboard/fmea.html">
+<meta property="og:image" content="https://rmilburn1980.github.io/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
+<style>
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:500;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:600;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-700-normal.woff2') format('woff2')}
+/* Same palette as the SQCDP interview evidence dashboard and the portfolio hub */
+:root {
+  color-scheme: dark;
+  --page: #070a1a;
+  --surface: #12143a;
+  --surface-2: #090b24;
+  --ink: #f2f1ff;
+  --ink-2: #bcbbdc;
+  --line: #343a7a;
+  --axis: #4a4f80;
+  --grid: #23285e;
+  --brand: #22d3ee;
+  --violet: #8b5cf6;
+  --label: #7EB8F7;
+  --pc: #22d3ee;             /* pillar colour, set per card */
+  --s: #00E68A; --q: #00D9C0; --c: #FFB800; --d: #B57AF9; --p: #FF3D9A;
+  --miss: #FF8066;
+  --target: #bcbbdc;
+  --good: #10B981;  --good-ink: #34d399;
+  --warn: #F59E0B;  --warn-ink: #fbbf24;
+  --bad:  #EF4444;  --bad-ink: #f87171;
+  --obs:  #7EB8F7;
+  --empty: #1c2050;
+  --focus: #22d3ee;
+  --shadow: 0 12px 32px -20px rgba(124,58,237,.65);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background-color: var(--page); background-image: radial-gradient(900px 520px at 88% -6%, rgba(124,58,237,.34), transparent 70%), radial-gradient(800px 500px at -10% 8%, rgba(34,211,238,.14), transparent 70%); background-repeat: no-repeat; color: var(--ink); font: 14px/1.45 "Special Gothic", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.hubbar { display: block; padding: 10px 20px; background: #11192B; border-bottom: 1px solid #2A3A52; color: #00D9C0; font-size: 14px; font-weight: 600; text-decoration: none; }
+.hubbar:hover { text-decoration: underline; }
+.stripe { height: 4px; background: linear-gradient(90deg, var(--s) 0 20%, var(--q) 20% 40%, var(--c) 40% 60%, var(--d) 60% 80%, var(--p) 80% 100%); }
+.kicker { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin-bottom: 4px; }
+.p-s { --pc: var(--s); } .p-q { --pc: var(--q); } .p-c { --pc: var(--c); } .p-d { --pc: var(--d); } .p-p { --pc: var(--p); }
+a { color: var(--brand); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 16px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 8px 12px; z-index: 10; }
+
+/* Header */
+header.board-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid var(--brand); padding-bottom: 12px; margin-bottom: 16px; }
+header h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: .01em; color: var(--ink); }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); font-size: 13px; }
+.meta b { color: var(--ink); font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; align-items: center; }
+.btn { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--brand); }
+.btn.primary { background-image: linear-gradient(90deg, var(--violet), var(--brand)); border-color: transparent; color: #06061a; font-weight: 700; }
+.btn.small { min-height: 30px; padding: 3px 9px; font-size: 12px; }
+.toolbar .note { color: var(--ink-2); font-size: 12px; margin-left: auto; }
+.banner { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+
+/* Summary letters */
+.letters { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.letter { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, transparent); border-left: 3px solid var(--pc); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; box-shadow: var(--shadow); }
+.letter .L { grid-row: span 2; font-size: 26px; font-weight: 900; line-height: 1; color: var(--pc); background: color-mix(in srgb, var(--pc) 13%, transparent); border-radius: 8px; width: 46px; height: 46px; display: grid; place-items: center; }
+.letter .name { font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; color: var(--ink-2); }
+.letter .val { font-size: 20px; font-weight: 700; }
+.letter .sub { grid-column: 1 / -1; color: var(--ink-2); font-size: 12px; }
+
+/* Pillars */
+.pillars { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, var(--line)); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); min-width: 0; display: flex; flex-direction: column; }
+.card h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.card h2 .tag { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: color-mix(in srgb, var(--pc) 13%, transparent); color: var(--pc); font-size: 14px; font-weight: 900; flex: none; }
+.card .head { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.card .desc { color: var(--ink-2); font-size: 12px; margin: 0 0 8px; }
+.span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+.chart-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
+.kpi { text-align: right; min-width: 92px; }
+.kpi .k-label { font-size: 10px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; }
+.kpi .k-val { font-size: 28px; font-weight: 900; color: var(--pc); line-height: 1.1; }
+.kpi .k-sub { font-size: 12px; color: var(--ink-2); }
+.chart { width: 100%; min-height: 170px; position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .baseline { stroke: var(--axis); stroke-width: 1; }
+.chart .target { stroke: var(--target); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+.chart .series { stroke: var(--pc); stroke-width: 2; fill: none; }
+.chart .dot { fill: var(--pc); stroke: var(--surface); stroke-width: 2; }
+.chart .bar { fill: var(--pc); }
+.chart .bar.miss { fill: var(--miss); }
+.chart .hit { fill: transparent; }
+.chart .hit:hover + .bar, .chart .bar.on { opacity: .8; }
+.chart .xhair { stroke: var(--axis); stroke-width: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin-top: 6px; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.legend i.sw { width: 12px; height: 12px; border-radius: 3px; }
+.legend i.ln { width: 16px; height: 0; border-top: 2px solid var(--pc); }
+.legend i.ln.dash { border-top: 2px dashed var(--target); }
+details.tbl { margin-top: 8px; font-size: 12px; }
+details.tbl summary { color: var(--ink-2); cursor: pointer; }
+.status { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 12px; }
+.status .ic { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 800; }
+.status.good { color: var(--good-ink); } .status.good .ic { background: var(--good); }
+.status.warn { color: var(--warn-ink); } .status.warn .ic { background: var(--warn); color: #0b0b0b; }
+.status.bad { color: var(--bad-ink); } .status.bad .ic { background: var(--bad); }
+
+table.data { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.data th, table.data td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+table.data th { color: var(--ink-2); font-weight: 600; font-size: 11.5px; }
+table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data tfoot td { font-weight: 700; border-bottom: 0; }
+.scroll-x { overflow-x: auto; }
+
+/* Suggestions */
+.chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
+.chip.new { color: var(--ink-2); } .chip.review { color: var(--label); } .chip.progress { color: var(--warn-ink); }
+.chip.implemented { color: var(--good-ink); } .chip.closed { color: var(--ink-2); background: var(--surface-2); } .chip.rejected { color: var(--bad-ink); }
+
+.about { margin-top: 16px; }
+.about summary { cursor: pointer; font-weight: 700; font-size: 15px; color: var(--brand); padding: 2px 0; }
+.about .cols { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 28px; margin-top: 10px; font-size: 13.5px; }
+.about h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--label); margin: 6px 0 6px; }
+.about ul, .about ol { margin: 0; padding-left: 20px; }
+.about li { margin-bottom: 6px; }
+.about p { margin: 0 0 8px; }
+@media (max-width: 760px) { .about .cols { grid-template-columns: 1fr; } }
+@media print { .about { display: none; } }
+.related { margin-top: 16px; }
+.related h2 { margin: 0 0 4px; font-size: 15px; }
+.related ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 24px; }
+.related li { font-size: 13px; color: var(--ink-2); }
+.related li a { font-weight: 700; display: inline-block; margin-bottom: 1px; }
+@media print { .related { display: none; } }
+footer { text-align: center; color: var(--ink-2); font-size: 12px; margin: 20px 0 8px; letter-spacing: .06em; }
+footer .motto { font-weight: 700; color: var(--brand); letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
+
+/* Tooltip */
+#tip { position: fixed; pointer-events: none; background: #191c4d; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 50; display: none; max-width: 240px; }
+#tip .tv { font-weight: 700; font-size: 13px; }
+#tip .tr { display: flex; align-items: center; gap: 6px; }
+#tip .tr i { width: 12px; border-top: 2px solid var(--brand); }
+#tip .tr i.dash { border-top: 2px dashed var(--target); }
+#tip .tl { color: var(--ink-2); }
+
+/* Dialog editor */
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); padding: 0; width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(5,8,20,.7); }
+dialog form { display: flex; flex-direction: column; max-height: calc(100vh - 34px); }
+dialog .d-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+dialog .d-head h3 { margin: 0; font-size: 16px; }
+dialog .d-body { padding: 12px 16px; overflow: auto; }
+dialog .d-foot { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+dialog input, dialog select, dialog textarea { width: 100%; min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
+dialog table.edit { border-collapse: collapse; width: 100%; font-size: 13px; }
+dialog table.edit th { text-align: left; font-size: 12px; color: var(--ink-2); padding: 4px; font-weight: 600; }
+dialog table.edit td { padding: 3px 4px; }
+dialog .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+dialog label.f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); }
+dialog label.f > * { color: var(--ink); }
+dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
+
+
+/* FMEA */
+.team { color: var(--ink-2); font-size: 13px; margin-top: 4px; }
+.summary { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); }
+.tile .name { font-weight: 700; text-transform: uppercase; font-size: 11.5px; letter-spacing: .06em; color: var(--ink-2); }
+.tile .val { font-size: 24px; font-weight: 800; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.tile .sub { color: var(--ink-2); font-size: 12px; }
+.chart .bar.risk { fill: var(--bad); }
+.chart .bar.ok { fill: var(--axis); }
+.chart .bar.fixed { fill: color-mix(in srgb, var(--warn) 70%, var(--surface)); }
+.chart .bar.after { fill: var(--good); }
+.chart .bar.risk.fixed { fill: var(--warn); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 12.5px; color: var(--ink-2); margin-bottom: 8px; }
+.filters select { min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); margin-left: 6px; }
+.filters input { accent-color: var(--brand); width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
+table.fmea { min-width: 1700px; font-size: 12px; }
+table.fmea th, table.fmea td { vertical-align: top; }
+table.fmea thead th { position: sticky; top: 0; background: var(--surface); }
+table.fmea th.grp { text-align: center; color: var(--label); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--line); }
+table.fmea .rev { background: color-mix(in srgb, var(--good) 7%, var(--surface)); }
+table.fmea td.strong { font-weight: 700; }
+table.fmea td.rt { font-weight: 700; }
+table.fmea td.sev { color: var(--bad-ink); }
+table.fmea td.rpn { font-weight: 800; font-size: 13px; }
+table.fmea td.rpn.over { color: var(--bad-ink); }
+table.fmea tr.hot { background: color-mix(in srgb, var(--bad) 6%, transparent); }
+table.fmea .why { color: var(--ink-2); font-size: 11px; margin-top: 2px; }
+table.fmea .nowrap { white-space: nowrap; }
+.guide { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; margin-top: 10px; }
+.guide caption { text-align: left; font-weight: 700; padding-bottom: 6px; color: var(--ink); font-size: 13px; }
+dialog h4 { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); }
+dialog h4:first-child { margin-top: 0; }
+dialog .wide { grid-column: 1 / -1; }
+@media (max-width: 1100px) { .summary { grid-template-columns: repeat(3, minmax(0,1fr)); } .guide { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .summary { grid-template-columns: repeat(2, minmax(0,1fr)); } .wrap { padding: 12px 16px; } .toolbar .note { margin-left: 0; } }
+@media print {
+  :root { color-scheme: light; --page:#fff; --surface:#fff; --surface-2:#f6f7fb; --ink:#191919; --ink-2:#555; --line:#ccc; --grid:#e5e5e5; --axis:#999; --label:#1f4f8a; --brand:#0e7490; --target:#555; --empty:#eee; --shadow:none; --good-ink:#006c10; --warn-ink:#8a5a00; --bad-ink:#b3261e; }
+  body { background-image: none; }
+  .hubbar, .stripe, .toolbar, .filters, .btn, .no-print { display: none !important; }
+  .wrap { max-width: none; padding: 0; }
+  table.fmea { min-width: 0; font-size: 9px; }
+  .scroll-x { overflow: visible; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the FMEA</a>
+<a class="hubbar no-print" href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
+<div class="stripe" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="board-head">
+    <div>
+      <div class="kicker">Risk assessment · Example line</div>
+      <h1>Process FMEA</h1>
+      <div class="meta" id="meta"></div>
+      <div class="team" id="team"></div>
+    </div>
+    <div class="meta"><a href="board.html">SQCDP production board</a><a href="./">SQCDP interview evidence dashboard</a></div>
+  </header>
+
+  <div class="toolbar" role="toolbar" aria-label="FMEA tools">
+    <button class="btn primary" type="button" id="btnAdd">Add failure mode</button>
+    <button class="btn" type="button" id="btnMeta">FMEA details and threshold</button>
+    <button class="btn" type="button" id="btnExport">Export data</button>
+    <button class="btn" type="button" id="btnCsv">Export CSV</button>
+    <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
+    <input type="file" id="fileImport" accept="application/json,.json" hidden>
+    <button class="btn" type="button" id="btnPrint">Print</button>
+    <button class="btn" type="button" id="btnReset">Reset to example</button>
+    <span class="note" id="saveNote">Data is saved in this browser only.</span>
+  </div>
+  <div id="banners"></div>
+
+  <main id="main">
+    <section class="summary" aria-label="FMEA summary" id="summary"></section>
+
+    <div class="pillars">
+      <section class="card span-12" aria-labelledby="h-top">
+        <div class="head"><h2 id="h-top"><span class="tag" aria-hidden="true">!</span>Highest risks</h2></div>
+        <p class="desc">The ten highest Risk Priority Numbers (RPN = Severity × Occurrence × Detection). Red bars need action; amber bars have a finished action, with the RPN after it shown as the green line. The dashed line is the action threshold of <span id="thr"></span>.</p>
+        <div class="chart" id="cRpn"></div>
+      </section>
+
+      <section class="card span-12" aria-labelledby="h-ws">
+        <div class="head"><h2 id="h-ws"><span class="tag" aria-hidden="true">≡</span>FMEA worksheet</h2></div>
+        <p class="desc">One row per failure mode and cause. Select Edit on a row to change it. Severity 9 or 10 always needs an action, whatever the RPN.</p>
+        <div class="filters">
+          <label>Order by<select id="sortBy"><option value="order">Process step</option><option value="rpn">RPN, highest first</option><option value="sev">Severity, highest first</option></select></label>
+          <label><input type="checkbox" id="onlyNeed">Only rows that need action</label>
+        </div>
+        <div class="scroll-x" tabindex="0" aria-label="FMEA worksheet, scrolls sideways"><table class="data fmea" id="tFmea"><caption class="skip">FMEA worksheet</caption></table></div>
+      </section>
+    </div>
+
+    <details class="card about">
+      <summary>Rating guide: severity, occurrence and detection</summary>
+      <p style="margin:10px 0 0;font-size:13px;color:var(--ink-2)">A plain-language guide to the 1 to 10 scales. Each rating is the team's judgement, based on the evidence it has. Use your site's or customer's own scales where they set them.</p>
+      <div class="guide" id="guide"></div>
+    </details>
+
+    <details class="card about">
+      <summary>About this page</summary>
+      <div class="cols">
+        <div>
+          <h3>What this is</h3>
+          <p>A working process FMEA (failure mode and effects analysis) for one line, as a single HTML page with no install and no server. The team lists how each process step could fail, what the effect would be and why it could happen, then rates each one and agrees actions on the highest risks.</p>
+          <ul>
+            <li><b>Ratings to risk.</b> Severity, occurrence and detection are each rated 1 to 10. The RPN is their product, from 1 to 1,000.</li>
+            <li><b>Which rows need action.</b> Any row with an RPN at or above the threshold (100 unless you change it), and any row with a severity of 9 or 10, whatever its RPN. A high-severity failure that is rare and well detected is still worth acting on.</li>
+            <li><b>Closing the loop.</b> Each action has an owner, a due date and a status. Once it is in place, re-rate the row to show the risk after it.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Limits</h3>
+          <ul>
+            <li><b>RPN, not Action Priority.</b> The AIAG and VDA FMEA handbook (2019) ranks risk with an Action Priority table rather than the RPN. This page uses the RPN and the severity rule above. Where a customer requires Action Priority, use their method.</li>
+            <li><b>A prototype.</b> Data is kept in this browser, with no sign-in or change history. Keep the controlled copy of a real FMEA in your quality system; this page can export it as CSV.</li>
+            <li><b>Illustrative example.</b> The failure modes it opens with match the example line on the production board, including the press stoppages and the torque failures worked through there. The ratings are illustrative.</li>
+          </ul>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <nav class="card related" aria-labelledby="h-related">
+    <h2 id="h-related">Related tools</h2>
+    <p class="desc" style="margin:0">Separate pages; no data passes between them.</p>
+    <ul>
+      <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>The daily board, with a fishbone and 5 Whys for each problem and an 8D tracker. Step D7 of an 8D updates this FMEA.</li>
+      <li><a href="https://rmilburn1980.github.io/spc-control-chart.html" style="color:var(--brand)">SPC Control Chart</a><br>Evidence for an occurrence rating: is the process stable and capable?</li>
+      <li><a href="https://rmilburn1980.github.io/incident-log.html" style="color:var(--brand)">Incident and Near-Miss Log</a><br>Where failures that reached people or the customer are recorded in full.</li>
+    </ul>
+  </nav>
+
+  <footer>
+    <p>The example data is illustrative. Replace it with your process using Add failure mode and Edit.</p>
+  </footer>
+</div>
+
+<div id="tip" role="status" aria-live="polite"></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" id="dlgForm">
+  <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" aria-label="Close">Close</button></div>
+  <div class="d-body" id="dlgBody"></div>
+  <div class="d-foot" id="dlgFoot"></div>
+</form></dialog>
+
+<script>
+(function () {
+"use strict";
+/* ---------- helpers ---------- */
+function $(s, r) { return (r || document).querySelector(s); }
+function el(tag, attrs, kids) {
+  var n = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    if (k === "text") n.textContent = attrs[k];
+    else if (k === "class") n.className = attrs[k];
+    else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), attrs[k]);
+    else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) n.setAttribute(k, attrs[k]);
+  }
+  (kids || []).forEach(function (c) { if (c !== null && c !== undefined) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return n;
+}
+var SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, text) {
+  var n = document.createElementNS(SVGNS, tag);
+  for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function num(v, d) { var x = parseFloat(v); return isFinite(x) ? x : (d === undefined ? 0 : d); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function parseISO(s) { var p = String(s || "").split("-"); return new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1); }
+function fmtDay(s) { return parseISO(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }); }
+function fmtDate(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""; }
+function fmtShort(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""; }
+function fmtN(n, dp) { return Number(n).toLocaleString("en-GB", { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+
+function banner(text, buttons) {
+  var b = el("div", { class: "banner", role: "alert" }, [el("p", { style: "margin:0 0 6px", text: text })]);
+  var row = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" });
+  (buttons || []).forEach(function (x) { row.appendChild(el("button", { class: "btn small", type: "button", text: x[0], onclick: function () { x[1](b); } })); });
+  b.appendChild(row); $("#banners").appendChild(b); return b;
+}
+function download(text, name, type) {
+  var a = el("a", { href: URL.createObjectURL(new Blob([text], { type: type })), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+
+/* ---------- tooltip ---------- */
+var tip = $("#tip");
+function showTip(evt, rows) {
+  tip.textContent = "";
+  var src = evt.target && evt.target.closest ? evt.target.closest(".card") : null, pc = src ? getComputedStyle(src).getPropertyValue("--pc").trim() : "";
+  rows.forEach(function (r, i) {
+    var line = el("div", { class: i === 0 && r.head ? "tl" : "tr" });
+    if (r.head) line.textContent = r.head;
+    else {
+      if (r.key) line.appendChild(el("i", { class: r.key === "dash" ? "dash" : "", style: (r.color || (r.key === "line" && pc)) ? "border-top-color:" + (r.color || pc) : null }));
+      line.appendChild(el("span", { class: "tv", text: r.value }));
+      line.appendChild(el("span", { class: "tl", text: r.label }));
+    }
+    tip.appendChild(line);
+  });
+  tip.style.display = "block";
+  var x, y;
+  if (evt.clientX !== undefined && evt.type !== "focus") { x = evt.clientX; y = evt.clientY; }
+  else { var r = evt.target.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; }
+  var w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x + 12)) + "px";
+  tip.style.top = Math.max(8, y - h - 12) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+/* ---------- status ---------- */
+function statusEl(level, text) {
+  var sym = level === "good" ? "✓" : level === "warn" ? "!" : "✕";
+  return el("span", { class: "status " + level }, [el("span", { class: "ic", "aria-hidden": "true", text: sym }), text]);
+}
+function vsTarget(actual, target, cautionGap) {
+  if (actual >= target) return "good";
+  return (target - actual) <= (cautionGap || 0) ? "warn" : "bad";
+}
+
+
+var dlg = $("#dlg");
+function openDialog(title, body, onSave, extraFoot) {
+  $("#dlgTitle").textContent = title;
+  var b = $("#dlgBody"); b.textContent = ""; b.appendChild(body);
+  var f = $("#dlgFoot"); f.textContent = "";
+  (extraFoot || []).forEach(function (x) { f.appendChild(x); });
+  f.appendChild(el("button", { class: "btn", type: "submit", value: "cancel", text: "Cancel" }));
+  var sb = el("button", { class: "btn primary", type: "button", text: "Save" });
+  sb.addEventListener("click", function () { if (onSave() !== false) { dlg.close(); commit(); } });
+  f.appendChild(sb);
+  dlg.showModal();
+}
+function field(label, input) { return el("label", { class: "f" }, [label, input]); }
+function inp(type, value, extra) { var a = Object.assign({ type: type, value: value === undefined || value === null ? "" : value }, extra || {}); return el("input", a); }
+
+
+var KEY = "sqcdp_fmea_v1";
+
+/* ---------- rating scales (a plain-language guide; the team's own judgement sets each rating) ---------- */
+var SCALE = {
+  s: { name: "Severity", q: "How bad is the effect if the failure happens?", rows: [
+    [10, "Affects safe use or breaks a legal requirement, with no warning"], [9, "Affects safe use or breaks a legal requirement, with warning"],
+    [8, "Product cannot do its main job"], [7, "Main job works but much less well; customer very unhappy"],
+    [6, "A secondary function does not work"], [5, "A secondary function works less well"],
+    [4, "Fit, finish or noise that most customers notice"], [3, "Fit, finish or noise that many customers notice"],
+    [2, "Fit, finish or noise that few customers notice"], [1, "No noticeable effect"]] },
+  o: { name: "Occurrence", q: "How likely is the cause, given the prevention controls?", rows: [
+    [10, "Very high: no prevention, happens most runs"], [9, "Very high"], [8, "High: happens often"], [7, "High"],
+    [6, "Moderate: happens now and then"], [5, "Moderate"], [4, "Low: has happened, rarely"], [3, "Low"],
+    [2, "Very low: prevention well proven"], [1, "Cause is designed out"]] },
+  d: { name: "Detection", q: "How likely is the failure to escape before it reaches the customer?", rows: [
+    [10, "No check, or a check that cannot find it"], [9, "Random or occasional checks"], [8, "Visual check by eye"],
+    [7, "Gauge or measurement, sampled"], [6, "Gauge or measurement on every part, by hand"], [5, "Automatic check at a later station"],
+    [4, "Automatic check at this station that alerts"], [3, "Automatic check that stops the part moving on"],
+    [2, "Error-proofed: the failure cannot be made"], [1, "Cause cannot occur; detection not needed"]] }
+};
+var ACT = { open: "Not started", progress: "In progress", done: "Done", none: "No action" };
+var ACT_CHIP = { open: "review", progress: "progress", done: "implemented", none: "closed" };
+
+function example() {
+  function r(o) { return Object.assign({ step: "", func: "", mode: "", effect: "", s: 5, cause: "", o: 5, prev: "", det: "", d: 5, action: "", owner: "", due: "", act: "none", rs: "", ro: "", rd: "" }, o); }
+  return {
+    version: 1,
+    meta: { title: "Process FMEA", process: "Line 1 – Assembly", item: "Housing assembly", team: "Quality engineer, team leader, maintenance lead, operators", owner: "Quality engineer", date: "2026-11-30", rev: "B", threshold: 100 },
+    rows: [
+      r({ step: "10 Load housing", func: "Seat housing in the fixture the right way round", mode: "Housing loaded rotated", effect: "Misaligned assembly; scrap found at station 4", s: 6, cause: "Fixture accepts the housing both ways", o: 4, prev: "Work instruction with photo", det: "Operator looks at it", d: 8, action: "Add a locating pin so the housing only fits one way", owner: "Maintenance lead", due: "2026-12-18", act: "open" }),
+      r({ step: "20 Press bearing", func: "Press bearing to 12.0 ± 0.1 mm depth", mode: "Bearing under-pressed", effect: "Bearing works loose in use; customer return", s: 8, cause: "Press stops mid-stroke when the worn strip guide jams", o: 4, prev: "Planned maintenance (no guide rail check)", det: "Depth gauge on 1 part in 50", d: 7, action: "Guide rail check in weekly PM; depth checked on every part", owner: "Maintenance lead", due: "2026-12-12", act: "progress", rs: 8, ro: 2, rd: 4 }),
+      r({ step: "20 Press bearing", func: "Press bearing to 12.0 ± 0.1 mm depth", mode: "Press stops on a feed jam (no part damage)", effect: "Lost output while the jam is cleared", s: 4, cause: "Strip jams on the feed", o: 6, prev: "Jam clearing by experienced operators", det: "Press stops and alarms", d: 2 }),
+      r({ step: "30 Fasten cover", func: "Torque four M6 screws to 9.0 ± 0.5 Nm", mode: "Joint under-torqued", effect: "Loose fasteners at the customer; cover could come off in use", s: 9, cause: "Driver clutch drifts; calibration missed", o: 5, prev: "Calibration tracked on a paper sheet", det: "Torque audit at start of shift", d: 7, action: "Drivers on the calibration register with reminders; mid-shift torque check", owner: "Quality engineer", due: "2026-11-30", act: "done", rs: 9, ro: 2, rd: 4 }),
+      r({ step: "30 Fasten cover", func: "Torque four M6 screws to 9.0 ± 0.5 Nm", mode: "Screw cross-threaded", effect: "Joint fails; part reworked", s: 6, cause: "Screw presented at an angle", o: 3, prev: "Screw feeder with guide nose", det: "Driver angle and torque monitor stops the cycle", d: 3 }),
+      r({ step: "40 Label carton", func: "Apply the correct label to each carton", mode: "Wrong label applied", effect: "Wrong part shipped; customer complaint", s: 7, cause: "Label printed for the wrong order", o: 3, prev: "Order number checked before printing", det: "In-line scan of every label", d: 3 }),
+      r({ step: "50 Pack", func: "Pack 10 units per carton", mode: "Short count", effect: "Customer short-shipped", s: 5, cause: "Units counted by hand", o: 4, prev: "Packing tray with 10 marked places", det: "Carton check-weigher", d: 4 })
+    ]
+  };
+}
+
+/* ---------- storage ---------- */
+var S, storageOK = true;
+function load() {
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
+  if (raw === null) return example();
+  try {
+    var d = JSON.parse(raw);
+    if (d && typeof d === "object" && d.meta && Array.isArray(d.rows)) return d;
+    throw new Error("bad shape");
+  } catch (e) {
+    try { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } catch (e2) {}
+    setTimeout(function () {
+      banner("The FMEA saved in this browser could not be read, so the example is shown instead. A copy of the unreadable data has been kept and nothing has been saved over it.", [
+        ["Download the unreadable copy", function () { download(raw, "fmea-unreadable.txt", "text/plain"); }],
+        ["Dismiss", function (b) { b.remove(); }]]);
+    });
+    return example();
+  }
+}
+function save() {
+  if (!storageOK) return;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); $("#saveNote").textContent = "Saved in this browser at " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + "."; }
+  catch (e) { $("#saveNote").textContent = "Could not save in this browser (storage full or blocked). Export your data to keep it."; }
+}
+
+/* ---------- figures ---------- */
+function rating(v) { var n = Math.round(num(v, 0)); return n >= 1 && n <= 10 ? n : 0; }
+function rpn(s, o, d) { s = rating(s); o = rating(o); d = rating(d); return s && o && d ? s * o * d : 0; }
+function threshold() { return Math.max(1, num(S.meta.threshold, 100)); }
+function assess(r) {
+  var R = rpn(r.s, r.o, r.d), revised = rpn(r.rs, r.ro, r.rd), hiS = rating(r.s) >= 9;
+  var need = hiS || R >= threshold();
+  if (!R && !hiS) return { rpn: 0, revised: revised, hiS: false, need: false, late: false, level: "warn", word: "Not rated yet", why: "Rate S, O and D" };
+  var late = r.due && r.due < S.meta.date && (r.act === "open" || r.act === "progress");
+  // after a finished action, the revised RPN says whether the risk is still high
+  var stillHigh = r.act === "done" && revised ? revised >= threshold() : need;
+  var level = !need ? "good" : r.act === "done" ? (stillHigh ? "warn" : "good") : (r.action ? "warn" : "bad");
+  var word = !need ? "Below threshold" : r.act === "done" ? (stillHigh ? "Done, still high" : "Action done") : r.action ? "Action planned" : "Action needed";
+  if (need && late) { level = "bad"; word = "Action overdue"; }
+  return { rpn: R, revised: revised, hiS: hiS, need: need, late: late, level: level, word: word, why: hiS && R < threshold() ? "Severity " + rating(r.s) + " (9 or 10 always needs action)" : need ? "RPN " + R + " at or above " + threshold() : "" };
+}
+
+/* ---------- render ---------- */
+var sortBy = "order", onlyNeed = false;
+function render() {
+  var M = S.meta;
+  document.title = (M.title || "Process FMEA") + " – " + (M.process || "");
+  $("header h1").textContent = M.title || "Process FMEA";
+  var meta = $("#meta"); meta.textContent = "";
+  [["Process", M.process], ["Item", M.item], ["Revision", M.rev], ["Date", fmtDate(M.date)], ["Owner", M.owner]].forEach(function (p) { if (p[1]) meta.appendChild(el("span", null, [p[0] + ": ", el("b", { text: p[1] })])); });
+  $("#team").textContent = M.team ? "Team: " + M.team : "";
+  $("#thr").textContent = threshold();
+  var A = S.rows.map(function (r, i) { return { r: r, i: i, a: assess(r) }; });
+  renderSummary(A);
+  rpnChart(A);
+  renderTable(A);
+}
+function renderSummary(A) {
+  var need = A.filter(function (x) { return x.a.need; }), open = need.filter(function (x) { return x.r.act !== "done"; }), late = A.filter(function (x) { return x.a.need && x.a.late; });
+  var hi = A.reduce(function (m, x) { return x.a.rpn > m.a.rpn ? x : m; }, A[0] || { a: { rpn: 0 }, r: {} });
+  var hiS = A.filter(function (x) { return x.a.hiS; }).length;
+  var done = A.filter(function (x) { return x.r.act === "done" && x.a.revised; });
+  var before = done.reduce(function (s, x) { return s + x.a.rpn; }, 0), after = done.reduce(function (s, x) { return s + x.a.revised; }, 0);
+  var tiles = [
+    ["Failure modes", String(A.length), hiS + " with severity 9 or 10", null],
+    ["Need action", String(need.length), "RPN ≥ " + threshold() + " or severity 9–10", need.length ? (open.length ? "warn" : "good") : "good", need.length ? (open.length ? open.length + " not finished" : "All actioned") : "None"],
+    ["Highest RPN", String(hi.a.rpn || 0), hi.r.mode ? hi.r.step + ": " + hi.r.mode : "", null],
+    ["Overdue actions", String(late.length), "Open past their due date", late.length ? "bad" : "good", late.length ? "Action needed" : "On time"],
+    ["RPN cut by finished actions", done.length ? fmtN(before) + " → " + fmtN(after) : "–", done.length ? done.length + " action" + (done.length === 1 ? "" : "s") + " done, " + Math.round((1 - after / (before || 1)) * 100) + "% lower" : "No finished actions with revised ratings", null]
+  ];
+  var box = $("#summary"); box.textContent = "";
+  tiles.forEach(function (t) {
+    var d = el("div", { class: "tile" }, [el("div", { class: "name", text: t[0] }), el("div", { class: "val", text: t[1] }), el("div", { class: "sub", text: t[2] })]);
+    if (t[3]) d.appendChild(el("div", { style: "margin-top:4px" }, [statusEl(t[3], t[4])]));
+    box.appendChild(d);
+  });
+}
+function rowLabel(r) { return (r.step ? r.step + ": " : "") + (r.mode || "Failure mode"); }
+function rpnChart(A) {
+  var c = $("#cRpn"); c.textContent = "";
+  var list = A.slice().sort(function (x, y) { return y.a.rpn - x.a.rpn; }).slice(0, 10);
+  if (!list.length) { c.textContent = "No failure modes yet."; return; }
+  var W = Math.max(300, Math.round(c.clientWidth || 600)), rowH = 26, labW = Math.min(300, W * 0.42), valW = 96, H = list.length * rowH + 30;
+  var mx = Math.max(threshold() * 1.15, list[0].a.rpn) || 1;
+  var x = function (v) { return labW + (W - labW - valW) * v / mx; };
+  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "The " + list.length + " highest RPNs, with the action threshold. The same figures are in the table below." });
+  svg.appendChild(sv("text", { class: "probe", x: -999, y: -999 }));
+  var probe = svg.lastChild;
+  c.appendChild(svg);
+  function fitText(t, w) { probe.textContent = t; if (probe.getComputedTextLength() <= w) return t; while (t.length > 1) { t = t.slice(0, -1); probe.textContent = t + "…"; if (probe.getComputedTextLength() <= w) return t + "…"; } return t; }
+  list.forEach(function (it, i) {
+    var y0 = i * rowH + 4, bh = rowH - 10, a = it.a, w = Math.max(2, x(a.rpn) - labW);
+    var lab = sv("text", { x: labW - 8, y: y0 + bh / 2 + 4, "text-anchor": "end", style: "fill:var(--ink)" }, fitText(rowLabel(it.r), labW - 14));
+    lab.appendChild(sv("title", {}, rowLabel(it.r)));
+    svg.appendChild(lab);
+    svg.appendChild(sv("rect", { class: "bar " + (a.need ? (a.level === "good" ? "fixed" : "risk") : "ok"), x: labW, y: y0, width: w, height: bh, rx: 3 }));
+    if (it.r.act === "done" && a.revised) svg.appendChild(sv("rect", { class: "bar after", x: labW, y: y0 + bh / 2 - 3, width: Math.max(2, x(a.revised) - labW), height: 6, rx: 2 }));
+    svg.appendChild(sv("text", { x: labW + w + 6, y: y0 + bh / 2 + 4, style: "fill:var(--ink);font-weight:700" }, String(a.rpn) + (it.r.act === "done" && a.revised ? " → " + a.revised : "")));
+    var hit = sv("rect", { x: 0, y: y0 - 4, width: W, height: rowH, fill: "transparent", tabindex: 0, "aria-label": rowLabel(it.r) + ": RPN " + a.rpn + (a.revised && it.r.act === "done" ? ", " + a.revised + " after action" : "") + ". " + a.word });
+    var tr = [{ head: rowLabel(it.r) }, { value: "RPN " + a.rpn, label: "S" + rating(it.r.s) + " × O" + rating(it.r.o) + " × D" + rating(it.r.d) }];
+    if (a.revised) tr.push({ value: "→ " + a.revised, label: "after action (S" + rating(it.r.rs) + " × O" + rating(it.r.ro) + " × D" + rating(it.r.rd) + ")" });
+    tr.push({ value: a.word, label: "" });
+    hit.addEventListener("pointermove", function (e) { showTip(e, tr); }); hit.addEventListener("focus", function (e) { showTip(e, tr); });
+    hit.addEventListener("pointerleave", hideTip); hit.addEventListener("blur", hideTip);
+    svg.appendChild(hit);
+  });
+  var tx = x(threshold()), base = list.length * rowH + 4;
+  svg.appendChild(sv("line", { class: "target", x1: tx, x2: tx, y1: 0, y2: base }));
+  svg.appendChild(sv("text", { x: tx, y: base + 16, "text-anchor": "middle" }, "Threshold " + threshold()));
+  svg.appendChild(sv("line", { class: "baseline", x1: labW, x2: labW, y1: 0, y2: base }));
+  probe.remove();
+}
+function cell(v, cls) { return el("td", { class: cls || "", text: v === undefined || v === null ? "" : String(v) }); }
+function rcell(v, hi) { var n = rating(v); return el("td", { class: "num rt" + (hi && n >= 9 ? " sev" : ""), text: n ? String(n) : "–" }); }
+function renderTable(A) {
+  var list = A.slice();
+  if (sortBy === "rpn") list.sort(function (x, y) { return y.a.rpn - x.a.rpn || x.i - y.i; });
+  else if (sortBy === "sev") list.sort(function (x, y) { return rating(y.r.s) - rating(x.r.s) || y.a.rpn - x.a.rpn; });
+  if (onlyNeed) list = list.filter(function (x) { return x.a.need; });
+  var t = $("#tFmea"); t.textContent = "";
+  var h1 = el("tr"), h2 = el("tr");
+  function th(text, span, title, cls) { var n = el("th", { scope: "col", class: cls || "", text: text, title: title || null }); if (span) n.setAttribute("colspan", span); return n; }
+  [["Process step"], ["Function / requirement"], ["Failure mode"], ["Effect"], ["S", 0, "Severity", "num"], ["Cause"], ["Prevention controls"], ["O", 0, "Occurrence", "num"], ["Detection controls"], ["D", 0, "Detection", "num"], ["RPN", 0, "Risk Priority Number = S × O × D", "num"], ["Status"], ["Recommended action"], ["Owner"], ["Due"], ["Action"], ["S", 0, "Severity after action", "num rev"], ["O", 0, "Occurrence after action", "num rev"], ["D", 0, "Detection after action", "num rev"], ["RPN", 0, "RPN after action", "num rev"], [""]].forEach(function (c) { h2.appendChild(th(c[0], 0, c[2] || null, c[3])); });
+  h1.appendChild(el("th", { colspan: 11, class: "grp", text: "Failure, causes and controls now" }));
+  h1.appendChild(el("th", { colspan: 1, class: "grp" }));
+  h1.appendChild(el("th", { colspan: 4, class: "grp", text: "Actions" }));
+  h1.appendChild(el("th", { colspan: 4, class: "grp rev", text: "After action" }));
+  h1.appendChild(el("th", { class: "grp" }));
+  t.appendChild(el("thead", null, [h1, h2]));
+  var tb = el("tbody");
+  if (!list.length) tb.appendChild(el("tr", null, [el("td", { colspan: 21, text: onlyNeed ? "No failure modes need action." : "No failure modes yet. Select Add failure mode." })]));
+  list.forEach(function (x) {
+    var r = x.r, a = x.a;
+    var tr = el("tr", { class: a.need && a.level !== "good" ? "hot" : "" }, [
+      el("th", { scope: "row", text: r.step || "–" }), cell(r.func), cell(r.mode, "strong"), cell(r.effect), rcell(r.s, true), cell(r.cause), cell(r.prev), rcell(r.o), cell(r.det), rcell(r.d),
+      el("td", { class: "num rpn" + (a.need ? " over" : "") }, [String(a.rpn || "–")]),
+      el("td", null, [statusEl(a.level, a.word), a.why ? el("div", { class: "why", text: a.why }) : null]),
+      cell(r.action), cell(r.owner), el("td", { class: "nowrap" }, a.late ? [statusEl("bad", fmtShort(r.due))] : [fmtShort(r.due)]),
+      el("td", null, r.action || r.act !== "none" ? [el("span", { class: "chip " + (ACT_CHIP[r.act] || "new"), text: ACT[r.act] || r.act })] : []),
+      rcell(r.rs, true), rcell(r.ro), rcell(r.rd), el("td", { class: "num rpn", text: a.revised ? String(a.revised) : "–" }),
+      el("td", null, [el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit " + rowLabel(r), onclick: function () { editRow(x.i); } })])
+    ]);
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+}
+
+/* ---------- editors ---------- */
+function ratingSelect(key, value, allowBlank) {
+  var s = el("select", { "aria-label": SCALE[key].name });
+  if (allowBlank) s.appendChild(el("option", { value: "", text: "Not rated" }));
+  SCALE[key].rows.forEach(function (rw) { var o = el("option", { value: rw[0], text: rw[0] + " · " + rw[1] }); if (rating(value) === rw[0]) o.selected = true; s.appendChild(o); });
+  if (allowBlank && !rating(value)) s.value = "";
+  return s;
+}
+function editRow(index) {
+  var isNew = index < 0, r = isNew ? { step: "", func: "", mode: "", effect: "", s: "", cause: "", o: "", prev: "", det: "", d: "", action: "", owner: "", due: "", act: "none", rs: "", ro: "", rd: "" } : clone(S.rows[index]);
+  var I = {}, body = el("div");
+  function grid(items) { var f = el("div", { class: "fields" }); items.forEach(function (x) { f.appendChild(x); }); return f; }
+  function txt(k, label, wide, ph) { I[k] = inp("text", r[k], { placeholder: ph || null }); return el("label", { class: "f" + (wide ? " wide" : "") }, [label, I[k]]); }
+  function rs(k, scale, label) { I[k] = ratingSelect(scale, r[k], true); return el("label", { class: "f" }, [label, I[k]]); }
+  body.appendChild(el("h4", { text: "The failure" }));
+  body.appendChild(grid([txt("step", "Process step", false, "e.g. 30 Fasten cover"), txt("func", "Function or requirement", false, "What the step must achieve"), txt("mode", "Failure mode", true, "How the step could fail to meet it"), txt("effect", "Effect", true, "What the customer or the next step would see"), rs("s", "s", "Severity (S)")]));
+  body.appendChild(el("h4", { text: "Cause and controls now" }));
+  body.appendChild(grid([txt("cause", "Cause", true, "Why the failure could happen"), txt("prev", "Prevention controls", true, "What stops the cause happening"), rs("o", "o", "Occurrence (O)"), txt("det", "Detection controls", true, "What would catch the failure before it leaves"), rs("d", "d", "Detection (D)")]));
+  var live = el("p", { class: "hint", role: "status" });
+  function upd() { var n = rpn(I.s.value, I.o.value, I.d.value), hi = rating(I.s.value) >= 9; live.textContent = !n ? (hi ? "Severity 9 or 10 always needs an action. Rate O and D to work out the RPN." : "Rate S, O and D to work out the RPN.") : "RPN " + n + (hi ? ". Severity 9 or 10 always needs an action." : n >= threshold() ? ". At or above the threshold of " + threshold() + ", so it needs an action." : ". Below the threshold of " + threshold() + "."); }
+  body.appendChild(live);
+  body.appendChild(el("h4", { text: "Action" }));
+  I.act = el("select", { "aria-label": "Action status" }); Object.keys(ACT).forEach(function (k) { var o = el("option", { value: k, text: ACT[k] }); if (r.act === k) o.selected = true; I.act.appendChild(o); });
+  I.due = inp("date", r.due);
+  body.appendChild(grid([txt("action", "Recommended action", true, "What will reduce S, O or D"), txt("owner", "Owner"), field("Due", I.due), field("Action status", I.act)]));
+  body.appendChild(el("h4", { text: "After the action" }));
+  body.appendChild(el("p", { class: "hint", text: "Re-rate once the action is in place and shown to work. Severity usually only drops if the design changes." }));
+  body.appendChild(grid([rs("rs", "s", "Severity after", true), rs("ro", "o", "Occurrence after", true), rs("rd", "d", "Detection after", true)]));
+  ["s", "o", "d"].forEach(function (k) { I[k].addEventListener("change", upd); }); upd();
+  var extra = [];
+  if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () { if (confirm("Delete the failure mode \"" + (r.mode || "untitled") + "\"?")) { S.rows.splice(index, 1); dlg.close(); commit(); } } }));
+  openDialog(isNew ? "Add failure mode" : "Edit failure mode", body, function () {
+    if (!I.mode.value.trim()) { I.mode.focus(); I.mode.setCustomValidity("Add the failure mode."); I.mode.reportValidity(); I.mode.addEventListener("input", function () { I.mode.setCustomValidity(""); }, { once: true }); return false; }
+    ["step", "func", "mode", "effect", "cause", "prev", "det", "action", "owner"].forEach(function (k) { r[k] = I[k].value.trim(); });
+    ["s", "o", "d"].forEach(function (k) { r[k] = rating(I[k].value) || ""; });
+    ["rs", "ro", "rd"].forEach(function (k) { r[k] = rating(I[k].value) || ""; });
+    r.due = I.due.value; r.act = I.act.value;
+    if (isNew) S.rows.push(r); else S.rows[index] = r;
+  }, extra);
+}
+function editMeta() {
+  var M = S.meta, I = {}, f = el("div", { class: "fields" });
+  [["title", "Title", "text"], ["process", "Process / line", "text"], ["item", "Item or product", "text"], ["owner", "Owner", "text"], ["rev", "Revision", "text"], ["date", "Date", "date"], ["threshold", "RPN action threshold", "number"]].forEach(function (x) { I[x[0]] = inp(x[2], M[x[0]], x[2] === "number" ? { min: 1, max: 1000, step: 1 } : null); f.appendChild(field(x[1], I[x[0]])); });
+  I.team = inp("text", M.team); f.appendChild(el("label", { class: "f wide" }, ["Team", I.team]));
+  var body = el("div", null, [el("p", { class: "hint", text: "Failure modes with an RPN at or above the threshold, or a severity of 9 or 10, are flagged for action. Set the threshold your site uses." }), f]);
+  openDialog("FMEA details", body, function () {
+    ["title", "process", "item", "owner", "rev", "date", "team"].forEach(function (k) { M[k] = I[k].value.trim ? I[k].value.trim() : I[k].value; });
+    M.threshold = Math.max(1, Math.min(1000, Math.round(num(I.threshold.value, 100))));
+  });
+}
+function commit() { save(); render(); }
+
+/* ---------- rating guide ---------- */
+function renderGuide() {
+  var g = $("#guide"); g.textContent = "";
+  ["s", "o", "d"].forEach(function (k) {
+    var sc = SCALE[k], t = el("table", { class: "data" }, [el("caption", { text: sc.name + ": " + sc.q }), el("thead", null, [el("tr", null, [el("th", { scope: "col", class: "num", text: "Rating" }), el("th", { scope: "col", text: "Guide" })])])]);
+    var tb = el("tbody"); sc.rows.forEach(function (rw) { tb.appendChild(el("tr", null, [el("td", { class: "num", text: String(rw[0]) }), el("td", { text: rw[1] })])); });
+    t.appendChild(tb); g.appendChild(t);
+  });
+}
+
+/* ---------- CSV ---------- */
+function csv() {
+  var head = ["Process step", "Function / requirement", "Failure mode", "Effect", "Severity", "Cause", "Prevention controls", "Occurrence", "Detection controls", "Detection", "RPN", "Status", "Recommended action", "Owner", "Due", "Action status", "Severity after", "Occurrence after", "Detection after", "RPN after"];
+  function q(v) { v = v === undefined || v === null ? "" : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  var lines = [head.map(q).join(",")];
+  S.rows.forEach(function (r) { var a = assess(r); lines.push([r.step, r.func, r.mode, r.effect, rating(r.s), r.cause, r.prev, rating(r.o), r.det, rating(r.d), a.rpn, a.word, r.action, r.owner, r.due, r.action || r.act !== "none" ? ACT[r.act] : "", rating(r.rs) || "", rating(r.ro) || "", rating(r.rd) || "", a.revised || ""].map(q).join(",")); });
+  return "﻿" + lines.join("\r\n");
+}
+
+/* ---------- toolbar ---------- */
+$("#btnMeta").addEventListener("click", editMeta);
+$("#btnAdd").addEventListener("click", function () { editRow(-1); });
+$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "fmea-" + (S.meta.date || "data") + ".json", "application/json"); });
+$("#btnCsv").addEventListener("click", function () { download(csv(), "fmea-" + (S.meta.date || "data") + ".csv", "text/csv"); });
+$("#fileImport").addEventListener("change", function () {
+  var f = this.files[0]; if (!f) return; var input = this;
+  f.text().then(function (txt) {
+    try { var d = JSON.parse(txt); if (!d || !d.meta || !Array.isArray(d.rows)) throw new Error(); S = d; commit(); }
+    catch (e) { banner("That file is not FMEA data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
+    input.value = "";
+  });
+});
+$("#btnPrint").addEventListener("click", function () { window.print(); });
+$("#btnReset").addEventListener("click", function () { if (!confirm("Replace this FMEA with the example? Export first if you want to keep yours.")) return; S = example(); commit(); });
+$("#sortBy").addEventListener("change", function () { sortBy = this.value; render(); });
+$("#onlyNeed").addEventListener("change", function () { onlyNeed = this.checked; render(); });
+window.addEventListener("storage", function (e) {
+  if (e.key !== KEY || document.getElementById("tabWarn")) return;
+  var b = banner("This FMEA was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
+  b.id = "tabWarn";
+});
+
+/* ---------- start ---------- */
+S = load();
+if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
+renderGuide();
+render();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
+
+})();
+</script>
+</body>
+</html>
