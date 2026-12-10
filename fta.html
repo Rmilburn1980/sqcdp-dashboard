@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fault tree analysis</title>
+<meta name="description" content="A fault tree analysis: a top event broken down through AND and OR gates to basic events, with minimal cut sets and the top event probability, editable in the browser.">
+<meta property="og:title" content="Fault tree analysis">
+<meta property="og:description" content="A fault tree analysis: a top event broken down through AND and OR gates to basic events, with minimal cut sets and the top event probability, editable in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rmilburn1980.github.io/sqcdp-dashboard/fta.html">
+<meta property="og:image" content="https://rmilburn1980.github.io/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
+<style>
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:500;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:600;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-700-normal.woff2') format('woff2')}
+/* Same palette as the SQCDP interview evidence dashboard and the portfolio hub */
+:root {
+  color-scheme: dark;
+  --page: #070a1a;
+  --surface: #12143a;
+  --surface-2: #090b24;
+  --ink: #f2f1ff;
+  --ink-2: #bcbbdc;
+  --line: #343a7a;
+  --axis: #4a4f80;
+  --grid: #23285e;
+  --brand: #22d3ee;
+  --violet: #8b5cf6;
+  --label: #7EB8F7;
+  --pc: #22d3ee;             /* pillar colour, set per card */
+  --s: #00E68A; --q: #00D9C0; --c: #FFB800; --d: #B57AF9; --p: #FF3D9A;
+  --miss: #FF8066;
+  --target: #bcbbdc;
+  --good: #10B981;  --good-ink: #34d399;
+  --warn: #F59E0B;  --warn-ink: #fbbf24;
+  --bad:  #EF4444;  --bad-ink: #f87171;
+  --obs:  #7EB8F7;
+  --empty: #1c2050;
+  --focus: #22d3ee;
+  --shadow: 0 12px 32px -20px rgba(124,58,237,.65);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background-color: var(--page); background-image: radial-gradient(900px 520px at 88% -6%, rgba(124,58,237,.34), transparent 70%), radial-gradient(800px 500px at -10% 8%, rgba(34,211,238,.14), transparent 70%); background-repeat: no-repeat; color: var(--ink); font: 14px/1.45 "Special Gothic", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.hubbar { display: block; padding: 10px 20px; background: #11192B; border-bottom: 1px solid #2A3A52; color: #00D9C0; font-size: 14px; font-weight: 600; text-decoration: none; }
+.hubbar:hover { text-decoration: underline; }
+.stripe { height: 4px; background: linear-gradient(90deg, var(--s) 0 20%, var(--q) 20% 40%, var(--c) 40% 60%, var(--d) 60% 80%, var(--p) 80% 100%); }
+.kicker { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin-bottom: 4px; }
+.p-s { --pc: var(--s); } .p-q { --pc: var(--q); } .p-c { --pc: var(--c); } .p-d { --pc: var(--d); } .p-p { --pc: var(--p); }
+a { color: var(--brand); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 16px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 8px 12px; z-index: 10; }
+
+/* Header */
+header.board-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid var(--brand); padding-bottom: 12px; margin-bottom: 16px; }
+header h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: .01em; color: var(--ink); }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); font-size: 13px; }
+.meta b { color: var(--ink); font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; align-items: center; }
+.btn { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--brand); }
+.btn.primary { background-image: linear-gradient(90deg, var(--violet), var(--brand)); border-color: transparent; color: #06061a; font-weight: 700; }
+.btn.small { min-height: 30px; padding: 3px 9px; font-size: 12px; }
+.toolbar .note { color: var(--ink-2); font-size: 12px; margin-left: auto; }
+.banner { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+
+/* Summary letters */
+.letters { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.letter { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, transparent); border-left: 3px solid var(--pc); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; box-shadow: var(--shadow); }
+.letter .L { grid-row: span 2; font-size: 26px; font-weight: 900; line-height: 1; color: var(--pc); background: color-mix(in srgb, var(--pc) 13%, transparent); border-radius: 8px; width: 46px; height: 46px; display: grid; place-items: center; }
+.letter .name { font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; color: var(--ink-2); }
+.letter .val { font-size: 20px; font-weight: 700; }
+.letter .sub { grid-column: 1 / -1; color: var(--ink-2); font-size: 12px; }
+
+/* Pillars */
+.pillars { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, var(--line)); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); min-width: 0; display: flex; flex-direction: column; }
+.card h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.card h2 .tag { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: color-mix(in srgb, var(--pc) 13%, transparent); color: var(--pc); font-size: 14px; font-weight: 900; flex: none; }
+.card .head { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.card .desc { color: var(--ink-2); font-size: 12px; margin: 0 0 8px; }
+.span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+.chart-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
+.kpi { text-align: right; min-width: 92px; }
+.kpi .k-label { font-size: 10px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; }
+.kpi .k-val { font-size: 28px; font-weight: 900; color: var(--pc); line-height: 1.1; }
+.kpi .k-sub { font-size: 12px; color: var(--ink-2); }
+.chart { width: 100%; min-height: 170px; position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .baseline { stroke: var(--axis); stroke-width: 1; }
+.chart .target { stroke: var(--target); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+.chart .series { stroke: var(--pc); stroke-width: 2; fill: none; }
+.chart .dot { fill: var(--pc); stroke: var(--surface); stroke-width: 2; }
+.chart .bar { fill: var(--pc); }
+.chart .bar.miss { fill: var(--miss); }
+.chart .hit { fill: transparent; }
+.chart .hit:hover + .bar, .chart .bar.on { opacity: .8; }
+.chart .xhair { stroke: var(--axis); stroke-width: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin-top: 6px; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.legend i.sw { width: 12px; height: 12px; border-radius: 3px; }
+.legend i.ln { width: 16px; height: 0; border-top: 2px solid var(--pc); }
+.legend i.ln.dash { border-top: 2px dashed var(--target); }
+details.tbl { margin-top: 8px; font-size: 12px; }
+details.tbl summary { color: var(--ink-2); cursor: pointer; }
+.status { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 12px; }
+.status .ic { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 800; }
+.status.good { color: var(--good-ink); } .status.good .ic { background: var(--good); }
+.status.warn { color: var(--warn-ink); } .status.warn .ic { background: var(--warn); color: #0b0b0b; }
+.status.bad { color: var(--bad-ink); } .status.bad .ic { background: var(--bad); }
+
+table.data { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.data th, table.data td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+table.data th { color: var(--ink-2); font-weight: 600; font-size: 11.5px; }
+table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data tfoot td { font-weight: 700; border-bottom: 0; }
+.scroll-x { overflow-x: auto; }
+
+.about { margin-top: 16px; }
+.about summary { cursor: pointer; font-weight: 700; font-size: 15px; color: var(--brand); padding: 2px 0; }
+.about .cols { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 28px; margin-top: 10px; font-size: 13.5px; }
+.about h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--label); margin: 6px 0 6px; }
+.about ul, .about ol { margin: 0; padding-left: 20px; }
+.about li { margin-bottom: 6px; }
+.about p { margin: 0 0 8px; }
+@media (max-width: 760px) { .about .cols { grid-template-columns: 1fr; } }
+@media print { .about { display: none; } }
+.related { margin-top: 16px; }
+.related h2 { margin: 0 0 4px; font-size: 15px; }
+.related ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 24px; }
+.related li { font-size: 13px; color: var(--ink-2); }
+.related li a { font-weight: 700; display: inline-block; margin-bottom: 1px; }
+@media print { .related { display: none; } }
+footer { text-align: center; color: var(--ink-2); font-size: 12px; margin: 20px 0 8px; letter-spacing: .06em; }
+footer .motto { font-weight: 700; color: var(--brand); letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
+
+/* Tooltip */
+#tip { position: fixed; pointer-events: none; background: #191c4d; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 50; display: none; max-width: 240px; }
+#tip .tv { font-weight: 700; font-size: 13px; }
+#tip .tr { display: flex; align-items: center; gap: 6px; }
+#tip .tr i { width: 12px; border-top: 2px solid var(--brand); }
+#tip .tr i.dash { border-top: 2px dashed var(--target); }
+#tip .tl { color: var(--ink-2); }
+
+/* Dialog editor */
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); padding: 0; width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(5,8,20,.7); }
+dialog form { display: flex; flex-direction: column; max-height: calc(100vh - 34px); }
+dialog .d-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+dialog .d-head h3 { margin: 0; font-size: 16px; }
+dialog .d-body { padding: 12px 16px; overflow: auto; }
+dialog .d-foot { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+dialog input, dialog select, dialog textarea { width: 100%; min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
+dialog table.edit { border-collapse: collapse; width: 100%; font-size: 13px; }
+dialog table.edit th { text-align: left; font-size: 12px; color: var(--ink-2); padding: 4px; font-weight: 600; }
+dialog table.edit td { padding: 3px 4px; }
+dialog .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+dialog label.f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); }
+dialog label.f > * { color: var(--ink); }
+dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
+
+
+/* Fault tree */
+.summary { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); min-width: 0; }
+.tile .name { font-weight: 700; text-transform: uppercase; font-size: 11.5px; letter-spacing: .06em; color: var(--ink-2); }
+.tile .val { font-size: 22px; font-weight: 800; margin: 2px 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tile .sub { color: var(--ink-2); font-size: 12px; }
+.tree-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); padding: 8px; max-height: 80vh; }
+.tree-wrap svg { display: block; margin: 0 auto; }
+.tree-wrap text { font-size: 11px; fill: var(--ink-2); }
+.node { cursor: pointer; outline: none; }
+.node .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.node.top .box { stroke: var(--brand); stroke-width: 2; }
+.node.basic .box { stroke: var(--axis); }
+.node:hover .box, .node:focus-visible .box { stroke: var(--focus); stroke-width: 3; }
+.node .lbl { fill: var(--ink); font-weight: 600; }
+.node .pv { fill: var(--label); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.node .gate { fill: color-mix(in srgb, var(--violet) 30%, var(--surface)); stroke: var(--violet); stroke-width: 1.5; }
+.node .gate.empty { stroke: var(--warn); stroke-dasharray: 3 2; }
+.node .gt { fill: var(--ink); font-size: 8px; font-weight: 800; }
+.node .need { fill: var(--warn-ink); font-weight: 700; }
+.node .bev { fill: color-mix(in srgb, var(--brand) 18%, var(--surface)); stroke: var(--brand); stroke-width: 1.5; }
+.node .bev.hot { fill: color-mix(in srgb, var(--bad) 30%, var(--surface)); stroke: var(--bad); }
+.node .code { fill: var(--ink); font-weight: 800; font-size: 10px; }
+.wire { stroke: var(--axis); stroke-width: 1.5; }
+.tkey { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--ink-2); margin-top: 8px; align-items: center; }
+.tkey svg { vertical-align: middle; margin-right: 4px; }
+.outline ul { margin: 4px 0; padding-left: 20px; }
+.outline li { margin: 2px 0; font-size: 12.5px; }
+.linkish { background: none; border: 0; padding: 0; color: var(--ink); text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.linkish:hover { color: var(--brand); }
+.meter { display: inline-block; width: 90px; height: 8px; background: var(--empty); border-radius: 4px; vertical-align: middle; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--brand); border-radius: 4px; }
+table.data .why { color: var(--ink-2); font-size: 11px; font-weight: 400; }
+dialog .wide { grid-column: 1 / -1; }
+@media (max-width: 1100px) { .summary { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (max-width: 640px) { .summary { grid-template-columns: repeat(2, minmax(0,1fr)); } .wrap { padding: 12px 16px; } .toolbar .note { margin-left: 0; } }
+@media print {
+  :root { color-scheme: light; --page:#fff; --surface:#fff; --surface-2:#fff; --ink:#191919; --ink-2:#555; --line:#bbb; --grid:#e5e5e5; --axis:#777; --label:#1f4f8a; --brand:#0e7490; --violet:#6d28d9; --empty:#eee; --shadow:none; --good-ink:#006c10; --warn-ink:#8a5a00; --bad-ink:#b3261e; }
+  body { background-image: none; }
+  .hubbar, .stripe, .toolbar, .btn, .no-print { display: none !important; }
+  .wrap { max-width: none; padding: 0; }
+  .tree-wrap { max-height: none; overflow: visible; }
+  .tree-wrap svg { max-width: 100%; height: auto; }
+  .card { break-inside: avoid; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the fault tree</a>
+<a class="hubbar no-print" href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
+<div class="stripe" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="board-head">
+    <div>
+      <div class="kicker">Risk assessment · Example line</div>
+      <h1>Fault tree analysis</h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="meta"><a href="fmea.html">Process FMEA</a><a href="board.html">SQCDP production board</a></div>
+  </header>
+
+  <div class="toolbar" role="toolbar" aria-label="Fault tree tools">
+    <button class="btn primary" type="button" id="btnTop">Edit top event</button>
+    <button class="btn" type="button" id="btnMeta">Fault tree details</button>
+    <button class="btn" type="button" id="btnExport">Export data</button>
+    <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
+    <input type="file" id="fileImport" accept="application/json,.json" hidden>
+    <button class="btn" type="button" id="btnPrint">Print</button>
+    <button class="btn" type="button" id="btnReset">Reset to example</button>
+    <span class="note" id="saveNote">Data is saved in this browser only.</span>
+  </div>
+  <div id="banners"></div>
+
+  <main id="main">
+    <section class="summary" aria-label="Fault tree summary" id="summary"></section>
+    <div id="warn"></div>
+
+    <div class="pillars">
+      <section class="card span-12" aria-labelledby="h-tree">
+        <div class="head"><h2 id="h-tree"><span class="tag" aria-hidden="true">⊥</span><span>Fault tree: <span id="topName"></span></span></h2></div>
+        <p class="desc">Read it from the top down: each event happens when its gate's inputs do. Select any event to edit it, add inputs under it or delete it. P is the probability of each event, assuming the basic events are independent.</p>
+        <div class="tree-wrap" id="tree"></div>
+        <div class="tkey" aria-hidden="true">
+          <span><svg width="30" height="28"><path d="M1 27V14A14 13 0 0 1 29 14V27Z" fill="color-mix(in srgb, #8b5cf6 30%, #12143a)" stroke="#8b5cf6" stroke-width="1.5"/></svg>AND gate: needs all its inputs</span>
+          <span><svg width="30" height="28"><path d="M1 27Q15 19 29 27Q27 9 15 1Q3 9 1 27Z" fill="color-mix(in srgb, #8b5cf6 30%, #12143a)" stroke="#8b5cf6" stroke-width="1.5"/></svg>OR gate: any one input is enough</span>
+          <span><svg width="30" height="30"><circle cx="15" cy="15" r="13" fill="color-mix(in srgb, #22d3ee 18%, #12143a)" stroke="#22d3ee" stroke-width="1.5"/></svg>Basic event, with a probability</span>
+          <span><svg width="30" height="30"><circle cx="15" cy="15" r="13" fill="color-mix(in srgb, #EF4444 30%, #12143a)" stroke="#EF4444" stroke-width="1.5"/></svg>Basic event in half or more of the risk</span>
+        </div>
+        <details class="tbl"><summary>Show the tree as a list</summary><div class="outline" id="outline"></div></details>
+      </section>
+
+      <section class="card span-7" aria-labelledby="h-cut">
+        <div class="head"><h2 id="h-cut"><span class="tag" aria-hidden="true">∩</span>Minimal cut sets</h2></div>
+        <p class="desc">The smallest combinations of basic events that cause the top event, most likely first. A cut set of one event is a single-point failure.</p>
+        <div class="scroll-x"><table class="data" id="tCut"></table></div>
+      </section>
+
+      <section class="card span-5" aria-labelledby="h-imp">
+        <div class="head"><h2 id="h-imp"><span class="tag" aria-hidden="true">%</span>Where the risk comes from</h2></div>
+        <p class="desc">Each basic event's share of the total, from the cut sets it is in. Reducing the largest shares, or an event that is in every cut set, cuts the most risk.</p>
+        <div class="scroll-x"><table class="data" id="tImp"></table></div>
+      </section>
+    </div>
+
+    <details class="card about">
+      <summary>About this page</summary>
+      <div class="cols">
+        <div>
+          <h3>What this is</h3>
+          <p>A working fault tree analysis as a single HTML page with no install and no server. It starts from one outcome you want to prevent, the top event, and breaks it down through AND and OR gates to basic events whose probability you can estimate from records, trials or engineering judgement.</p>
+          <ul>
+            <li><b>Minimal cut sets.</b> Worked out from the tree and reduced to the smallest combinations, so you can see every route to the top event and which routes rest on a single event.</li>
+            <li><b>Probability.</b> The top event probability is worked out exactly from the cut sets, assuming the basic events are independent. It handles an event that appears in more than one place: give it the same code in each place.</li>
+            <li><b>Contribution.</b> Each basic event's share is the sum of the probabilities of the cut sets it is in, divided by the sum over all cut sets. It is a guide to where effort pays, not an exact measure.</li>
+          </ul>
+          <h3>How it fits with the other tools</h3>
+          <p>The FMEA looks at one failure mode and cause at a time. A fault tree shows how causes combine, which suits a serious failure with more than one route to it. The example follows the FMEA's under-pressed bearing: every route needs the part to miss the 1-in-50 depth sample, so the FMEA action to gauge every part blocks them all.</p>
+        </div>
+        <div>
+          <h3>Limits</h3>
+          <ul>
+            <li><b>Independence.</b> Basic events are treated as independent. Common causes, such as one maintenance error affecting two parts, need their own basic event in each branch, or the result will be too low.</li>
+            <li><b>Size.</b> The probability is exact for up to 18 different basic events. Above that the page shows an upper bound from the cut sets and says so.</li>
+            <li><b>Not a safety case.</b> This is a prototype for learning and discussion. A fault tree for a safety-related system needs a competent person, the site's method and an independent review. Nothing on this page states that any process or product is safe.</li>
+            <li><b>Illustrative example.</b> The tree and probabilities it opens with are illustrative. Data is kept in this browser, with no sign-in or change history.</li>
+          </ul>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <nav class="card related" aria-labelledby="h-related">
+    <h2 id="h-related">Related tools</h2>
+    <p class="desc" style="margin:0">Separate pages; no data passes between them.</p>
+    <ul>
+      <li><a href="fmea.html" style="color:var(--brand)">Process FMEA</a><br>Rates each failure mode on its own. Use a fault tree for the serious ones with more than one route.</li>
+      <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>The daily board, with a fishbone and 5 Whys for each problem and an 8D tracker.</li>
+      <li><a href="https://rmilburn1980.github.io/spc-control-chart.html" style="color:var(--brand)">SPC Control Chart</a><br>Evidence for a basic event's probability: how often does the process go out of limits?</li>
+    </ul>
+  </nav>
+
+  <footer>
+    <p>The example data is illustrative. Replace it with your own tree by selecting the events.</p>
+  </footer>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" id="dlgForm">
+  <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" aria-label="Close">Close</button></div>
+  <div class="d-body" id="dlgBody"></div>
+  <div class="d-foot" id="dlgFoot"></div>
+</form></dialog>
+
+<script>
+(function () {
+"use strict";
+/* ---------- helpers ---------- */
+function $(s, r) { return (r || document).querySelector(s); }
+function el(tag, attrs, kids) {
+  var n = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    if (k === "text") n.textContent = attrs[k];
+    else if (k === "class") n.className = attrs[k];
+    else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), attrs[k]);
+    else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) n.setAttribute(k, attrs[k]);
+  }
+  (kids || []).forEach(function (c) { if (c !== null && c !== undefined) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return n;
+}
+var SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, text) {
+  var n = document.createElementNS(SVGNS, tag);
+  for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function num(v, d) { var x = parseFloat(v); return isFinite(x) ? x : (d === undefined ? 0 : d); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function parseISO(s) { var p = String(s || "").split("-"); return new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1); }
+function fmtDay(s) { return parseISO(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }); }
+function fmtDate(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""; }
+function fmtShort(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""; }
+function fmtN(n, dp) { return Number(n).toLocaleString("en-GB", { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+
+function banner(text, buttons) {
+  var b = el("div", { class: "banner", role: "alert" }, [el("p", { style: "margin:0 0 6px", text: text })]);
+  var row = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" });
+  (buttons || []).forEach(function (x) { row.appendChild(el("button", { class: "btn small", type: "button", text: x[0], onclick: function () { x[1](b); } })); });
+  b.appendChild(row); $("#banners").appendChild(b); return b;
+}
+function download(text, name, type) {
+  var a = el("a", { href: URL.createObjectURL(new Blob([text], { type: type })), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+
+/* ---------- status ---------- */
+function statusEl(level, text) {
+  var sym = level === "good" ? "✓" : level === "warn" ? "!" : "✕";
+  return el("span", { class: "status " + level }, [el("span", { class: "ic", "aria-hidden": "true", text: sym }), text]);
+}
+function vsTarget(actual, target, cautionGap) {
+  if (actual >= target) return "good";
+  return (target - actual) <= (cautionGap || 0) ? "warn" : "bad";
+}
+
+
+var dlg = $("#dlg");
+function openDialog(title, body, onSave, extraFoot) {
+  $("#dlgTitle").textContent = title;
+  var b = $("#dlgBody"); b.textContent = ""; b.appendChild(body);
+  var f = $("#dlgFoot"); f.textContent = "";
+  (extraFoot || []).forEach(function (x) { f.appendChild(x); });
+  f.appendChild(el("button", { class: "btn", type: "submit", value: "cancel", text: "Cancel" }));
+  var sb = el("button", { class: "btn primary", type: "button", text: "Save" });
+  sb.addEventListener("click", function () { if (onSave() !== false) { dlg.close(); commit(); } });
+  f.appendChild(sb);
+  dlg.showModal();
+}
+function field(label, input) { return el("label", { class: "f" }, [label, input]); }
+function inp(type, value, extra) { var a = Object.assign({ type: type, value: value === undefined || value === null ? "" : value }, extra || {}); return el("input", a); }
+
+
+var KEY = "sqcdp_fta_v1";
+var GATES = { or: "OR: any one input causes it", and: "AND: all inputs together cause it" };
+
+function example() {
+  function e(id, parent, gate, label) { return { id: id, parent: parent, kind: "event", gate: gate, label: label }; }
+  function b(id, parent, code, label, p, src) { return { id: id, parent: parent, kind: "basic", code: code, label: label, p: p, src: src }; }
+  return {
+    version: 1,
+    meta: { title: "Fault tree analysis", system: "Line 1 – Assembly, station 20 bearing press", unit: "per part made", owner: "Quality engineer", date: "2026-11-30" },
+    nodes: [
+      e("top", null, "and", "Under-pressed bearing reaches the customer"),
+      e("g1", "top", "or", "Bearing under-pressed at station 20"),
+      e("g3", "g1", "and", "Press stops mid-stroke"),
+      b("b1", "g3", "B1", "Strip guide rail worn out of position", 0.05, "PM records: rail found worn at 1 check in 20"),
+      b("b2", "g3", "B2", "Strip jams on the feed", 0.002, "Downtime log: jams per part made"),
+      b("b3", "g1", "B3", "Wrong depth program selected at changeover", 0.0005, "Changeover audits"),
+      b("b4", "g1", "B4", "Hydraulic pressure low during the stroke", 0.0003, "Engineering estimate"),
+      e("g2", "top", "and", "Depth fault not caught before shipping"),
+      b("b5", "g2", "B5", "Part not in the 1-in-50 depth sample", 0.98, "Sampling plan: 49 parts in 50 are not gauged"),
+      e("g4", "g2", "or", "End-of-line test passes the part"),
+      b("b6", "g4", "B6", "Under-press too small for the test to detect", 0.3, "Trial: 3 of 10 seeded parts passed"),
+      b("b7", "g4", "B7", "Function test skipped", 0.01, "Engineering estimate")
+    ]
+  };
+}
+
+/* ---------- storage ---------- */
+var S, storageOK = true;
+function valid(d) { return d && typeof d === "object" && d.meta && Array.isArray(d.nodes) && d.nodes.some(function (n) { return n && n.parent === null; }); }
+function load() {
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
+  if (raw === null) return example();
+  try { var d = JSON.parse(raw); if (valid(d)) return d; throw new Error("bad shape"); }
+  catch (e) {
+    try { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } catch (e2) {}
+    setTimeout(function () {
+      banner("The fault tree saved in this browser could not be read, so the example is shown instead. A copy of the unreadable data has been kept and nothing has been saved over it.", [
+        ["Download the unreadable copy", function () { download(raw, "fault-tree-unreadable.txt", "text/plain"); }],
+        ["Dismiss", function (b) { b.remove(); }]]);
+    });
+    return example();
+  }
+}
+function save() {
+  if (!storageOK) return;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); $("#saveNote").textContent = "Saved in this browser at " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + "."; }
+  catch (e) { $("#saveNote").textContent = "Could not save in this browser (storage full or blocked). Export your data to keep it."; }
+}
+
+/* ---------- tree helpers ---------- */
+function byId(id) { for (var i = 0; i < S.nodes.length; i++) if (S.nodes[i].id === id) return S.nodes[i]; return null; }
+function kids(id) { return S.nodes.filter(function (n) { return n.parent === id; }); }
+function root() { return S.nodes.filter(function (n) { return n.parent === null; })[0]; }
+function subtree(id) { var out = [id]; kids(id).forEach(function (k) { out = out.concat(subtree(k.id)); }); return out; }
+function keyOf(n) { var c = String(n.code || "").trim().toUpperCase(); return c || "#" + n.id; }
+function newId() { return "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function nextCode() {
+  var mx = 0; S.nodes.forEach(function (n) { var m = /^B(\d+)$/i.exec(String(n.code || "").trim()); if (m) mx = Math.max(mx, +m[1]); });
+  return "B" + (mx + 1);
+}
+function parseP(t) {
+  t = String(t === undefined || t === null ? "" : t).trim().replace(/,/g, "");
+  if (!t) return NaN;
+  var m = /^1\s*(?:in|\/)\s*([\d.e+-]+)$/i.exec(t); if (m) return 1 / parseFloat(m[1]);
+  m = /^([\d.e+-]+)\s*%$/.exec(t); if (m) return parseFloat(m[1]) / 100;
+  return Number(t);
+}
+function okP(p) { return typeof p === "number" && isFinite(p) && p >= 0 && p <= 1; }
+var SUP = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+function fmtP(p) {
+  if (!okP(p)) return "–";
+  if (p === 0) return "0";
+  if (p >= 0.01) return String(+p.toPrecision(3));
+  var ex = Math.floor(Math.log10(p)), m = p / Math.pow(10, ex);
+  m = +m.toPrecision(2); if (m >= 10) { m = 1; ex++; }
+  return m + " × 10" + String(ex).split("").map(function (c) { return SUP[c]; }).join("");
+}
+function oneIn(p) { return p > 0 && p < 0.5 ? "about 1 in " + fmtN(Math.round(1 / p)) : ""; }
+
+/* ---------- analysis ---------- */
+// Basic events are identified by code: the same code in two places is the same event.
+function events() {
+  var map = {}, list = [], clash = [];
+  S.nodes.forEach(function (n) {
+    if (n.kind !== "basic") return;
+    var k = keyOf(n), p = Number(n.p);
+    if (!map[k]) { map[k] = { key: k, code: n.code || "", label: n.label, p: p, src: n.src || "", count: 1 }; list.push(map[k]); }
+    else { map[k].count++; if (p !== map[k].p && clash.indexOf(k) < 0) clash.push(k); }
+  });
+  return { map: map, list: list, clash: clash };
+}
+var CAP = 5000;
+function minimise(sets) {
+  sets = sets.map(function (s) { return s.slice().sort(); });
+  var seen = {}; sets = sets.filter(function (s) { var k = s.join("\u0001"); if (seen[k]) return false; seen[k] = 1; return true; });
+  sets.sort(function (a, b) { return a.length - b.length; });
+  var out = [];
+  sets.forEach(function (s) { if (!out.some(function (o) { return o.every(function (x) { return s.indexOf(x) >= 0; }); })) out.push(s); });
+  return out;
+}
+function cutSets(id, st) {
+  var n = byId(id);
+  if (!n) return [];
+  if (n.kind === "basic") return [[keyOf(n)]];
+  var ks = kids(id);
+  if (!ks.length) { st.incomplete.push(n); return []; }
+  var subs = ks.map(function (k) { return cutSets(k.id, st); });
+  var res;
+  if (n.gate === "and") {
+    res = [[]];
+    subs.forEach(function (sub) {
+      var nx = [];
+      res.forEach(function (a) { sub.forEach(function (b) { if (nx.length <= CAP) nx.push(a.concat(b.filter(function (x) { return a.indexOf(x) < 0; }))); }); });
+      if (nx.length > CAP) st.capped = true;
+      res = minimise(nx.slice(0, CAP));
+    });
+  } else {
+    res = [];
+    subs.forEach(function (sub) { res = res.concat(sub); });
+    res = minimise(res);
+  }
+  return res;
+}
+// Exact probability from the minimal cut sets, assuming independent basic events.
+function probability(sets, ev) {
+  if (!sets.length) return { p: 0, exact: true };
+  var keys = []; sets.forEach(function (s) { s.forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); }); });
+  var ps = keys.map(function (k) { var p = ev.map[k] ? ev.map[k].p : NaN; return okP(p) ? p : 0; });
+  if (keys.length <= 18) {
+    var masks = sets.map(function (s) { var m = 0; s.forEach(function (k) { m |= 1 << keys.indexOf(k); }); return m; });
+    var n = keys.length, total = 0;
+    for (var m = 0; m < (1 << n); m++) {
+      var hit = false; for (var i = 0; i < masks.length; i++) if ((masks[i] & m) === masks[i]) { hit = true; break; }
+      if (!hit) continue;
+      var w = 1; for (var j = 0; j < n; j++) w *= (m >> j) & 1 ? ps[j] : 1 - ps[j];
+      total += w;
+    }
+    return { p: Math.min(1, total), exact: true };
+  }
+  var q = 1; sets.forEach(function (s) { q *= 1 - setP(s, ev); });
+  return { p: 1 - q, exact: false };
+}
+function setP(s, ev) { return s.reduce(function (a, k) { var p = ev.map[k] ? ev.map[k].p : 0; return a * (okP(p) ? p : 0); }, 1); }
+function analyse() {
+  var ev = events(), st = { incomplete: [], capped: false }, r = root();
+  var nodeP = {};
+  S.nodes.forEach(function (n) {
+    if (n.kind === "basic") { var p = Number(n.p); nodeP[n.id] = okP(p) ? p : NaN; return; }
+    var s2 = { incomplete: [], capped: false }; nodeP[n.id] = probability(cutSets(n.id, s2), ev).p;
+  });
+  var sets = cutSets(r.id, st), pr = probability(sets, ev);
+  var rows = sets.map(function (s) { return { keys: s, p: setP(s, ev) }; }).sort(function (a, b) { return b.p - a.p || a.keys.length - b.keys.length; });
+  var sumP = rows.reduce(function (a, x) { return a + x.p; }, 0) || 1;
+  var imp = ev.list.map(function (e) {
+    var inSets = rows.filter(function (x) { return x.keys.indexOf(e.key) >= 0; });
+    return { e: e, n: inSets.length, share: inSets.reduce(function (a, x) { return a + x.p; }, 0) / sumP, all: rows.length > 0 && inSets.length === rows.length };
+  }).sort(function (a, b) { return b.share - a.share; });
+  var badP = ev.list.filter(function (e) { return !okP(e.p); });
+  return { ev: ev, sets: rows, top: pr, nodeP: nodeP, imp: imp, incomplete: st.incomplete, capped: st.capped, badP: badP, sumP: sumP };
+}
+
+/* ---------- render ---------- */
+var A;
+function render() {
+  var M = S.meta;
+  document.title = (M.title || "Fault tree analysis") + (M.system ? " – " + M.system : "");
+  $("header h1").textContent = M.title || "Fault tree analysis";
+  var meta = $("#meta"); meta.textContent = "";
+  [["System", M.system], ["Probabilities", M.unit], ["Date", fmtDate(M.date)], ["Owner", M.owner]].forEach(function (p) { if (p[1]) meta.appendChild(el("span", null, [p[0] + ": ", el("b", { text: p[1] })])); });
+  A = analyse();
+  renderWarnings();
+  renderSummary();
+  drawTree();
+  renderOutline();
+  renderCutSets();
+  renderImportance();
+}
+function renderWarnings() {
+  var w = $("#warn"); w.textContent = "";
+  var msgs = [];
+  A.incomplete.forEach(function (n) { msgs.push("“" + (n.label || "Untitled event") + "” has a gate but no inputs, so it is left out of the results. Add inputs to it."); });
+  A.badP.forEach(function (e) { msgs.push((e.code || "A basic event") + " “" + e.label + "” has no probability between 0 and 1, so it counts as 0."); });
+  A.ev.clash.forEach(function (k) { msgs.push(k + " is used in more than one place with different probabilities. The first one is used; give them the same figure."); });
+  if (A.capped) msgs.push("The tree has more than " + fmtN(CAP) + " cut sets at one gate, so some are left out and the results are incomplete.");
+  if (!A.top.exact) msgs.push("The tree has more than 18 different basic events, so the top event probability is an upper bound from the cut sets, not an exact figure.");
+  msgs.forEach(function (m) { w.appendChild(el("p", { class: "banner", style: "margin:0 0 8px", text: m })); });
+}
+function renderSummary() {
+  var r = root(), single = A.sets.filter(function (x) { return x.keys.length === 1; }), every = A.imp.filter(function (x) { return x.all; });
+  var top1 = A.sets[0];
+  function names(keys) { return keys.map(function (k) { return A.ev.map[k] && A.ev.map[k].code ? A.ev.map[k].code : (A.ev.map[k] ? A.ev.map[k].label : k); }).join(" + "); }
+  var tiles = [
+    ["Top event probability", fmtP(A.top.p), (S.meta.unit ? S.meta.unit + (oneIn(A.top.p) ? ", " : "") : "") + oneIn(A.top.p) + (A.top.exact ? "" : " (upper bound)")],
+    ["Minimal cut sets", String(A.sets.length), A.sets.length ? "Smallest: " + A.sets.reduce(function (m, x) { return Math.min(m, x.keys.length); }, 99) + " event" + (A.sets.reduce(function (m, x) { return Math.min(m, x.keys.length); }, 99) === 1 ? "" : "s") : "No route to the top event yet"],
+    ["Single-point failures", String(single.length), single.length ? names(single.map(function (x) { return x.keys[0]; })) + ": one event alone causes the top event" : "No single event causes the top event on its own", single.length ? "bad" : "good", single.length ? "Review" : "None"],
+    ["Biggest route", top1 ? fmtP(top1.p) : "–", top1 ? names(top1.keys) + ", " + Math.round(top1.p / A.sumP * 100) + "% of the total" : ""],
+    ["In every cut set", every.length ? every.map(function (x) { return x.e.code || x.e.label; }).join(", ") : "None", every.length ? "Removing " + (every.length === 1 ? "this event" : "any of these") + " blocks every route to the top event" : "No one event blocks every route"]
+  ];
+  var box = $("#summary"); box.textContent = "";
+  tiles.forEach(function (t) {
+    var d = el("div", { class: "tile" }, [el("div", { class: "name", text: t[0] }), el("div", { class: "val", text: t[1] }), el("div", { class: "sub", text: t[2] })]);
+    if (t[3]) d.appendChild(el("div", { style: "margin-top:4px" }, [statusEl(t[3], t[4])]));
+    box.appendChild(d);
+  });
+  $("#topName").textContent = r.label || "Top event";
+}
+
+/* tree drawing */
+var BW = 150, BH = 62, GAP = 14, LEVEL = 138;
+function gatePath(g, x, y) {
+  // symbol 28 wide, 26 tall, output at top (y), inputs at bottom (y + 26)
+  if (g === "and") return "M" + (x - 14) + " " + (y + 26) + "V" + (y + 13) + "A14 13 0 0 1 " + (x + 14) + " " + (y + 13) + "V" + (y + 26) + "Z";
+  return "M" + (x - 14) + " " + (y + 26) + "Q" + x + " " + (y + 18) + " " + (x + 14) + " " + (y + 26) + "Q" + (x + 12) + " " + (y + 8) + " " + x + " " + y + "Q" + (x - 12) + " " + (y + 8) + " " + (x - 14) + " " + (y + 26) + "Z";
+}
+function layout() {
+  var pos = {}, cursor = 0, maxDepth = 0;
+  function walk(n, depth) {
+    maxDepth = Math.max(maxDepth, depth);
+    var ks = n.kind === "basic" ? [] : kids(n.id);
+    if (!ks.length) { pos[n.id] = { x: cursor + BW / 2, d: depth }; cursor += BW + GAP; return; }
+    ks.forEach(function (k) { walk(k, depth + 1); });
+    pos[n.id] = { x: (pos[ks[0].id].x + pos[ks[ks.length - 1].id].x) / 2, d: depth };
+  }
+  walk(root(), 0);
+  return { pos: pos, w: Math.max(cursor - GAP, BW), h: (maxDepth + 1) * LEVEL };
+}
+function wrap(text, max, lines) {
+  var words = String(text || "").split(/\s+/).filter(Boolean), out = [], cur = "";
+  words.forEach(function (w) { if ((cur + " " + w).trim().length > max && cur) { out.push(cur); cur = w; } else cur = (cur + " " + w).trim(); });
+  if (cur) out.push(cur);
+  if (out.length > lines) { out = out.slice(0, lines); out[lines - 1] = out[lines - 1].replace(/\s*\S*$/, "") + "…"; }
+  return out;
+}
+function nodeDesc(n) {
+  var p = A.nodeP[n.id];
+  if (n.kind === "basic") return "Basic event " + (n.code || "") + ": " + n.label + ". Probability " + fmtP(p) + ".";
+  return (n.parent === null ? "Top event" : "Intermediate event") + ", " + (n.gate === "and" ? "AND" : "OR") + " gate: " + n.label + ". Probability " + fmtP(p) + ". " + kids(n.id).length + " input" + (kids(n.id).length === 1 ? "" : "s") + ".";
+}
+function drawTree() {
+  var box = $("#tree"); box.textContent = "";
+  var L = layout(), pad = 10, W = L.w + pad * 2, H = L.h + 10;
+  var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "Fault tree. Select an event to edit it. The same tree is in the list below." });
+  var share = {}; A.imp.forEach(function (x) { share[x.e.key] = x; });
+  S.nodes.forEach(function (n) {
+    var P = L.pos[n.id]; if (!P) return;
+    var cx = P.x + pad, y = P.d * LEVEL + 6, ks = n.kind === "basic" ? [] : kids(n.id);
+    // connectors to children
+    if (ks.length) {
+      var gy = y + BH + 10, busY = gy + 26 + 12;
+      svg.appendChild(sv("line", { class: "wire", x1: cx, y1: y + BH, x2: cx, y2: gy }));
+      svg.appendChild(sv("line", { class: "wire", x1: cx, y1: gy + 26 - (n.gate === "and" ? 0 : 4), x2: cx, y2: busY }));
+      var xs = ks.map(function (k) { return L.pos[k.id].x + pad; });
+      svg.appendChild(sv("line", { class: "wire", x1: Math.min.apply(null, xs.concat(cx)), x2: Math.max.apply(null, xs.concat(cx)), y1: busY, y2: busY }));
+      xs.forEach(function (x) { svg.appendChild(sv("line", { class: "wire", x1: x, y1: busY, x2: x, y2: (P.d + 1) * LEVEL + 6 })); });
+    }
+    var g = sv("g", { class: "node " + n.kind + (n.parent === null ? " top" : ""), tabindex: 0, role: "button", "aria-label": nodeDesc(n) + " Select to edit." });
+    g.appendChild(sv("rect", { class: "box", x: cx - BW / 2, y: y, width: BW, height: BH, rx: 7 }));
+    var lines = wrap(n.label || "Untitled", 24, 3);
+    lines.forEach(function (l, i) { g.appendChild(sv("text", { class: "lbl", x: cx, y: y + 16 + i * 13, "text-anchor": "middle" }, l)); });
+    g.appendChild(sv("text", { class: "pv", x: cx, y: y + BH - 7, "text-anchor": "middle" }, "P = " + fmtP(A.nodeP[n.id])));
+    if (n.kind === "basic") {
+      var cy = y + BH + 22;
+      g.appendChild(sv("line", { class: "wire", x1: cx, y1: y + BH, x2: cx, y2: cy - 14 }));
+      var imp = share[keyOf(n)], hot = imp && imp.share >= 0.5;
+      g.appendChild(sv("circle", { class: "bev" + (hot ? " hot" : ""), cx: cx, cy: cy, r: 14 }));
+      g.appendChild(sv("text", { class: "code", x: cx, y: cy + 4, "text-anchor": "middle" }, n.code || "?"));
+    } else {
+      g.appendChild(sv("path", { class: "gate " + (ks.length ? "" : "empty"), d: gatePath(n.gate, cx, y + BH + 10) }));
+      g.appendChild(sv("text", { class: "gt", x: cx, y: y + BH + 30, "text-anchor": "middle" }, n.gate === "and" ? "AND" : "OR"));
+      if (!ks.length) g.appendChild(sv("text", { class: "need", x: cx, y: y + BH + 52, "text-anchor": "middle" }, "Needs inputs"));
+    }
+    g.appendChild(sv("title", {}, nodeDesc(n)));
+    g.addEventListener("click", function () { editNode(n.id); });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); editNode(n.id); } });
+    svg.appendChild(g);
+  });
+  box.appendChild(svg);
+}
+function renderOutline() {
+  var box = $("#outline"); box.textContent = "";
+  function li(n) {
+    var ks = n.kind === "basic" ? [] : kids(n.id);
+    var head = n.kind === "basic" ? (n.code ? n.code + " · " : "") + n.label + " (basic event, P = " + fmtP(A.nodeP[n.id]) + ")" : n.label + " (" + (n.gate === "and" ? "AND" : "OR") + " gate, P = " + fmtP(A.nodeP[n.id]) + ")";
+    var item = el("li", null, [el("button", { class: "linkish", type: "button", text: head, onclick: function () { editNode(n.id); } })]);
+    if (ks.length) { var ul = el("ul"); ks.forEach(function (k) { ul.appendChild(li(k)); }); item.appendChild(ul); }
+    return item;
+  }
+  box.appendChild(el("ul", null, [li(root())]));
+}
+function evName(k) { var e = A.ev.map[k]; return e ? (e.code ? e.code + " " : "") + e.label : k; }
+function renderCutSets() {
+  var t = $("#tCut"); t.textContent = "";
+  t.appendChild(el("caption", { class: "skip", text: "Minimal cut sets, most likely first" }));
+  t.appendChild(el("thead", null, [el("tr", null, [el("th", { scope: "col", class: "num", text: "#" }), el("th", { scope: "col", text: "Basic events that together cause the top event" }), el("th", { scope: "col", class: "num", text: "Order" }), el("th", { scope: "col", class: "num", text: "Probability" }), el("th", { scope: "col", text: "Share of total" })])]));
+  var tb = el("tbody");
+  if (!A.sets.length) tb.appendChild(el("tr", null, [el("td", { colspan: 5, text: "No cut sets yet: add inputs down to basic events." })]));
+  var mx = A.sets.length ? A.sets[0].p : 1;
+  A.sets.forEach(function (x, i) {
+    var sh = x.p / A.sumP;
+    tb.appendChild(el("tr", null, [el("td", { class: "num", text: String(i + 1) }),
+      el("th", { scope: "row", style: "font-weight:500" }, [x.keys.map(evName).join(" AND ")]),
+      el("td", { class: "num" }, x.keys.length === 1 ? [statusEl("bad", "1")] : [String(x.keys.length)]),
+      el("td", { class: "num", text: fmtP(x.p) }),
+      el("td", null, [el("span", { class: "meter", "aria-hidden": "true" }, [el("i", { style: "width:" + Math.max(1, Math.round(x.p / (mx || 1) * 100)) + "%" })]), " " + Math.round(sh * 100) + "%"])]));
+  });
+  t.appendChild(tb);
+}
+function renderImportance() {
+  var t = $("#tImp"); t.textContent = "";
+  t.appendChild(el("caption", { class: "skip", text: "Basic events by contribution" }));
+  t.appendChild(el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "Basic event" }), el("th", { scope: "col", class: "num", text: "Probability" }), el("th", { scope: "col", class: "num", text: "Cut sets it is in" }), el("th", { scope: "col", text: "Contribution" }), el("th", { scope: "col", text: "Where the figure comes from" })])]));
+  var tb = el("tbody");
+  A.imp.forEach(function (x) {
+    tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:500" }, [evName(x.e.key), x.all ? el("div", { class: "why", text: "In every cut set" }) : null, x.e.count > 1 ? el("div", { class: "why", text: "Appears in " + x.e.count + " places in the tree" }) : null]),
+      el("td", { class: "num", text: fmtP(x.e.p) }), el("td", { class: "num", text: x.n + " of " + A.sets.length }),
+      el("td", null, [el("span", { class: "meter", "aria-hidden": "true" }, [el("i", { style: "width:" + Math.round(x.share * 100) + "%" })]), " " + Math.round(x.share * 100) + "%"]),
+      el("td", { text: x.e.src || "–" })]));
+  });
+  if (!A.imp.length) tb.appendChild(el("tr", null, [el("td", { colspan: 5, text: "No basic events yet." })]));
+  t.appendChild(tb);
+}
+
+/* ---------- editing ---------- */
+function editNode(id) {
+  var n = byId(id); if (!n) return;
+  var isTop = n.parent === null, ks = kids(id), I = {}, body = el("div"), f = el("div", { class: "fields" });
+  I.label = inp("text", n.label); f.appendChild(el("label", { class: "f wide" }, [isTop ? "Top event (the outcome you want to prevent)" : "Event", I.label]));
+  if (!isTop && !ks.length) {
+    I.kind = el("select"); [["event", "Intermediate event, with a gate"], ["basic", "Basic event, with a probability"]].forEach(function (o) { var op = el("option", { value: o[0], text: o[1] }); if (n.kind === o[0]) op.selected = true; I.kind.appendChild(op); });
+    f.appendChild(field("Type", I.kind));
+  }
+  I.gate = el("select"); Object.keys(GATES).forEach(function (k) { var op = el("option", { value: k, text: GATES[k] }); if ((n.gate || "or") === k) op.selected = true; I.gate.appendChild(op); });
+  var gateF = field("Gate", I.gate);
+  I.code = inp("text", n.code || (n.kind === "basic" ? "" : nextCode()), { maxlength: 12 });
+  I.p = inp("text", n.p === undefined || n.p === null ? "" : n.p, { inputmode: "decimal", placeholder: "e.g. 0.002, 2e-3, 1 in 500 or 0.2%" });
+  I.src = inp("text", n.src || "", { placeholder: "Records, trial or estimate" });
+  var codeF = field("Code", I.code), pF = field("Probability (" + (S.meta.unit || "per demand") + ")", I.p), srcF = el("label", { class: "f wide" }, ["Where the figure comes from", I.src]);
+  var pHint = el("p", { class: "hint", role: "status" });
+  [gateF, codeF, pF, srcF].forEach(function (x) { f.appendChild(x); });
+  body.appendChild(f); body.appendChild(pHint);
+  function kind() { return I.kind ? I.kind.value : n.kind; }
+  function sync() {
+    var b = kind() === "basic";
+    gateF.style.display = b ? "none" : ""; [codeF, pF, srcF].forEach(function (x) { x.style.display = b ? "" : "none"; });
+    if (!b) { pHint.textContent = ks.length ? ks.length + " input" + (ks.length === 1 ? "" : "s") + ". Use the buttons below to add more." : "This event needs at least one input. Add one with the buttons below."; return; }
+    var p = parseP(I.p.value), code = I.code.value.trim().toUpperCase();
+    var same = code && S.nodes.filter(function (o) { return o.id !== n.id && o.kind === "basic" && String(o.code || "").trim().toUpperCase() === code; })[0];
+    pHint.textContent = (okP(p) ? "P = " + fmtP(p) + (oneIn(p) ? ", " + oneIn(p) : "") + "." : I.p.value.trim() ? "Enter a probability between 0 and 1." : "Enter a probability between 0 and 1.") +
+      (same ? " " + code + " is also used for “" + same.label + "”: the same code means the same event, so give both the same probability." : "");
+  }
+  [I.p, I.code].forEach(function (x) { x.addEventListener("input", sync); }); if (I.kind) I.kind.addEventListener("change", sync);
+  sync();
+  function apply() {
+    if (!I.label.value.trim()) { I.label.focus(); I.label.setCustomValidity("Describe the event."); I.label.reportValidity(); I.label.addEventListener("input", function () { I.label.setCustomValidity(""); }, { once: true }); return false; }
+    if (kind() === "basic") {
+      var p = parseP(I.p.value);
+      if (!okP(p)) { I.p.focus(); I.p.setCustomValidity("Enter a probability between 0 and 1, such as 0.002, 1 in 500 or 0.2%."); I.p.reportValidity(); I.p.addEventListener("input", function () { I.p.setCustomValidity(""); }, { once: true }); return false; }
+      n.kind = "basic"; n.p = p; n.code = I.code.value.trim().toUpperCase() || nextCode(); n.src = I.src.value.trim(); delete n.gate;
+    } else { n.kind = "event"; n.gate = I.gate.value; delete n.p; delete n.code; delete n.src; }
+    n.label = I.label.value.trim();
+  }
+  var extra = [];
+  function addChild(k) {
+    return el("button", { class: "btn", type: "button", text: k === "basic" ? "Add basic event" : "Add input event", onclick: function () {
+      if (apply() === false) return;
+      if (n.kind === "basic") { alert("A basic event cannot have inputs. Change its type to an intermediate event first."); return; }
+      var c = k === "basic" ? { id: newId(), parent: n.id, kind: "basic", code: nextCode(), label: "New basic event", p: 0.01, src: "" } : { id: newId(), parent: n.id, kind: "event", gate: "or", label: "New event" };
+      S.nodes.push(c); dlg.close(); commit(); editNode(c.id);
+    } });
+  }
+  if (n.kind !== "basic" || !ks.length) { extra.push(addChild("event")); extra.push(addChild("basic")); }
+  if (!isTop) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () {
+    var ids = subtree(n.id);
+    if (!confirm(ids.length > 1 ? "Delete “" + n.label + "” and the " + (ids.length - 1) + " event" + (ids.length === 2 ? "" : "s") + " under it?" : "Delete “" + n.label + "”?")) return;
+    S.nodes = S.nodes.filter(function (o) { return ids.indexOf(o.id) < 0; }); dlg.close(); commit();
+  } }));
+  openDialog(isTop ? "Edit top event" : n.kind === "basic" ? "Edit basic event" : "Edit event", body, apply, extra);
+  // basic-only nodes: hide the add buttons until the type changes
+  function syncButtons() { extra.slice(0, 2).forEach(function (b) { if (b.textContent.indexOf("Add") === 0) b.style.display = kind() === "basic" ? "none" : ""; }); }
+  if (I.kind) I.kind.addEventListener("change", syncButtons); syncButtons();
+}
+function editMeta() {
+  var M = S.meta, I = {}, f = el("div", { class: "fields" });
+  [["title", "Title", "text"], ["system", "System or process", "text"], ["unit", "Probabilities are", "text"], ["owner", "Owner", "text"], ["date", "Date", "date"]].forEach(function (x) { I[x[0]] = inp(x[2], M[x[0]]); f.appendChild(field(x[1], I[x[0]])); });
+  I.unit.setAttribute("placeholder", "e.g. per part made, per shift, per year");
+  openDialog("Fault tree details", el("div", null, [el("p", { class: "hint", text: "Use the same basis for every probability, such as per part made or per year of running, so they can be combined." }), f]), function () {
+    Object.keys(I).forEach(function (k) { M[k] = I[k].value.trim ? I[k].value.trim() : I[k].value; });
+  });
+}
+function commit() { save(); render(); }
+
+/* ---------- toolbar ---------- */
+$("#btnMeta").addEventListener("click", editMeta);
+$("#btnTop").addEventListener("click", function () { editNode(root().id); });
+$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "fault-tree-" + (S.meta.date || "data") + ".json", "application/json"); });
+$("#fileImport").addEventListener("change", function () {
+  var f = this.files[0]; if (!f) return; var input = this;
+  f.text().then(function (txt) {
+    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); S = d; commit(); }
+    catch (e) { banner("That file is not fault tree data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
+    input.value = "";
+  });
+});
+$("#btnPrint").addEventListener("click", function () { window.print(); });
+$("#btnReset").addEventListener("click", function () { if (!confirm("Replace this fault tree with the example? Export first if you want to keep yours.")) return; S = example(); commit(); });
+window.addEventListener("storage", function (e) {
+  if (e.key !== KEY || document.getElementById("tabWarn")) return;
+  var b = banner("This fault tree was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
+  b.id = "tabWarn";
+});
+
+/* ---------- start ---------- */
+S = load();
+if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
+render();
+
+})();
+</script>
+</body>
+</html>
