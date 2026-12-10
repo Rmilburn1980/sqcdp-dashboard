@@ -62,6 +62,10 @@ The same summary is on the page itself, under "About this board".
 
 [`fmea.html`](fmea.html) is a process FMEA (failure mode and effects analysis) worksheet for the same example line. Each row is a process step, how it could fail, the effect and the cause, with the current prevention and detection controls. Severity, occurrence and detection are rated 1 to 10 from a plain-language guide, and the RPN (S × O × D) is worked out. Rows at or above the action threshold (100 by default), and any with a severity of 9 or 10, are flagged for action. Each action has an owner, due date and status, and the row is re-rated once the action is done. The page sorts and filters the worksheet, charts the highest risks, and exports JSON or CSV. It uses the RPN rather than the Action Priority table from the AIAG and VDA FMEA handbook, and says so on the page. The example data is illustrative and matches the board's examples.
 
+The Related tools panel at the foot of the page links the FMEA to the board, where step D7 of an 8D updates it, and to the other problem-solving and risk pages: fault tree analysis, DMAIC project, bowtie and Red X search. It also links to the portfolio's SPC control chart, as evidence for an occurrence rating, and to the incident and near-miss log.
+
+[![Related tools panel linking the FMEA to the SQCDP production board, fault tree analysis, DMAIC project, bowtie, Red X search, the SPC control chart and the incident and near-miss log](docs/fmea-related-tools-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/fmea.html#h-related)
+
 ## Fault tree analysis
 
 [![Fault tree analysis with summary tiles and a tree of AND and OR gates from the top event down to basic events](docs/fta-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/fta.html)
