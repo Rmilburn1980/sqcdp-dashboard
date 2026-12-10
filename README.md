@@ -82,6 +82,10 @@ The Related tools panel at the foot of the page links the fault tree to the proc
 
 [`red-x.html`](red-x.html) works through a Red X style search for the main cause of a quality problem, in the way of the Shainin System. It starts by defining the Green Y, the output to fix, with its target and limits. A multi-vari chart of consecutive parts taken at several times splits the variation into within part, part to part and time to time, and shows which family is largest. Paired comparisons then rank candidate causes measured on good and bad parts with Tukey's end-count test (6 gives 90% confidence, 7 gives 95%, 10 gives 99% and 13 gives 99.9%). Finally, a B vs C test checks the fix: if every part made the new way beats every part made the current way, the confidence is 1 minus 1 over the number of possible rankings. Every section can be edited, and data is saved in the browser with JSON export and import. The example follows the under-pressed bearing from the FMEA and fault tree, and its readings are illustrative. Red X® and the Shainin System™ are trademarks of Shainin LLC; this page is an independent learning tool and is not made, approved or endorsed by them.
 
+The Related tools panel at the foot of the page links the search to the process FMEA, where a confirmed Red X belongs in the causes and controls, and to the DMAIC project, where a Red X search fits in Analyse and the B vs C test in Improve. It also links to the board, fault tree analysis, the bowtie and the portfolio's SPC control chart, for keeping watch on the Green Y once the fix is in.
+
+[![Related tools panel linking the Red X search to the SQCDP production board, process FMEA, fault tree analysis, DMAIC project, bowtie and the SPC control chart](docs/red-x-related-tools-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/red-x.html#h-related)
+
 ## Bowtie
 
 [![Bowtie with summary tiles and a diagram of threats, prevention barriers, the top event, mitigation barriers and consequences](docs/bowtie-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/bowtie.html)
