@@ -169,3 +169,34 @@ test.describe('fmea.html Action Priority', () => {
     await expect(page.locator('#tFmea tbody tr')).toHaveCount(2);
   });
 });
+
+test.describe('dmaic.html capability', () => {
+  test('works out Cp, Cpk, Pp, Ppk and parts out of specification for the example', async ({ page }) => {
+    await open(page, 'dmaic');
+    const rows = await page.$$eval('#tCap tbody tr', (trs) => Object.fromEntries(trs.map((tr) => [tr.querySelector('th').textContent, [...tr.querySelectorAll('td')].map((td) => td.textContent)])));
+    // Checked against an independent calculation (average range / d2 for subgroups of 5).
+    expect(rows['Cp (potential, within)']).toEqual(['1.05', '1.66']);
+    expect(rows['Cpk (within)']).toEqual(['1.00', '1.53']);
+    expect(rows['Pp (potential, overall)']).toEqual(['1.03', '1.45']);
+    expect(rows['Ppk (overall)']).toEqual(['0.98', '1.33']);
+    expect(rows['Expected out of specification']).toEqual(['2,241 ppm', '34 ppm']);
+    await expect(page.locator('#capVerdict')).toContainText('Capable: Cpk meets the 1.33 target');
+    await expect(page.locator('#grr')).toContainText('Acceptable');
+  });
+
+  test('applies the gauge R&R guidelines and rejects limits the wrong way round', async ({ page }) => {
+    await open(page, 'dmaic');
+    const dlg = page.locator('dialog[open]');
+    for (const [pct, ndc, want] of [['35', '7', 'Not acceptable'], ['20', '7', 'May be acceptable'], ['8', '3', 'fewer than 5 distinct categories']]) {
+      await page.locator('#btnCap').click();
+      await dlg.getByLabel('%GRR (% of tolerance)').fill(pct);
+      await dlg.getByLabel('Number of distinct categories').fill(ndc);
+      await dlg.locator('button.primary').click();
+      await expect(page.locator('#grr')).toContainText(want);
+    }
+    await page.locator('#btnCap').click();
+    await dlg.getByLabel('Lower specification limit (LSL)').fill('12.2');
+    await dlg.locator('button.primary').click();
+    await expect(dlg).toHaveCount(1);
+  });
+});
