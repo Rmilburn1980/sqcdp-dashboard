@@ -60,24 +60,15 @@ for (const name of PAGES) {
         expect(errors).toEqual([]);
         await expect(page.locator('h1')).toHaveCount(1);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-        // On failure, find what causes it: walk down from the body, hiding one child at a time.
+        // On failure, find what causes it: the deepest elements whose hiding narrows the page.
         const wide = overflow > 0 ? await page.evaluate(() => {
-          const over = () => document.documentElement.scrollWidth > window.innerWidth;
+          const sw = () => document.documentElement.scrollWidth, base = sw();
           const name = (e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : ''}`;
-          const path = []; let node = document.body;
-          for (;;) {
-            let kid = [...node.children].find((c) => { const d = c.style.display; c.style.display = 'none'; const fixed = !over(); c.style.display = d; return fixed; });
-            let note = '';
-            // Several children at fault: follow the one whose content reaches furthest.
-            if (!kid) { kid = [...node.children].sort((x, y) => y.scrollWidth - x.scrollWidth)[0]; note = ' (one of several)'; }
-            if (!kid || kid.scrollWidth <= window.innerWidth && kid.getBoundingClientRect().right <= window.innerWidth) break;
-            path.push(name(kid) + ' w=' + Math.round(kid.getBoundingClientRect().width) + ' sw=' + kid.scrollWidth + note); node = kid;
-            if (path.length > 25) break;
-          }
-          path.push('children: ' + [...node.children].map((c) => `${name(c)} right=${Math.round(c.getBoundingClientRect().right)} sw=${c.scrollWidth} css-w=${getComputedStyle(c).width}`).join(', '));
-          return path;
+          const hits = [...document.querySelectorAll('body *')].filter((e) => { const d = e.style.display; e.style.display = 'none'; const less = sw() < base; e.style.display = d; return less; });
+          return hits.filter((e) => !hits.some((o) => o !== e && e.contains(o))).slice(0, 8)
+            .map((e) => `${name(e)} in ${name(e.parentElement)} left=${Math.round(e.getBoundingClientRect().left)} w=${Math.round(e.getBoundingClientRect().width)} sw=${e.scrollWidth}`);
         }) : [];
-        expect(overflow, wide.join(' > ')).toBeLessThanOrEqual(0);
+        expect(overflow, wide.join('; ')).toBeLessThanOrEqual(0);
       });
     }
 
