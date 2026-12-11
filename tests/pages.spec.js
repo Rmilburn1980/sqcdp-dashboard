@@ -40,6 +40,17 @@ async function seed(page, key, value) {
   }, [key, value]);
 }
 
+// Waits until a write the page made to storage can be seen from another tab. Navigating straight
+// after a write can otherwise load the next page before the write has reached the browser's store.
+async function settle(page, key) {
+  const want = await page.evaluate((k) => localStorage.getItem(k), key);
+  const probe = await page.context().newPage();
+  await probe.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+  await probe.goto(url('fta'));
+  await expect.poll(() => probe.evaluate((k) => localStorage.getItem(k), key)).toBe(want);
+  await probe.close();
+}
+
 for (const name of PAGES) {
   test.describe(`${name}.html`, () => {
     for (const width of [1280, 390]) {
@@ -63,6 +74,7 @@ for (const name of PAGES) {
             path.push(name(kid) + ' w=' + Math.round(kid.getBoundingClientRect().width) + ' sw=' + kid.scrollWidth + note); node = kid;
             if (path.length > 25) break;
           }
+          path.push('children: ' + [...node.children].map((c) => `${name(c)} right=${Math.round(c.getBoundingClientRect().right)} sw=${c.scrollWidth} css-w=${getComputedStyle(c).width}`).join(', '));
           return path;
         }) : [];
         expect(overflow, wide.join(' > ')).toBeLessThanOrEqual(0);
@@ -350,6 +362,7 @@ test.describe('sending rows to the FMEA', () => {
     await expect(dlg.getByLabel('Failure mode', { exact: true })).toHaveValue('Bearing press depth: depth below 11.94 mm');
     await dlg.locator('button.primary').click();
     await expect(page.locator('#sentNote')).toContainText('Sent to the process FMEA');
+    await settle(page, 'sqcdp_handoff_v1');
 
     await open(page, 'board');
     await page.getByRole('button', { name: 'Send to the FMEA' }).click();
@@ -359,6 +372,7 @@ test.describe('sending rows to the FMEA', () => {
     await dlg.getByLabel('Failure mode', { exact: true }).fill('Joint under-torqued: driver clutch drift');
     await dlg.locator('button.primary').click();
     await expect(page.locator('#d8')).toContainText('Sent to the process FMEA on');
+    await settle(page, 'sqcdp_handoff_v1');
 
     await open(page, 'fmea');
     await expect(page.locator('#handoff')).toContainText('2 rows were sent to this FMEA');
@@ -370,11 +384,12 @@ test.describe('sending rows to the FMEA', () => {
     await expect(page.locator('main')).toContainText('Joint under-torqued: driver clutch drift');
     await expect(page.locator('main')).toContainText('From 8D: Customer return');
     expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+    await settle(page, 'sqcdp_handoff_v1');
     await page.reload();
     await expect(page.locator('#handoff')).toHaveCount(0);
   });
 
-  test('the FMEA can leave or discard rows sent to it, and ignores a broken queue', async ({ page }) => {
+  test('the FMEA can leave or discard rows sent to it', async ({ page }) => {
     await seed(page, 'sqcdp_handoff_v1', JSON.stringify([{ id: 'x', from: 'red-x', row: { mode: 'M', cause: 'C' } }]));
     await open(page, 'fmea');
     await page.getByRole('button', { name: 'Not now' }).click();
@@ -382,7 +397,10 @@ test.describe('sending rows to the FMEA', () => {
     page.once('dialog', (d) => d.accept());
     await page.getByRole('button', { name: 'Discard' }).click();
     expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
-    await page.evaluate(() => localStorage.setItem('sqcdp_handoff_v1', '{not json'));
+  });
+
+  test('the FMEA ignores a broken queue', async ({ page }) => {
+    await seed(page, 'sqcdp_handoff_v1', '{not json');
     const errors = await open(page, 'fmea');
     expect(errors).toEqual([]);
     await expect(page.locator('#handoff')).toHaveCount(0);
