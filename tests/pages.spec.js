@@ -200,3 +200,27 @@ test.describe('dmaic.html capability', () => {
     await expect(dlg).toHaveCount(1);
   });
 });
+
+test.describe('red-x.html Isoplot', () => {
+  test('works out the parts-to-measurement ratio for the example', async ({ page }) => {
+    await open(page, 'red-x');
+    const rows = await page.$$eval('#tIso tbody tr', (trs) => trs.map((tr) => tr.lastElementChild.textContent));
+    // Checked by hand: rotate each pair 45 degrees, range along the line / range across it.
+    expect(rows).toEqual(['30', '0.148 mm', '0.013 mm', '11.0']);
+    await expect(page.locator('#isoVerdict')).toContainText('The measurement can be trusted for the search');
+  });
+
+  test('flags a noisy gauge and refuses a line without two numbers', async ({ page }) => {
+    await open(page, 'red-x');
+    const dlg = page.locator('dialog[open]');
+    await page.locator('#btnIso').click();
+    const box = dlg.locator('textarea');
+    await box.fill('10.0, 10.3\n10.1, 9.8\n10.2, 10.5\n10.3, 10.0');
+    await dlg.locator('button.primary').click();
+    await expect(page.locator('#isoVerdict')).toContainText('The measurement spread is too large');
+    await page.locator('#btnIso').click();
+    await box.fill('10.0, 10.1\n10.2');
+    await dlg.locator('button.primary').click();
+    await expect(dlg).toHaveCount(1);
+  });
+});
