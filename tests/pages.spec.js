@@ -68,9 +68,11 @@ for (const name of PAGES) {
           const first = base; document.body.style.display = 'none'; void document.body.offsetHeight; document.body.style.display = ''; const afterRelayout = sw();
           if (afterRelayout <= window.innerWidth) return [`stale: ${first} before a forced relayout, ${afterRelayout} after`];
           const name = (e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : ''}`;
-          const hits = [...document.querySelectorAll('body *')].filter((e) => { const d = e.style.display; e.style.display = 'none'; const less = sw() < base; e.style.display = d; return less; });
-          return hits.filter((e) => !hits.some((o) => o !== e && e.contains(o))).slice(0, 8)
-            .map((e) => `${name(e)} in ${name(e.parentElement)} left=${Math.round(e.getBoundingClientRect().left)} w=${Math.round(e.getBoundingClientRect().width)} sw=${e.scrollWidth}`);
+          const all = [...document.querySelectorAll('body *')].map((e) => { const d = e.style.display; e.style.display = 'none'; const w = sw(); e.style.display = d; return { e, w }; }).filter((x) => x.w < base);
+          const best = Math.min(...all.map((x) => x.w));
+          const top = all.filter((x) => x.w === best).map((x) => x.e);
+          return [`${all.length} elements narrow the page; the most, to ${best}, by hiding:`].concat(top.filter((e) => !top.some((o) => o !== e && e.contains(o))).slice(0, 6)
+            .map((e) => `${name(e)} in ${name(e.parentElement)} left=${Math.round(e.getBoundingClientRect().left)} w=${Math.round(e.getBoundingClientRect().width)} sw=${e.scrollWidth} style=${e.getAttribute('style') || ''}`));
         }) : [];
         expect(overflow, `after 1.5 s: ${later}; ` + wide.join('; ')).toBeLessThanOrEqual(0);
       });
