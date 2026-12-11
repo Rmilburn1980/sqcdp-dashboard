@@ -327,7 +327,7 @@ table.rmx .ax { font-size: 11px; color: var(--label); text-transform: uppercase;
       </section>
 
       <section class="card span-12" aria-labelledby="h-reg">
-        <div class="head"><h2 id="h-reg"><span class="tag" aria-hidden="true">4</span>Barrier register</h2><label class="filter"><input type="checkbox" id="onlyAttn"> Only barriers needing attention</label></div>
+        <div class="head"><h2 id="h-reg"><span class="tag" aria-hidden="true">4</span>Barrier register</h2><div class="acts"><label class="filter"><input type="checkbox" id="onlyAttn"> Only barriers needing attention</label><button class="btn small" type="button" data-csv="tReg" data-name="bowtie-barrier-register" aria-label="Download the barrier register as CSV">CSV</button></div></div>
         <p class="desc">Every barrier with its owner and last check, worst first. Escalation factors are conditions that make a barrier fail, such as a bypass or wear; each needs its own control.</p>
         <div class="scroll-x"><table class="data" id="tReg"></table></div>
       </section>
@@ -1001,6 +1001,22 @@ function editBarrier(kind, pi, bi) {
     if (isNew) { L.push(nb); sel = nb.id; } else L[bi] = nb;
   }, extra);
 }
+/* CSV of a table as it is shown: header row, then each body row, leaving out columns with no heading (the Edit buttons). */
+function tableCsv(t) {
+  function q(v) { v = String(v).replace(/\s*\n+\s*/g, " · ").trim(); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function txt(c) { return c.innerText !== undefined && c.innerText !== "" ? c.innerText : c.textContent; }
+  var heads = t.tHead ? [].slice.call(t.tHead.rows[t.tHead.rows.length - 1].cells) : [], keep = heads.map(function (h) { return txt(h).trim() !== ""; });
+  var rows = [];
+  [].slice.call(t.tBodies).forEach(function (b) { [].slice.call(b.rows).forEach(function (r) { if (r.cells.length === heads.length) rows.push([].slice.call(r.cells).map(txt)); }); });
+  keep = keep.map(function (k, i) { return k && (!rows.length || rows.some(function (r) { return r[i].trim() !== ""; })); });
+  var lines = [heads.filter(function (h, i) { return keep[i]; }).map(function (h) { return q(txt(h)); }).join(",")];
+  rows.forEach(function (r) { lines.push(r.filter(function (c, i) { return keep[i]; }).map(q).join(",")); });
+  return lines.join("\r\n") + "\r\n";
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest ? e.target.closest("[data-csv]") : null; if (!b) return;
+  download(tableCsv(document.getElementById(b.getAttribute("data-csv"))), b.getAttribute("data-name") + "-" + (S.meta && S.meta.date || iso(new Date())) + ".csv", "text/csv");
+});
 function commit() { remember(); save(); render(); }
 /* Undo: the last 20 saved states, in memory only. A change that only moves a selection is not counted. */
 var UNDO = [], LAST = null;
@@ -1045,7 +1061,7 @@ $("#btnDef").addEventListener("click", editMeta);
 $("#btnAddT").addEventListener("click", function () { editPath("threat", -1); });
 $("#btnAddC").addEventListener("click", function () { editPath("cons", -1); });
 $("#onlyAttn").addEventListener("change", renderReg);
-$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "bowtie-" + (S.meta.date || "data") + ".json", "application/json"); });
+$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "bowtie-" + (S.meta && S.meta.date || iso(new Date())) + ".json", "application/json"); });
 $("#fileImport").addEventListener("change", function () {
   var fl = this.files[0]; if (!fl) return; var input = this;
   fl.text().then(function (txt) {

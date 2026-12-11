@@ -287,7 +287,7 @@ dialog .slot .btn { align-self: flex-start; }
       </section>
 
       <section class="card span-12" aria-labelledby="h-pc">
-        <div class="head"><h2 id="h-pc"><span class="tag" aria-hidden="true">3</span>Paired comparisons</h2><div class="acts"><button class="btn small" type="button" id="btnFmea">Send to the FMEA</button><button class="btn small" type="button" id="btnPcAdd">Add parameter</button></div></div>
+        <div class="head"><h2 id="h-pc"><span class="tag" aria-hidden="true">3</span>Paired comparisons</h2><div class="acts"><button class="btn small" type="button" id="btnFmea">Send to the FMEA</button><button class="btn small" type="button" id="btnPcAdd">Add parameter</button><button class="btn small" type="button" data-csv="tPc" data-name="red-x-paired-comparisons" aria-label="Download the paired comparisons as CSV">CSV</button></div></div>
         <p class="desc">Measure candidate causes on good and bad parts, then rank each with Tukey's end-count test: put all the readings in order and count how many at each end come from one group only before the groups mix. An end count of 6 gives 90% confidence of a real difference, 7 gives 95%, 10 gives 99% and 13 gives 99.9%. The highest is the Red X candidate.</p>
         <div class="scroll-x"><table class="data" id="tPc"></table></div>
       </section>
@@ -890,6 +890,22 @@ function sendClueToFmea() {
     action: fixed ? S.bc.bLabel || "" : "", owner: M.owner || ""
   }, "red-x", "Red X search: " + best.p.name);
 }
+/* CSV of a table as it is shown: header row, then each body row, leaving out columns with no heading (the Edit buttons). */
+function tableCsv(t) {
+  function q(v) { v = String(v).replace(/\s*\n+\s*/g, " · ").trim(); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function txt(c) { return c.innerText !== undefined && c.innerText !== "" ? c.innerText : c.textContent; }
+  var heads = t.tHead ? [].slice.call(t.tHead.rows[t.tHead.rows.length - 1].cells) : [], keep = heads.map(function (h) { return txt(h).trim() !== ""; });
+  var rows = [];
+  [].slice.call(t.tBodies).forEach(function (b) { [].slice.call(b.rows).forEach(function (r) { if (r.cells.length === heads.length) rows.push([].slice.call(r.cells).map(txt)); }); });
+  keep = keep.map(function (k, i) { return k && (!rows.length || rows.some(function (r) { return r[i].trim() !== ""; })); });
+  var lines = [heads.filter(function (h, i) { return keep[i]; }).map(function (h) { return q(txt(h)); }).join(",")];
+  rows.forEach(function (r) { lines.push(r.filter(function (c, i) { return keep[i]; }).map(q).join(",")); });
+  return lines.join("\r\n") + "\r\n";
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest ? e.target.closest("[data-csv]") : null; if (!b) return;
+  download(tableCsv(document.getElementById(b.getAttribute("data-csv"))), b.getAttribute("data-name") + "-" + (S.meta && S.meta.date || iso(new Date())) + ".csv", "text/csv");
+});
 function commit() { remember(); save(); render(); }
 /* Undo: the last 20 saved states, in memory only. A change that only moves a selection is not counted. */
 var UNDO = [], LAST = null;
@@ -936,7 +952,7 @@ $("#btnPcAdd").addEventListener("click", function () { editParam(-1); });
 $("#btnBc").addEventListener("click", editBc);
 $("#btnIso").addEventListener("click", editIso);
 $("#btnFmea").addEventListener("click", sendClueToFmea);
-$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "red-x-search-" + (S.meta.date || "data") + ".json", "application/json"); });
+$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "red-x-search-" + (S.meta && S.meta.date || iso(new Date())) + ".json", "application/json"); });
 $("#fileImport").addEventListener("change", function () {
   var fl = this.files[0]; if (!fl) return; var input = this;
   fl.text().then(function (txt) {

@@ -471,3 +471,33 @@ test.describe('undo', () => {
     await expect(page.locator('#btnUndo')).toBeDisabled();
   });
 });
+
+test.describe('CSV downloads of the tables', () => {
+  const CASES = [
+    ['fta', 'tCut', 'fault-tree-cut-sets-2026-11-30.csv', '#,Basic events that together cause the top event,Order,Probability,Share of total', '1,B3 Wrong depth program selected at changeover AND B5'],
+    ['fta', 'tImp', 'fault-tree-basic-events-2026-11-30.csv', 'Basic event,Probability,Cut sets it is in,Contribution,Where the figure comes from', 'B5 Part not in the 1-in-50 depth sample · In every cut set,0.98,12 of 12,100%'],
+    ['bowtie', 'tReg', 'bowtie-barrier-register-2026-12-01.csv', 'Barrier,Path,Status,Owner,Last checked,Escalation factors', 'Ram block fitted before clearing a jam'],
+    ['dmaic', 'tCp', 'dmaic-control-plan-2026-12-01.csv', 'What is controlled,How it is checked,Limit,How often,Owner,If it goes wrong', 'Housing bore diameter (key input),"Air gauge, 5 housings per batch'],
+    ['red-x', 'tPc', 'red-x-paired-comparisons-2026-11-30.csv', 'Parameter,End count,Confidence,Notes', '"Housing bore diameter (mm) · 6 good, 6 bad · Bad parts lower",12,'],
+  ];
+  for (const [name, table, file, head, first] of CASES) {
+    test(`${name}.html: ${table} downloads with its header and rows`, async ({ page }) => {
+      const errors = await open(page, name);
+      const [dl] = await Promise.all([page.waitForEvent('download'), page.click(`[data-csv=${table}]`)]);
+      expect(dl.suggestedFilename()).toBe(file);
+      const lines = fs.readFileSync(await dl.path(), 'utf8').split('\r\n');
+      expect(lines[0]).toBe(head);
+      expect(lines[1].startsWith(first)).toBe(true);
+      expect(lines.length).toBeGreaterThan(3);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('a cell that a spreadsheet would read as a formula is written as text', async ({ page }) => {
+    await open(page, 'red-x');
+    await page.evaluate(() => { [...document.querySelectorAll('#tPc tbody tr:first-child td')].find((c) => c.textContent.includes('smaller bores')).textContent = '=HYPERLINK("x")'; });
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-csv=tPc]')]);
+    const lines = fs.readFileSync(await dl.path(), 'utf8').split('\r\n');
+    expect(lines[1]).toMatch(/,"'=HYPERLINK\(""x""\)"$/);
+  });
+});

@@ -247,6 +247,7 @@ dialog .itemrow .btn { justify-self: start; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
+.head .acts { display: flex; gap: 8px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -323,7 +324,7 @@ dialog .itemrow .btn { justify-self: start; }
       </section>
 
       <section class="card span-12" aria-labelledby="h-cp">
-        <div class="head"><h2 id="h-cp"><span class="tag" aria-hidden="true">C</span>Control plan</h2><button class="btn small" type="button" id="btnCpAdd">Add row</button></div>
+        <div class="head"><h2 id="h-cp"><span class="tag" aria-hidden="true">C</span>Control plan</h2><div class="acts"><button class="btn small" type="button" data-csv="tCp" data-name="dmaic-control-plan" aria-label="Download the control plan as CSV">CSV</button><button class="btn small" type="button" id="btnCpAdd">Add row</button></div></div>
         <p class="desc">How the gain is held once the project closes: what is checked, how, how often, by whom, and what to do when it goes wrong.</p>
         <div class="scroll-x"><table class="data" id="tCp"></table></div>
       </section>
@@ -996,6 +997,22 @@ function editCP(i) {
     if (isNew) S.control.push(nr); else S.control[i] = nr;
   }, extra);
 }
+/* CSV of a table as it is shown: header row, then each body row, leaving out columns with no heading (the Edit buttons). */
+function tableCsv(t) {
+  function q(v) { v = String(v).replace(/\s*\n+\s*/g, " · ").trim(); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function txt(c) { return c.innerText !== undefined && c.innerText !== "" ? c.innerText : c.textContent; }
+  var heads = t.tHead ? [].slice.call(t.tHead.rows[t.tHead.rows.length - 1].cells) : [], keep = heads.map(function (h) { return txt(h).trim() !== ""; });
+  var rows = [];
+  [].slice.call(t.tBodies).forEach(function (b) { [].slice.call(b.rows).forEach(function (r) { if (r.cells.length === heads.length) rows.push([].slice.call(r.cells).map(txt)); }); });
+  keep = keep.map(function (k, i) { return k && (!rows.length || rows.some(function (r) { return r[i].trim() !== ""; })); });
+  var lines = [heads.filter(function (h, i) { return keep[i]; }).map(function (h) { return q(txt(h)); }).join(",")];
+  rows.forEach(function (r) { lines.push(r.filter(function (c, i) { return keep[i]; }).map(q).join(",")); });
+  return lines.join("\r\n") + "\r\n";
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest ? e.target.closest("[data-csv]") : null; if (!b) return;
+  download(tableCsv(document.getElementById(b.getAttribute("data-csv"))), b.getAttribute("data-name") + "-" + (S.meta && S.meta.date || iso(new Date())) + ".csv", "text/csv");
+});
 function commit() { remember(); save(); render(); }
 /* Undo: the last 20 saved states, in memory only. A change that only moves a selection is not counted. */
 var UNDO = [], LAST = null;
