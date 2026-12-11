@@ -240,6 +240,28 @@ dialog .efb .btn { align-self: flex-start; }
   .card { break-inside: avoid; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.rgrid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; align-items: start; }
+@media (max-width: 900px) { .rgrid { grid-template-columns: minmax(0, 1fr); } }
+table.rmx { border-collapse: separate; border-spacing: 3px; width: 100%; table-layout: fixed; font-size: 11.5px; }
+table.rmx th { color: var(--ink-2); font-weight: 600; font-size: 11px; padding: 2px; text-align: center; }
+table.rmx th[scope=row] { text-align: right; padding-right: 6px; width: 92px; }
+table.rmx td { height: 46px; border-radius: 6px; text-align: center; vertical-align: middle; padding: 2px; }
+table.rmx td.low { background: color-mix(in srgb, var(--good) 42%, var(--surface)); }
+table.rmx td.med { background: color-mix(in srgb, #EAB308 50%, var(--surface)); }
+table.rmx td.high { background: color-mix(in srgb, #F97316 58%, var(--surface)); }
+table.rmx td.vhigh { background: color-mix(in srgb, var(--bad) 68%, var(--surface)); }
+table.rmx .ax { font-size: 11px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; }
+.rk { display: inline-block; min-width: 24px; margin: 1px; padding: 1px 4px; border-radius: 10px; font-size: 11px; font-weight: 700; line-height: 16px; }
+.rk.was { border: 1.5px dashed var(--ink); color: var(--ink); }
+.rk.now { background: var(--ink); color: var(--surface); border: 1.5px solid var(--ink); }
+.rkey { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); margin-top: 8px; align-items: center; }
+.band { display: inline-block; padding: 1px 7px; border-radius: 10px; font-weight: 700; font-size: 11.5px; white-space: nowrap; color: var(--ink); }
+.band.low { background: color-mix(in srgb, var(--good) 50%, var(--surface)); }
+.band.med { background: color-mix(in srgb, #EAB308 58%, var(--surface)); }
+.band.high { background: color-mix(in srgb, #F97316 66%, var(--surface)); }
+.band.vhigh { background: color-mix(in srgb, var(--bad) 74%, var(--surface)); }
+#tRisk .status .ic { flex: none; }
+@media (max-width: 640px) { table.rmx thead .why { display: none; } table.rmx th[scope=row] { width: 74px; } }
 </style>
 </head>
 <body>
@@ -291,6 +313,15 @@ dialog .efb .btn { align-self: flex-start; }
         <div class="scroll-x"><table class="data" id="tPaths"></table></div>
       </section>
 
+      <section class="card span-12" aria-labelledby="h-risk">
+        <div class="head"><h2 id="h-risk"><span class="tag" aria-hidden="true">3</span>Risk by consequence</h2></div>
+        <p class="desc">Each consequence rated for severity and likelihood on a 1 to 5 scale, before any barrier and as the barriers stand today. Risk is severity times likelihood: Low 1 to 4, Medium 5 to 9, High 10 to 16, Very high 20 to 25. Select a consequence in the diagram and choose Edit to rate it.</p>
+        <div class="rgrid">
+          <div><div id="cRisk"></div></div>
+          <div><div class="scroll-x"><table class="data" id="tRisk"></table></div><p class="desc" id="riskNote" style="margin-top:10px"></p></div>
+        </div>
+      </section>
+
       <section class="card span-12" aria-labelledby="h-reg">
         <div class="head"><h2 id="h-reg"><span class="tag" aria-hidden="true">4</span>Barrier register</h2><label class="filter"><input type="checkbox" id="onlyAttn"> Only barriers needing attention</label></div>
         <p class="desc">Every barrier with its owner and last check, worst first. Escalation factors are conditions that make a barrier fail, such as a bypass or wear; each needs its own control.</p>
@@ -314,12 +345,13 @@ dialog .efb .btn { align-self: flex-start; }
           <ul>
             <li>A path meets the minimum when it has at least the set number of effective barriers (2 by default). If it only gets there by counting degraded barriers, or every effective barrier relies on human action, it is flagged.</li>
             <li>An escalation factor is open when none of its controls is effective.</li>
+            <li>Each consequence's risk is severity times likelihood on 1 to 5 scales: Low 1 to 4, Medium 5 to 9, High 10 to 16 and Very high 20 to 25. A residual risk of High or above is flagged, and so is a residual rating that relies on a mitigation barrier that is degraded or failed.</li>
           </ul>
         </div>
         <div>
           <h3>Limits</h3>
           <ul>
-            <li><b>Qualitative.</b> The page counts barriers; it does not work out a probability. Use the fault tree page to quantify the left-hand side.</li>
+            <li><b>Qualitative.</b> The page counts barriers and the risk matrix is a judgement on 1 to 5 scales; it does not work out a probability. Use the fault tree page to quantify the left-hand side.</li>
             <li><b>Independence is not checked.</b> Two barriers that share a part, such as the same safety relay, can fail together. Check that by hand.</li>
             <li><b>Not every control is a barrier.</b> A barrier must be able to stop the sequence on its own: detect, decide and act. Training, procedures and inspections usually support a barrier rather than being one.</li>
             <li><b>Not a risk assessment.</b> Machinery safety has its own legal and standards requirements, and this page does not replace them. The example is illustrative.</li>
@@ -494,16 +526,16 @@ function example() {
       ] }
     ],
     cons: [
-      { id: "c1", text: "Crush injury to fingers or hand", barriers: [
+      { id: "c1", text: "Crush injury to fingers or hand", sev: 4, lik: 4, rsev: 3, rlik: 2, barriers: [
         B("m1", "Pinch-point mode: 4 kN in the first 6 mm", "active", "effective", "Engineering", "2026-11-24"),
         B("m2", "Emergency stop in reach, ram retracts", "hwhuman", "effective", "Maintenance", "2026-11-24"),
         B("m3", "Trained first aider on every shift", "human", "effective", "Area manager", "2026-11-01")
       ] },
-      { id: "c2", text: "Tooling damaged and parts scrapped", barriers: [
+      { id: "c2", text: "Tooling damaged and parts scrapped", sev: 2, lik: 4, rsev: 2, rlik: 3, barriers: [
         B("m4", "Force monitor stops the press at its limit", "active", "effective", "Quality engineer", "2026-11-20"),
         B("m5", "Tooling check after any emergency stop", "human", "degraded", "Team leader", "2026-11-05", "Check sheet not filled in after 2 of the last 5 stops.")
       ] },
-      { id: "c3", text: "Line stopped for investigation", barriers: [
+      { id: "c3", text: "Line stopped for investigation", sev: 2, lik: 4, rsev: 1, rlik: 4, barriers: [
         B("m6", "Spare tooling kit at the line", "passive", "effective", "Maintenance", "2026-11-15"),
         B("m7", "Backup press fixture at station 19", "hwhuman", "effective", "Production manager", "2026-11-15")
       ] }
@@ -520,6 +552,7 @@ function normalise(d) {
   function fix(o, p) { if (!o.id || seen[o.id]) o.id = uid(p); seen[o.id] = 1; }
   d.threats.concat(d.cons).forEach(function (p, i) {
     fix(p, i < d.threats.length ? "t" : "c"); p.text = String(p.text || "");
+    if (i >= d.threats.length) ["sev", "lik", "rsev", "rlik"].forEach(function (k) { p[k] = r15(p[k]); });
     p.barriers.forEach(function (b) {
       fix(b, "b");
       if (!LVL[b.status]) b.status = "effective";
@@ -591,7 +624,7 @@ function render() {
   var meta = $("#meta"); meta.textContent = "";
   [["Hazard", M.hazard], ["Reviewed", fmtDate(M.date)], ["Owner", M.owner]].forEach(function (p) { if (p[1]) meta.appendChild(el("span", null, [p[0] + ": ", el("b", { text: p[1] })])); });
   if (sel && !find(sel)) sel = null;
-  renderSummary(); renderDef(); drawBowtie(); renderInspect(); renderPaths(); renderReg();
+  renderSummary(); renderDef(); drawBowtie(); renderInspect(); renderPaths(); renderRisk(); renderReg();
 }
 function sideTile(name, list, noun, nouns) {
   var info = list.map(pathInfo), ok = info.filter(function (x) { return x.lvl === "good"; }).length;
@@ -803,6 +836,54 @@ function renderPaths() {
   });
   t.appendChild(tb);
 }
+/* ---------- risk matrix ---------- */
+var SEV = ["Negligible", "Minor", "Moderate", "Major", "Catastrophic"], LIK = ["Rare", "Unlikely", "Possible", "Likely", "Almost certain"];
+function r15(v) { var n = parseInt(v, 10); return n >= 1 && n <= 5 ? n : null; }
+function band(score) { return score >= 20 ? ["vhigh", "Very high"] : score >= 10 ? ["high", "High"] : score >= 5 ? ["med", "Medium"] : ["low", "Low"]; }
+function risk(sev, lik) { return sev && lik ? { s: sev * lik, band: band(sev * lik) } : null; }
+function bandEl(r) { return r ? el("span", { class: "band " + r.band[0], text: r.band[1] + " " + r.s }) : el("span", { class: "why", text: "Not rated" }); }
+function renderRisk() {
+  var C = S.cons, cells = {};
+  C.forEach(function (p, i) {
+    [["was", p.sev, p.lik], ["now", p.rsev, p.rlik]].forEach(function (x) { if (x[1] && x[2]) (cells[x[1] + "," + x[2]] = cells[x[1] + "," + x[2]] || []).push([x[0], i]); });
+  });
+  var t = el("table", { class: "rmx", "aria-label": "Risk matrix: severity across, likelihood down. Dashed markers are before barriers, filled markers are today." });
+  var head = el("tr", null, [el("td", { style: "height:auto" })]);
+  for (var sv5 = 1; sv5 <= 5; sv5++) head.appendChild(el("th", { scope: "col", title: SEV[sv5 - 1] }, [String(sv5), el("br"), el("span", { class: "why", text: SEV[sv5 - 1] })]));
+  var tb = el("tbody");
+  for (var l = 5; l >= 1; l--) {
+    var tr = el("tr", null, [el("th", { scope: "row" }, [LIK[l - 1] + " " + l])]);
+    for (var s5 = 1; s5 <= 5; s5++) {
+      var td = el("td", { class: band(s5 * l)[0] });
+      (cells[s5 + "," + l] || []).forEach(function (m) { td.appendChild(el("span", { class: "rk " + m[0], title: (m[0] === "was" ? "Before barriers: " : "Today: ") + C[m[1]].text, text: "C" + (m[1] + 1) })); });
+      tr.appendChild(td);
+    }
+    tb.appendChild(tr);
+  }
+  t.appendChild(el("thead", null, [head])); t.appendChild(tb);
+  var box = $("#cRisk"); box.textContent = "";
+  box.appendChild(el("div", { class: "ax", style: "text-align:center;margin-bottom:2px", text: "Severity" }));
+  box.appendChild(t);
+  box.appendChild(el("div", { class: "rkey" }, [el("span", null, [el("span", { class: "rk was", text: "C1" }), " before barriers"]), el("span", null, [el("span", { class: "rk now", text: "C1" }), " today"]), el("span", { text: "Likelihood runs down the side; severity 1 to 5 runs from " + SEV[0].toLowerCase() + " to " + SEV[4].toLowerCase() + "." })]));
+
+  var T = $("#tRisk"); T.textContent = "";
+  T.appendChild(el("thead", null, [el("tr", null, ["", "Consequence", "Before barriers", "Today", "Status"].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
+  var body = el("tbody"), worst = null;
+  if (!C.length) body.appendChild(el("tr", null, [el("td", { colspan: 5, class: "note", text: "No consequences yet." })]));
+  C.forEach(function (p, i) {
+    var a = risk(p.sev, p.lik), b = risk(p.rsev, p.rlik), weak = p.barriers.filter(function (x) { return x.status !== "effective"; }).length, st;
+    if (!b) st = statusEl("warn", "Rate the risk today");
+    else if (b.s >= 10) st = statusEl("bad", "Reduce the risk further");
+    else if (weak) st = statusEl("warn", "Today's rating counts " + plural(weak, "barrier") + " not fully effective");
+    else if (a && b.s < a.s) st = statusEl("good", "Barriers bring it down from " + a.s + " to " + b.s);
+    else st = statusEl("good", "Acceptable");
+    if (b && (!worst || b.s > worst.r.s)) worst = { r: b, p: p, i: i };
+    function cell(r, sev, lik) { return el("td", null, [bandEl(r), r ? el("div", { class: "why", text: SEV[sev - 1] + " × " + LIK[lik - 1].toLowerCase() }) : null]); }
+    body.appendChild(el("tr", null, [el("td", { style: "font-weight:800", text: "C" + (i + 1) }), el("th", { scope: "row", style: "font-weight:500" }, [p.text]), cell(a, p.sev, p.lik), cell(b, p.rsev, p.rlik), el("td", null, [st])]));
+  });
+  T.appendChild(body);
+  $("#riskNote").textContent = worst ? "Highest risk today: C" + (worst.i + 1) + ", " + worst.p.text.charAt(0).toLowerCase() + worst.p.text.slice(1) + " (" + worst.r.band[1] + ", " + worst.r.s + ")." : "No consequence is rated for today yet.";
+}
 function renderReg() {
   var only = $("#onlyAttn").checked, t = $("#tReg"); t.textContent = "";
   t.appendChild(el("thead", null, [el("tr", null, ["Barrier", "Path", "Status", "Owner", "Last checked", "Escalation factors", ""].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
@@ -848,16 +929,25 @@ function editMeta() {
 function editPath(kind, index) {
   var isT = kind === "threat", L = isT ? S.threats : S.cons, isNew = index < 0, p = isNew ? null : L[index];
   var ta = el("textarea", { rows: 3 }); ta.value = p ? p.text : "";
-  var extra = [];
+  var extra = [], R = {}, rf = null;
+  if (!isT) {
+    var opt = function (names) { return [["", "Not rated"]].concat(names.map(function (n, i) { return [String(i + 1), (i + 1) + " · " + n]; })); };
+    rf = el("div", { class: "fields" });
+    [["sev", "Severity before barriers", SEV], ["lik", "Likelihood before barriers", LIK], ["rsev", "Severity today", SEV], ["rlik", "Likelihood today", LIK]].forEach(function (x) {
+      R[x[0]] = selectEl(opt(x[2]), p && p[x[0]] ? String(p[x[0]]) : ""); rf.appendChild(field(x[1], R[x[0]]));
+    });
+  }
   if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () {
     if (!confirm("Delete this " + (isT ? "threat" : "consequence") + (p.barriers.length ? " and its " + plural(p.barriers.length, "barrier") : "") + "?")) return;
     L.splice(index, 1); sel = null; dlg.close(); commit();
   } }));
   openDialog((isNew ? "Add " : "Edit ") + (isT ? "threat" : "consequence"), el("div", null, [
     el("p", { class: "hint", text: isT ? "Something that could cause the top event on its own, such as an action, a failure or a condition." : "An outcome that could follow the top event. Keep each one separate." }),
-    el("div", { class: "fields" }, [el("label", { class: "f wide" }, [isT ? "Threat" : "Consequence", ta])])]), function () {
+    el("div", { class: "fields" }, [el("label", { class: "f wide" }, [isT ? "Threat" : "Consequence", ta])]),
+    rf ? el("p", { class: "hint", text: "Rate the worst credible outcome. Before barriers means with no mitigation in place; today means with the barriers as they work now." }) : null, rf]), function () {
     var v = ta.value.trim(); if (!v) return bad(ta, "Describe it in a few words.");
-    if (isNew) { var np = { id: uid(isT ? "t" : "c"), text: v, barriers: [] }; L.push(np); sel = np.id; } else p.text = v;
+    if (isNew) { var np = { id: uid(isT ? "t" : "c"), text: v, barriers: [] }; L.push(np); sel = np.id; p = np; } else p.text = v;
+    if (!isT) ["sev", "lik", "rsev", "rlik"].forEach(function (k) { p[k] = r15(R[k].value); });
   }, extra);
 }
 function editBarrier(kind, pi, bi) {

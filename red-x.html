@@ -217,6 +217,13 @@ dialog .slot .btn { align-self: flex-start; }
   .card { break-inside: avoid; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.head .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 640px) { .card .head:has(.acts) { flex-wrap: wrap; } }
+.isogrid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; align-items: start; }
+@media (max-width: 900px) { .isogrid { grid-template-columns: 1fr; } }
+.chart .iso-pt { fill: var(--brand); opacity: .9; }
+.chart .iso-box { fill: var(--brand); fill-opacity: .08; stroke: var(--brand); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.chart .diag { stroke: var(--ink-2); stroke-width: 1; }
 </style>
 </head>
 <body>
@@ -254,6 +261,15 @@ dialog .slot .btn { align-self: flex-start; }
         <div class="gy" id="gy"></div>
       </section>
 
+      <section class="card span-12" aria-labelledby="h-iso">
+        <div class="head"><h2 id="h-iso"><span class="tag" aria-hidden="true">1</span>Can the measurement be trusted? (Isoplot)</h2><button class="btn small" type="button" id="btnIso">Edit data</button></div>
+        <p class="desc">Before searching, measure the same parts twice and plot the first reading against the second. Points along the 45° line show the parts differ; their spread across the line is measurement error. The parts' spread (ΔP) should be at least 6 times the measurement spread (ΔM).</p>
+        <div class="isogrid">
+          <div class="chart" id="cIso"></div>
+          <div><div class="scroll-x"><table class="data" id="tIso"></table></div><p class="verdict" id="isoVerdict" role="status"></p></div>
+        </div>
+      </section>
+
       <section class="card span-7" aria-labelledby="h-mv">
         <div class="head"><h2 id="h-mv"><span class="tag" aria-hidden="true">2</span>Multi-vari chart</h2><button class="btn small" type="button" id="btnMv">Edit data</button></div>
         <p class="desc">Consecutive parts sampled at several times, with several readings on each part. Each vertical line spans one part's readings, dots are part means, and diamonds are the mean at each time. The family with the largest spread is where to look next.</p>
@@ -269,7 +285,7 @@ dialog .slot .btn { align-self: flex-start; }
       </section>
 
       <section class="card span-12" aria-labelledby="h-pc">
-        <div class="head"><h2 id="h-pc"><span class="tag" aria-hidden="true">3</span>Paired comparisons</h2><button class="btn small" type="button" id="btnPcAdd">Add parameter</button></div>
+        <div class="head"><h2 id="h-pc"><span class="tag" aria-hidden="true">3</span>Paired comparisons</h2><div class="acts"><button class="btn small" type="button" id="btnFmea">Send to the FMEA</button><button class="btn small" type="button" id="btnPcAdd">Add parameter</button></div></div>
         <p class="desc">Measure candidate causes on good and bad parts, then rank each with Tukey's end-count test: put all the readings in order and count how many at each end come from one group only before the groups mix. An end count of 6 gives 90% confidence of a real difference, 7 gives 95%, 10 gives 99% and 13 gives 99.9%. The highest is the Red X candidate.</p>
         <div class="scroll-x"><table class="data" id="tPc"></table></div>
       </section>
@@ -290,7 +306,7 @@ dialog .slot .btn { align-self: flex-start; }
           <h3>What this is</h3>
           <p>A working Red X search, in the style of the Shainin System, as a single HTML page with no install and no server. It narrows a stubborn problem down to its dominant cause by comparing the best and worst parts, instead of listing every possible cause first.</p>
           <ol>
-            <li><b>Define the Green Y</b>, the output to fix, and the best (BOB) and worst (WOW) parts.</li>
+            <li><b>Define the Green Y</b>, the output to fix, and the best (BOB) and worst (WOW) parts. Then check the measurement with an Isoplot: measure the same parts twice, plot one reading against the other, and compare the parts' spread along the 45° line (ΔP) with the measurement spread across it (ΔM). A ratio of 6 or more means the measurement can tell the parts apart.</li>
             <li><b>Multi-vari chart.</b> Find which family of variation is largest: within a part, from part to part, or over time. The family is compared by its average range.</li>
             <li><b>Paired comparisons.</b> Measure candidate causes on good and bad parts and rank them with Tukey's end-count test. Ties at the boundary count one half. The confidence levels assume the two groups are about the same size.</li>
             <li><b>B vs C.</b> Confirm the fix: the confidence is 1 minus 1 over the number of ways the B and C results could be ranked.</li>
@@ -301,7 +317,7 @@ dialog .slot .btn { align-self: flex-start; }
         <div>
           <h3>Limits</h3>
           <ul>
-            <li><b>A subset of the method.</b> The full Shainin System has more tools, such as component search, variables search and full factorials, and is taught through training and certification. This page covers four steps.</li>
+            <li><b>A subset of the method.</b> The full Shainin System has more tools, such as component search, variables search and full factorials, and is taught through training and certification. This page covers the Isoplot and four search steps.</li>
             <li><b>Correlation, not proof.</b> A high end count shows a parameter differs between good and bad parts; a symptom can score as high as the cause, as the press force does in the example. Use the B vs C test to confirm.</li>
             <li><b>A prototype.</b> Data is kept in this browser, with no sign-in or change history. The example data is illustrative.</li>
           </ul>
@@ -313,7 +329,7 @@ dialog .slot .btn { align-self: flex-start; }
 
   <nav class="card related" aria-labelledby="h-related">
     <h2 id="h-related">Related tools</h2>
-    <p class="desc" style="margin:0">Separate pages; no data passes between them.</p>
+    <p class="desc" style="margin:0">Separate pages. The strongest clue can be sent to the process FMEA as a new row; nothing else passes between them.</p>
     <ul>
       <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>The daily board, with a fishbone and 5 Whys for each problem and an 8D tracker.</li>
       <li><a href="fmea.html" style="color:var(--brand)">Process FMEA</a><br>Rates each failure mode; a confirmed Red X belongs in its causes and controls.</li>
@@ -462,6 +478,7 @@ function example() {
       { name: "Press oil temperature", unit: "°C", good: [41, 44, 39, 46, 42, 43], bad: [45, 40, 43, 41, 47, 42], note: "" },
       { name: "Strip thickness", unit: "mm", good: [1.51, 1.49, 1.50, 1.52, 1.48, 1.50], bad: [1.50, 1.52, 1.49, 1.51, 1.50, 1.48], note: "" }
     ],
+    iso: { note: "Depth probe, 30 bearings each measured twice by the same operator, in random order", pairs: [[12.003, 12.009], [12.051, 12.047], [11.975, 11.975], [11.956, 11.957], [11.984, 11.99], [11.946, 11.943], [11.975, 11.966], [11.997, 11.993], [11.987, 11.989], [11.998, 12.001], [12.02, 12.021], [12.007, 12.003], [11.996, 11.994], [12.034, 12.038], [11.972, 11.975], [11.98, 11.974], [11.988, 11.991], [11.998, 12.0], [12.023, 12.025], [11.967, 11.966], [11.985, 11.993], [11.972, 11.975], [12.018, 12.007], [12.006, 12.005], [12.007, 12.007], [12.02, 12.024], [12.024, 12.025], [12.001, 12.006], [11.965, 11.968], [12.005, 12.006]] },
     bc: { better: "closer", b: [12.01, 11.99, 12.00], c: [11.94, 12.03, 11.92],
       bLabel: "Housings with the bore at the new 35.008–35.018 mm tolerance", cLabel: "Housings at the current tolerance" }
   };
@@ -470,11 +487,16 @@ function example() {
 /* ---------- storage ---------- */
 var S, storageOK = true;
 function valid(d) { return d && typeof d === "object" && d.meta && d.mv && Array.isArray(d.mv.slots) && Array.isArray(d.pc) && d.bc; }
+function normIso(i) {
+  i = i && typeof i === "object" ? i : {};
+  var pairs = Array.isArray(i.pairs) ? i.pairs.filter(function (p) { return Array.isArray(p) && p.length === 2 && isFinite(+p[0]) && isFinite(+p[1]); }).map(function (p) { return [+p[0], +p[1]]; }) : [];
+  return { note: String(i.note || ""), pairs: pairs };
+}
 function load() {
   var raw = null;
   try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
   if (raw === null) return example();
-  try { var d = JSON.parse(raw); if (valid(d)) return d; throw new Error("bad shape"); }
+  try { var d = JSON.parse(raw); if (valid(d)) { d.iso = normIso(d.iso); return d; } throw new Error("bad shape"); }
   catch (e) {
     try { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } catch (e2) {}
     setTimeout(function () {
@@ -501,6 +523,15 @@ function f(x, d) { return isFinite(x) ? fmtN(x, d === undefined ? dp() : d) : "�
 function decs(a) { var d = 0; a.forEach(function (v) { var s = String(v).split(".")[1]; d = Math.max(d, s ? s.length : 0); }); return Math.min(4, d); }
 
 /* Multi-vari: average range in each family of variation */
+/* Isoplot: rotate each (first, second) reading pair by 45 degrees. Along the line, the spread is the
+   parts' variation (delta P); across it, the measurement error (delta M). */
+function isoplot() {
+  var P = S.iso.pairs;
+  if (P.length < 2) return { ok: false, n: P.length };
+  var u = P.map(function (p) { return (p[0] + p[1]) / Math.SQRT2; }), v = P.map(function (p) { return (p[1] - p[0]) / Math.SQRT2; });
+  var dP = range(u), dM = range(v);
+  return { ok: true, n: P.length, dP: dP, dM: dM, ratio: dM > 0 ? dP / dM : Infinity, uMin: Math.min.apply(null, u), uMax: Math.max.apply(null, u), vMin: Math.min.apply(null, v), vMax: Math.max.apply(null, v) };
+}
 function multiVari() {
   var slots = S.mv.slots.map(function (s) { return { label: s.label, parts: s.parts.map(nums).filter(function (p) { return p.length; }) }; }).filter(function (s) { return s.parts.length; });
   var within = [], p2p = [], slotMeans = [];
@@ -562,11 +593,15 @@ function render() {
   R.mv = multiVari();
   R.pc = S.pc.map(function (p, i) { return { p: p, i: i, e: endCount(p.good, p.bad) }; });
   R.bc = bvc();
-  renderSummary(); renderGreenY(); drawMultiVari(); renderFamilies(); renderPC(); renderBC();
+  R.iso = isoplot();
+  renderSummary(); renderGreenY(); renderIso(); drawMultiVari(); renderFamilies(); renderPC(); renderBC();
 }
+function rankedClues() { return R.pc.filter(function (x) { return x.e.n >= 6; }).sort(function (a, b) { return b.e.n - a.e.n; }); }
 function renderSummary() {
-  var M = S.meta, ranked = R.pc.filter(function (x) { return x.e.n >= 6; }).sort(function (a, b) { return b.e.n - a.e.n; });
+  var M = S.meta, ranked = rankedClues();
   var best = ranked[0], bc = R.bc;
+  $("#btnFmea").disabled = !best;
+  $("#btnFmea").title = best ? "" : "No parameter reaches an end count of 6 yet";
   var tiles = [
     ["1 · Green Y", M.greenY || "–", (isFinite(+M.target) ? "Target " + f(+M.target) + " " + (M.unit || "") : "") + (isFinite(+M.lsl) && isFinite(+M.usl) ? ", limits " + f(+M.lsl) + "–" + f(+M.usl) : "")],
     ["2 · Where the variation lives", R.mv.top ? R.mv.top.name : "–", R.mv.top ? Math.round(R.mv.top.share * 100) + "% of the total average range. Look for the Red X here." : "Add multi-vari data"],
@@ -585,6 +620,46 @@ function renderGreenY() {
   [["Problem", M.problem], ["Green Y (the output to fix)", M.greenY + (M.unit ? ", " + M.unit : "")], ["Target and limits", (isFinite(+M.target) ? f(+M.target) : "–") + (isFinite(+M.lsl) && isFinite(+M.usl) ? " (" + f(+M.lsl) + " to " + f(+M.usl) + ")" : "")], ["Best of the best (BOB)", M.bob], ["Worst of the worst (WOW)", M.wow]].forEach(function (r) {
     box.appendChild(el("div", { class: "gy-item" }, [el("span", { class: "q", text: r[0] }), r[1] || "–"]));
   });
+}
+function renderIso() {
+  var I = R.iso, t = $("#tIso"), v = $("#isoVerdict"), c = $("#cIso"), M = S.meta, un = M.unit ? " " + M.unit : "";
+  t.textContent = ""; v.textContent = ""; c.textContent = "";
+  if (!I.ok) { v.textContent = "No readings yet. Select Edit data and measure at least 30 parts twice, then enter both readings for each part."; return; }
+  var d = Math.max(dp(), decs([].concat.apply([], S.iso.pairs)));
+  var tb = el("tbody");
+  [["Parts measured twice", String(I.n)], ["ΔP: spread of the parts, along the line", f(I.dP, d) + un], ["ΔM: measurement spread, across the line", f(I.dM, d) + un], ["ΔP ÷ ΔM", isFinite(I.ratio) ? fmtN(I.ratio, 1) : "No measurement spread"]].forEach(function (r, i) {
+    tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:" + (i === 3 ? 700 : 500), text: r[0] }), el("td", { class: "num", style: i === 3 ? "font-weight:700" : null, text: r[1] })]));
+  });
+  t.appendChild(tb);
+  var ok = I.ratio >= 6;
+  v.appendChild(el("div", { style: "margin-bottom:6px" }, [statusEl(ok ? "good" : "bad", ok ? "The measurement can be trusted for the search" : "Fix the measurement before searching")]));
+  v.appendChild(document.createTextNode(ok ? "The parts vary " + (isFinite(I.ratio) ? fmtN(I.ratio, 1) + " times" : "far") + " more than the measurement does, above the guide of 6. " : "The measurement spread is too large next to the parts' spread (guide: 6 or more), so differences between parts could be measurement error. Improve the gauge or the method, then check again. "));
+  if (I.n < 30) v.appendChild(document.createTextNode("Use at least 30 parts for a reliable check. "));
+  if (S.iso.note) v.appendChild(el("span", { class: "note", text: S.iso.note + "." }));
+  // chart
+  var P = S.iso.pairs, all = [].concat.apply([], P), lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), padv = (hi - lo) * 0.12 || 0.01; lo -= padv; hi += padv;
+  var W = Math.max(260, Math.min(420, Math.round(c.clientWidth || 380))), H = W, m = { l: 64, r: 12, t: 12, b: 40 };
+  var sx = function (x) { return m.l + (x - lo) / (hi - lo) * (W - m.l - m.r); }, sy = function (y) { return H - m.b - (y - lo) / (hi - lo) * (H - m.t - m.b); };
+  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Isoplot of " + I.n + " parts: first reading against second. Delta P " + f(I.dP, d) + ", delta M " + f(I.dM, d) + ", ratio " + fmtN(I.ratio, 1) + "." });
+  ticks(lo, hi, 4).forEach(function (tk) {
+    svg.appendChild(sv("line", { class: "gridline", x1: m.l, x2: W - m.r, y1: sy(tk), y2: sy(tk) }));
+    svg.appendChild(sv("text", { x: m.l - 6, y: sy(tk) + 4, "text-anchor": "end" }, fmtN(tk, d)));
+    svg.appendChild(sv("text", { x: sx(tk), y: H - m.b + 16, "text-anchor": "middle" }, fmtN(tk, d)));
+  });
+  svg.appendChild(sv("text", { x: (m.l + W - m.r) / 2, y: H - 6, "text-anchor": "middle" }, "First reading"));
+  svg.appendChild(sv("text", { x: 12, y: (m.t + H - m.b) / 2, "text-anchor": "middle", transform: "rotate(-90 12 " + (m.t + H - m.b) / 2 + ")" }, "Second reading"));
+  svg.appendChild(sv("line", { class: "diag", x1: sx(lo), y1: sy(lo), x2: sx(hi), y2: sy(hi) }));
+  // the band that holds every point: along the line from uMin to uMax, across it from vMin to vMax
+  var corner = function (uu, vv) { var x = (uu - vv) / Math.SQRT2, y = (uu + vv) / Math.SQRT2; return sx(x).toFixed(1) + "," + sy(y).toFixed(1); };
+  svg.appendChild(sv("polygon", { class: "iso-box", points: [corner(I.uMin, I.vMin), corner(I.uMax, I.vMin), corner(I.uMax, I.vMax), corner(I.uMin, I.vMax)].join(" ") }));
+  P.forEach(function (p, i) {
+    var dot = sv("circle", { class: "iso-pt", cx: sx(p[0]), cy: sy(p[1]), r: 3.5, tabindex: 0, "aria-label": "Part " + (i + 1) + ": " + p[0] + " then " + p[1] });
+    var tr = [{ head: "Part " + (i + 1) }, { value: String(p[0]), label: "first reading" }, { value: String(p[1]), label: "second reading" }];
+    dot.addEventListener("pointermove", function (e) { showTip(e, tr); }); dot.addEventListener("focus", function (e) { showTip(e, tr); });
+    dot.addEventListener("pointerleave", hideTip); dot.addEventListener("blur", hideTip);
+    svg.appendChild(dot);
+  });
+  c.appendChild(svg);
 }
 function drawMultiVari() {
   var c = $("#cMv"); c.textContent = "";
@@ -756,6 +831,18 @@ function editParam(index) {
     if (isNew) S.pc.push(p); else S.pc[index] = p;
   }, extra);
 }
+function editIso() {
+  var I = {}, fl = el("div", { class: "fields" });
+  I.note = inp("text", S.iso.note); fl.appendChild(el("label", { class: "f wide" }, ["How the parts were measured", I.note]));
+  I.pairs = el("textarea", { rows: 12 }); I.pairs.value = S.iso.pairs.map(function (p) { return p[0] + ", " + p[1]; }).join("\n");
+  fl.appendChild(el("label", { class: "f wide" }, ["Readings: one part per line, first reading then second", I.pairs]));
+  openDialog("Isoplot readings", el("div", null, [el("p", { class: "hint", text: "Measure each part twice, ideally in random order so the second reading is not influenced by the first. Use at least 30 parts that cover the full range, including good and bad ones." }), fl]), function () {
+    var out = [], badLine = false;
+    I.pairs.value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean).forEach(function (l) { var v = parseList(l); if (v.length !== 2 || v.some(function (x) { return !isFinite(x); })) badLine = true; else out.push(v); });
+    if (badLine) { I.pairs.focus(); I.pairs.setCustomValidity("Each line needs exactly two numbers: the first and second reading."); I.pairs.reportValidity(); I.pairs.addEventListener("input", function () { I.pairs.setCustomValidity(""); }, { once: true }); return false; }
+    S.iso = { note: I.note.value.trim(), pairs: out };
+  });
+}
 function editBc() {
   var I = {}, fl = el("div", { class: "fields" });
   I.better = el("select"); [["closer", "Closer to the target is better"], ["higher", "Higher is better"], ["lower", "Lower is better"]].forEach(function (o) { var op = el("option", { value: o[0], text: o[1] }); if (S.bc.better === o[0]) op.selected = true; I.better.appendChild(op); });
@@ -770,6 +857,37 @@ function editBc() {
     S.bc.better = I.better.value; S.bc.b = b; S.bc.c = c; S.bc.bLabel = I.bLabel.value.trim(); S.bc.cLabel = I.cLabel.value.trim();
   });
 }
+/* ---------- send a row to the process FMEA ----------
+   Rows wait in this browser's storage until the FMEA page is opened and they are added there. */
+var HANDOFF = "sqcdp_handoff_v1";
+function handoffQueue() { try { var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
+function sendToFmea(title, hint, pre, from, source, onSent) {
+  var I = {}, f = el("div", { class: "fields" });
+  [["step", "Process step"], ["func", "Function or requirement"], ["mode", "Failure mode"], ["effect", "Effect of the failure"], ["cause", "Cause"], ["prev", "Current prevention control"], ["det", "Current detection control"], ["action", "Recommended action"], ["owner", "Action owner"]].forEach(function (x) {
+    I[x[0]] = inp("text", pre[x[0]] || ""); f.appendChild(el("label", { class: "f wide" }, [x[1], I[x[0]]]));
+  });
+  I.due = inp("date", pre.due || ""); f.appendChild(field("Action due", I.due));
+  openDialog(title, el("div", null, [el("p", { class: "hint", text: hint }), f]), function () {
+    var need = !I.mode.value.trim() ? I.mode : !I.cause.value.trim() ? I.cause : null;
+    if (need) { need.focus(); need.setCustomValidity(need === I.mode ? "Describe the failure mode." : "Describe the cause."); need.reportValidity(); need.addEventListener("input", function () { need.setCustomValidity(""); }, { once: true }); return false; }
+    var row = {}; Object.keys(I).forEach(function (k) { row[k] = I[k].value.trim(); });
+    var q = handoffQueue(); q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), from: from, source: source, sent: iso(new Date()), row: row });
+    try { localStorage.setItem(HANDOFF, JSON.stringify(q)); }
+    catch (e) { alert("This browser blocked storage, so the row could not be sent. Copy it into the FMEA by hand."); return false; }
+    if (onSent) onSent();
+    var b = banner("Sent to the process FMEA: “" + row.mode + "”. Open the FMEA page in this browser to add it to the worksheet.", [["Open the FMEA", function () { location.href = "fmea.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]);
+    b.id = "sentNote";
+  });
+}
+function sendClueToFmea() {
+  var best = rankedClues()[0], M = S.meta, bc = R.bc; if (!best) return;
+  var cause = best.p.name + (best.e.dir ? " (" + best.e.dir.toLowerCase() + ")" : "") + ": Red X candidate, end count " + best.e.n + ", " + confidence(best.e.n) + "% confidence";
+  var fixed = bc.ok && bc.allBetter;
+  sendToFmea("Send the Red X to the process FMEA", "A confirmed Red X belongs in the FMEA's causes, with the fix as the action and its control. " + (fixed ? "The B vs C test confirms the fix at " + fmtN(bc.conf, bc.conf >= 99 ? 1 : 0) + "% confidence." : "The fix is not confirmed by a B vs C test yet.") + " The row goes to the FMEA page in this browser, where you add it and rate it.", {
+    mode: M.problem || "", func: M.greenY ? M.greenY + (isFinite(+M.target) ? " " + f(+M.target) + (M.unit ? " " + M.unit : "") : "") : "", cause: cause,
+    action: fixed ? S.bc.bLabel || "" : "", owner: M.owner || ""
+  }, "red-x", "Red X search: " + best.p.name);
+}
 function commit() { save(); render(); }
 
 /* ---------- toolbar ---------- */
@@ -778,11 +896,13 @@ $("#btnGy").addEventListener("click", editMeta);
 $("#btnMv").addEventListener("click", editMv);
 $("#btnPcAdd").addEventListener("click", function () { editParam(-1); });
 $("#btnBc").addEventListener("click", editBc);
+$("#btnIso").addEventListener("click", editIso);
+$("#btnFmea").addEventListener("click", sendClueToFmea);
 $("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "red-x-search-" + (S.meta.date || "data") + ".json", "application/json"); });
 $("#fileImport").addEventListener("change", function () {
   var fl = this.files[0]; if (!fl) return; var input = this;
   fl.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); S = d; commit(); }
+    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); d.iso = normIso(d.iso); S = d; commit(); }
     catch (e) { banner("That file is not data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
     input.value = "";
   });
@@ -797,6 +917,7 @@ window.addEventListener("storage", function (e) {
 
 /* ---------- start ---------- */
 S = load();
+S.iso = normIso(S.iso);
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
 render();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);

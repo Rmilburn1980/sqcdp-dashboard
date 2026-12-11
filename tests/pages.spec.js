@@ -120,7 +120,7 @@ test.describe('Related tools', () => {
 // the example data changed: check it was meant, then update the expectation.
 const HEADLINES = {
   fmea: ['Highest RPN', '315', '315 → 72', '77% lower'],
-  fta: ['2.7 × 10⁻⁴', 'about 1 in 3,694', 'B3 + B5 + B6, 54% of the total'],
+  fta: ['1.8 × 10⁻⁴', 'about 1 in 5,517', 'B3 + B5 + B6, 80% of the total'],
   'red-x': ['Part to part', '79% of the total average range', 'End count 12, 99% confidence'],
   bowtie: ['3 of 4 threats', '2 of 3 consequences'],
   dmaic: ['4.70% → 1.43%', '70% lower than the baseline mean', 'p < 0.001'],
@@ -198,5 +198,166 @@ test.describe('dmaic.html capability', () => {
     await dlg.getByLabel('Lower specification limit (LSL)').fill('12.2');
     await dlg.locator('button.primary').click();
     await expect(dlg).toHaveCount(1);
+  });
+});
+
+test.describe('red-x.html Isoplot', () => {
+  test('works out the parts-to-measurement ratio for the example', async ({ page }) => {
+    await open(page, 'red-x');
+    const rows = await page.$$eval('#tIso tbody tr', (trs) => trs.map((tr) => tr.lastElementChild.textContent));
+    // Checked by hand: rotate each pair 45 degrees, range along the line / range across it.
+    expect(rows).toEqual(['30', '0.148 mm', '0.013 mm', '11.0']);
+    await expect(page.locator('#isoVerdict')).toContainText('The measurement can be trusted for the search');
+  });
+
+  test('flags a noisy gauge and refuses a line without two numbers', async ({ page }) => {
+    await open(page, 'red-x');
+    const dlg = page.locator('dialog[open]');
+    await page.locator('#btnIso').click();
+    const box = dlg.locator('textarea');
+    await box.fill('10.0, 10.3\n10.1, 9.8\n10.2, 10.5\n10.3, 10.0');
+    await dlg.locator('button.primary').click();
+    await expect(page.locator('#isoVerdict')).toContainText('The measurement spread is too large');
+    await page.locator('#btnIso').click();
+    await box.fill('10.0, 10.1\n10.2');
+    await dlg.locator('button.primary').click();
+    await expect(dlg).toHaveCount(1);
+  });
+});
+
+test.describe('bowtie.html risk matrix', () => {
+  test('rates each consequence before barriers and today', async ({ page }) => {
+    await open(page, 'bowtie');
+    const rows = await page.$$eval('#tRisk tbody tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('.band')].map((b) => b.textContent)));
+    expect(rows).toEqual([['High 16', 'Medium 6'], ['Medium 8', 'Medium 6'], ['Medium 8', 'Low 4']]);
+    // Each rated pair is placed in the matrix: dashed before barriers, filled today.
+    await expect(page.locator('table.rmx .rk.was')).toHaveCount(3);
+    await expect(page.locator('table.rmx .rk.now')).toHaveCount(3);
+    await expect(page.locator('#tRisk tbody tr').nth(1)).toContainText('not fully effective');
+  });
+
+  test('uses the band edges and flags a high residual risk', async ({ page }) => {
+    await open(page, 'bowtie');
+    const dlg = page.locator('dialog[open]');
+    for (const [sev, lik, want] of [['1', '4', 'Low 4'], ['5', '1', 'Medium 5'], ['3', '3', 'Medium 9'], ['5', '2', 'High 10'], ['4', '4', 'High 16'], ['4', '5', 'Very high 20']]) {
+      await page.locator('.bt .cons').first().click();
+      await page.locator('#inspect').getByRole('button', { name: 'Edit', exact: true }).click();
+      await dlg.getByLabel('Severity today').selectOption(sev);
+      await dlg.getByLabel('Likelihood today').selectOption(lik);
+      await dlg.locator('button.primary').click();
+      await expect(page.locator('#tRisk tbody tr').first().locator('.band').nth(1)).toHaveText(want);
+    }
+    await expect(page.locator('#tRisk tbody tr').first()).toContainText('Reduce the risk further');
+  });
+
+  test('keeps older saved data that has no ratings', async ({ page }) => {
+    await open(page, 'bowtie');
+    // Saved before the ratings existed: a consequence with no sev, lik, rsev or rlik.
+    await page.evaluate(() => localStorage.setItem('sqcdp_bowtie_v1', JSON.stringify({
+      version: 1, meta: { title: 'Bowtie', topEvent: 'Loss of control' },
+      threats: [{ id: 't1', text: 'A threat', barriers: [] }],
+      cons: [{ id: 'c1', text: 'A consequence', barriers: [{ id: 'm1', name: 'A barrier', status: 'effective' }] }],
+    })));
+    await page.reload();
+    await expect(page.locator('#tRisk tbody tr').first()).toContainText('Rate the risk today');
+    await expect(page.locator('table.rmx .rk')).toHaveCount(0);
+  });
+});
+
+test.describe('fta.html voting gate and common cause', () => {
+  async function editFromList(page, name) {
+    const list = page.locator('details.tbl');
+    if (!(await list.evaluate((d) => d.open))) await list.locator('summary').click();
+    await page.locator('#outline').getByRole('button', { name }).click();
+  }
+
+  test('expands the 2-out-of-3 gate and the shared common-cause event', async ({ page }) => {
+    await open(page, 'fta');
+    // Checked by brute force over all 2^11 states of the 11 basic events: 1.81 × 10^-4.
+    await expect(page.locator('#summary')).toContainText('about 1 in 5,517');
+    await expect(page.locator('#outline')).toContainText('Two of three pressure transducers fail to trip (2-out-of-3 voting gate, P = 1.2 × 10⁻³)');
+    const rows = page.locator('#tCut tbody tr');
+    await expect(rows).toHaveCount(12);
+    await expect(page.locator('#tCut')).toContainText('B8 Transducer PT1 fails to trip AND B9 Transducer PT2 fails to trip');
+    await expect(page.locator('#tImp')).toContainText('Beta factor 0.10 × 0.01, the highest member probability');
+  });
+
+  test('changes k, refuses more than the inputs, and drops a group with one member', async ({ page }) => {
+    await open(page, 'fta');
+    const dlg = page.locator('dialog[open]');
+    await editFromList(page, /^Two of three pressure transducers/);
+    await dlg.getByLabel('k: inputs needed').fill('4');
+    await dlg.locator('button.primary').click();
+    await expect(dlg).toHaveCount(1);
+    await dlg.getByLabel('k: inputs needed').fill('3');
+    await dlg.locator('button.primary').click();
+    // 3 of 3: (0.009)^3 independent, or the 0.001 common cause.
+    await expect(page.locator('#outline')).toContainText('(3-out-of-3 voting gate, P = 1 × 10⁻³)');
+    for (const name of [/^B9 · Transducer PT2/, /^B10 · Transducer PT3/]) {
+      await editFromList(page, name);
+      await dlg.getByLabel('Common-cause group').fill('');
+      await dlg.locator('button.primary').click();
+    }
+    await expect(page.locator('#warn')).toContainText('Common-cause group PT has only one member');
+    await expect(page.locator('#tImp')).not.toContainText('PT-CCF');
+  });
+
+  test('loads a tree saved before voting gates and groups existed', async ({ page }) => {
+    await open(page, 'fta');
+    await page.evaluate(() => localStorage.setItem('sqcdp_fta_v1', JSON.stringify({
+      version: 1, meta: { title: 'Fault tree analysis', unit: 'per demand' },
+      nodes: [{ id: 'top', parent: null, kind: 'event', gate: 'or', label: 'Top' },
+        { id: 'a', parent: 'top', kind: 'basic', code: 'B1', label: 'A', p: 0.1 },
+        { id: 'b', parent: 'top', kind: 'basic', code: 'B2', label: 'B', p: 0.2 }],
+    })));
+    await page.reload();
+    await expect(page.locator('#summary')).toContainText('0.28');
+  });
+});
+
+test.describe('sending rows to the FMEA', () => {
+  test('the 8D and the Red X search queue rows that the FMEA adds', async ({ page }) => {
+    const dlg = page.locator('dialog[open]');
+    await open(page, 'red-x');
+    await page.locator('#btnFmea').click();
+    await expect(dlg.getByLabel('Cause', { exact: true })).toHaveValue(/^Housing bore diameter .*end count 12/);
+    await dlg.locator('button.primary').click();
+    await expect(page.locator('#sentNote')).toContainText('Sent to the process FMEA');
+
+    await open(page, 'board');
+    await page.getByRole('button', { name: 'Send to the FMEA' }).click();
+    await expect(dlg.getByLabel('Cause', { exact: true })).toHaveValue('Tool calibration due dates are not in a tracked system with reminders.');
+    await dlg.locator('button.primary').click();
+    await expect(dlg).toHaveCount(1); // a failure mode is required
+    await dlg.getByLabel('Failure mode', { exact: true }).fill('Joint under-torqued: driver clutch drift');
+    await dlg.locator('button.primary').click();
+    await expect(page.locator('#d8')).toContainText('Sent to the process FMEA on');
+
+    await open(page, 'fmea');
+    await expect(page.locator('#handoff')).toContainText('2 rows were sent to this FMEA');
+    const rows = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_fmea_v1') || 'null'));
+    expect(rows).toBeNull(); // nothing is added until asked
+    await page.getByRole('button', { name: 'Add to the worksheet' }).click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_fmea_v1')).rows.slice(-2).map((r) => [r.mode, r.s, r.act]));
+    expect(saved).toEqual([['Bearings under-pressed at station 20 although the press completes its cycle', '', 'open'], ['Joint under-torqued: driver clutch drift', '', 'open']]);
+    await expect(page.locator('main')).toContainText('Joint under-torqued: driver clutch drift');
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+    await page.reload();
+    await expect(page.locator('#handoff')).toHaveCount(0);
+  });
+
+  test('the FMEA can leave or discard rows sent to it, and ignores a broken queue', async ({ page }) => {
+    await open(page, 'fmea');
+    await page.evaluate(() => localStorage.setItem('sqcdp_handoff_v1', JSON.stringify([{ id: 'x', from: 'red-x', row: { mode: 'M', cause: 'C' } }])));
+    await page.reload();
+    await page.getByRole('button', { name: 'Not now' }).click();
+    await page.reload();
+    page.once('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: 'Discard' }).click();
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+    await page.evaluate(() => localStorage.setItem('sqcdp_handoff_v1', '{not json'));
+    const errors = await open(page, 'fmea');
+    expect(errors).toEqual([]);
+    await expect(page.locator('#handoff')).toHaveCount(0);
   });
 });

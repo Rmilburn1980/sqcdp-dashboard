@@ -193,6 +193,8 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
 .node .bev { fill: color-mix(in srgb, var(--brand) 18%, var(--surface)); stroke: var(--brand); stroke-width: 1.5; }
 .node .bev.hot { fill: color-mix(in srgb, var(--bad) 30%, var(--surface)); stroke: var(--bad); }
 .node .code { fill: var(--ink); font-weight: 800; font-size: 10px; }
+.node .bev.ccf { stroke-dasharray: 4 2; }
+.node .ccft { fill: var(--ink-2); font-size: 10px; font-weight: 600; }
 .wire { stroke: var(--axis); stroke-width: 1.5; }
 .tkey { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--ink-2); margin-top: 8px; align-items: center; }
 .tkey svg { vertical-align: middle; margin-right: 4px; }
@@ -251,12 +253,14 @@ dialog .wide { grid-column: 1 / -1; }
     <div class="pillars">
       <section class="card span-12" aria-labelledby="h-tree">
         <div class="head"><h2 id="h-tree"><span class="tag" aria-hidden="true">⊥</span><span>Fault tree: <span id="topName"></span></span></h2></div>
-        <p class="desc">Read it from the top down: each event happens when its gate's inputs do. Select any event to edit it, add inputs under it or delete it. P is the probability of each event, assuming the basic events are independent.</p>
+        <p class="desc">Read it from the top down: each event happens when its gate's inputs do. Select any event to edit it, add inputs under it or delete it. P is the probability of each event, assuming the basic events are independent apart from the common-cause groups.</p>
         <div class="tree-wrap" id="tree"></div>
         <div class="tkey" aria-hidden="true">
           <span><svg width="30" height="28"><path d="M1 27V14A14 13 0 0 1 29 14V27Z" fill="color-mix(in srgb, #8b5cf6 30%, #12143a)" stroke="#8b5cf6" stroke-width="1.5"/></svg>AND gate: needs all its inputs</span>
           <span><svg width="30" height="28"><path d="M1 27Q15 19 29 27Q27 9 15 1Q3 9 1 27Z" fill="color-mix(in srgb, #8b5cf6 30%, #12143a)" stroke="#8b5cf6" stroke-width="1.5"/></svg>OR gate: any one input is enough</span>
+          <span><svg width="30" height="28"><path d="M1 27Q15 19 29 27Q27 9 15 1Q3 9 1 27Z" fill="color-mix(in srgb, #8b5cf6 30%, #12143a)" stroke="#8b5cf6" stroke-width="1.5"/><text x="15" y="21" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">2/3</text></svg>Voting gate: needs k of its n inputs</span>
           <span><svg width="30" height="30"><circle cx="15" cy="15" r="13" fill="color-mix(in srgb, #22d3ee 18%, #12143a)" stroke="#22d3ee" stroke-width="1.5"/></svg>Basic event, with a probability</span>
+          <span><svg width="30" height="30"><circle cx="15" cy="15" r="13" fill="color-mix(in srgb, #22d3ee 18%, #12143a)" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="4 2"/></svg>Basic event in a common-cause group</span>
           <span><svg width="30" height="30"><circle cx="15" cy="15" r="13" fill="color-mix(in srgb, #EF4444 30%, #12143a)" stroke="#EF4444" stroke-width="1.5"/></svg>Basic event in half or more of the risk</span>
         </div>
         <details class="tbl"><summary>Show the tree as a list</summary><div class="outline" id="outline"></div></details>
@@ -283,6 +287,8 @@ dialog .wide { grid-column: 1 / -1; }
           <p>A working fault tree analysis as a single HTML page with no install and no server. It starts from one outcome you want to prevent, the top event, and breaks it down through AND and OR gates to basic events whose probability you can estimate from records, trials or engineering judgement.</p>
           <ul>
             <li><b>Minimal cut sets.</b> Worked out from the tree and reduced to the smallest combinations, so you can see every route to the top event and which routes rest on a single event.</li>
+            <li><b>Voting gates.</b> A k-out-of-n gate happens when at least k of its n inputs do, such as two of three sensors failing in a two-out-of-three trip. For the cut sets it is treated as an OR of every combination of k inputs.</li>
+            <li><b>Common cause.</b> Basic events in the same common-cause group, such as identical sensors, share one common-cause failure by the beta-factor method: beta times the highest member probability, with each member keeping the rest as an independent failure. The shared event shows up in the cut sets and contributions like any other.</li>
             <li><b>Probability.</b> The top event probability is worked out exactly from the cut sets, assuming the basic events are independent. It handles an event that appears in more than one place: give it the same code in each place.</li>
             <li><b>Contribution.</b> Each basic event's share is the sum of the probabilities of the cut sets it is in, divided by the sum over all cut sets. It is a guide to where effort pays, not an exact measure.</li>
           </ul>
@@ -292,7 +298,7 @@ dialog .wide { grid-column: 1 / -1; }
         <div>
           <h3>Limits</h3>
           <ul>
-            <li><b>Independence.</b> Basic events are treated as independent. Common causes, such as one maintenance error affecting two parts, need their own basic event in each branch, or the result will be too low.</li>
+            <li><b>Independence.</b> Basic events are treated as independent apart from the common-cause groups. Other common causes, such as one maintenance error affecting two parts, need their own basic event in each branch, or the result will be too low. The beta factor is a simple model: it assumes the members are alike, and the beta value is a judgement, typically 0.01 to 0.1 for identical parts.</li>
             <li><b>Size.</b> The probability is exact for up to 18 different basic events. Above that the page shows an upper bound from the cut sets and says so.</li>
             <li><b>Not a safety case.</b> This is a prototype for learning and discussion. A fault tree for a safety-related system needs a competent person, the site's method and an independent review. Nothing on this page states that any process or product is safe.</li>
             <li><b>Illustrative example.</b> The tree and probabilities it opens with are illustrative. Data is kept in this browser, with no sign-in or change history.</li>
@@ -400,11 +406,12 @@ function inp(type, value, extra) { var a = Object.assign({ type: type, value: va
 
 
 var KEY = "sqcdp_fta_v1";
-var GATES = { or: "OR: any one input causes it", and: "AND: all inputs together cause it" };
+var GATES = { or: "OR: any one input causes it", and: "AND: all inputs together cause it", vote: "Voting: at least k of the inputs cause it" };
 
 function example() {
   function e(id, parent, gate, label) { return { id: id, parent: parent, kind: "event", gate: gate, label: label }; }
   function b(id, parent, code, label, p, src) { return { id: id, parent: parent, kind: "basic", code: code, label: label, p: p, src: src }; }
+  function c(id, parent, code, label) { var x = b(id, parent, code, label, 0.01, "Proof tests: 1 failure to trip in 100"); x.ccf = "PT"; return x; }
   return {
     version: 1,
     meta: { title: "Fault tree analysis", system: "Line 1 – Assembly, station 20 bearing press", unit: "per part made", owner: "Quality engineer", date: "2026-11-30" },
@@ -415,24 +422,39 @@ function example() {
       b("b1", "g3", "B1", "Strip guide rail worn out of position", 0.05, "PM records: rail found worn at 1 check in 20"),
       b("b2", "g3", "B2", "Strip jams on the feed", 0.002, "Downtime log: jams per part made"),
       b("b3", "g1", "B3", "Wrong depth program selected at changeover", 0.0005, "Changeover audits"),
-      b("b4", "g1", "B4", "Hydraulic pressure low during the stroke", 0.0003, "Engineering estimate"),
+      e("g5", "g1", "and", "Low pressure not stopped during the stroke"),
+      b("b4", "g5", "B4", "Hydraulic pressure low during the stroke", 0.002, "Pressure log: low-pressure strokes per part made"),
+      { id: "g6", parent: "g5", kind: "event", gate: "vote", k: 2, label: "Two of three pressure transducers fail to trip" },
+      c("b8", "g6", "B8", "Transducer PT1 fails to trip"),
+      c("b9", "g6", "B9", "Transducer PT2 fails to trip"),
+      c("b10", "g6", "B10", "Transducer PT3 fails to trip"),
       e("g2", "top", "and", "Depth fault not caught before shipping"),
       b("b5", "g2", "B5", "Part not in the 1-in-50 depth sample", 0.98, "Sampling plan: 49 parts in 50 are not gauged"),
       e("g4", "g2", "or", "End-of-line test passes the part"),
       b("b6", "g4", "B6", "Under-press too small for the test to detect", 0.3, "Trial: 3 of 10 seeded parts passed"),
       b("b7", "g4", "B7", "Function test skipped", 0.01, "Engineering estimate")
-    ]
+    ],
+    ccf: { PT: { beta: 0.1 } }
   };
 }
 
 /* ---------- storage ---------- */
 var S, storageOK = true;
 function valid(d) { return d && typeof d === "object" && d.meta && Array.isArray(d.nodes) && d.nodes.some(function (n) { return n && n.parent === null; }); }
+function norm(d) {
+  if (!d.ccf || typeof d.ccf !== "object" || Array.isArray(d.ccf)) d.ccf = {};
+  Object.keys(d.ccf).forEach(function (g) { var b = Number(d.ccf[g] && d.ccf[g].beta); d.ccf[g] = { beta: b > 0 && b < 1 ? b : 0.1 }; });
+  d.nodes.forEach(function (n) {
+    if (n.kind === "basic") { var g = String(n.ccf || "").trim().toUpperCase(); if (g) { n.ccf = g; if (!d.ccf[g]) d.ccf[g] = { beta: 0.1 }; } else delete n.ccf; }
+    if (n.gate === "vote") { var k = parseInt(n.k, 10); n.k = k >= 1 ? k : 2; }
+  });
+  return d;
+}
 function load() {
   var raw = null;
   try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
   if (raw === null) return example();
-  try { var d = JSON.parse(raw); if (valid(d)) return d; throw new Error("bad shape"); }
+  try { var d = JSON.parse(raw); if (valid(d)) return norm(d); throw new Error("bad shape"); }
   catch (e) {
     try { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } catch (e2) {}
     setTimeout(function () {
@@ -482,14 +504,39 @@ function oneIn(p) { return p > 0 && p < 0.5 ? "about 1 in " + fmtN(Math.round(1 
 /* ---------- analysis ---------- */
 // Basic events are identified by code: the same code in two places is the same event.
 function events() {
-  var map = {}, list = [], clash = [];
+  var map = {}, list = [], clash = [], groups = {}, lone = [];
   S.nodes.forEach(function (n) {
     if (n.kind !== "basic") return;
     var k = keyOf(n), p = Number(n.p);
     if (!map[k]) { map[k] = { key: k, code: n.code || "", label: n.label, p: p, src: n.src || "", count: 1 }; list.push(map[k]); }
     else { map[k].count++; if (p !== map[k].p && clash.indexOf(k) < 0) clash.push(k); }
+    if (n.ccf) { var g = groups[n.ccf] = groups[n.ccf] || []; if (g.indexOf(k) < 0) g.push(k); }
   });
-  return { map: map, list: list, clash: clash };
+  // Beta factor: each member keeps (1 - beta) of its probability as an independent failure and
+  // shares one common-cause event, beta times the highest member probability, with the rest.
+  Object.keys(groups).sort().forEach(function (g) {
+    var ks = groups[g];
+    if (ks.length < 2) { lone.push(g); return; }
+    var beta = S.ccf && S.ccf[g] ? S.ccf[g].beta : 0.1, pm = 0;
+    ks.forEach(function (k) { var e = map[k]; if (okP(e.p)) pm = Math.max(pm, e.p); e.total = e.p; e.ccf = g; if (okP(e.p)) e.p = e.p * (1 - beta); });
+    var key = "CCF:" + g;
+    map[key] = { key: key, code: g + "-CCF", label: "Common-cause failure of " + ks.map(function (k) { return map[k].code || map[k].label; }).join(", "), p: beta * pm, src: "Beta factor " + fmtN(beta, 2) + " × " + fmtP(pm) + ", the highest member probability", count: 1, isCcf: true, group: g };
+    list.push(map[key]);
+  });
+  return { map: map, list: list, clash: clash, lone: lone };
+}
+var EV = null;
+function combos(n, k) {
+  var out = [];
+  (function go(start, cur) { if (cur.length === k) { out.push(cur.slice()); return; } for (var i = start; i < n; i++) { cur.push(i); go(i + 1, cur); cur.pop(); } })(0, []);
+  return out;
+}
+function voteK(n, inputs) { var k = parseInt(n.k, 10); return Math.max(1, Math.min(inputs, k >= 1 ? k : 2)); }
+function andSets(res, sub, st) {
+  var nx = [];
+  res.forEach(function (a) { sub.forEach(function (b) { if (nx.length <= CAP) nx.push(a.concat(b.filter(function (x) { return a.indexOf(x) < 0; }))); }); });
+  if (nx.length > CAP) st.capped = true;
+  return minimise(nx.slice(0, CAP));
 }
 var CAP = 5000;
 function minimise(sets) {
@@ -503,19 +550,22 @@ function minimise(sets) {
 function cutSets(id, st) {
   var n = byId(id);
   if (!n) return [];
-  if (n.kind === "basic") return [[keyOf(n)]];
+  if (n.kind === "basic") { var key = keyOf(n), e = EV && EV.map[key]; return e && e.ccf ? [[key], ["CCF:" + e.ccf]] : [[key]]; }
   var ks = kids(id);
   if (!ks.length) { st.incomplete.push(n); return []; }
   var subs = ks.map(function (k) { return cutSets(k.id, st); });
   var res;
   if (n.gate === "and") {
     res = [[]];
-    subs.forEach(function (sub) {
-      var nx = [];
-      res.forEach(function (a) { sub.forEach(function (b) { if (nx.length <= CAP) nx.push(a.concat(b.filter(function (x) { return a.indexOf(x) < 0; }))); }); });
-      if (nx.length > CAP) st.capped = true;
-      res = minimise(nx.slice(0, CAP));
+    subs.forEach(function (sub) { res = andSets(res, sub, st); });
+  } else if (n.gate === "vote") {
+    // k out of n: an OR over every combination of k inputs, each combination an AND
+    res = [];
+    combos(subs.length, voteK(n, subs.length)).forEach(function (c) {
+      var r = [[]]; c.forEach(function (i) { r = andSets(r, subs[i], st); });
+      res = res.concat(r);
     });
+    res = minimise(res);
   } else {
     res = [];
     subs.forEach(function (sub) { res = res.concat(sub); });
@@ -545,6 +595,7 @@ function probability(sets, ev) {
 function setP(s, ev) { return s.reduce(function (a, k) { var p = ev.map[k] ? ev.map[k].p : 0; return a * (okP(p) ? p : 0); }, 1); }
 function analyse() {
   var ev = events(), st = { incomplete: [], capped: false }, r = root();
+  EV = ev;
   var nodeP = {};
   S.nodes.forEach(function (n) {
     if (n.kind === "basic") { var p = Number(n.p); nodeP[n.id] = okP(p) ? p : NaN; return; }
@@ -582,6 +633,7 @@ function renderWarnings() {
   var msgs = [];
   A.incomplete.forEach(function (n) { msgs.push("“" + (n.label || "Untitled event") + "” has a gate but no inputs, so it is left out of the results. Add inputs to it."); });
   A.badP.forEach(function (e) { msgs.push((e.code || "A basic event") + " “" + e.label + "” has no probability between 0 and 1, so it counts as 0."); });
+  A.ev.lone.forEach(function (g) { msgs.push("Common-cause group " + g + " has only one member, so it is ignored. Put at least two basic events in it."); });
   A.ev.clash.forEach(function (k) { msgs.push(k + " is used in more than one place with different probabilities. The first one is used; give them the same figure."); });
   if (A.capped) msgs.push("The tree has more than " + fmtN(CAP) + " cut sets at one gate, so some are left out and the results are incomplete.");
   if (!A.top.exact) msgs.push("The tree has more than 18 different basic events, so the top event probability is an upper bound from the cut sets, not an exact figure.");
@@ -633,10 +685,11 @@ function wrap(text, max, lines) {
   if (out.length > lines) { out = out.slice(0, lines); out[lines - 1] = out[lines - 1].replace(/\s*\S*$/, "") + "…"; }
   return out;
 }
+function gateName(n) { return n.gate === "and" ? "AND" : n.gate === "vote" ? voteK(n, Math.max(1, kids(n.id).length)) + "-out-of-" + kids(n.id).length + " voting" : "OR"; }
 function nodeDesc(n) {
   var p = A.nodeP[n.id];
-  if (n.kind === "basic") return "Basic event " + (n.code || "") + ": " + n.label + ". Probability " + fmtP(p) + ".";
-  return (n.parent === null ? "Top event" : "Intermediate event") + ", " + (n.gate === "and" ? "AND" : "OR") + " gate: " + n.label + ". Probability " + fmtP(p) + ". " + kids(n.id).length + " input" + (kids(n.id).length === 1 ? "" : "s") + ".";
+  if (n.kind === "basic") return "Basic event " + (n.code || "") + ": " + n.label + ". Probability " + fmtP(p) + "." + (n.ccf ? " In common-cause group " + n.ccf + "." : "");
+  return (n.parent === null ? "Top event" : "Intermediate event") + ", " + gateName(n) + " gate: " + n.label + ". Probability " + fmtP(p) + ". " + kids(n.id).length + " input" + (kids(n.id).length === 1 ? "" : "s") + ".";
 }
 function drawTree() {
   var box = $("#tree"); box.textContent = "";
@@ -664,11 +717,12 @@ function drawTree() {
       var cy = y + BH + 22;
       g.appendChild(sv("line", { class: "wire", x1: cx, y1: y + BH, x2: cx, y2: cy - 14 }));
       var imp = share[keyOf(n)], hot = imp && imp.share >= 0.5;
-      g.appendChild(sv("circle", { class: "bev" + (hot ? " hot" : ""), cx: cx, cy: cy, r: 14 }));
+      g.appendChild(sv("circle", { class: "bev" + (hot ? " hot" : "") + (n.ccf ? " ccf" : ""), cx: cx, cy: cy, r: 14 }));
       g.appendChild(sv("text", { class: "code", x: cx, y: cy + 4, "text-anchor": "middle" }, n.code || "?"));
+      if (n.ccf) g.appendChild(sv("text", { class: "ccft", x: cx, y: cy + 28, "text-anchor": "middle" }, "Group " + n.ccf + ", β " + fmtN(S.ccf[n.ccf] ? S.ccf[n.ccf].beta : 0.1, 2)));
     } else {
       g.appendChild(sv("path", { class: "gate " + (ks.length ? "" : "empty"), d: gatePath(n.gate, cx, y + BH + 10) }));
-      g.appendChild(sv("text", { class: "gt", x: cx, y: y + BH + 30, "text-anchor": "middle" }, n.gate === "and" ? "AND" : "OR"));
+      g.appendChild(sv("text", { class: "gt", x: cx, y: y + BH + 30, "text-anchor": "middle" }, n.gate === "and" ? "AND" : n.gate === "vote" ? voteK(n, Math.max(1, ks.length)) + "/" + ks.length : "OR"));
       if (!ks.length) g.appendChild(sv("text", { class: "need", x: cx, y: y + BH + 52, "text-anchor": "middle" }, "Needs inputs"));
     }
     g.appendChild(sv("title", {}, nodeDesc(n)));
@@ -682,7 +736,7 @@ function renderOutline() {
   var box = $("#outline"); box.textContent = "";
   function li(n) {
     var ks = n.kind === "basic" ? [] : kids(n.id);
-    var head = n.kind === "basic" ? (n.code ? n.code + " · " : "") + n.label + " (basic event, P = " + fmtP(A.nodeP[n.id]) + ")" : n.label + " (" + (n.gate === "and" ? "AND" : "OR") + " gate, P = " + fmtP(A.nodeP[n.id]) + ")";
+    var head = n.kind === "basic" ? (n.code ? n.code + " · " : "") + n.label + " (basic event, P = " + fmtP(A.nodeP[n.id]) + ")" : n.label + " (" + gateName(n) + " gate, P = " + fmtP(A.nodeP[n.id]) + ")";
     var item = el("li", null, [el("button", { class: "linkish", type: "button", text: head, onclick: function () { editNode(n.id); } })]);
     if (ks.length) { var ul = el("ul"); ks.forEach(function (k) { ul.appendChild(li(k)); }); item.appendChild(ul); }
     return item;
@@ -700,7 +754,7 @@ function renderCutSets() {
   A.sets.forEach(function (x, i) {
     var sh = x.p / A.sumP;
     tb.appendChild(el("tr", null, [el("td", { class: "num", text: String(i + 1) }),
-      el("th", { scope: "row", style: "font-weight:500" }, [x.keys.map(evName).join(" AND ")]),
+      el("th", { scope: "row", style: "font-weight:500" }, [x.keys.map(evName).sort(function (p, q) { return p.localeCompare(q, "en", { numeric: true }); }).join(" AND ")]),
       el("td", { class: "num" }, x.keys.length === 1 ? [statusEl("bad", "1")] : [String(x.keys.length)]),
       el("td", { class: "num", text: fmtP(x.p) }),
       el("td", null, [el("span", { class: "meter", "aria-hidden": "true" }, [el("i", { style: "width:" + Math.max(1, Math.round(x.p / (mx || 1) * 100)) + "%" })]), " " + Math.round(sh * 100) + "%"])]));
@@ -713,7 +767,9 @@ function renderImportance() {
   t.appendChild(el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "Basic event" }), el("th", { scope: "col", class: "num", text: "Probability" }), el("th", { scope: "col", class: "num", text: "Cut sets it is in" }), el("th", { scope: "col", text: "Contribution" }), el("th", { scope: "col", text: "Where the figure comes from" })])]));
   var tb = el("tbody");
   A.imp.forEach(function (x) {
-    tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:500" }, [evName(x.e.key), x.all ? el("div", { class: "why", text: "In every cut set" }) : null, x.e.count > 1 ? el("div", { class: "why", text: "Appears in " + x.e.count + " places in the tree" }) : null]),
+    tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:500" }, [evName(x.e.key), x.all ? el("div", { class: "why", text: "In every cut set" }) : null, x.e.count > 1 ? el("div", { class: "why", text: "Appears in " + x.e.count + " places in the tree" }) : null,
+      x.e.ccf ? el("div", { class: "why", text: "Independent part of " + fmtP(x.e.total) + "; the rest is the common cause" }) : null,
+      x.e.isCcf ? el("div", { class: "why", text: "Shared by group " + x.e.group }) : null]),
       el("td", { class: "num", text: fmtP(x.e.p) }), el("td", { class: "num", text: x.n + " of " + A.sets.length }),
       el("td", null, [el("span", { class: "meter", "aria-hidden": "true" }, [el("i", { style: "width:" + Math.round(x.share * 100) + "%" })]), " " + Math.round(x.share * 100) + "%"]),
       el("td", { text: x.e.src || "–" })]));
@@ -733,32 +789,48 @@ function editNode(id) {
   }
   I.gate = el("select"); Object.keys(GATES).forEach(function (k) { var op = el("option", { value: k, text: GATES[k] }); if ((n.gate || "or") === k) op.selected = true; I.gate.appendChild(op); });
   var gateF = field("Gate", I.gate);
+  I.k = inp("number", n.gate === "vote" ? voteK(n, Math.max(ks.length, 1)) : 2, { min: 1, step: 1 });
+  var kF = field("k: inputs needed", I.k);
+  I.ccf = inp("text", n.ccf || "", { maxlength: 12, placeholder: "Leave blank if none" });
+  I.beta = inp("text", n.ccf && S.ccf[n.ccf] ? S.ccf[n.ccf].beta : 0.1, { inputmode: "decimal" });
+  var ccfF = field("Common-cause group", I.ccf), betaF = field("Beta factor for the group", I.beta);
   I.code = inp("text", n.code || (n.kind === "basic" ? "" : nextCode()), { maxlength: 12 });
   I.p = inp("text", n.p === undefined || n.p === null ? "" : n.p, { inputmode: "decimal", placeholder: "e.g. 0.002, 2e-3, 1 in 500 or 0.2%" });
   I.src = inp("text", n.src || "", { placeholder: "Records, trial or estimate" });
   var codeF = field("Code", I.code), pF = field("Probability (" + (S.meta.unit || "per demand") + ")", I.p), srcF = el("label", { class: "f wide" }, ["Where the figure comes from", I.src]);
   var pHint = el("p", { class: "hint", role: "status" });
-  [gateF, codeF, pF, srcF].forEach(function (x) { f.appendChild(x); });
+  [gateF, kF, codeF, pF, srcF, ccfF, betaF].forEach(function (x) { f.appendChild(x); });
   body.appendChild(f); body.appendChild(pHint);
   function kind() { return I.kind ? I.kind.value : n.kind; }
   function sync() {
     var b = kind() === "basic";
-    gateF.style.display = b ? "none" : ""; [codeF, pF, srcF].forEach(function (x) { x.style.display = b ? "" : "none"; });
-    if (!b) { pHint.textContent = ks.length ? ks.length + " input" + (ks.length === 1 ? "" : "s") + ". Use the buttons below to add more." : "This event needs at least one input. Add one with the buttons below."; return; }
+    gateF.style.display = b ? "none" : ""; kF.style.display = !b && I.gate.value === "vote" ? "" : "none"; [codeF, pF, srcF, ccfF].forEach(function (x) { x.style.display = b ? "" : "none"; });
+    var g = I.ccf.value.trim().toUpperCase(); betaF.style.display = b && g ? "" : "none";
+    if (g && S.ccf[g] && document.activeElement !== I.beta && I.ccf === document.activeElement) I.beta.value = S.ccf[g].beta;
+    if (!b) { pHint.textContent = (ks.length ? ks.length + " input" + (ks.length === 1 ? "" : "s") + ". Use the buttons below to add more." : "This event needs at least one input. Add one with the buttons below.") + (I.gate.value === "vote" ? " A voting gate happens when at least k of its inputs do; k of 1 is an OR gate and k equal to the number of inputs is an AND gate." : ""); return; }
     var p = parseP(I.p.value), code = I.code.value.trim().toUpperCase();
     var same = code && S.nodes.filter(function (o) { return o.id !== n.id && o.kind === "basic" && String(o.code || "").trim().toUpperCase() === code; })[0];
     pHint.textContent = (okP(p) ? "P = " + fmtP(p) + (oneIn(p) ? ", " + oneIn(p) : "") + "." : I.p.value.trim() ? "Enter a probability between 0 and 1." : "Enter a probability between 0 and 1.") +
-      (same ? " " + code + " is also used for “" + same.label + "”: the same code means the same event, so give both the same probability." : "");
+      (same ? " " + code + " is also used for “" + same.label + "”: the same code means the same event, so give both the same probability." : "") +
+      (g ? " Events in group " + g + " share one common-cause failure, beta times the highest member probability; each keeps the rest as an independent failure. The beta factor applies to the whole group." : "");
   }
-  [I.p, I.code].forEach(function (x) { x.addEventListener("input", sync); }); if (I.kind) I.kind.addEventListener("change", sync);
+  [I.p, I.code, I.ccf].forEach(function (x) { x.addEventListener("input", sync); }); I.gate.addEventListener("change", sync); if (I.kind) I.kind.addEventListener("change", sync);
   sync();
   function apply() {
     if (!I.label.value.trim()) { I.label.focus(); I.label.setCustomValidity("Describe the event."); I.label.reportValidity(); I.label.addEventListener("input", function () { I.label.setCustomValidity(""); }, { once: true }); return false; }
     if (kind() === "basic") {
       var p = parseP(I.p.value);
       if (!okP(p)) { I.p.focus(); I.p.setCustomValidity("Enter a probability between 0 and 1, such as 0.002, 1 in 500 or 0.2%."); I.p.reportValidity(); I.p.addEventListener("input", function () { I.p.setCustomValidity(""); }, { once: true }); return false; }
-      n.kind = "basic"; n.p = p; n.code = I.code.value.trim().toUpperCase() || nextCode(); n.src = I.src.value.trim(); delete n.gate;
-    } else { n.kind = "event"; n.gate = I.gate.value; delete n.p; delete n.code; delete n.src; }
+      var g = I.ccf.value.trim().toUpperCase(), beta = parseP(I.beta.value);
+      if (g && !(beta > 0 && beta < 1)) { I.beta.focus(); I.beta.setCustomValidity("Enter a beta factor between 0 and 1, such as 0.1 or 10%."); I.beta.reportValidity(); I.beta.addEventListener("input", function () { I.beta.setCustomValidity(""); }, { once: true }); return false; }
+      n.kind = "basic"; n.p = p; n.code = I.code.value.trim().toUpperCase() || nextCode(); n.src = I.src.value.trim(); delete n.gate; delete n.k;
+      if (g) { n.ccf = g; S.ccf[g] = { beta: beta }; } else delete n.ccf;
+    } else {
+      var k = parseInt(I.k.value, 10);
+      if (I.gate.value === "vote" && !(k >= 1 && (!ks.length || k <= ks.length))) { I.k.focus(); I.k.setCustomValidity("Enter a whole number from 1 to " + (ks.length || "the number of inputs") + "."); I.k.reportValidity(); I.k.addEventListener("input", function () { I.k.setCustomValidity(""); }, { once: true }); return false; }
+      n.kind = "event"; n.gate = I.gate.value; delete n.p; delete n.code; delete n.src; delete n.ccf;
+      if (n.gate === "vote") n.k = k; else delete n.k;
+    }
     n.label = I.label.value.trim();
   }
   var extra = [];
@@ -798,7 +870,7 @@ $("#btnExport").addEventListener("click", function () { download(JSON.stringify(
 $("#fileImport").addEventListener("change", function () {
   var f = this.files[0]; if (!f) return; var input = this;
   f.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); S = d; commit(); }
+    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); S = norm(d); commit(); }
     catch (e) { banner("That file is not fault tree data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
     input.value = "";
   });
