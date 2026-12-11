@@ -224,3 +224,42 @@ test.describe('red-x.html Isoplot', () => {
     await expect(dlg).toHaveCount(1);
   });
 });
+
+test.describe('bowtie.html risk matrix', () => {
+  test('rates each consequence before barriers and today', async ({ page }) => {
+    await open(page, 'bowtie');
+    const rows = await page.$$eval('#tRisk tbody tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('.band')].map((b) => b.textContent)));
+    expect(rows).toEqual([['High 16', 'Medium 6'], ['Medium 8', 'Medium 6'], ['Medium 8', 'Low 4']]);
+    // Each rated pair is placed in the matrix: dashed before barriers, filled today.
+    await expect(page.locator('table.rmx .rk.was')).toHaveCount(3);
+    await expect(page.locator('table.rmx .rk.now')).toHaveCount(3);
+    await expect(page.locator('#tRisk tbody tr').nth(1)).toContainText('not fully effective');
+  });
+
+  test('uses the band edges and flags a high residual risk', async ({ page }) => {
+    await open(page, 'bowtie');
+    const dlg = page.locator('dialog[open]');
+    for (const [sev, lik, want] of [['1', '4', 'Low 4'], ['5', '1', 'Medium 5'], ['3', '3', 'Medium 9'], ['5', '2', 'High 10'], ['4', '4', 'High 16'], ['4', '5', 'Very high 20']]) {
+      await page.locator('.bt .cons').first().click();
+      await page.locator('#inspect').getByRole('button', { name: 'Edit', exact: true }).click();
+      await dlg.getByLabel('Severity today').selectOption(sev);
+      await dlg.getByLabel('Likelihood today').selectOption(lik);
+      await dlg.locator('button.primary').click();
+      await expect(page.locator('#tRisk tbody tr').first().locator('.band').nth(1)).toHaveText(want);
+    }
+    await expect(page.locator('#tRisk tbody tr').first()).toContainText('Reduce the risk further');
+  });
+
+  test('keeps older saved data that has no ratings', async ({ page }) => {
+    await open(page, 'bowtie');
+    // Saved before the ratings existed: a consequence with no sev, lik, rsev or rlik.
+    await page.evaluate(() => localStorage.setItem('sqcdp_bowtie_v1', JSON.stringify({
+      version: 1, meta: { title: 'Bowtie', topEvent: 'Loss of control' },
+      threats: [{ id: 't1', text: 'A threat', barriers: [] }],
+      cons: [{ id: 'c1', text: 'A consequence', barriers: [{ id: 'm1', name: 'A barrier', status: 'effective' }] }],
+    })));
+    await page.reload();
+    await expect(page.locator('#tRisk tbody tr').first()).toContainText('Rate the risk today');
+    await expect(page.locator('table.rmx .rk')).toHaveCount(0);
+  });
+});
