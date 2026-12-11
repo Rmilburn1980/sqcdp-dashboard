@@ -120,7 +120,7 @@ test.describe('Related tools', () => {
 // the example data changed: check it was meant, then update the expectation.
 const HEADLINES = {
   fmea: ['Highest RPN', '315', '315 → 72', '77% lower'],
-  fta: ['2.7 × 10⁻⁴', 'about 1 in 3,694', 'B3 + B5 + B6, 54% of the total'],
+  fta: ['1.8 × 10⁻⁴', 'about 1 in 5,517', 'B3 + B5 + B6, 80% of the total'],
   'red-x': ['Part to part', '79% of the total average range', 'End count 12, 99% confidence'],
   bowtie: ['3 of 4 threats', '2 of 3 consequences'],
   dmaic: ['4.70% → 1.43%', '70% lower than the baseline mean', 'p < 0.001'],
@@ -261,5 +261,56 @@ test.describe('bowtie.html risk matrix', () => {
     await page.reload();
     await expect(page.locator('#tRisk tbody tr').first()).toContainText('Rate the risk today');
     await expect(page.locator('table.rmx .rk')).toHaveCount(0);
+  });
+});
+
+test.describe('fta.html voting gate and common cause', () => {
+  async function editFromList(page, name) {
+    const list = page.locator('details.tbl');
+    if (!(await list.evaluate((d) => d.open))) await list.locator('summary').click();
+    await page.locator('#outline').getByRole('button', { name }).click();
+  }
+
+  test('expands the 2-out-of-3 gate and the shared common-cause event', async ({ page }) => {
+    await open(page, 'fta');
+    // Checked by brute force over all 2^11 states of the 11 basic events: 1.81 × 10^-4.
+    await expect(page.locator('#summary')).toContainText('about 1 in 5,517');
+    await expect(page.locator('#outline')).toContainText('Two of three pressure transducers fail to trip (2-out-of-3 voting gate, P = 1.2 × 10⁻³)');
+    const rows = page.locator('#tCut tbody tr');
+    await expect(rows).toHaveCount(12);
+    await expect(page.locator('#tCut')).toContainText('B8 Transducer PT1 fails to trip AND B9 Transducer PT2 fails to trip');
+    await expect(page.locator('#tImp')).toContainText('Beta factor 0.10 × 0.01, the highest member probability');
+  });
+
+  test('changes k, refuses more than the inputs, and drops a group with one member', async ({ page }) => {
+    await open(page, 'fta');
+    const dlg = page.locator('dialog[open]');
+    await editFromList(page, /^Two of three pressure transducers/);
+    await dlg.getByLabel('k: inputs needed').fill('4');
+    await dlg.locator('button.primary').click();
+    await expect(dlg).toHaveCount(1);
+    await dlg.getByLabel('k: inputs needed').fill('3');
+    await dlg.locator('button.primary').click();
+    // 3 of 3: (0.009)^3 independent, or the 0.001 common cause.
+    await expect(page.locator('#outline')).toContainText('(3-out-of-3 voting gate, P = 1 × 10⁻³)');
+    for (const name of [/^B9 · Transducer PT2/, /^B10 · Transducer PT3/]) {
+      await editFromList(page, name);
+      await dlg.getByLabel('Common-cause group').fill('');
+      await dlg.locator('button.primary').click();
+    }
+    await expect(page.locator('#warn')).toContainText('Common-cause group PT has only one member');
+    await expect(page.locator('#tImp')).not.toContainText('PT-CCF');
+  });
+
+  test('loads a tree saved before voting gates and groups existed', async ({ page }) => {
+    await open(page, 'fta');
+    await page.evaluate(() => localStorage.setItem('sqcdp_fta_v1', JSON.stringify({
+      version: 1, meta: { title: 'Fault tree analysis', unit: 'per demand' },
+      nodes: [{ id: 'top', parent: null, kind: 'event', gate: 'or', label: 'Top' },
+        { id: 'a', parent: 'top', kind: 'basic', code: 'B1', label: 'A', p: 0.1 },
+        { id: 'b', parent: 'top', kind: 'basic', code: 'B2', label: 'B', p: 0.2 }],
+    })));
+    await page.reload();
+    await expect(page.locator('#summary')).toContainText('0.28');
   });
 });
