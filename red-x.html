@@ -218,7 +218,7 @@ dialog .slot .btn { align-self: flex-start; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .head .acts { display: flex; gap: 8px; flex-wrap: wrap; }
-@media (max-width: 640px) { .card .head:has(.acts) { flex-wrap: wrap; } }
+@media (max-width: 640px) { .card .head.has-acts { flex-wrap: wrap; } }
 .isogrid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; align-items: start; }
 @media (max-width: 900px) { .isogrid { grid-template-columns: 1fr; } }
 .chart .iso-pt { fill: var(--brand); opacity: .9; }
@@ -287,7 +287,7 @@ dialog .slot .btn { align-self: flex-start; }
       </section>
 
       <section class="card span-12" aria-labelledby="h-pc">
-        <div class="head"><h2 id="h-pc"><span class="tag" aria-hidden="true">3</span>Paired comparisons</h2><div class="acts"><button class="btn small" type="button" id="btnFmea">Send to the FMEA</button><button class="btn small" type="button" id="btnPcAdd">Add parameter</button><button class="btn small" type="button" data-csv="tPc" data-name="red-x-paired-comparisons" aria-label="Download the paired comparisons as CSV">CSV</button></div></div>
+        <div class="head has-acts"><h2 id="h-pc"><span class="tag" aria-hidden="true">3</span>Paired comparisons</h2><div class="acts"><button class="btn small" type="button" id="btnFmea">Send to the FMEA</button><button class="btn small" type="button" id="btnPcAdd">Add parameter</button><button class="btn small" type="button" data-csv="tPc" data-name="red-x-paired-comparisons" aria-label="Download the paired comparisons as CSV">CSV</button></div></div>
         <p class="desc">Measure candidate causes on good and bad parts, then rank each with Tukey's end-count test: put all the readings in order and count how many at each end come from one group only before the groups mix. An end count of 6 gives 90% confidence of a real difference, 7 gives 95%, 10 gives 99% and 13 gives 99.9%. The highest is the Red X candidate.</p>
         <div class="scroll-x"><table class="data" id="tPc"></table></div>
       </section>

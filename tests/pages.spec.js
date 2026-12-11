@@ -28,6 +28,29 @@ async function open(page, name) {
   return errors;
 }
 
+// Puts a value in the page's storage before its script runs, once per tab. Writing it from the
+// test and then reloading can lose the write, as the reload may read storage before it lands.
+async function seed(page, key, value) {
+  await page.addInitScript(([k, v]) => {
+    // The mark is kept in storage too: WebKit clears window.name between file pages.
+    const mark = '__test_seeded:' + k;
+    if (localStorage.getItem(mark)) return;
+    localStorage.setItem(k, v);
+    localStorage.setItem(mark, '1');
+  }, [key, value]);
+}
+
+// Waits until a write the page made to storage can be seen from another tab. Navigating straight
+// after a write can otherwise load the next page before the write has reached the browser's store.
+async function settle(page, key) {
+  const want = await page.evaluate((k) => localStorage.getItem(k), key);
+  const probe = await page.context().newPage();
+  await probe.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+  await probe.goto(url('fta'));
+  await expect.poll(() => probe.evaluate((k) => localStorage.getItem(k), key)).toBe(want);
+  await probe.close();
+}
+
 for (const name of PAGES) {
   test.describe(`${name}.html`, () => {
     for (const width of [1280, 390]) {
@@ -37,7 +60,15 @@ for (const name of PAGES) {
         expect(errors).toEqual([]);
         await expect(page.locator('h1')).toHaveCount(1);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-        expect(overflow).toBeLessThanOrEqual(0);
+        // On failure, name what causes it: the deepest elements whose hiding removes the most width.
+        const wide = overflow > 0 ? await page.evaluate(() => {
+          const sw = () => document.documentElement.scrollWidth, base = sw();
+          const name = (e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : ''}`;
+          const all = [...document.querySelectorAll('body *')].map((e) => { const d = e.style.display; e.style.display = 'none'; const w = sw(); e.style.display = d; return { e, w }; }).filter((x) => x.w < base);
+          const best = Math.min(...all.map((x) => x.w)), top = all.filter((x) => x.w === best).map((x) => x.e);
+          return top.filter((e) => !top.some((o) => o !== e && e.contains(o))).slice(0, 6).map(name);
+        }) : [];
+        expect(overflow, wide.join(', ')).toBeLessThanOrEqual(0);
       });
     }
 
@@ -184,6 +215,21 @@ test.describe('dmaic.html capability', () => {
     await expect(page.locator('#grr')).toContainText('Acceptable');
   });
 
+  test('checks the measurements for normality and warns when they are not normal', async ({ page }) => {
+    await open(page, 'dmaic');
+    const rows = await page.$$eval('#tCap tbody tr', (trs) => Object.fromEntries(trs.map((tr) => [tr.querySelector('th').textContent, [...tr.querySelectorAll('td')].map((td) => td.textContent)])));
+    // Checked against statsmodels' normal_ad, which uses the same corrected statistic and p-value.
+    expect(rows['Normality: Anderson-Darling p (below 0.05 is not normal)']).toEqual(['0.64', '0.086']);
+    await expect(page.locator('#capVerdict')).not.toContainText('do not look normal');
+    // Two streams mixed: most parts near 11.98 mm, one subgroup near 12.06 mm.
+    await page.locator('#btnCap').click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Measurements after the change').fill(['11.98, 11.981, 11.979, 11.982, 11.98', '11.978, 11.981, 11.98, 11.979, 11.983', '11.98, 11.982, 11.977, 11.981, 11.98', '11.979, 11.98, 11.982, 11.978, 11.981', '12.06, 12.061, 12.059, 12.062, 12.06'].join('\n'));
+    await dlg.locator('button.primary').click();
+    await expect(page.locator('#tCap')).toContainText('< 0.005, not normal');
+    await expect(page.locator('#capVerdict')).toContainText('The measurements after the change do not look normal (Anderson-Darling p below 0.005)');
+  });
+
   test('applies the gauge R&R guidelines and rejects limits the wrong way round', async ({ page }) => {
     await open(page, 'dmaic');
     const dlg = page.locator('dialog[open]');
@@ -251,14 +297,13 @@ test.describe('bowtie.html risk matrix', () => {
   });
 
   test('keeps older saved data that has no ratings', async ({ page }) => {
-    await open(page, 'bowtie');
     // Saved before the ratings existed: a consequence with no sev, lik, rsev or rlik.
-    await page.evaluate(() => localStorage.setItem('sqcdp_bowtie_v1', JSON.stringify({
+    await seed(page, 'sqcdp_bowtie_v1', JSON.stringify({
       version: 1, meta: { title: 'Bowtie', topEvent: 'Loss of control' },
       threats: [{ id: 't1', text: 'A threat', barriers: [] }],
       cons: [{ id: 'c1', text: 'A consequence', barriers: [{ id: 'm1', name: 'A barrier', status: 'effective' }] }],
-    })));
-    await page.reload();
+    }));
+    await open(page, 'bowtie');
     await expect(page.locator('#tRisk tbody tr').first()).toContainText('Rate the risk today');
     await expect(page.locator('table.rmx .rk')).toHaveCount(0);
   });
@@ -303,14 +348,13 @@ test.describe('fta.html voting gate and common cause', () => {
   });
 
   test('loads a tree saved before voting gates and groups existed', async ({ page }) => {
-    await open(page, 'fta');
-    await page.evaluate(() => localStorage.setItem('sqcdp_fta_v1', JSON.stringify({
+    await seed(page, 'sqcdp_fta_v1', JSON.stringify({
       version: 1, meta: { title: 'Fault tree analysis', unit: 'per demand' },
       nodes: [{ id: 'top', parent: null, kind: 'event', gate: 'or', label: 'Top' },
         { id: 'a', parent: 'top', kind: 'basic', code: 'B1', label: 'A', p: 0.1 },
         { id: 'b', parent: 'top', kind: 'basic', code: 'B2', label: 'B', p: 0.2 }],
-    })));
-    await page.reload();
+    }));
+    await open(page, 'fta');
     await expect(page.locator('#summary')).toContainText('0.28');
   });
 });
@@ -324,6 +368,7 @@ test.describe('sending rows to the FMEA', () => {
     await expect(dlg.getByLabel('Failure mode', { exact: true })).toHaveValue('Bearing press depth: depth below 11.94 mm');
     await dlg.locator('button.primary').click();
     await expect(page.locator('#sentNote')).toContainText('Sent to the process FMEA');
+    await settle(page, 'sqcdp_handoff_v1');
 
     await open(page, 'board');
     await page.getByRole('button', { name: 'Send to the FMEA' }).click();
@@ -333,6 +378,7 @@ test.describe('sending rows to the FMEA', () => {
     await dlg.getByLabel('Failure mode', { exact: true }).fill('Joint under-torqued: driver clutch drift');
     await dlg.locator('button.primary').click();
     await expect(page.locator('#d8')).toContainText('Sent to the process FMEA on');
+    await settle(page, 'sqcdp_handoff_v1');
 
     await open(page, 'fmea');
     await expect(page.locator('#handoff')).toContainText('2 rows were sent to this FMEA');
@@ -344,20 +390,23 @@ test.describe('sending rows to the FMEA', () => {
     await expect(page.locator('main')).toContainText('Joint under-torqued: driver clutch drift');
     await expect(page.locator('main')).toContainText('From 8D: Customer return');
     expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+    await settle(page, 'sqcdp_handoff_v1');
     await page.reload();
     await expect(page.locator('#handoff')).toHaveCount(0);
   });
 
-  test('the FMEA can leave or discard rows sent to it, and ignores a broken queue', async ({ page }) => {
+  test('the FMEA can leave or discard rows sent to it', async ({ page }) => {
+    await seed(page, 'sqcdp_handoff_v1', JSON.stringify([{ id: 'x', from: 'red-x', row: { mode: 'M', cause: 'C' } }]));
     await open(page, 'fmea');
-    await page.evaluate(() => localStorage.setItem('sqcdp_handoff_v1', JSON.stringify([{ id: 'x', from: 'red-x', row: { mode: 'M', cause: 'C' } }])));
-    await page.reload();
     await page.getByRole('button', { name: 'Not now' }).click();
     await page.reload();
     page.once('dialog', (d) => d.accept());
     await page.getByRole('button', { name: 'Discard' }).click();
     expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
-    await page.evaluate(() => localStorage.setItem('sqcdp_handoff_v1', '{not json'));
+  });
+
+  test('the FMEA ignores a broken queue', async ({ page }) => {
+    await seed(page, 'sqcdp_handoff_v1', '{not json');
     const errors = await open(page, 'fmea');
     expect(errors).toEqual([]);
     await expect(page.locator('#handoff')).toHaveCount(0);
@@ -418,11 +467,8 @@ test.describe('imports and saved data that cannot be shown', () => {
     });
 
     test(`${name}.html falls back to the example when saved data cannot be shown`, async ({ page }) => {
-      await open(page, name);
-      await page.evaluate(([k, d]) => localStorage.setItem(k, JSON.stringify(d)), [KEYS[name], BROKEN[name]]);
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(e.message));
-      await page.reload();
+      await seed(page, KEYS[name], JSON.stringify(BROKEN[name]));
+      const errors = await open(page, name);
       await expect(page.locator('.banner').first()).toContainText('could not be shown, so the example is shown instead');
       expect(errors).toEqual([]);
       const kept = await page.evaluate((k) => Object.keys(localStorage).filter((x) => x.startsWith(k + '-unreadable-')).length, KEYS[name]);
@@ -568,7 +614,6 @@ test.describe('fta.html failure rates and larger trees', () => {
   });
 
   test('gives an exact top event probability for a tree of 30 basic events', async ({ page }) => {
-    await open(page, 'fta');
     // An OR of 29 ANDs, each of two neighbouring events in a row of 30 (E0 AND E1, E1 AND E2, ...),
     // each event 0.2. The top event is "two neighbours both fail".
     const nodes = [{ id: 'top', parent: null, kind: 'event', gate: 'or', label: 'Top' }];
@@ -581,8 +626,8 @@ test.describe('fta.html failure rates and larger trees', () => {
     for (let i = 1; i < 30; i++) [ok, bad] = [(ok + bad) * 0.8, ok * 0.2];
     const exact = 1 - ok - bad; // 0.6386
     expect(exact).toBeCloseTo(0.6386, 4);
-    await page.evaluate((n) => localStorage.setItem('sqcdp_fta_v1', JSON.stringify({ version: 1, meta: { title: 'Big tree', unit: '' }, nodes: n })), nodes);
-    await page.reload();
+    await seed(page, 'sqcdp_fta_v1', JSON.stringify({ version: 1, meta: { title: 'Big tree', unit: '' }, nodes }));
+    await open(page, 'fta');
     await expect(page.locator('#warn')).not.toContainText('upper bound');
     // The upper bound from the cut sets would be 1 - 0.96^29 = 0.694.
     await expect(page.locator('#summary')).toContainText('0.639');
