@@ -184,6 +184,21 @@ test.describe('dmaic.html capability', () => {
     await expect(page.locator('#grr')).toContainText('Acceptable');
   });
 
+  test('checks the measurements for normality and warns when they are not normal', async ({ page }) => {
+    await open(page, 'dmaic');
+    const rows = await page.$$eval('#tCap tbody tr', (trs) => Object.fromEntries(trs.map((tr) => [tr.querySelector('th').textContent, [...tr.querySelectorAll('td')].map((td) => td.textContent)])));
+    // Checked against statsmodels' normal_ad, which uses the same corrected statistic and p-value.
+    expect(rows['Normality: Anderson-Darling p (below 0.05 is not normal)']).toEqual(['0.64', '0.086']);
+    await expect(page.locator('#capVerdict')).not.toContainText('do not look normal');
+    // Two streams mixed: most parts near 11.98 mm, one subgroup near 12.06 mm.
+    await page.locator('#btnCap').click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Measurements after the change').fill(['11.98, 11.981, 11.979, 11.982, 11.98', '11.978, 11.981, 11.98, 11.979, 11.983', '11.98, 11.982, 11.977, 11.981, 11.98', '11.979, 11.98, 11.982, 11.978, 11.981', '12.06, 12.061, 12.059, 12.062, 12.06'].join('\n'));
+    await dlg.locator('button.primary').click();
+    await expect(page.locator('#tCap')).toContainText('< 0.005, not normal');
+    await expect(page.locator('#capVerdict')).toContainText('The measurements after the change do not look normal (Anderson-Darling p below 0.005)');
+  });
+
   test('applies the gauge R&R guidelines and rejects limits the wrong way round', async ({ page }) => {
     await open(page, 'dmaic');
     const dlg = page.locator('dialog[open]');
