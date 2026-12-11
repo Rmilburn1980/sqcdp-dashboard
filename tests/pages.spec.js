@@ -32,10 +32,11 @@ async function open(page, name) {
 // test and then reloading can lose the write, as the reload may read storage before it lands.
 async function seed(page, key, value) {
   await page.addInitScript(([k, v]) => {
-    const mark = '|seeded:' + k;
-    if (window.name.includes(mark)) return;
+    // The mark is kept in storage too: WebKit clears window.name between file pages.
+    const mark = '__test_seeded:' + k;
+    if (localStorage.getItem(mark)) return;
     localStorage.setItem(k, v);
-    window.name += mark;
+    localStorage.setItem(mark, '1');
   }, [key, value]);
 }
 
@@ -48,7 +49,11 @@ for (const name of PAGES) {
         expect(errors).toEqual([]);
         await expect(page.locator('h1')).toHaveCount(1);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-        expect(overflow).toBeLessThanOrEqual(0);
+        // On failure, name the outermost elements that reach past the right edge.
+        const wide = overflow > 0 ? await page.evaluate(() => [...document.querySelectorAll('body *')]
+          .filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1 && !(e.parentElement && e.parentElement.getBoundingClientRect().right > window.innerWidth + 1))
+          .slice(0, 5).map((e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).join('.') : ''} right=${Math.round(e.getBoundingClientRect().right)}`)) : [];
+        expect(overflow, wide.join('; ')).toBeLessThanOrEqual(0);
       });
     }
 
