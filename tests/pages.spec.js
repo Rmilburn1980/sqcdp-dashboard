@@ -55,9 +55,13 @@ for (const name of PAGES) {
           const name = (e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : ''}`;
           const path = []; let node = document.body;
           for (;;) {
-            const kid = [...node.children].find((c) => { const d = c.style.display; c.style.display = 'none'; const fixed = !over(); c.style.display = d; return fixed; });
-            if (!kid) break;
-            path.push(name(kid) + ' w=' + Math.round(kid.getBoundingClientRect().width) + ' sw=' + kid.scrollWidth); node = kid;
+            let kid = [...node.children].find((c) => { const d = c.style.display; c.style.display = 'none'; const fixed = !over(); c.style.display = d; return fixed; });
+            let note = '';
+            // Several children at fault: follow the one whose content reaches furthest.
+            if (!kid) { kid = [...node.children].sort((x, y) => y.scrollWidth - x.scrollWidth)[0]; note = ' (one of several)'; }
+            if (!kid || kid.scrollWidth <= window.innerWidth && kid.getBoundingClientRect().right <= window.innerWidth) break;
+            path.push(name(kid) + ' w=' + Math.round(kid.getBoundingClientRect().width) + ' sw=' + kid.scrollWidth + note); node = kid;
+            if (path.length > 25) break;
           }
           return path;
         }) : [];
