@@ -61,14 +61,18 @@ for (const name of PAGES) {
         await expect(page.locator('h1')).toHaveCount(1);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         // On failure, find what causes it: the deepest elements whose hiding narrows the page.
+        if (overflow > 0) await page.waitForTimeout(1500);
+        const later = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         const wide = overflow > 0 ? await page.evaluate(() => {
           const sw = () => document.documentElement.scrollWidth, base = sw();
+          const first = base; document.body.style.display = 'none'; void document.body.offsetHeight; document.body.style.display = ''; const afterRelayout = sw();
+          if (afterRelayout <= window.innerWidth) return [`stale: ${first} before a forced relayout, ${afterRelayout} after`];
           const name = (e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : ''}`;
           const hits = [...document.querySelectorAll('body *')].filter((e) => { const d = e.style.display; e.style.display = 'none'; const less = sw() < base; e.style.display = d; return less; });
           return hits.filter((e) => !hits.some((o) => o !== e && e.contains(o))).slice(0, 8)
             .map((e) => `${name(e)} in ${name(e.parentElement)} left=${Math.round(e.getBoundingClientRect().left)} w=${Math.round(e.getBoundingClientRect().width)} sw=${e.scrollWidth}`);
         }) : [];
-        expect(overflow, wide.join('; ')).toBeLessThanOrEqual(0);
+        expect(overflow, `after 1.5 s: ${later}; ` + wide.join('; ')).toBeLessThanOrEqual(0);
       });
     }
 
