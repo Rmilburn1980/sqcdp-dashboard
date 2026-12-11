@@ -298,6 +298,7 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
 @media (forced-colors: active) {
   .cross button span.sym { forced-color-adjust: none; }
 }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -316,6 +317,7 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
 
   <div class="toolbar" role="toolbar" aria-label="Board tools">
     <button class="btn primary" type="button" data-edit="meta">Board details and targets</button>
+    <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
     <button class="btn" type="button" id="btnExport">Export data</button>
     <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
     <input type="file" id="fileImport" accept="application/json,.json" hidden>
@@ -1064,19 +1066,39 @@ function renderKaizen() {
   if (k.by || k.date) kt.appendChild(el("span", { style: "color:var(--ink-2)", text: "Completed by " + (k.by || "–") + (k.date ? ", " + fmtDate(k.date) : "") + "." }));
 }
 
-function commit() { save(); render(); }
+function commit() { remember(); save(); render(); }
+/* Undo: the last 20 saved states, in memory only. A change that only moves a selection is not counted. */
+var UNDO = [], LAST = null;
+function snapshot() { return { full: JSON.stringify(S), key: JSON.stringify(S, function (k, v) { return k === "sel" ? undefined : v; }) }; }
+function syncUndo() { var b = $("#btnUndo"); if (b) { b.disabled = !UNDO.length; b.title = UNDO.length ? "Undo the last change (Ctrl+Z)" : "Nothing to undo"; } }
+function remember() {
+  var now = snapshot();
+  if (LAST && LAST.key !== now.key) { UNDO.push(LAST); if (UNDO.length > 20) UNDO.shift(); }
+  LAST = now; syncUndo();
+}
+function undo() {
+  if (!UNDO.length) return;
+  var prev = UNDO.pop(); S = JSON.parse(prev.full); LAST = prev; syncUndo(); save(); render();
+  var b = document.getElementById("undoNote"); if (b) b.remove();
+  b = banner("Undone. " + (UNDO.length ? UNDO.length + " more change" + (UNDO.length === 1 ? "" : "s") + " can be undone." : "Nothing more to undo."), [["Dismiss", function (x) { x.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+}
 /* Accept imported data only if it renders: otherwise put the old data back and save nothing. */
 function accept(d) {
   var old = S; S = d;
   try { render(); } catch (e) { S = old; render(); throw e; }
-  save();
+  remember(); save();
 }
 /* First render. If the data saved in this browser cannot be shown, keep a copy of it and show the example. */
 function startUp() {
-  try { render(); return; } catch (e) {}
+  var u = $("#btnUndo"); if (u) u.addEventListener("click", undo);
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === "z" || e.key === "Z") && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable && !document.querySelector("dialog[open]")) { e.preventDefault(); undo(); }
+  });
+  try { render(); LAST = snapshot(); syncUndo(); return; } catch (e) {}
   var raw = null;
   try { raw = localStorage.getItem(KEY); if (raw !== null) { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } } catch (e2) {}
-  S = example(); render();
+  S = example(); render(); LAST = snapshot(); syncUndo();
   banner("The data saved in this browser could not be shown, so the example is shown instead. A copy of it has been kept and nothing has been saved over it.", [
     ["Download the copy", function () { download(raw || "", "unreadable-data.json", "application/json"); }],
     ["Dismiss", function (b) { b.remove(); }]]);

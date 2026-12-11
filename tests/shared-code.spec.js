@@ -11,7 +11,7 @@ const SRC = Object.fromEntries(PAGES.map((p) => [p, fs.readFileSync(path.join(RO
 
 // Helpers every page shares. Page-specific functions (example, load, render, ...) are left out.
 const SHARED_FUNCTIONS = ['$', 'el', 'sv', 'num', 'pad', 'iso', 'parseISO', 'fmtDay', 'fmtDate', 'fmtShort', 'fmtN', 'clone',
-  'banner', 'save', 'download', 'showTip', 'hideTip', 'statusEl', 'vsTarget', 'ticks', 'commit', 'accept', 'startUp', 'openDialog', 'field', 'inp'];
+  'banner', 'save', 'download', 'showTip', 'hideTip', 'statusEl', 'vsTarget', 'ticks', 'commit', 'snapshot', 'syncUndo', 'remember', 'undo', 'accept', 'startUp', 'openDialog', 'field', 'inp'];
 // CSS rules that differ on purpose (each page's summary has its own number of tiles).
 const CSS_ALLOWED_TO_DIFFER = new Set(['.summary', '.tile', '.tile .val']);
 

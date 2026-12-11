@@ -16,6 +16,8 @@ At the foot of the page, a "Problem-solving and risk tools" list links to the pr
 
 It is a single HTML page with no build step and no server. Data stays in your browser.
 
+The board and every tool page share the same working parts. Undo (or Ctrl+Z) steps back through the last 20 changes made since the page was opened, including an import or a reset to the example. A file that a page cannot show is refused without saving anything, and data saved in the browser that cannot be shown is kept aside while the example opens instead.
+
 ## About the figures
 
 The figures in this project are my own. They come from my CV, an export of the SafetyQube incident log (April 2025 to March 2026) and my line performance tracker (August 2023 to July 2025). Where a figure rests on my own records and has not been independently checked, the page says so. Person-level skills detail is illustrative and names are anonymised. Nothing here is a statement that any process, site or person is safe or compliant.
