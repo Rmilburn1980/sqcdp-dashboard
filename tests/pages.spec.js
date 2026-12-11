@@ -501,3 +501,54 @@ test.describe('CSV downloads of the tables', () => {
     expect(lines[1]).toMatch(/,"'=HYPERLINK\(""x""\)"$/);
   });
 });
+
+test.describe('fta.html failure rates and larger trees', () => {
+  test('works out a basic event probability from a failure rate and an exposure time', async ({ page }) => {
+    await open(page, 'fta');
+    const list = page.locator('details.tbl');
+    if (!(await list.evaluate((d) => d.open))) await list.locator('summary').click();
+    await page.locator('#outline').getByRole('button', { name: /^B6 · Under-press/ }).click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Probability from').selectOption('rate');
+    await expect(dlg.getByLabel(/^Probability \(/)).toBeHidden();
+    await dlg.getByLabel('Failure rate (per hour)').fill('1e-4');
+    await dlg.getByLabel('Exposure time (hours)').fill('1000');
+    await expect(dlg).toContainText('P = 1 − e^(−rate × time) = 0.0952');
+    await dlg.locator('button.primary').click();
+    await expect(dlg).toHaveCount(0);
+    const b6 = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_fta_v1')).nodes.find((n) => n.code === 'B6'));
+    expect(b6.rate).toBe(0.0001);
+    expect(b6.hours).toBe(1000);
+    expect(b6.p).toBeCloseTo(1 - Math.exp(-0.1), 12);
+    await expect(page.locator('#tImp')).toContainText('Rate 1 × 10⁻⁴ per hour × 1,000 hours');
+    // Back to a plain probability: the rate and time are dropped.
+    await page.locator('#outline').getByRole('button', { name: /^B6 · Under-press/ }).click();
+    await dlg.getByLabel('Probability from').selectOption('p');
+    await dlg.getByLabel(/^Probability \(/).fill('0.3');
+    await dlg.locator('button.primary').click();
+    const again = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_fta_v1')).nodes.find((n) => n.code === 'B6'));
+    expect(again.rate).toBeUndefined();
+    await expect(page.locator('#summary')).toContainText('about 1 in 5,517');
+  });
+
+  test('gives an exact top event probability for a tree of 30 basic events', async ({ page }) => {
+    await open(page, 'fta');
+    // An OR of 29 ANDs, each of two neighbouring events in a row of 30 (E0 AND E1, E1 AND E2, ...),
+    // each event 0.2. The top event is "two neighbours both fail".
+    const nodes = [{ id: 'top', parent: null, kind: 'event', gate: 'or', label: 'Top' }];
+    for (let i = 0; i < 29; i++) {
+      nodes.push({ id: 'g' + i, parent: 'top', kind: 'event', gate: 'and', label: 'Pair ' + i });
+      for (const j of [i, i + 1]) nodes.push({ id: `e${i}-${j}`, parent: 'g' + i, kind: 'basic', code: 'E' + j, label: 'Event ' + j, p: 0.2 });
+    }
+    // Exact answer by counting rows with no two neighbours failed: P(last ok), P(last failed).
+    let ok = 0.8, bad = 0.2;
+    for (let i = 1; i < 30; i++) [ok, bad] = [(ok + bad) * 0.8, ok * 0.2];
+    const exact = 1 - ok - bad; // 0.6386
+    expect(exact).toBeCloseTo(0.6386, 4);
+    await page.evaluate((n) => localStorage.setItem('sqcdp_fta_v1', JSON.stringify({ version: 1, meta: { title: 'Big tree', unit: '' }, nodes: n })), nodes);
+    await page.reload();
+    await expect(page.locator('#warn')).not.toContainText('upper bound');
+    // The upper bound from the cut sets would be 1 - 0.96^29 = 0.694.
+    await expect(page.locator('#summary')).toContainText('0.639');
+  });
+});
