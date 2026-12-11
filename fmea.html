@@ -681,6 +681,7 @@ function editRow(index) {
   body.appendChild(grid([rs("rs", "s", "Severity after", true), rs("ro", "o", "Occurrence after", true), rs("rd", "d", "Detection after", true)]));
   ["s", "o", "d"].forEach(function (k) { I[k].addEventListener("change", upd); }); upd();
   var extra = [];
+  if (!isNew && (r.cause || r.mode)) extra.push(el("button", { class: "btn", type: "button", text: "Send to the fault tree", title: "Send this row's cause to the fault tree as a basic event", onclick: function () { dlg.close(); sendToFta(r); } }));
   if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () { if (confirm("Delete the failure mode \"" + (r.mode || "untitled") + "\"?")) { S.rows.splice(index, 1); dlg.close(); commit(); } } }));
   openDialog(isNew ? "Add failure mode" : "Edit failure mode", body, function () {
     if (!I.mode.value.trim()) { I.mode.focus(); I.mode.setCustomValidity("Add the failure mode."); I.mode.reportValidity(); I.mode.addEventListener("input", function () { I.mode.setCustomValidity(""); }, { once: true }); return false; }
@@ -743,11 +744,25 @@ function startUp() {
     ["Dismiss", function (b) { b.remove(); }]]);
 }
 
-/* ---------- rows sent from other pages (the board's 8D and the Red X search) ---------- */
+/* ---------- rows sent between pages ----------
+   One queue in this browser's storage holds items for every page; "to" says which page an item is
+   for (none means the FMEA). This page adds rows sent from the board's 8D and the Red X search,
+   and sends causes on to the fault tree. */
 var HANDOFF = "sqcdp_handoff_v1", FROM = { board: "the board's 8D", "red-x": "the Red X search" };
-function handoffQueue() { try { var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); return Array.isArray(q) ? q.filter(function (x) { return x && x.row && typeof x.row === "object"; }) : []; } catch (e) { return []; } }
+function allHandoffs() { try { var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); return Array.isArray(q) ? q.filter(function (x) { return x && x.row && typeof x.row === "object"; }) : []; } catch (e) { return []; } }
+function handoffQueue() { return allHandoffs().filter(function (x) { return (x.to || "fmea") === "fmea"; }); }
 function dropHandoff(ids) {
-  try { var left = handoffQueue().filter(function (x) { return ids.indexOf(x.id) < 0; }); if (left.length) localStorage.setItem(HANDOFF, JSON.stringify(left)); else localStorage.removeItem(HANDOFF); } catch (e) {}
+  try { var left = allHandoffs().filter(function (x) { return ids.indexOf(x.id) < 0; }); if (left.length) localStorage.setItem(HANDOFF, JSON.stringify(left)); else localStorage.removeItem(HANDOFF); } catch (e) {}
+}
+function sendToFta(r) {
+  var q = allHandoffs(), o = rating(r.o);
+  q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), to: "fta", from: "fmea", source: "FMEA: " + [r.step, r.mode].filter(Boolean).join(", "), sent: iso(new Date()),
+    row: { label: r.cause || r.mode, src: "FMEA: " + (r.mode || "failure mode") + (o ? ", occurrence rated " + o : "") } });
+  try { localStorage.setItem(HANDOFF, JSON.stringify(q)); }
+  catch (e) { alert("This browser blocked storage, so the cause could not be sent. Add it to the fault tree by hand."); return; }
+  var old = document.getElementById("sentNote"); if (old) old.remove();
+  var b = banner("Sent to the fault tree: “" + (r.cause || r.mode) + "”. Open the fault tree page in this browser to add it as a basic event and give it a probability.", [["Open the fault tree", function () { location.href = "fta.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]);
+  b.id = "sentNote";
 }
 function checkHandoff() {
   var old = document.getElementById("handoff"); if (old) old.remove();

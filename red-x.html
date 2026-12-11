@@ -293,7 +293,7 @@ dialog .slot .btn { align-self: flex-start; }
       </section>
 
       <section class="card span-12" aria-labelledby="h-bc">
-        <div class="head"><h2 id="h-bc"><span class="tag" aria-hidden="true">4</span>B vs C: check the fix</h2><button class="btn small" type="button" id="btnBc">Edit</button></div>
+        <div class="head has-acts"><h2 id="h-bc"><span class="tag" aria-hidden="true">4</span>B vs C: check the fix</h2><div class="acts"><button class="btn small" type="button" id="btnDmaic">Send to DMAIC</button><button class="btn small" type="button" id="btnBc">Edit</button></div></div>
         <p class="desc">Compare parts made the new way (B) with parts made the current way (C). If every B ranks above every C, the chance of that by luck is 1 in the number of possible rankings.</p>
         <div class="gy" style="margin-bottom:10px"><div class="gy-item"><span class="q">B · better</span><span id="bcB"></span></div><div class="gy-item"><span class="q">C · current</span><span id="bcC"></span></div></div>
         <div class="chart" id="cBc" style="min-height:0;max-width:640px"></div>
@@ -602,7 +602,8 @@ function rankedClues() { return R.pc.filter(function (x) { return x.e.n >= 6; })
 function renderSummary() {
   var M = S.meta, ranked = rankedClues();
   var best = ranked[0], bc = R.bc;
-  $("#btnFmea").disabled = !best;
+  $("#btnFmea").disabled = $("#btnDmaic").disabled = !best;
+  $("#btnDmaic").title = best ? "Send the Red X and the B vs C result to the DMAIC checklists" : "No parameter reaches an end count of 6 yet";
   $("#btnFmea").title = best ? "" : "No parameter reaches an end count of 6 yet";
   var tiles = [
     ["1 · Green Y", M.greenY || "–", (isFinite(+M.target) ? "Target " + f(+M.target) + " " + (M.unit || "") : "") + (isFinite(+M.lsl) && isFinite(+M.usl) ? ", limits " + f(+M.lsl) + "–" + f(+M.usl) : "")],
@@ -890,6 +891,18 @@ function sendClueToFmea() {
     action: fixed ? S.bc.bLabel || "" : "", owner: M.owner || ""
   }, "red-x", "Red X search: " + best.p.name);
 }
+// The Red X goes to the DMAIC Analyse checklist and a confirmed B vs C result to Improve.
+function sendToDmaic() {
+  var best = rankedClues()[0], M = S.meta, bc = R.bc; if (!best) return;
+  var items = [{ phase: 2, text: "Red X candidate: " + best.p.name + (best.e.dir ? " (" + best.e.dir.toLowerCase() + ")" : "") + (M.greenY ? " explains " + M.greenY.charAt(0).toLowerCase() + M.greenY.slice(1) : "") + ", end count " + best.e.n + ", " + confidence(best.e.n) + "% confidence" }];
+  if (bc.ok && bc.allBetter) items.push({ phase: 3, text: "B vs C: " + (S.bc.bLabel || "B") + " better than " + (S.bc.cLabel || "C").charAt(0).toLowerCase() + (S.bc.cLabel || "C").slice(1) + ", " + fmtN(bc.conf, bc.conf >= 99.5 ? 1 : 0) + "% confidence" });
+  var q = handoffQueue(); q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), to: "dmaic", from: "red-x", source: "Red X search: " + best.p.name, sent: iso(new Date()), row: { items: items } });
+  try { localStorage.setItem(HANDOFF, JSON.stringify(q)); }
+  catch (e) { alert("This browser blocked storage, so the findings could not be sent. Add them to the DMAIC checklists by hand."); return; }
+  var old = document.getElementById("sentNote"); if (old) old.remove();
+  var b = banner("Sent to DMAIC: " + items.length + " checklist item" + (items.length === 1 ? "" : "s") + (items.length > 1 ? ", for Analyse and Improve" : ", for Analyse") + ". Open the DMAIC page in this browser to add " + (items.length === 1 ? "it" : "them") + ".", [["Open DMAIC", function () { location.href = "dmaic.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]);
+  b.id = "sentNote";
+}
 /* CSV of a table as it is shown: header row, then each body row, leaving out columns with no heading (the Edit buttons). */
 function tableCsv(t) {
   function q(v) { v = String(v).replace(/\s*\n+\s*/g, " · ").trim(); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
@@ -952,6 +965,7 @@ $("#btnPcAdd").addEventListener("click", function () { editParam(-1); });
 $("#btnBc").addEventListener("click", editBc);
 $("#btnIso").addEventListener("click", editIso);
 $("#btnFmea").addEventListener("click", sendClueToFmea);
+$("#btnDmaic").addEventListener("click", sendToDmaic);
 $("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "red-x-search-" + (S.meta && S.meta.date || iso(new Date())) + ".json", "application/json"); });
 $("#fileImport").addEventListener("change", function () {
   var fl = this.files[0]; if (!fl) return; var input = this;
