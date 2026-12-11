@@ -28,6 +28,17 @@ async function open(page, name) {
   return errors;
 }
 
+// Puts a value in the page's storage before its script runs, once per tab. Writing it from the
+// test and then reloading can lose the write, as the reload may read storage before it lands.
+async function seed(page, key, value) {
+  await page.addInitScript(([k, v]) => {
+    const mark = '|seeded:' + k;
+    if (window.name.includes(mark)) return;
+    localStorage.setItem(k, v);
+    window.name += mark;
+  }, [key, value]);
+}
+
 for (const name of PAGES) {
   test.describe(`${name}.html`, () => {
     for (const width of [1280, 390]) {
@@ -251,14 +262,13 @@ test.describe('bowtie.html risk matrix', () => {
   });
 
   test('keeps older saved data that has no ratings', async ({ page }) => {
-    await open(page, 'bowtie');
     // Saved before the ratings existed: a consequence with no sev, lik, rsev or rlik.
-    await page.evaluate(() => localStorage.setItem('sqcdp_bowtie_v1', JSON.stringify({
+    await seed(page, 'sqcdp_bowtie_v1', JSON.stringify({
       version: 1, meta: { title: 'Bowtie', topEvent: 'Loss of control' },
       threats: [{ id: 't1', text: 'A threat', barriers: [] }],
       cons: [{ id: 'c1', text: 'A consequence', barriers: [{ id: 'm1', name: 'A barrier', status: 'effective' }] }],
-    })));
-    await page.reload();
+    }));
+    await open(page, 'bowtie');
     await expect(page.locator('#tRisk tbody tr').first()).toContainText('Rate the risk today');
     await expect(page.locator('table.rmx .rk')).toHaveCount(0);
   });
@@ -303,14 +313,13 @@ test.describe('fta.html voting gate and common cause', () => {
   });
 
   test('loads a tree saved before voting gates and groups existed', async ({ page }) => {
-    await open(page, 'fta');
-    await page.evaluate(() => localStorage.setItem('sqcdp_fta_v1', JSON.stringify({
+    await seed(page, 'sqcdp_fta_v1', JSON.stringify({
       version: 1, meta: { title: 'Fault tree analysis', unit: 'per demand' },
       nodes: [{ id: 'top', parent: null, kind: 'event', gate: 'or', label: 'Top' },
         { id: 'a', parent: 'top', kind: 'basic', code: 'B1', label: 'A', p: 0.1 },
         { id: 'b', parent: 'top', kind: 'basic', code: 'B2', label: 'B', p: 0.2 }],
-    })));
-    await page.reload();
+    }));
+    await open(page, 'fta');
     await expect(page.locator('#summary')).toContainText('0.28');
   });
 });
@@ -349,9 +358,8 @@ test.describe('sending rows to the FMEA', () => {
   });
 
   test('the FMEA can leave or discard rows sent to it, and ignores a broken queue', async ({ page }) => {
+    await seed(page, 'sqcdp_handoff_v1', JSON.stringify([{ id: 'x', from: 'red-x', row: { mode: 'M', cause: 'C' } }]));
     await open(page, 'fmea');
-    await page.evaluate(() => localStorage.setItem('sqcdp_handoff_v1', JSON.stringify([{ id: 'x', from: 'red-x', row: { mode: 'M', cause: 'C' } }])));
-    await page.reload();
     await page.getByRole('button', { name: 'Not now' }).click();
     await page.reload();
     page.once('dialog', (d) => d.accept());
@@ -382,11 +390,8 @@ test.describe('imports and saved data that cannot be shown', () => {
     });
 
     test(`${name}.html falls back to the example when saved data cannot be shown`, async ({ page }) => {
-      await open(page, name);
-      await page.evaluate(([k, d]) => localStorage.setItem(k, JSON.stringify(d)), [KEYS[name], BROKEN[name]]);
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(e.message));
-      await page.reload();
+      await seed(page, KEYS[name], JSON.stringify(BROKEN[name]));
+      const errors = await open(page, name);
       await expect(page.locator('.banner').first()).toContainText('could not be shown, so the example is shown instead');
       expect(errors).toEqual([]);
       const kept = await page.evaluate((k) => Object.keys(localStorage).filter((x) => x.startsWith(k + '-unreadable-')).length, KEYS[name]);
@@ -532,7 +537,6 @@ test.describe('fta.html failure rates and larger trees', () => {
   });
 
   test('gives an exact top event probability for a tree of 30 basic events', async ({ page }) => {
-    await open(page, 'fta');
     // An OR of 29 ANDs, each of two neighbouring events in a row of 30 (E0 AND E1, E1 AND E2, ...),
     // each event 0.2. The top event is "two neighbours both fail".
     const nodes = [{ id: 'top', parent: null, kind: 'event', gate: 'or', label: 'Top' }];
@@ -545,8 +549,8 @@ test.describe('fta.html failure rates and larger trees', () => {
     for (let i = 1; i < 30; i++) [ok, bad] = [(ok + bad) * 0.8, ok * 0.2];
     const exact = 1 - ok - bad; // 0.6386
     expect(exact).toBeCloseTo(0.6386, 4);
-    await page.evaluate((n) => localStorage.setItem('sqcdp_fta_v1', JSON.stringify({ version: 1, meta: { title: 'Big tree', unit: '' }, nodes: n })), nodes);
-    await page.reload();
+    await seed(page, 'sqcdp_fta_v1', JSON.stringify({ version: 1, meta: { title: 'Big tree', unit: '' }, nodes }));
+    await open(page, 'fta');
     await expect(page.locator('#warn')).not.toContainText('upper bound');
     // The upper bound from the cut sets would be 1 - 0.96^29 = 0.694.
     await expect(page.locator('#summary')).toContainText('0.639');
