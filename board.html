@@ -185,7 +185,9 @@ footer .motto { font-weight: 700; color: var(--brand); letter-spacing: .14em; te
 /* Problem solving: fishbone and 5 Whys */
 .rca-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .rca-bar label { font-size: 12px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
-.rca-bar select { min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); min-width: 0; max-width: min(520px, 70vw); overflow: hidden; text-overflow: ellipsis; }
+.rca-bar select { min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); min-width: 0; max-width: min(520px, 70vw); }
+/* WebKit counts a select's longest option as page width; the wrapper clips it, with room for the focus ring. */
+.sel-wrap { display: inline-flex; min-width: 0; max-width: 100%; overflow: hidden; padding: 3px; margin: -3px; }
 .rca-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 12.5px; color: var(--ink-2); margin-bottom: 10px; }
 .rca-head .stmt { flex-basis: 100%; font-size: 15px; font-weight: 700; color: var(--ink); }
 .rca-head b { color: var(--ink); font-weight: 600; }
@@ -281,7 +283,8 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
   .letters .letter:last-child { grid-column: span 2; }
   .pillars { grid-template-columns: minmax(0,1fr); }
   .pillars > .card { grid-column: 1 / -1; }
-  .rca-bar select { flex: 1 1 100%; width: 100%; max-width: 100%; }
+  .rca-bar .sel-wrap { flex: 1 1 100%; }
+  .rca-bar select { width: 100%; max-width: 100%; }
   .cross-wrap { grid-template-columns: 1fr; justify-items: start; }
   .cross { grid-template-columns: repeat(7, 32px); grid-auto-rows: 32px; }
   .toolbar .note { margin-left: 0; }
@@ -415,7 +418,7 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
         <p class="desc">List the possible causes on the fishbone and mark the likely ones, then ask "why?" of those until you reach a cause you can act on. Five is a guide, not a rule.</p>
         <div class="rca-bar">
           <label for="rcaSel">Problem</label>
-          <select id="rcaSel"></select>
+          <span class="sel-wrap"><select id="rcaSel"></select></span>
           <button class="btn small" type="button" id="rcaNew">New problem</button>
           <button class="btn small" type="button" id="rcaEdit">Edit</button>
           <button class="btn small" type="button" id="rcaDel">Delete</button>
@@ -429,7 +432,7 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
         <p class="desc">For problems that need a team, such as a customer complaint or a repeat failure: eight steps from forming the team to closing the report. Step D4 links to a fishbone and 5 Whys above, so the root cause is worked out once.</p>
         <div class="rca-bar">
           <label for="d8Sel">8D report</label>
-          <select id="d8Sel"></select>
+          <span class="sel-wrap"><select id="d8Sel"></select></span>
           <button class="btn small" type="button" id="d8New">New 8D</button>
           <button class="btn small" type="button" id="d8Edit">Edit</button>
           <button class="btn small" type="button" id="d8Del">Delete</button>
