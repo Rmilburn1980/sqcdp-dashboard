@@ -191,6 +191,8 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
 .bt .path { stroke: var(--axis); stroke-width: 2; fill: none; }
 .bt .box { stroke-width: 1.5; }
 .bt .threat .box { fill: color-mix(in srgb, var(--brand) 13%, var(--surface)); stroke: var(--brand); }
+.bt .ctag { fill: var(--p); }
+.bt .ctagt { fill: #0b0b0b; font-size: 10.5px; font-weight: 800; }
 .bt .cons .box { fill: color-mix(in srgb, var(--p) 13%, var(--surface)); stroke: var(--p); }
 .bt .bar .box { fill: var(--surface-2); }
 .bt .bar.effective .box { stroke: var(--good); }
@@ -262,6 +264,7 @@ table.rmx .ax { font-size: 11px; color: var(--label); text-transform: uppercase;
 .band.vhigh { background: color-mix(in srgb, var(--bad) 74%, var(--surface)); }
 #tRisk .status .ic { flex: none; }
 @media (max-width: 640px) { table.rmx thead .why { display: none; } table.rmx th[scope=row] { width: 74px; } }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -280,6 +283,7 @@ table.rmx .ax { font-size: 11px; color: var(--label); text-transform: uppercase;
 
   <div class="toolbar" role="toolbar" aria-label="Bowtie tools">
     <button class="btn primary" type="button" id="btnMeta">Hazard and top event</button>
+    <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
     <button class="btn" type="button" id="btnExport">Export data</button>
     <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
     <input type="file" id="fileImport" accept="application/json,.json" hidden>
@@ -323,7 +327,7 @@ table.rmx .ax { font-size: 11px; color: var(--label); text-transform: uppercase;
       </section>
 
       <section class="card span-12" aria-labelledby="h-reg">
-        <div class="head"><h2 id="h-reg"><span class="tag" aria-hidden="true">4</span>Barrier register</h2><label class="filter"><input type="checkbox" id="onlyAttn"> Only barriers needing attention</label></div>
+        <div class="head"><h2 id="h-reg"><span class="tag" aria-hidden="true">4</span>Barrier register</h2><div class="acts"><label class="filter"><input type="checkbox" id="onlyAttn"> Only barriers needing attention</label><button class="btn small" type="button" data-csv="tReg" data-name="bowtie-barrier-register" aria-label="Download the barrier register as CSV">CSV</button></div></div>
         <p class="desc">Every barrier with its owner and last check, worst first. Escalation factors are conditions that make a barrier fail, such as a bypass or wear; each needs its own control.</p>
         <div class="scroll-x"><table class="data" id="tReg"></table></div>
       </section>
@@ -724,9 +728,10 @@ function drawBowtie() {
       var nx = left ? 2 : W - NW - 2, joinX = left ? leftEnd : rightStart, e = edge(joinX, y);
       layer.appendChild(sv("path", { class: "path", d: left ? "M" + (nx + NW) + " " + y + "H" + joinX + "L" + e[0] + " " + e[1] : "M" + e[0] + " " + e[1] + "L" + joinX + " " + y + "H" + nx }));
       var info = pathInfo(p), noun = left ? "Threat" : "Consequence";
-      var g = nodeG(left ? "threat" : "cons", p.id, noun + ": " + p.text + ". " + info.why + ", " + info.n.effective + " effective barrier" + (info.n.effective === 1 ? "" : "s") + ".");
+      var g = nodeG(left ? "threat" : "cons", p.id, noun + (left ? "" : " C" + (i + 1)) + ": " + p.text + ". " + info.why + ", " + info.n.effective + " effective barrier" + (info.n.effective === 1 ? "" : "s") + ".");
       g.appendChild(sv("rect", { class: "box", x: nx, y: y - NH / 2, width: NW, height: NH, rx: 8 }));
       textBlock(g, wrap(p.text, NW - 14, 11.5, 4, 600), nx + NW / 2, y, 11.5, 600);
+      if (!left) { g.appendChild(sv("rect", { class: "ctag", x: nx + 6, y: y - NH / 2 - 9, width: 26, height: 17, rx: 8.5 })); g.appendChild(sv("text", { class: "ctagt", x: nx + 19, y: y - NH / 2 + 3.5, "text-anchor": "middle" }, "C" + (i + 1))); }
       g.appendChild(sv("text", { x: nx + NW / 2, y: y + NH / 2 + 14, "text-anchor": "middle", class: "small pst " + info.lvl }, (info.lvl === "good" ? "✓ " : info.lvl === "warn" ? "! " : "✕ ") + info.n.effective + " effective of " + info.min));
       svg.appendChild(g);
       p.barriers.forEach(function (b, k) {
@@ -996,7 +1001,59 @@ function editBarrier(kind, pi, bi) {
     if (isNew) { L.push(nb); sel = nb.id; } else L[bi] = nb;
   }, extra);
 }
-function commit() { save(); render(); }
+/* CSV of a table as it is shown: header row, then each body row, leaving out columns with no heading (the Edit buttons). */
+function tableCsv(t) {
+  function q(v) { v = String(v).replace(/\s*\n+\s*/g, " · ").trim(); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function txt(c) { return c.innerText !== undefined && c.innerText !== "" ? c.innerText : c.textContent; }
+  var heads = t.tHead ? [].slice.call(t.tHead.rows[t.tHead.rows.length - 1].cells) : [], keep = heads.map(function (h) { return txt(h).trim() !== ""; });
+  var rows = [];
+  [].slice.call(t.tBodies).forEach(function (b) { [].slice.call(b.rows).forEach(function (r) { if (r.cells.length === heads.length) rows.push([].slice.call(r.cells).map(txt)); }); });
+  keep = keep.map(function (k, i) { return k && (!rows.length || rows.some(function (r) { return r[i].trim() !== ""; })); });
+  var lines = [heads.filter(function (h, i) { return keep[i]; }).map(function (h) { return q(txt(h)); }).join(",")];
+  rows.forEach(function (r) { lines.push(r.filter(function (c, i) { return keep[i]; }).map(q).join(",")); });
+  return lines.join("\r\n") + "\r\n";
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest ? e.target.closest("[data-csv]") : null; if (!b) return;
+  download(tableCsv(document.getElementById(b.getAttribute("data-csv"))), b.getAttribute("data-name") + "-" + (S.meta && S.meta.date || iso(new Date())) + ".csv", "text/csv");
+});
+function commit() { remember(); save(); render(); }
+/* Undo: the last 20 saved states, in memory only. A change that only moves a selection is not counted. */
+var UNDO = [], LAST = null;
+function snapshot() { return { full: JSON.stringify(S), key: JSON.stringify(S, function (k, v) { return k === "sel" ? undefined : v; }) }; }
+function syncUndo() { var b = $("#btnUndo"); if (b) { b.disabled = !UNDO.length; b.title = UNDO.length ? "Undo the last change (Ctrl+Z)" : "Nothing to undo"; } }
+function remember() {
+  var now = snapshot();
+  if (LAST && LAST.key !== now.key) { UNDO.push(LAST); if (UNDO.length > 20) UNDO.shift(); }
+  LAST = now; syncUndo();
+}
+function undo() {
+  if (!UNDO.length) return;
+  var prev = UNDO.pop(); S = JSON.parse(prev.full); LAST = prev; syncUndo(); save(); render();
+  var b = document.getElementById("undoNote"); if (b) b.remove();
+  b = banner("Undone. " + (UNDO.length ? UNDO.length + " more change" + (UNDO.length === 1 ? "" : "s") + " can be undone." : "Nothing more to undo."), [["Dismiss", function (x) { x.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+}
+/* Accept imported data only if it renders: otherwise put the old data back and save nothing. */
+function accept(d) {
+  var old = S; S = d;
+  try { render(); } catch (e) { S = old; render(); throw e; }
+  remember(); save();
+}
+/* First render. If the data saved in this browser cannot be shown, keep a copy of it and show the example. */
+function startUp() {
+  var u = $("#btnUndo"); if (u) u.addEventListener("click", undo);
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === "z" || e.key === "Z") && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable && !document.querySelector("dialog[open]")) { e.preventDefault(); undo(); }
+  });
+  try { render(); LAST = snapshot(); syncUndo(); return; } catch (e) {}
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); if (raw !== null) { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } } catch (e2) {}
+  S = example(); render(); LAST = snapshot(); syncUndo();
+  banner("The data saved in this browser could not be shown, so the example is shown instead. A copy of it has been kept and nothing has been saved over it.", [
+    ["Download the copy", function () { download(raw || "", "unreadable-data.json", "application/json"); }],
+    ["Dismiss", function (b) { b.remove(); }]]);
+}
 
 /* ---------- toolbar ---------- */
 $("#btnMeta").addEventListener("click", editMeta);
@@ -1004,11 +1061,11 @@ $("#btnDef").addEventListener("click", editMeta);
 $("#btnAddT").addEventListener("click", function () { editPath("threat", -1); });
 $("#btnAddC").addEventListener("click", function () { editPath("cons", -1); });
 $("#onlyAttn").addEventListener("change", renderReg);
-$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "bowtie-" + (S.meta.date || "data") + ".json", "application/json"); });
+$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "bowtie-" + (S.meta && S.meta.date || iso(new Date())) + ".json", "application/json"); });
 $("#fileImport").addEventListener("change", function () {
   var fl = this.files[0]; if (!fl) return; var input = this;
   fl.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); S = normalise(d); sel = null; commit(); }
+    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); sel = null; accept(normalise(d)); }
     catch (e) { banner("That file is not data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
     input.value = "";
   });
@@ -1024,7 +1081,7 @@ window.addEventListener("storage", function (e) {
 /* ---------- start ---------- */
 S = load();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
-render();
+startUp();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt, lastW = window.innerWidth; window.addEventListener("resize", function () { if (window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(render, 120); });
 

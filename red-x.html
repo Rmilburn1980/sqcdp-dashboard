@@ -218,12 +218,13 @@ dialog .slot .btn { align-self: flex-start; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .head .acts { display: flex; gap: 8px; flex-wrap: wrap; }
-@media (max-width: 640px) { .card .head:has(.acts) { flex-wrap: wrap; } }
+@media (max-width: 640px) { .card .head.has-acts { flex-wrap: wrap; } }
 .isogrid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; align-items: start; }
 @media (max-width: 900px) { .isogrid { grid-template-columns: 1fr; } }
 .chart .iso-pt { fill: var(--brand); opacity: .9; }
 .chart .iso-box { fill: var(--brand); fill-opacity: .08; stroke: var(--brand); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .chart .diag { stroke: var(--ink-2); stroke-width: 1; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -242,6 +243,7 @@ dialog .slot .btn { align-self: flex-start; }
 
   <div class="toolbar" role="toolbar" aria-label="Red X search tools">
     <button class="btn primary" type="button" id="btnMeta">Problem and Green Y</button>
+    <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
     <button class="btn" type="button" id="btnExport">Export data</button>
     <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
     <input type="file" id="fileImport" accept="application/json,.json" hidden>
@@ -285,13 +287,13 @@ dialog .slot .btn { align-self: flex-start; }
       </section>
 
       <section class="card span-12" aria-labelledby="h-pc">
-        <div class="head"><h2 id="h-pc"><span class="tag" aria-hidden="true">3</span>Paired comparisons</h2><div class="acts"><button class="btn small" type="button" id="btnFmea">Send to the FMEA</button><button class="btn small" type="button" id="btnPcAdd">Add parameter</button></div></div>
+        <div class="head has-acts"><h2 id="h-pc"><span class="tag" aria-hidden="true">3</span>Paired comparisons</h2><div class="acts"><button class="btn small" type="button" id="btnFmea">Send to the FMEA</button><button class="btn small" type="button" id="btnPcAdd">Add parameter</button><button class="btn small" type="button" data-csv="tPc" data-name="red-x-paired-comparisons" aria-label="Download the paired comparisons as CSV">CSV</button></div></div>
         <p class="desc">Measure candidate causes on good and bad parts, then rank each with Tukey's end-count test: put all the readings in order and count how many at each end come from one group only before the groups mix. An end count of 6 gives 90% confidence of a real difference, 7 gives 95%, 10 gives 99% and 13 gives 99.9%. The highest is the Red X candidate.</p>
         <div class="scroll-x"><table class="data" id="tPc"></table></div>
       </section>
 
       <section class="card span-12" aria-labelledby="h-bc">
-        <div class="head"><h2 id="h-bc"><span class="tag" aria-hidden="true">4</span>B vs C: check the fix</h2><button class="btn small" type="button" id="btnBc">Edit</button></div>
+        <div class="head has-acts"><h2 id="h-bc"><span class="tag" aria-hidden="true">4</span>B vs C: check the fix</h2><div class="acts"><button class="btn small" type="button" id="btnDmaic">Send to DMAIC</button><button class="btn small" type="button" id="btnBc">Edit</button></div></div>
         <p class="desc">Compare parts made the new way (B) with parts made the current way (C). If every B ranks above every C, the chance of that by luck is 1 in the number of possible rankings.</p>
         <div class="gy" style="margin-bottom:10px"><div class="gy-item"><span class="q">B · better</span><span id="bcB"></span></div><div class="gy-item"><span class="q">C · current</span><span id="bcC"></span></div></div>
         <div class="chart" id="cBc" style="min-height:0;max-width:640px"></div>
@@ -600,7 +602,8 @@ function rankedClues() { return R.pc.filter(function (x) { return x.e.n >= 6; })
 function renderSummary() {
   var M = S.meta, ranked = rankedClues();
   var best = ranked[0], bc = R.bc;
-  $("#btnFmea").disabled = !best;
+  $("#btnFmea").disabled = $("#btnDmaic").disabled = !best;
+  $("#btnDmaic").title = best ? "Send the Red X and the B vs C result to the DMAIC checklists" : "No parameter reaches an end count of 6 yet";
   $("#btnFmea").title = best ? "" : "No parameter reaches an end count of 6 yet";
   var tiles = [
     ["1 · Green Y", M.greenY || "–", (isFinite(+M.target) ? "Target " + f(+M.target) + " " + (M.unit || "") : "") + (isFinite(+M.lsl) && isFinite(+M.usl) ? ", limits " + f(+M.lsl) + "–" + f(+M.usl) : "")],
@@ -884,11 +887,75 @@ function sendClueToFmea() {
   var cause = best.p.name + (best.e.dir ? " (" + best.e.dir.toLowerCase() + ")" : "") + ": Red X candidate, end count " + best.e.n + ", " + confidence(best.e.n) + "% confidence";
   var fixed = bc.ok && bc.allBetter;
   sendToFmea("Send the Red X to the process FMEA", "A confirmed Red X belongs in the FMEA's causes, with the fix as the action and its control. " + (fixed ? "The B vs C test confirms the fix at " + fmtN(bc.conf, bc.conf >= 99 ? 1 : 0) + "% confidence." : "The fix is not confirmed by a B vs C test yet.") + " The row goes to the FMEA page in this browser, where you add it and rate it.", {
-    mode: M.problem || "", func: M.greenY ? M.greenY + (isFinite(+M.target) ? " " + f(+M.target) + (M.unit ? " " + M.unit : "") : "") : "", cause: cause,
+    mode: M.wow ? (M.greenY ? M.greenY + ": " : "") + M.wow.charAt(0).toLowerCase() + M.wow.slice(1) : M.problem || "", effect: M.problem || "", func: M.greenY ? M.greenY + (isFinite(+M.target) ? " " + f(+M.target) + (M.unit ? " " + M.unit : "") : "") : "", cause: cause,
     action: fixed ? S.bc.bLabel || "" : "", owner: M.owner || ""
   }, "red-x", "Red X search: " + best.p.name);
 }
-function commit() { save(); render(); }
+// The Red X goes to the DMAIC Analyse checklist and a confirmed B vs C result to Improve.
+function sendToDmaic() {
+  var best = rankedClues()[0], M = S.meta, bc = R.bc; if (!best) return;
+  var items = [{ phase: 2, text: "Red X candidate: " + best.p.name + (best.e.dir ? " (" + best.e.dir.toLowerCase() + ")" : "") + (M.greenY ? " explains " + M.greenY.charAt(0).toLowerCase() + M.greenY.slice(1) : "") + ", end count " + best.e.n + ", " + confidence(best.e.n) + "% confidence" }];
+  if (bc.ok && bc.allBetter) items.push({ phase: 3, text: "B vs C: " + (S.bc.bLabel || "B") + " better than " + (S.bc.cLabel || "C").charAt(0).toLowerCase() + (S.bc.cLabel || "C").slice(1) + ", " + fmtN(bc.conf, bc.conf >= 99.5 ? 1 : 0) + "% confidence" });
+  var q = handoffQueue(); q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), to: "dmaic", from: "red-x", source: "Red X search: " + best.p.name, sent: iso(new Date()), row: { items: items } });
+  try { localStorage.setItem(HANDOFF, JSON.stringify(q)); }
+  catch (e) { alert("This browser blocked storage, so the findings could not be sent. Add them to the DMAIC checklists by hand."); return; }
+  var old = document.getElementById("sentNote"); if (old) old.remove();
+  var b = banner("Sent to DMAIC: " + items.length + " checklist item" + (items.length === 1 ? "" : "s") + (items.length > 1 ? ", for Analyse and Improve" : ", for Analyse") + ". Open the DMAIC page in this browser to add " + (items.length === 1 ? "it" : "them") + ".", [["Open DMAIC", function () { location.href = "dmaic.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]);
+  b.id = "sentNote";
+}
+/* CSV of a table as it is shown: header row, then each body row, leaving out columns with no heading (the Edit buttons). */
+function tableCsv(t) {
+  function q(v) { v = String(v).replace(/\s*\n+\s*/g, " · ").trim(); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function txt(c) { return c.innerText !== undefined && c.innerText !== "" ? c.innerText : c.textContent; }
+  var heads = t.tHead ? [].slice.call(t.tHead.rows[t.tHead.rows.length - 1].cells) : [], keep = heads.map(function (h) { return txt(h).trim() !== ""; });
+  var rows = [];
+  [].slice.call(t.tBodies).forEach(function (b) { [].slice.call(b.rows).forEach(function (r) { if (r.cells.length === heads.length) rows.push([].slice.call(r.cells).map(txt)); }); });
+  keep = keep.map(function (k, i) { return k && (!rows.length || rows.some(function (r) { return r[i].trim() !== ""; })); });
+  var lines = [heads.filter(function (h, i) { return keep[i]; }).map(function (h) { return q(txt(h)); }).join(",")];
+  rows.forEach(function (r) { lines.push(r.filter(function (c, i) { return keep[i]; }).map(q).join(",")); });
+  return lines.join("\r\n") + "\r\n";
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest ? e.target.closest("[data-csv]") : null; if (!b) return;
+  download(tableCsv(document.getElementById(b.getAttribute("data-csv"))), b.getAttribute("data-name") + "-" + (S.meta && S.meta.date || iso(new Date())) + ".csv", "text/csv");
+});
+function commit() { remember(); save(); render(); }
+/* Undo: the last 20 saved states, in memory only. A change that only moves a selection is not counted. */
+var UNDO = [], LAST = null;
+function snapshot() { return { full: JSON.stringify(S), key: JSON.stringify(S, function (k, v) { return k === "sel" ? undefined : v; }) }; }
+function syncUndo() { var b = $("#btnUndo"); if (b) { b.disabled = !UNDO.length; b.title = UNDO.length ? "Undo the last change (Ctrl+Z)" : "Nothing to undo"; } }
+function remember() {
+  var now = snapshot();
+  if (LAST && LAST.key !== now.key) { UNDO.push(LAST); if (UNDO.length > 20) UNDO.shift(); }
+  LAST = now; syncUndo();
+}
+function undo() {
+  if (!UNDO.length) return;
+  var prev = UNDO.pop(); S = JSON.parse(prev.full); LAST = prev; syncUndo(); save(); render();
+  var b = document.getElementById("undoNote"); if (b) b.remove();
+  b = banner("Undone. " + (UNDO.length ? UNDO.length + " more change" + (UNDO.length === 1 ? "" : "s") + " can be undone." : "Nothing more to undo."), [["Dismiss", function (x) { x.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+}
+/* Accept imported data only if it renders: otherwise put the old data back and save nothing. */
+function accept(d) {
+  var old = S; S = d;
+  try { render(); } catch (e) { S = old; render(); throw e; }
+  remember(); save();
+}
+/* First render. If the data saved in this browser cannot be shown, keep a copy of it and show the example. */
+function startUp() {
+  var u = $("#btnUndo"); if (u) u.addEventListener("click", undo);
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === "z" || e.key === "Z") && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable && !document.querySelector("dialog[open]")) { e.preventDefault(); undo(); }
+  });
+  try { render(); LAST = snapshot(); syncUndo(); return; } catch (e) {}
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); if (raw !== null) { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } } catch (e2) {}
+  S = example(); render(); LAST = snapshot(); syncUndo();
+  banner("The data saved in this browser could not be shown, so the example is shown instead. A copy of it has been kept and nothing has been saved over it.", [
+    ["Download the copy", function () { download(raw || "", "unreadable-data.json", "application/json"); }],
+    ["Dismiss", function (b) { b.remove(); }]]);
+}
 
 /* ---------- toolbar ---------- */
 $("#btnMeta").addEventListener("click", editMeta);
@@ -898,11 +965,12 @@ $("#btnPcAdd").addEventListener("click", function () { editParam(-1); });
 $("#btnBc").addEventListener("click", editBc);
 $("#btnIso").addEventListener("click", editIso);
 $("#btnFmea").addEventListener("click", sendClueToFmea);
-$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "red-x-search-" + (S.meta.date || "data") + ".json", "application/json"); });
+$("#btnDmaic").addEventListener("click", sendToDmaic);
+$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "red-x-search-" + (S.meta && S.meta.date || iso(new Date())) + ".json", "application/json"); });
 $("#fileImport").addEventListener("change", function () {
   var fl = this.files[0]; if (!fl) return; var input = this;
   fl.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); d.iso = normIso(d.iso); S = d; commit(); }
+    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); d.iso = normIso(d.iso); accept(d); }
     catch (e) { banner("That file is not data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
     input.value = "";
   });
@@ -919,7 +987,7 @@ window.addEventListener("storage", function (e) {
 S = load();
 S.iso = normIso(S.iso);
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
-render();
+startUp();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
 

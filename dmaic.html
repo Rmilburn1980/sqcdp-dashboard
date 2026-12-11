@@ -246,6 +246,8 @@ dialog .itemrow .btn { justify-self: start; }
   .card { break-inside: avoid; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.head .acts { display: flex; gap: 8px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -264,6 +266,7 @@ dialog .itemrow .btn { justify-self: start; }
 
   <div class="toolbar" role="toolbar" aria-label="DMAIC project tools">
     <button class="btn primary" type="button" id="btnCharter">Project charter</button>
+    <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
     <button class="btn" type="button" id="btnExport">Export data</button>
     <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
     <input type="file" id="fileImport" accept="application/json,.json" hidden>
@@ -321,7 +324,7 @@ dialog .itemrow .btn { justify-self: start; }
       </section>
 
       <section class="card span-12" aria-labelledby="h-cp">
-        <div class="head"><h2 id="h-cp"><span class="tag" aria-hidden="true">C</span>Control plan</h2><button class="btn small" type="button" id="btnCpAdd">Add row</button></div>
+        <div class="head"><h2 id="h-cp"><span class="tag" aria-hidden="true">C</span>Control plan</h2><div class="acts"><button class="btn small" type="button" data-csv="tCp" data-name="dmaic-control-plan" aria-label="Download the control plan as CSV">CSV</button><button class="btn small" type="button" id="btnCpAdd">Add row</button></div></div>
         <p class="desc">How the gain is held once the project closes: what is checked, how, how often, by whom, and what to do when it goes wrong.</p>
         <div class="scroll-x"><table class="data" id="tCp"></table></div>
       </section>
@@ -349,7 +352,7 @@ dialog .itemrow .btn { justify-self: start; }
           <ul>
             <li><b>The t-test assumes independent results.</b> Weekly figures from a process often drift or run in patterns, which makes the p-value look better than it is. Check the run chart, and use a control chart to confirm the process is stable after the change.</li>
             <li><b>Statistical is not practical.</b> A significant change can still be too small to matter, and a real change can miss significance with few weeks of data. Read the goal and the p-value together.</li>
-            <li><b>Capability assumes a stable, roughly normal process.</b> Cpk from a few subgroups is a rough estimate: aim for at least 25 subgroups, check stability on a control chart first, and check the shape of the data. The expected parts out of specification use the normal curve and are only as good as that assumption.</li>
+            <li><b>Capability assumes a stable, roughly normal process.</b> Cpk from a few subgroups is a rough estimate: aim for at least 25 subgroups, check stability on a control chart first, and check the shape of the data: the table gives an Anderson-Darling test, where a p-value below 0.05 means the data are unlikely to come from a normal distribution. The expected parts out of specification use the normal curve and are only as good as that assumption.</li>
             <li><b>Gauge R&amp;R is recorded, not calculated.</b> Enter the result of a study run to the AIAG MSA method; the page applies the usual 10% and 30% guidelines and the 5-category rule to it.</li>
             <li><b>No sigma level.</b> The page does not convert results to a sigma level, which depends on the 1.5 sigma shift convention.</li>
             <li><b>A prototype.</b> Data is kept in this browser, with no sign-in or change history. The example data is illustrative.</li>
@@ -632,7 +635,25 @@ function capability(groups, lsl, usl) {
   var w = idx(sw), o = idx(so);
   var out = so > 0 ? ((hasL ? normCdf((lsl - m) / so) : 0) + (hasU ? 1 - normCdf((usl - m) / so) : 0)) * 1e6 : NaN;
   var actual = all.filter(function (v) { return (hasL && v < lsl) || (hasU && v > usl); }).length;
-  return { ok: true, n: n, k: k, mean: m, sw: sw, so: so, how: how, cp: w.p, cpk: w.pk, pp: o.p, ppk: o.pk, ppm: out, actual: actual };
+  return { ok: true, n: n, k: k, mean: m, sw: sw, so: so, how: how, cp: w.p, cpk: w.pk, pp: o.p, ppk: o.pk, ppm: out, actual: actual, ad: andersonDarling(all) };
+}
+/* Anderson-Darling test for normality, mean and standard deviation from the data, with
+   Stephens' small-sample correction and the D'Agostino and Stephens (1986) p-value. */
+function andersonDarling(x) {
+  var n = x.length; if (n < 8) return null;
+  var m = mean(x), s = sd(x); if (!(s > 0)) return null;
+  var y = x.slice().sort(function (a, b) { return a - b; }), a2 = 0;
+  for (var i = 0; i < n; i++) {
+    var f1 = Math.min(Math.max(normCdf((y[i] - m) / s), 1e-12), 1 - 1e-12), f2 = Math.min(Math.max(normCdf((y[n - 1 - i] - m) / s), 1e-12), 1 - 1e-12);
+    a2 += (2 * i + 1) * (Math.log(f1) + Math.log(1 - f2));
+  }
+  a2 = -n - a2 / n;
+  var a = a2 * (1 + 0.75 / n + 2.25 / (n * n)), p;
+  if (a >= 0.6) p = Math.exp(1.2937 - 5.709 * a + 0.0186 * a * a);
+  else if (a >= 0.34) p = Math.exp(0.9177 - 4.279 * a - 1.38 * a * a);
+  else if (a >= 0.2) p = 1 - Math.exp(-8.318 + 42.796 * a - 59.938 * a * a);
+  else p = 1 - Math.exp(-13.436 + 101.14 * a - 223.73 * a * a);
+  return { a2: a, p: Math.min(1, Math.max(0, p)), n: n };
 }
 function grrVerdict(g) {
   if (g.pct === null) return null;
@@ -808,6 +829,7 @@ function renderCap() {
   var B = capability(C.base, C.lsl, C.usl), A = capability(C.after, C.lsl, C.usl);
   var dp = Math.max(2, Math.min(4, [].concat.apply([], C.base.concat(C.after)).reduce(function (d, x) { var f = String(x).split(".")[1]; return Math.max(d, f ? f.length : 0); }, 0)));
   function f(x, d) { return isFinite(x) ? fmtN(x, d) : "–"; }
+  function adText(R) { return !R.ok ? "–" : !R.ad ? "Needs 8 or more" : (R.ad.p < 0.005 ? "< 0.005" : fmtN(R.ad.p, R.ad.p < 0.1 ? 3 : 2)) + (R.ad.p < 0.05 ? ", not normal" : ""); }
   if (!B.ok && !A.ok) { v.textContent = "No measurements yet. Select Edit data to add subgroups of the characteristic before and after the change."; }
   else if (C.lsl === null && C.usl === null) { v.textContent = "Add at least one specification limit to work out capability."; }
   t.appendChild(el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "" }), el("th", { scope: "col", class: "num", text: "Baseline" }), el("th", { scope: "col", class: "num", text: "After" })])]));
@@ -820,7 +842,8 @@ function renderCap() {
    ["Cpk (within)", f(B.cpk, 2), f(A.cpk, 2), true],
    ["Pp (potential, overall)", f(B.pp, 2), f(A.pp, 2)],
    ["Ppk (overall)", f(B.ppk, 2), f(A.ppk, 2), true],
-   ["Expected out of specification", B.ok ? f(B.ppm, 0) + " ppm" : "–", A.ok ? f(A.ppm, 0) + " ppm" : "–"]].forEach(function (r) {
+   ["Expected out of specification", B.ok ? f(B.ppm, 0) + " ppm" : "–", A.ok ? f(A.ppm, 0) + " ppm" : "–"],
+   ["Normality: Anderson-Darling p (below 0.05 is not normal)", adText(B), adText(A)]].forEach(function (r) {
     tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:" + (r[3] ? 700 : 500), text: r[0] }), el("td", { class: "num", style: r[3] ? "font-weight:700" : null, text: r[1] }), el("td", { class: "num", style: r[3] ? "font-weight:700" : null, text: r[2] })]));
   });
   t.appendChild(tb);
@@ -829,6 +852,7 @@ function renderCap() {
     v.appendChild(el("div", { style: "margin-bottom:6px" }, [statusEl(lvl, A.cpk >= C.target ? "Capable: Cpk meets the " + fmtN(C.target, 2) + " target" : A.cpk >= 1 ? "Within specification, but below the " + fmtN(C.target, 2) + " target" : "Not capable: Cpk below 1.00")]));
     v.appendChild(document.createTextNode("Cpk " + (B.ok && isFinite(B.cpk) ? "went from " + f(B.cpk, 2) + " to " + f(A.cpk, 2) : "is " + f(A.cpk, 2)) + " after the change. "));
     if (isFinite(A.ppk) && A.ppk < A.cpk - 0.1) v.appendChild(document.createTextNode("Ppk is lower than Cpk, so the process moves between subgroups: check it on a control chart. "));
+    if (A.ad && A.ad.p < 0.05) v.appendChild(document.createTextNode("The measurements after the change do not look normal (Anderson-Darling p " + (A.ad.p < 0.005 ? "below 0.005" : fmtN(A.ad.p, 3)) + "), so Cpk and the expected parts out of specification may be wrong: plot the data, look for a cause such as two streams mixed, and use a method for non-normal data if the shape is real. "));
     if (A.n < 50) v.appendChild(document.createTextNode("With " + A.n + " measurements this is a rough estimate; collect more before relying on it."));
   }
   // measurement system
@@ -994,7 +1018,83 @@ function editCP(i) {
     if (isNew) S.control.push(nr); else S.control[i] = nr;
   }, extra);
 }
-function commit() { save(); render(); }
+/* CSV of a table as it is shown: header row, then each body row, leaving out columns with no heading (the Edit buttons). */
+/* Findings sent from the Red X search wait in this browser's storage, in a queue shared by all the pages. */
+var HANDOFF = "sqcdp_handoff_v1", PHASE_NAMES = ["Define", "Measure", "Analyse", "Improve", "Control"];
+function allHandoffs() { try { var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); return Array.isArray(q) ? q.filter(function (x) { return x && x.row && typeof x.row === "object"; }) : []; } catch (e) { return []; } }
+function dropHandoff(ids) {
+  try { var left = allHandoffs().filter(function (x) { return ids.indexOf(x.id) < 0; }); if (left.length) localStorage.setItem(HANDOFF, JSON.stringify(left)); else localStorage.removeItem(HANDOFF); } catch (e) {}
+}
+function checkHandoff() {
+  var old = document.getElementById("handoff"); if (old) old.remove();
+  if (!storageOK) return;
+  var q = allHandoffs().filter(function (x) { return x.to === "dmaic" && Array.isArray(x.row.items); }); if (!q.length) return;
+  var ids = q.map(function (x) { return x.id; }), items = [];
+  q.forEach(function (x) { x.row.items.forEach(function (i) { var ph = parseInt(i && i.phase, 10); if (i && String(i.text || "").trim() && ph >= 0 && ph < S.phases.length) items.push({ phase: ph, text: String(i.text).trim() }); }); });
+  if (!items.length) { dropHandoff(ids); return; }
+  var b = banner("Findings were sent from the Red X search: " + items.map(function (i) { return "“" + i.text + "” (" + PHASE_NAMES[i.phase] + ")"; }).join("; ") + ". Add them to the phase checklists, not yet ticked?", [
+    ["Add to the checklists", function (bb) {
+      items.forEach(function (i, n) { S.phases[i.phase].items.push(it("s" + Date.now().toString(36) + n, i.text, false, "redx")); });
+      dropHandoff(ids); bb.remove(); commit();
+      banner("Added " + (items.length === 1 ? "1 item" : items.length + " items") + " to the checklists. Tick " + (items.length === 1 ? "it" : "each") + " once the team agrees.", [["Dismiss", function (b2) { b2.remove(); }]]);
+    }],
+    ["Not now", function (bb) { bb.remove(); }],
+    ["Discard", function (bb) { if (!confirm("Discard the findings sent from the Red X search?")) return; dropHandoff(ids); bb.remove(); }]
+  ]);
+  b.id = "handoff";
+}
+function tableCsv(t) {
+  function q(v) { v = String(v).replace(/\s*\n+\s*/g, " · ").trim(); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function txt(c) { return c.innerText !== undefined && c.innerText !== "" ? c.innerText : c.textContent; }
+  var heads = t.tHead ? [].slice.call(t.tHead.rows[t.tHead.rows.length - 1].cells) : [], keep = heads.map(function (h) { return txt(h).trim() !== ""; });
+  var rows = [];
+  [].slice.call(t.tBodies).forEach(function (b) { [].slice.call(b.rows).forEach(function (r) { if (r.cells.length === heads.length) rows.push([].slice.call(r.cells).map(txt)); }); });
+  keep = keep.map(function (k, i) { return k && (!rows.length || rows.some(function (r) { return r[i].trim() !== ""; })); });
+  var lines = [heads.filter(function (h, i) { return keep[i]; }).map(function (h) { return q(txt(h)); }).join(",")];
+  rows.forEach(function (r) { lines.push(r.filter(function (c, i) { return keep[i]; }).map(q).join(",")); });
+  return lines.join("\r\n") + "\r\n";
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest ? e.target.closest("[data-csv]") : null; if (!b) return;
+  download(tableCsv(document.getElementById(b.getAttribute("data-csv"))), b.getAttribute("data-name") + "-" + (S.meta && S.meta.date || iso(new Date())) + ".csv", "text/csv");
+});
+function commit() { remember(); save(); render(); }
+/* Undo: the last 20 saved states, in memory only. A change that only moves a selection is not counted. */
+var UNDO = [], LAST = null;
+function snapshot() { return { full: JSON.stringify(S), key: JSON.stringify(S, function (k, v) { return k === "sel" ? undefined : v; }) }; }
+function syncUndo() { var b = $("#btnUndo"); if (b) { b.disabled = !UNDO.length; b.title = UNDO.length ? "Undo the last change (Ctrl+Z)" : "Nothing to undo"; } }
+function remember() {
+  var now = snapshot();
+  if (LAST && LAST.key !== now.key) { UNDO.push(LAST); if (UNDO.length > 20) UNDO.shift(); }
+  LAST = now; syncUndo();
+}
+function undo() {
+  if (!UNDO.length) return;
+  var prev = UNDO.pop(); S = JSON.parse(prev.full); LAST = prev; syncUndo(); save(); render();
+  var b = document.getElementById("undoNote"); if (b) b.remove();
+  b = banner("Undone. " + (UNDO.length ? UNDO.length + " more change" + (UNDO.length === 1 ? "" : "s") + " can be undone." : "Nothing more to undo."), [["Dismiss", function (x) { x.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+}
+/* Accept imported data only if it renders: otherwise put the old data back and save nothing. */
+function accept(d) {
+  var old = S; S = d;
+  try { render(); } catch (e) { S = old; render(); throw e; }
+  remember(); save();
+}
+/* First render. If the data saved in this browser cannot be shown, keep a copy of it and show the example. */
+function startUp() {
+  var u = $("#btnUndo"); if (u) u.addEventListener("click", undo);
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === "z" || e.key === "Z") && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable && !document.querySelector("dialog[open]")) { e.preventDefault(); undo(); }
+  });
+  try { render(); LAST = snapshot(); syncUndo(); return; } catch (e) {}
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); if (raw !== null) { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } } catch (e2) {}
+  S = example(); render(); LAST = snapshot(); syncUndo();
+  banner("The data saved in this browser could not be shown, so the example is shown instead. A copy of it has been kept and nothing has been saved over it.", [
+    ["Download the copy", function () { download(raw || "", "unreadable-data.json", "application/json"); }],
+    ["Dismiss", function (b) { b.remove(); }]]);
+}
 
 /* ---------- toolbar ---------- */
 $("#btnCharter").addEventListener("click", editCharter);
@@ -1006,7 +1106,7 @@ $("#btnExport").addEventListener("click", function () { download(JSON.stringify(
 $("#fileImport").addEventListener("change", function () {
   var fl = this.files[0]; if (!fl) return; var input = this;
   fl.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); S = normalise(d); selPhase = null; commit(); }
+    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); selPhase = null; accept(normalise(d)); }
     catch (e) { banner("That file is not data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
     input.value = "";
   });
@@ -1022,7 +1122,9 @@ window.addEventListener("storage", function (e) {
 /* ---------- start ---------- */
 S = load();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
-render();
+startUp();
+checkHandoff();
+window.addEventListener("storage", function (e) { if (e.key === HANDOFF) checkHandoff(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt, lastW = window.innerWidth; window.addEventListener("resize", function () { if (window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(render, 120); });
 

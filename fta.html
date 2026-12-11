@@ -208,6 +208,7 @@ table.data .why { color: var(--ink-2); font-size: 11px; font-weight: 400; }
 dialog .wide { grid-column: 1 / -1; }
 @media (max-width: 1100px) { .summary { grid-template-columns: repeat(3, minmax(0,1fr)); } }
 @media (max-width: 640px) { .summary { grid-template-columns: repeat(2, minmax(0,1fr)); } .wrap { padding: 12px 16px; } .toolbar .note { margin-left: 0; } }
+@media (max-width: 1180px) { .span-5, .span-7 { grid-column: span 12; } }
 @media print {
   :root { color-scheme: light; --page:#fff; --surface:#fff; --surface-2:#fff; --ink:#191919; --ink-2:#555; --line:#bbb; --grid:#e5e5e5; --axis:#777; --label:#1f4f8a; --brand:#0e7490; --violet:#6d28d9; --empty:#eee; --shadow:none; --good-ink:#006c10; --warn-ink:#8a5a00; --bad-ink:#b3261e; }
   body { background-image: none; }
@@ -218,6 +219,7 @@ dialog .wide { grid-column: 1 / -1; }
   .card { break-inside: avoid; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -237,6 +239,7 @@ dialog .wide { grid-column: 1 / -1; }
   <div class="toolbar" role="toolbar" aria-label="Fault tree tools">
     <button class="btn primary" type="button" id="btnTop">Edit top event</button>
     <button class="btn" type="button" id="btnMeta">Fault tree details</button>
+    <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
     <button class="btn" type="button" id="btnExport">Export data</button>
     <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
     <input type="file" id="fileImport" accept="application/json,.json" hidden>
@@ -267,13 +270,13 @@ dialog .wide { grid-column: 1 / -1; }
       </section>
 
       <section class="card span-7" aria-labelledby="h-cut">
-        <div class="head"><h2 id="h-cut"><span class="tag" aria-hidden="true">∩</span>Minimal cut sets</h2></div>
+        <div class="head"><h2 id="h-cut"><span class="tag" aria-hidden="true">∩</span>Minimal cut sets</h2><button class="btn small" type="button" data-csv="tCut" data-name="fault-tree-cut-sets" aria-label="Download the cut sets as CSV">CSV</button></div>
         <p class="desc">The smallest combinations of basic events that cause the top event, most likely first. A cut set of one event is a single-point failure.</p>
         <div class="scroll-x"><table class="data" id="tCut"></table></div>
       </section>
 
       <section class="card span-5" aria-labelledby="h-imp">
-        <div class="head"><h2 id="h-imp"><span class="tag" aria-hidden="true">%</span>Where the risk comes from</h2></div>
+        <div class="head"><h2 id="h-imp"><span class="tag" aria-hidden="true">%</span>Where the risk comes from</h2><button class="btn small" type="button" data-csv="tImp" data-name="fault-tree-basic-events" aria-label="Download the basic events as CSV">CSV</button></div>
         <p class="desc">Each basic event's share of the total, from the cut sets it is in. Reducing the largest shares, or an event that is in every cut set, cuts the most risk.</p>
         <div class="scroll-x"><table class="data" id="tImp"></table></div>
       </section>
@@ -299,7 +302,7 @@ dialog .wide { grid-column: 1 / -1; }
           <h3>Limits</h3>
           <ul>
             <li><b>Independence.</b> Basic events are treated as independent apart from the common-cause groups. Other common causes, such as one maintenance error affecting two parts, need their own basic event in each branch, or the result will be too low. The beta factor is a simple model: it assumes the members are alike, and the beta value is a judgement, typically 0.01 to 0.1 for identical parts.</li>
-            <li><b>Size.</b> The probability is exact for up to 18 different basic events. Above that the page shows an upper bound from the cut sets and says so.</li>
+            <li><b>Size.</b> The probability is worked out exactly from the cut sets, however many basic events there are, unless the cut sets overlap so much that it would take too long; then the page shows an upper bound from the cut sets and says so.</li>
             <li><b>Not a safety case.</b> This is a prototype for learning and discussion. A fault tree for a safety-related system needs a competent person, the site's method and an independent review. Nothing on this page states that any process or product is safe.</li>
             <li><b>Illustrative example.</b> The tree and probabilities it opens with are illustrative. Data is kept in this browser, with no sign-in or change history.</li>
           </ul>
@@ -445,7 +448,10 @@ function norm(d) {
   if (!d.ccf || typeof d.ccf !== "object" || Array.isArray(d.ccf)) d.ccf = {};
   Object.keys(d.ccf).forEach(function (g) { var b = Number(d.ccf[g] && d.ccf[g].beta); d.ccf[g] = { beta: b > 0 && b < 1 ? b : 0.1 }; });
   d.nodes.forEach(function (n) {
-    if (n.kind === "basic") { var g = String(n.ccf || "").trim().toUpperCase(); if (g) { n.ccf = g; if (!d.ccf[g]) d.ccf[g] = { beta: 0.1 }; } else delete n.ccf; }
+    if (n.kind === "basic") {
+      var g = String(n.ccf || "").trim().toUpperCase(); if (g) { n.ccf = g; if (!d.ccf[g]) d.ccf[g] = { beta: 0.1 }; } else delete n.ccf;
+      if (n.rate !== undefined || n.hours !== undefined) { var rp = rateP(n.rate, n.hours); if (okP(rp)) n.p = rp; else { delete n.rate; delete n.hours; } }
+    }
     if (n.gate === "vote") { var k = parseInt(n.k, 10); n.k = k >= 1 ? k : 2; }
   });
   return d;
@@ -489,6 +495,13 @@ function parseP(t) {
   m = /^([\d.e+-]+)\s*%$/.exec(t); if (m) return parseFloat(m[1]) / 100;
   return Number(t);
 }
+// A constant failure rate (per hour) over an exposure time (hours): P = 1 - e^(-rate x time).
+function rateP(rate, hours) {
+  if (rate === null || rate === "" || hours === null || hours === "") return NaN;
+  rate = Number(rate); hours = Number(hours);
+  return isFinite(rate) && rate >= 0 && isFinite(hours) && hours >= 0 ? 1 - Math.exp(-rate * hours) : NaN;
+}
+function rateText(n) { return n.rate !== undefined ? "Rate " + fmtP(n.rate) + " per hour × " + fmtN(n.hours, n.hours % 1 ? 2 : 0) + " hours" : ""; }
 function okP(p) { return typeof p === "number" && isFinite(p) && p >= 0 && p <= 1; }
 var SUP = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
 function fmtP(p) {
@@ -508,7 +521,7 @@ function events() {
   S.nodes.forEach(function (n) {
     if (n.kind !== "basic") return;
     var k = keyOf(n), p = Number(n.p);
-    if (!map[k]) { map[k] = { key: k, code: n.code || "", label: n.label, p: p, src: n.src || "", count: 1 }; list.push(map[k]); }
+    if (!map[k]) { map[k] = { key: k, code: n.code || "", label: n.label, p: p, src: [n.src, rateText(n)].filter(Boolean).join(" · "), count: 1 }; list.push(map[k]); }
     else { map[k].count++; if (p !== map[k].p && clash.indexOf(k) < 0) clash.push(k); }
     if (n.ccf) { var g = groups[n.ccf] = groups[n.ccf] || []; if (g.indexOf(k) < 0) g.push(k); }
   });
@@ -526,9 +539,16 @@ function events() {
   return { map: map, list: list, clash: clash, lone: lone };
 }
 var EV = null;
-function combos(n, k) {
+var VOTE_CAP = 500;
+function nCk(n, k) { var r = 1; for (var i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); }
+// Combinations of k of n inputs, stopping once there are more than the limit.
+function combos(n, k, limit) {
   var out = [];
-  (function go(start, cur) { if (cur.length === k) { out.push(cur.slice()); return; } for (var i = start; i < n; i++) { cur.push(i); go(i + 1, cur); cur.pop(); } })(0, []);
+  (function go(start, cur) {
+    if (out.length > limit) return;
+    if (cur.length === k) { out.push(cur.slice()); return; }
+    for (var i = start; i < n && out.length <= limit; i++) { cur.push(i); go(i + 1, cur); cur.pop(); }
+  })(0, []);
   return out;
 }
 function voteK(n, inputs) { var k = parseInt(n.k, 10); return Math.max(1, Math.min(inputs, k >= 1 ? k : 2)); }
@@ -561,11 +581,14 @@ function cutSets(id, st) {
   } else if (n.gate === "vote") {
     // k out of n: an OR over every combination of k inputs, each combination an AND
     res = [];
-    combos(subs.length, voteK(n, subs.length)).forEach(function (c) {
+    var cs = combos(subs.length, voteK(n, subs.length), VOTE_CAP);
+    if (cs.length > VOTE_CAP) { st.capped = true; st.voteCapped = n; cs = cs.slice(0, VOTE_CAP); }
+    cs.forEach(function (c) {
+      if (res.length > CAP) { st.capped = true; return; }
       var r = [[]]; c.forEach(function (i) { r = andSets(r, subs[i], st); });
       res = res.concat(r);
     });
-    res = minimise(res);
+    res = minimise(res.slice(0, CAP));
   } else {
     res = [];
     subs.forEach(function (sub) { res = res.concat(sub); });
@@ -573,25 +596,65 @@ function cutSets(id, st) {
   }
   return res;
 }
-// Exact probability from the minimal cut sets, assuming independent basic events.
+// Exact probability from the minimal cut sets, assuming independent basic events. Cut sets that
+// share no events are combined directly; otherwise the most shared event is taken as either
+// failed or working and each case worked out in turn (Shannon decomposition), remembering
+// results already found. If that takes too many steps, the page falls back to an upper bound.
+var EXACT_STEPS = 20000;
 function probability(sets, ev) {
   if (!sets.length) return { p: 0, exact: true };
   var keys = []; sets.forEach(function (s) { s.forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); }); });
   var ps = keys.map(function (k) { var p = ev.map[k] ? ev.map[k].p : NaN; return okP(p) ? p : 0; });
-  if (keys.length <= 18) {
-    var masks = sets.map(function (s) { var m = 0; s.forEach(function (k) { m |= 1 << keys.indexOf(k); }); return m; });
-    var n = keys.length, total = 0;
-    for (var m = 0; m < (1 << n); m++) {
-      var hit = false; for (var i = 0; i < masks.length; i++) if ((masks[i] & m) === masks[i]) { hit = true; break; }
-      if (!hit) continue;
-      var w = 1; for (var j = 0; j < n; j++) w *= (m >> j) & 1 ? ps[j] : 1 - ps[j];
-      total += w;
-    }
-    return { p: Math.min(1, total), exact: true };
-  }
+  var ix = sets.map(function (s) { return s.map(function (k) { return keys.indexOf(k); }).sort(function (x, y) { return x - y; }); });
+  try { return { p: Math.min(1, exactP(ix, ps, EXACT_STEPS)), exact: true, events: keys.length }; }
+  catch (e) { if (e !== exactP.TOO_BIG) throw e; }
   var q = 1; sets.forEach(function (s) { q *= 1 - setP(s, ev); });
-  return { p: 1 - q, exact: false };
+  return { p: 1 - q, exact: false, events: keys.length };
 }
+function exactP(sets, ps, budget) {
+  var memo = {}, steps = 0;
+  function prod(s) { var w = 1; for (var i = 0; i < s.length; i++) w *= ps[s[i]]; return w; }
+  // Drop any cut set that contains another one: it adds nothing.
+  function absorb(list) {
+    list.sort(function (x, y) { return x.length - y.length; });
+    var out = [];
+    list.forEach(function (s) {
+      if (!out.some(function (o) { for (var i = 0; i < o.length; i++) if (s.indexOf(o[i]) < 0) return false; return true; })) out.push(s);
+    });
+    return out;
+  }
+  function f(list) {
+    if (!list.length) return 0;
+    for (var i = 0; i < list.length; i++) if (!list[i].length) return 1;
+    if (list.length === 1) return prod(list[0]);
+    var key = list.map(function (s) { return s.join(","); }).sort().join("|");
+    if (memo.hasOwnProperty(key)) return memo[key];
+    if (++steps > budget) throw exactP.TOO_BIG;
+    // Split into groups of cut sets that share no events: independent, so combine directly.
+    var up = list.map(function (x, i) { return i; }), owner = {};
+    function find(i) { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }
+    list.forEach(function (s, si) { s.forEach(function (v) { if (owner[v] === undefined) owner[v] = si; else up[find(si)] = find(owner[v]); }); });
+    var parts = {};
+    list.forEach(function (s, si) { var r = find(si); (parts[r] = parts[r] || []).push(s); });
+    var roots = Object.keys(parts), r;
+    if (roots.length > 1) {
+      var q = 1; roots.forEach(function (k) { q *= 1 - f(parts[k]); }); r = 1 - q;
+    } else {
+      var count = {}, best = -1, bc = 0;
+      list.forEach(function (s) { s.forEach(function (v) { count[v] = (count[v] || 0) + 1; if (count[v] > bc) { bc = count[v]; best = v; } }); });
+      var on = [], off = [];
+      list.forEach(function (s) {
+        if (s.indexOf(best) >= 0) on.push(s.filter(function (v) { return v !== best; }));
+        else { on.push(s); off.push(s); }
+      });
+      r = ps[best] * f(absorb(on)) + (1 - ps[best]) * f(off);
+    }
+    memo[key] = r;
+    return r;
+  }
+  return f(absorb(sets.map(function (s) { return s.slice(); })));
+}
+exactP.TOO_BIG = {};
 function setP(s, ev) { return s.reduce(function (a, k) { var p = ev.map[k] ? ev.map[k].p : 0; return a * (okP(p) ? p : 0); }, 1); }
 function analyse() {
   var ev = events(), st = { incomplete: [], capped: false }, r = root();
@@ -609,7 +672,7 @@ function analyse() {
     return { e: e, n: inSets.length, share: inSets.reduce(function (a, x) { return a + x.p; }, 0) / sumP, all: rows.length > 0 && inSets.length === rows.length };
   }).sort(function (a, b) { return b.share - a.share; });
   var badP = ev.list.filter(function (e) { return !okP(e.p); });
-  return { ev: ev, sets: rows, top: pr, nodeP: nodeP, imp: imp, incomplete: st.incomplete, capped: st.capped, badP: badP, sumP: sumP };
+  return { ev: ev, sets: rows, top: pr, nodeP: nodeP, imp: imp, incomplete: st.incomplete, capped: st.capped, voteCapped: st.voteCapped || null, badP: badP, sumP: sumP };
 }
 
 /* ---------- render ---------- */
@@ -632,11 +695,12 @@ function renderWarnings() {
   var w = $("#warn"); w.textContent = "";
   var msgs = [];
   A.incomplete.forEach(function (n) { msgs.push("“" + (n.label || "Untitled event") + "” has a gate but no inputs, so it is left out of the results. Add inputs to it."); });
-  A.badP.forEach(function (e) { msgs.push((e.code || "A basic event") + " “" + e.label + "” has no probability between 0 and 1, so it counts as 0."); });
+  A.badP.forEach(function (e) { msgs.push((e.code || "A basic event") + " “" + e.label + "” has no probability between 0 and 1, so it counts as 0. Select it in the tree to enter one."); });
   A.ev.lone.forEach(function (g) { msgs.push("Common-cause group " + g + " has only one member, so it is ignored. Put at least two basic events in it."); });
   A.ev.clash.forEach(function (k) { msgs.push(k + " is used in more than one place with different probabilities. The first one is used; give them the same figure."); });
-  if (A.capped) msgs.push("The tree has more than " + fmtN(CAP) + " cut sets at one gate, so some are left out and the results are incomplete.");
-  if (!A.top.exact) msgs.push("The tree has more than 18 different basic events, so the top event probability is an upper bound from the cut sets, not an exact figure.");
+  if (A.voteCapped) msgs.push("The voting gate “" + (A.voteCapped.label || "Untitled event") + "” has more than " + fmtN(VOTE_CAP) + " combinations of inputs, so only the first " + fmtN(VOTE_CAP) + " are used and the results are incomplete. Split it into smaller gates.");
+  else if (A.capped) msgs.push("The tree has more than " + fmtN(CAP) + " cut sets at one gate, so some are left out and the results are incomplete.");
+  if (!A.top.exact) msgs.push("The cut sets of this tree overlap too much to work out the top event probability exactly in the browser, so it is an upper bound from the cut sets, not an exact figure.");
   msgs.forEach(function (m) { w.appendChild(el("p", { class: "banner", style: "margin:0 0 8px", text: m })); });
 }
 function renderSummary() {
@@ -778,6 +842,39 @@ function renderImportance() {
   t.appendChild(tb);
 }
 
+/* ---------- causes sent from the FMEA ----------
+   They wait in this browser's storage, in a queue shared by all the pages, until added here. */
+var HANDOFF = "sqcdp_handoff_v1";
+function allHandoffs() { try { var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); return Array.isArray(q) ? q.filter(function (x) { return x && x.row && typeof x.row === "object"; }) : []; } catch (e) { return []; } }
+function dropHandoff(ids) {
+  try { var left = allHandoffs().filter(function (x) { return ids.indexOf(x.id) < 0; }); if (left.length) localStorage.setItem(HANDOFF, JSON.stringify(left)); else localStorage.removeItem(HANDOFF); } catch (e) {}
+}
+function checkHandoff() {
+  var old = document.getElementById("handoff"); if (old) old.remove();
+  if (!storageOK) return;
+  var q = allHandoffs().filter(function (x) { return x.to === "fta"; }); if (!q.length) return;
+  var ids = q.map(function (x) { return x.id; });
+  var list = q.map(function (x) { return "“" + String(x.row.label || "Untitled") + "”"; }).join("; ");
+  var b = banner((q.length === 1 ? "A cause was" : q.length + " causes were") + " sent to this fault tree from the FMEA: " + list + ". Add " + (q.length === 1 ? "it as a basic event" : "them as basic events") + "?", [
+    ["Add to the tree", function (bb) {
+      var gates = S.nodes.filter(function (n) { return n.kind !== "basic"; }), sel = el("select");
+      gates.forEach(function (n) { sel.appendChild(el("option", { value: n.id, text: (n.parent === null ? "Top event: " : "") + (n.label || "Untitled event") })); });
+      openDialog("Add sent causes to the tree", el("div", null, [
+        el("p", { class: "hint", text: "Each cause becomes a basic event under the event you choose, with no probability yet: select it in the tree to enter one, from records, a trial or a failure rate." }),
+        el("div", { class: "fields" }, [el("label", { class: "f wide" }, ["Add under", sel])])]), function () {
+        q.forEach(function (x) {
+          var t = function (v) { return String(v || "").trim(); };
+          S.nodes.push({ id: newId(), parent: sel.value, kind: "basic", code: nextCode(), label: t(x.row.label) || "Sent from the FMEA", src: t(x.row.src) });
+        });
+        dropHandoff(ids); bb.remove();
+      });
+    }],
+    ["Not now", function (bb) { bb.remove(); }],
+    ["Discard", function (bb) { if (!confirm("Discard " + (q.length === 1 ? "the cause" : "the " + q.length + " causes") + " sent from the FMEA?")) return; dropHandoff(ids); bb.remove(); }]
+  ]);
+  b.id = "handoff";
+}
+
 /* ---------- editing ---------- */
 function editNode(id) {
   var n = byId(id); if (!n) return;
@@ -796,39 +893,51 @@ function editNode(id) {
   var ccfF = field("Common-cause group", I.ccf), betaF = field("Beta factor for the group", I.beta);
   I.code = inp("text", n.code || (n.kind === "basic" ? "" : nextCode()), { maxlength: 12 });
   I.p = inp("text", n.p === undefined || n.p === null ? "" : n.p, { inputmode: "decimal", placeholder: "e.g. 0.002, 2e-3, 1 in 500 or 0.2%" });
+  I.mode = el("select"); [["p", "A probability"], ["rate", "A failure rate and an exposure time"]].forEach(function (o) { var op = el("option", { value: o[0], text: o[1] }); if ((n.rate !== undefined ? "rate" : "p") === o[0]) op.selected = true; I.mode.appendChild(op); });
+  I.rate = inp("text", n.rate === undefined ? "" : n.rate, { inputmode: "decimal", placeholder: "e.g. 2e-6 or 1 in 500000" });
+  I.hours = inp("text", n.hours === undefined ? "" : n.hours, { inputmode: "decimal", placeholder: "e.g. 8760 for a year" });
+  var modeF = field("Probability from", I.mode), rateF = field("Failure rate (per hour)", I.rate), hoursF = field("Exposure time (hours)", I.hours);
   I.src = inp("text", n.src || "", { placeholder: "Records, trial or estimate" });
   var codeF = field("Code", I.code), pF = field("Probability (" + (S.meta.unit || "per demand") + ")", I.p), srcF = el("label", { class: "f wide" }, ["Where the figure comes from", I.src]);
   var pHint = el("p", { class: "hint", role: "status" });
-  [gateF, kF, codeF, pF, srcF, ccfF, betaF].forEach(function (x) { f.appendChild(x); });
+  [gateF, kF, codeF, modeF, pF, rateF, hoursF, srcF, ccfF, betaF].forEach(function (x) { f.appendChild(x); });
   body.appendChild(f); body.appendChild(pHint);
   function kind() { return I.kind ? I.kind.value : n.kind; }
   function sync() {
     var b = kind() === "basic";
-    gateF.style.display = b ? "none" : ""; kF.style.display = !b && I.gate.value === "vote" ? "" : "none"; [codeF, pF, srcF, ccfF].forEach(function (x) { x.style.display = b ? "" : "none"; });
+    var byRate = I.mode.value === "rate";
+    gateF.style.display = b ? "none" : ""; kF.style.display = !b && I.gate.value === "vote" ? "" : "none"; [codeF, modeF, srcF, ccfF].forEach(function (x) { x.style.display = b ? "" : "none"; });
+    pF.style.display = b && !byRate ? "" : "none"; rateF.style.display = hoursF.style.display = b && byRate ? "" : "none";
     var g = I.ccf.value.trim().toUpperCase(); betaF.style.display = b && g ? "" : "none";
     if (g && S.ccf[g] && document.activeElement !== I.beta && I.ccf === document.activeElement) I.beta.value = S.ccf[g].beta;
     if (!b) { pHint.textContent = (ks.length ? ks.length + " input" + (ks.length === 1 ? "" : "s") + ". Use the buttons below to add more." : "This event needs at least one input. Add one with the buttons below.") + (I.gate.value === "vote" ? " A voting gate happens when at least k of its inputs do; k of 1 is an OR gate and k equal to the number of inputs is an AND gate." : ""); return; }
-    var p = parseP(I.p.value), code = I.code.value.trim().toUpperCase();
+    var p = byRate ? rateP(parseP(I.rate.value), Number(I.hours.value.replace(/,/g, ""))) : parseP(I.p.value), code = I.code.value.trim().toUpperCase();
+    if (byRate && (!I.rate.value.trim() || !I.hours.value.trim())) p = NaN;
     var same = code && S.nodes.filter(function (o) { return o.id !== n.id && o.kind === "basic" && String(o.code || "").trim().toUpperCase() === code; })[0];
-    pHint.textContent = (okP(p) ? "P = " + fmtP(p) + (oneIn(p) ? ", " + oneIn(p) : "") + "." : I.p.value.trim() ? "Enter a probability between 0 and 1." : "Enter a probability between 0 and 1.") +
+    pHint.textContent = (byRate ? (okP(p) ? "P = 1 − e^(−rate × time) = " + fmtP(p) + (oneIn(p) ? ", " + oneIn(p) : "") + "." : "Enter a failure rate per hour and an exposure time in hours, both 0 or more.") + " Use this for a part that fails at a steady rate, such as a pump over a year of running." :
+      okP(p) ? "P = " + fmtP(p) + (oneIn(p) ? ", " + oneIn(p) : "") + "." : "Enter a probability between 0 and 1.") +
       (same ? " " + code + " is also used for “" + same.label + "”: the same code means the same event, so give both the same probability." : "") +
       (g ? " Events in group " + g + " share one common-cause failure, beta times the highest member probability; each keeps the rest as an independent failure. The beta factor applies to the whole group." : "");
   }
-  [I.p, I.code, I.ccf].forEach(function (x) { x.addEventListener("input", sync); }); I.gate.addEventListener("change", sync); if (I.kind) I.kind.addEventListener("change", sync);
+  [I.p, I.rate, I.hours, I.code, I.ccf].forEach(function (x) { x.addEventListener("input", sync); }); I.gate.addEventListener("change", sync); I.mode.addEventListener("change", sync); if (I.kind) I.kind.addEventListener("change", sync);
   sync();
   function apply() {
     if (!I.label.value.trim()) { I.label.focus(); I.label.setCustomValidity("Describe the event."); I.label.reportValidity(); I.label.addEventListener("input", function () { I.label.setCustomValidity(""); }, { once: true }); return false; }
     if (kind() === "basic") {
-      var p = parseP(I.p.value);
+      var byRate = I.mode.value === "rate", rate = parseP(I.rate.value), hours = Number(I.hours.value.replace(/,/g, "")), p = byRate ? rateP(rate, hours) : parseP(I.p.value);
+      if (byRate && !(I.rate.value.trim() && rate >= 0 && isFinite(rate))) { I.rate.focus(); I.rate.setCustomValidity("Enter a failure rate per hour of 0 or more, such as 2e-6."); I.rate.reportValidity(); I.rate.addEventListener("input", function () { I.rate.setCustomValidity(""); }, { once: true }); return false; }
+      if (byRate && !(I.hours.value.trim() && hours >= 0 && isFinite(hours))) { I.hours.focus(); I.hours.setCustomValidity("Enter an exposure time in hours of 0 or more, such as 8760."); I.hours.reportValidity(); I.hours.addEventListener("input", function () { I.hours.setCustomValidity(""); }, { once: true }); return false; }
       if (!okP(p)) { I.p.focus(); I.p.setCustomValidity("Enter a probability between 0 and 1, such as 0.002, 1 in 500 or 0.2%."); I.p.reportValidity(); I.p.addEventListener("input", function () { I.p.setCustomValidity(""); }, { once: true }); return false; }
       var g = I.ccf.value.trim().toUpperCase(), beta = parseP(I.beta.value);
       if (g && !(beta > 0 && beta < 1)) { I.beta.focus(); I.beta.setCustomValidity("Enter a beta factor between 0 and 1, such as 0.1 or 10%."); I.beta.reportValidity(); I.beta.addEventListener("input", function () { I.beta.setCustomValidity(""); }, { once: true }); return false; }
-      n.kind = "basic"; n.p = p; n.code = I.code.value.trim().toUpperCase() || nextCode(); n.src = I.src.value.trim(); delete n.gate; delete n.k;
+      n.kind = "basic"; n.p = p; if (byRate) { n.rate = rate; n.hours = hours; } else { delete n.rate; delete n.hours; } n.code = I.code.value.trim().toUpperCase() || nextCode(); n.src = I.src.value.trim(); delete n.gate; delete n.k;
       if (g) { n.ccf = g; S.ccf[g] = { beta: beta }; } else delete n.ccf;
     } else {
       var k = parseInt(I.k.value, 10);
-      if (I.gate.value === "vote" && !(k >= 1 && (!ks.length || k <= ks.length))) { I.k.focus(); I.k.setCustomValidity("Enter a whole number from 1 to " + (ks.length || "the number of inputs") + "."); I.k.reportValidity(); I.k.addEventListener("input", function () { I.k.setCustomValidity(""); }, { once: true }); return false; }
-      n.kind = "event"; n.gate = I.gate.value; delete n.p; delete n.code; delete n.src; delete n.ccf;
+      var kMsg = I.gate.value !== "vote" ? "" : !(k >= 1 && (!ks.length || k <= ks.length)) ? "Enter a whole number from 1 to " + (ks.length || "the number of inputs") + "." :
+        ks.length && nCk(ks.length, k) > VOTE_CAP ? k + " of " + ks.length + " gives " + fmtN(nCk(ks.length, k)) + " combinations of inputs, more than the " + fmtN(VOTE_CAP) + " this page works through. Split the inputs into smaller voting gates." : "";
+      if (kMsg) { I.k.focus(); I.k.setCustomValidity(kMsg); I.k.reportValidity(); I.k.addEventListener("input", function () { I.k.setCustomValidity(""); }, { once: true }); return false; }
+      n.kind = "event"; n.gate = I.gate.value; delete n.p; delete n.rate; delete n.hours; delete n.code; delete n.src; delete n.ccf;
       if (n.gate === "vote") n.k = k; else delete n.k;
     }
     n.label = I.label.value.trim();
@@ -861,16 +970,68 @@ function editMeta() {
     Object.keys(I).forEach(function (k) { M[k] = I[k].value.trim ? I[k].value.trim() : I[k].value; });
   });
 }
-function commit() { save(); render(); }
+/* CSV of a table as it is shown: header row, then each body row, leaving out columns with no heading (the Edit buttons). */
+function tableCsv(t) {
+  function q(v) { v = String(v).replace(/\s*\n+\s*/g, " · ").trim(); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function txt(c) { return c.innerText !== undefined && c.innerText !== "" ? c.innerText : c.textContent; }
+  var heads = t.tHead ? [].slice.call(t.tHead.rows[t.tHead.rows.length - 1].cells) : [], keep = heads.map(function (h) { return txt(h).trim() !== ""; });
+  var rows = [];
+  [].slice.call(t.tBodies).forEach(function (b) { [].slice.call(b.rows).forEach(function (r) { if (r.cells.length === heads.length) rows.push([].slice.call(r.cells).map(txt)); }); });
+  keep = keep.map(function (k, i) { return k && (!rows.length || rows.some(function (r) { return r[i].trim() !== ""; })); });
+  var lines = [heads.filter(function (h, i) { return keep[i]; }).map(function (h) { return q(txt(h)); }).join(",")];
+  rows.forEach(function (r) { lines.push(r.filter(function (c, i) { return keep[i]; }).map(q).join(",")); });
+  return lines.join("\r\n") + "\r\n";
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest ? e.target.closest("[data-csv]") : null; if (!b) return;
+  download(tableCsv(document.getElementById(b.getAttribute("data-csv"))), b.getAttribute("data-name") + "-" + (S.meta && S.meta.date || iso(new Date())) + ".csv", "text/csv");
+});
+function commit() { remember(); save(); render(); }
+/* Undo: the last 20 saved states, in memory only. A change that only moves a selection is not counted. */
+var UNDO = [], LAST = null;
+function snapshot() { return { full: JSON.stringify(S), key: JSON.stringify(S, function (k, v) { return k === "sel" ? undefined : v; }) }; }
+function syncUndo() { var b = $("#btnUndo"); if (b) { b.disabled = !UNDO.length; b.title = UNDO.length ? "Undo the last change (Ctrl+Z)" : "Nothing to undo"; } }
+function remember() {
+  var now = snapshot();
+  if (LAST && LAST.key !== now.key) { UNDO.push(LAST); if (UNDO.length > 20) UNDO.shift(); }
+  LAST = now; syncUndo();
+}
+function undo() {
+  if (!UNDO.length) return;
+  var prev = UNDO.pop(); S = JSON.parse(prev.full); LAST = prev; syncUndo(); save(); render();
+  var b = document.getElementById("undoNote"); if (b) b.remove();
+  b = banner("Undone. " + (UNDO.length ? UNDO.length + " more change" + (UNDO.length === 1 ? "" : "s") + " can be undone." : "Nothing more to undo."), [["Dismiss", function (x) { x.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+}
+/* Accept imported data only if it renders: otherwise put the old data back and save nothing. */
+function accept(d) {
+  var old = S; S = d;
+  try { render(); } catch (e) { S = old; render(); throw e; }
+  remember(); save();
+}
+/* First render. If the data saved in this browser cannot be shown, keep a copy of it and show the example. */
+function startUp() {
+  var u = $("#btnUndo"); if (u) u.addEventListener("click", undo);
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === "z" || e.key === "Z") && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable && !document.querySelector("dialog[open]")) { e.preventDefault(); undo(); }
+  });
+  try { render(); LAST = snapshot(); syncUndo(); return; } catch (e) {}
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); if (raw !== null) { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } } catch (e2) {}
+  S = example(); render(); LAST = snapshot(); syncUndo();
+  banner("The data saved in this browser could not be shown, so the example is shown instead. A copy of it has been kept and nothing has been saved over it.", [
+    ["Download the copy", function () { download(raw || "", "unreadable-data.json", "application/json"); }],
+    ["Dismiss", function (b) { b.remove(); }]]);
+}
 
 /* ---------- toolbar ---------- */
 $("#btnMeta").addEventListener("click", editMeta);
 $("#btnTop").addEventListener("click", function () { editNode(root().id); });
-$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "fault-tree-" + (S.meta.date || "data") + ".json", "application/json"); });
+$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "fault-tree-" + (S.meta && S.meta.date || iso(new Date())) + ".json", "application/json"); });
 $("#fileImport").addEventListener("change", function () {
   var f = this.files[0]; if (!f) return; var input = this;
   f.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); S = norm(d); commit(); }
+    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); accept(norm(d)); }
     catch (e) { banner("That file is not fault tree data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
     input.value = "";
   });
@@ -886,7 +1047,9 @@ window.addEventListener("storage", function (e) {
 /* ---------- start ---------- */
 S = load();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
-render();
+startUp();
+checkHandoff();
+window.addEventListener("storage", function (e) { if (e.key === HANDOFF) checkHandoff(); });
 
 })();
 </script>

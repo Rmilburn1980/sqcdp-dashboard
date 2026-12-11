@@ -221,6 +221,7 @@ dialog .wide { grid-column: 1 / -1; }
   .scroll-x { overflow: visible; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -241,6 +242,7 @@ dialog .wide { grid-column: 1 / -1; }
   <div class="toolbar" role="toolbar" aria-label="FMEA tools">
     <button class="btn primary" type="button" id="btnAdd">Add failure mode</button>
     <button class="btn" type="button" id="btnMeta">FMEA details and threshold</button>
+    <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
     <button class="btn" type="button" id="btnExport">Export data</button>
     <button class="btn" type="button" id="btnCsv">Export CSV</button>
     <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
@@ -288,7 +290,7 @@ dialog .wide { grid-column: 1 / -1; }
             <li><b>Ratings to risk.</b> Severity, occurrence and detection are each rated 1 to 10. The RPN is their product, from 1 to 1,000.</li>
             <li><b>Which rows need action.</b> By default, any row with an RPN at or above the threshold (100 unless you change it), and any row with a severity of 9 or 10, whatever its RPN. A high-severity failure that is rare and well detected is still worth acting on.</li>
             <li><b>Action Priority.</b> Every row also shows its Action Priority (High, Medium or Low) from the AIAG and VDA FMEA Handbook (2019), which ranks severity first, then occurrence, then detection, instead of multiplying them. Switch to it in FMEA details and threshold: High rows are then flagged for action, and Medium rows are marked for the team to act on or record why not.</li>
-            <li><b>Closing the loop.</b> Each action has an owner, a due date and a status. Once it is in place, re-rate the row to show the risk after it.</li>
+            <li><b>Closing the loop.</b> Each action has an owner, a due date and a status; an open action is overdue once today is past its due date. Once it is in place, re-rate the row to show the risk after it.</li>
           </ul>
         </div>
         <div>
@@ -521,7 +523,7 @@ function assess(r) {
   var P = ap(r.s, r.o, r.d), revisedP = ap(r.rs, r.ro, r.rd), byAP = useAP();
   var need = byAP ? P === "H" : hiS || R >= threshold();
   if (!R && !(hiS && !byAP)) return { rpn: 0, ap: "", revised: revised, revisedAp: revisedP, hiS: hiS, need: false, late: false, level: "warn", word: "Not rated yet", why: "Rate S, O and D" };
-  var late = r.due && r.due < S.meta.date && (r.act === "open" || r.act === "progress");
+  var late = r.due && r.due < iso(new Date()) && (r.act === "open" || r.act === "progress");
   // after a finished action, the revised ratings say whether the risk is still high
   var stillHigh = r.act === "done" && revised ? (byAP ? revisedP === "H" : revised >= threshold()) : need;
   var level = !need ? (byAP && P === "M" ? "warn" : "good") : r.act === "done" ? (stillHigh ? "warn" : "good") : (r.action ? "warn" : "bad");
@@ -631,7 +633,7 @@ function renderTable(A) {
   list.forEach(function (x) {
     var r = x.r, a = x.a;
     var tr = el("tr", { class: a.need && a.level !== "good" ? "hot" : "" }, [
-      el("th", { scope: "row", text: r.step || "–" }), cell(r.func), cell(r.mode, "strong"), cell(r.effect), rcell(r.s, true), cell(r.cause), cell(r.prev), rcell(r.o), cell(r.det), rcell(r.d),
+      el("th", { scope: "row", text: r.step || "–" }), cell(r.func), el("td", { class: "strong" }, [r.mode || "", r.src ? el("div", { class: "why", text: "From " + r.src }) : null]), cell(r.effect), rcell(r.s, true), cell(r.cause), cell(r.prev), rcell(r.o), cell(r.det), rcell(r.d),
       el("td", { class: "num rpn" + (a.need && !useAP() ? " over" : "") }, [String(a.rpn || "–")]),
       el("td", null, [apEl(a.ap)]),
       el("td", null, [statusEl(a.level, a.word), a.why ? el("div", { class: "why", text: a.why }) : null]),
@@ -679,6 +681,7 @@ function editRow(index) {
   body.appendChild(grid([rs("rs", "s", "Severity after", true), rs("ro", "o", "Occurrence after", true), rs("rd", "d", "Detection after", true)]));
   ["s", "o", "d"].forEach(function (k) { I[k].addEventListener("change", upd); }); upd();
   var extra = [];
+  if (!isNew && (r.cause || r.mode)) extra.push(el("button", { class: "btn", type: "button", text: "Send to the fault tree", title: "Send this row's cause to the fault tree as a basic event", onclick: function () { dlg.close(); sendToFta(r); } }));
   if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () { if (confirm("Delete the failure mode \"" + (r.mode || "untitled") + "\"?")) { S.rows.splice(index, 1); dlg.close(); commit(); } } }));
   openDialog(isNew ? "Add failure mode" : "Edit failure mode", body, function () {
     if (!I.mode.value.trim()) { I.mode.focus(); I.mode.setCustomValidity("Add the failure mode."); I.mode.reportValidity(); I.mode.addEventListener("input", function () { I.mode.setCustomValidity(""); }, { once: true }); return false; }
@@ -703,13 +706,63 @@ function editMeta() {
     M.method = I.method.value === "ap" ? "ap" : "rpn";
   });
 }
-function commit() { save(); render(); }
+function commit() { remember(); save(); render(); }
+/* Undo: the last 20 saved states, in memory only. A change that only moves a selection is not counted. */
+var UNDO = [], LAST = null;
+function snapshot() { return { full: JSON.stringify(S), key: JSON.stringify(S, function (k, v) { return k === "sel" ? undefined : v; }) }; }
+function syncUndo() { var b = $("#btnUndo"); if (b) { b.disabled = !UNDO.length; b.title = UNDO.length ? "Undo the last change (Ctrl+Z)" : "Nothing to undo"; } }
+function remember() {
+  var now = snapshot();
+  if (LAST && LAST.key !== now.key) { UNDO.push(LAST); if (UNDO.length > 20) UNDO.shift(); }
+  LAST = now; syncUndo();
+}
+function undo() {
+  if (!UNDO.length) return;
+  var prev = UNDO.pop(); S = JSON.parse(prev.full); LAST = prev; syncUndo(); save(); render();
+  var b = document.getElementById("undoNote"); if (b) b.remove();
+  b = banner("Undone. " + (UNDO.length ? UNDO.length + " more change" + (UNDO.length === 1 ? "" : "s") + " can be undone." : "Nothing more to undo."), [["Dismiss", function (x) { x.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+}
+/* Accept imported data only if it renders: otherwise put the old data back and save nothing. */
+function accept(d) {
+  var old = S; S = d;
+  try { render(); } catch (e) { S = old; render(); throw e; }
+  remember(); save();
+}
+/* First render. If the data saved in this browser cannot be shown, keep a copy of it and show the example. */
+function startUp() {
+  var u = $("#btnUndo"); if (u) u.addEventListener("click", undo);
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === "z" || e.key === "Z") && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable && !document.querySelector("dialog[open]")) { e.preventDefault(); undo(); }
+  });
+  try { render(); LAST = snapshot(); syncUndo(); return; } catch (e) {}
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); if (raw !== null) { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } } catch (e2) {}
+  S = example(); render(); LAST = snapshot(); syncUndo();
+  banner("The data saved in this browser could not be shown, so the example is shown instead. A copy of it has been kept and nothing has been saved over it.", [
+    ["Download the copy", function () { download(raw || "", "unreadable-data.json", "application/json"); }],
+    ["Dismiss", function (b) { b.remove(); }]]);
+}
 
-/* ---------- rows sent from other pages (the board's 8D and the Red X search) ---------- */
+/* ---------- rows sent between pages ----------
+   One queue in this browser's storage holds items for every page; "to" says which page an item is
+   for (none means the FMEA). This page adds rows sent from the board's 8D and the Red X search,
+   and sends causes on to the fault tree. */
 var HANDOFF = "sqcdp_handoff_v1", FROM = { board: "the board's 8D", "red-x": "the Red X search" };
-function handoffQueue() { try { var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); return Array.isArray(q) ? q.filter(function (x) { return x && x.row && typeof x.row === "object"; }) : []; } catch (e) { return []; } }
+function allHandoffs() { try { var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); return Array.isArray(q) ? q.filter(function (x) { return x && x.row && typeof x.row === "object"; }) : []; } catch (e) { return []; } }
+function handoffQueue() { return allHandoffs().filter(function (x) { return (x.to || "fmea") === "fmea"; }); }
 function dropHandoff(ids) {
-  try { var left = handoffQueue().filter(function (x) { return ids.indexOf(x.id) < 0; }); if (left.length) localStorage.setItem(HANDOFF, JSON.stringify(left)); else localStorage.removeItem(HANDOFF); } catch (e) {}
+  try { var left = allHandoffs().filter(function (x) { return ids.indexOf(x.id) < 0; }); if (left.length) localStorage.setItem(HANDOFF, JSON.stringify(left)); else localStorage.removeItem(HANDOFF); } catch (e) {}
+}
+function sendToFta(r) {
+  var q = allHandoffs(), o = rating(r.o);
+  q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), to: "fta", from: "fmea", source: "FMEA: " + [r.step, r.mode].filter(Boolean).join(", "), sent: iso(new Date()),
+    row: { label: r.cause || r.mode, src: "FMEA: " + (r.mode || "failure mode") + (o ? ", occurrence rated " + o : "") } });
+  try { localStorage.setItem(HANDOFF, JSON.stringify(q)); }
+  catch (e) { alert("This browser blocked storage, so the cause could not be sent. Add it to the fault tree by hand."); return; }
+  var old = document.getElementById("sentNote"); if (old) old.remove();
+  var b = banner("Sent to the fault tree: “" + (r.cause || r.mode) + "”. Open the fault tree page in this browser to add it as a basic event and give it a probability.", [["Open the fault tree", function () { location.href = "fta.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]);
+  b.id = "sentNote";
 }
 function checkHandoff() {
   var old = document.getElementById("handoff"); if (old) old.remove();
@@ -745,10 +798,10 @@ function renderGuide() {
 
 /* ---------- CSV ---------- */
 function csv() {
-  var head = ["Process step", "Function / requirement", "Failure mode", "Effect", "Severity", "Cause", "Prevention controls", "Occurrence", "Detection controls", "Detection", "RPN", "Action Priority", "Status", "Recommended action", "Owner", "Due", "Action status", "Severity after", "Occurrence after", "Detection after", "RPN after", "Action Priority after"];
+  var head = ["Process step", "Function / requirement", "Failure mode", "Effect", "Severity", "Cause", "Prevention controls", "Occurrence", "Detection controls", "Detection", "RPN", "Action Priority", "Status", "Recommended action", "Owner", "Due", "Action status", "Severity after", "Occurrence after", "Detection after", "RPN after", "Action Priority after", "Sent from"];
   function q(v) { v = v === undefined || v === null ? "" : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   var lines = [head.map(q).join(",")];
-  S.rows.forEach(function (r) { var a = assess(r); lines.push([r.step, r.func, r.mode, r.effect, rating(r.s), r.cause, r.prev, rating(r.o), r.det, rating(r.d), a.rpn, AP_NAME[a.ap] || "", a.word, r.action, r.owner, r.due, r.action || r.act !== "none" ? ACT[r.act] : "", rating(r.rs) || "", rating(r.ro) || "", rating(r.rd) || "", a.revised || "", AP_NAME[a.revisedAp] || ""].map(q).join(",")); });
+  S.rows.forEach(function (r) { var a = assess(r); lines.push([r.step, r.func, r.mode, r.effect, rating(r.s), r.cause, r.prev, rating(r.o), r.det, rating(r.d), a.rpn, AP_NAME[a.ap] || "", a.word, r.action, r.owner, r.due, r.action || r.act !== "none" ? ACT[r.act] : "", rating(r.rs) || "", rating(r.ro) || "", rating(r.rd) || "", a.revised || "", AP_NAME[a.revisedAp] || "", r.src || ""].map(q).join(",")); });
   return "﻿" + lines.join("\r\n");
 }
 
@@ -760,7 +813,7 @@ $("#btnCsv").addEventListener("click", function () { download(csv(), "fmea-" + (
 $("#fileImport").addEventListener("change", function () {
   var f = this.files[0]; if (!f) return; var input = this;
   f.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!d || !d.meta || !Array.isArray(d.rows)) throw new Error(); S = d; commit(); }
+    try { var d = JSON.parse(txt); if (!d || !d.meta || !Array.isArray(d.rows)) throw new Error(); accept(d); }
     catch (e) { banner("That file is not FMEA data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
     input.value = "";
   });
@@ -780,7 +833,7 @@ window.addEventListener("storage", function (e) { if (e.key === HANDOFF) checkHa
 S = load();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
 renderGuide();
-render();
+startUp();
 checkHandoff();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
