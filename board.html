@@ -1065,6 +1065,22 @@ function renderKaizen() {
 }
 
 function commit() { save(); render(); }
+/* Accept imported data only if it renders: otherwise put the old data back and save nothing. */
+function accept(d) {
+  var old = S; S = d;
+  try { render(); } catch (e) { S = old; render(); throw e; }
+  save();
+}
+/* First render. If the data saved in this browser cannot be shown, keep a copy of it and show the example. */
+function startUp() {
+  try { render(); return; } catch (e) {}
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); if (raw !== null) { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } } catch (e2) {}
+  S = example(); render();
+  banner("The data saved in this browser could not be shown, so the example is shown instead. A copy of it has been kept and nothing has been saved over it.", [
+    ["Download the copy", function () { download(raw || "", "unreadable-data.json", "application/json"); }],
+    ["Dismiss", function (b) { b.remove(); }]]);
+}
 
 /* ---------- editors ---------- */
 var dlg = $("#dlg");
@@ -1592,7 +1608,7 @@ $("#btnExport").addEventListener("click", function () { download(JSON.stringify(
 $("#fileImport").addEventListener("change", function () {
   var f = this.files[0]; if (!f) return; var input = this;
   f.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!d || !d.meta || !Array.isArray(d.days)) throw new Error(); S = Object.assign(example(), d); commit(); }
+    try { var d = JSON.parse(txt); if (!d || !d.meta || !Array.isArray(d.days)) throw new Error(); accept(Object.assign(example(), d)); }
     catch (e) { banner("That file is not board data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
     input.value = "";
   });
@@ -1611,7 +1627,7 @@ window.addEventListener("storage", function (e) {
 /* ---------- start ---------- */
 S = load();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
-render();
+startUp();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
 })();
