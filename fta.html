@@ -695,7 +695,7 @@ function renderWarnings() {
   var w = $("#warn"); w.textContent = "";
   var msgs = [];
   A.incomplete.forEach(function (n) { msgs.push("“" + (n.label || "Untitled event") + "” has a gate but no inputs, so it is left out of the results. Add inputs to it."); });
-  A.badP.forEach(function (e) { msgs.push((e.code || "A basic event") + " “" + e.label + "” has no probability between 0 and 1, so it counts as 0."); });
+  A.badP.forEach(function (e) { msgs.push((e.code || "A basic event") + " “" + e.label + "” has no probability between 0 and 1, so it counts as 0. Select it in the tree to enter one."); });
   A.ev.lone.forEach(function (g) { msgs.push("Common-cause group " + g + " has only one member, so it is ignored. Put at least two basic events in it."); });
   A.ev.clash.forEach(function (k) { msgs.push(k + " is used in more than one place with different probabilities. The first one is used; give them the same figure."); });
   if (A.voteCapped) msgs.push("The voting gate “" + (A.voteCapped.label || "Untitled event") + "” has more than " + fmtN(VOTE_CAP) + " combinations of inputs, so only the first " + fmtN(VOTE_CAP) + " are used and the results are incomplete. Split it into smaller gates.");
@@ -840,6 +840,39 @@ function renderImportance() {
   });
   if (!A.imp.length) tb.appendChild(el("tr", null, [el("td", { colspan: 5, text: "No basic events yet." })]));
   t.appendChild(tb);
+}
+
+/* ---------- causes sent from the FMEA ----------
+   They wait in this browser's storage, in a queue shared by all the pages, until added here. */
+var HANDOFF = "sqcdp_handoff_v1";
+function allHandoffs() { try { var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); return Array.isArray(q) ? q.filter(function (x) { return x && x.row && typeof x.row === "object"; }) : []; } catch (e) { return []; } }
+function dropHandoff(ids) {
+  try { var left = allHandoffs().filter(function (x) { return ids.indexOf(x.id) < 0; }); if (left.length) localStorage.setItem(HANDOFF, JSON.stringify(left)); else localStorage.removeItem(HANDOFF); } catch (e) {}
+}
+function checkHandoff() {
+  var old = document.getElementById("handoff"); if (old) old.remove();
+  if (!storageOK) return;
+  var q = allHandoffs().filter(function (x) { return x.to === "fta"; }); if (!q.length) return;
+  var ids = q.map(function (x) { return x.id; });
+  var list = q.map(function (x) { return "“" + String(x.row.label || "Untitled") + "”"; }).join("; ");
+  var b = banner((q.length === 1 ? "A cause was" : q.length + " causes were") + " sent to this fault tree from the FMEA: " + list + ". Add " + (q.length === 1 ? "it as a basic event" : "them as basic events") + "?", [
+    ["Add to the tree", function (bb) {
+      var gates = S.nodes.filter(function (n) { return n.kind !== "basic"; }), sel = el("select");
+      gates.forEach(function (n) { sel.appendChild(el("option", { value: n.id, text: (n.parent === null ? "Top event: " : "") + (n.label || "Untitled event") })); });
+      openDialog("Add sent causes to the tree", el("div", null, [
+        el("p", { class: "hint", text: "Each cause becomes a basic event under the event you choose, with no probability yet: select it in the tree to enter one, from records, a trial or a failure rate." }),
+        el("div", { class: "fields" }, [el("label", { class: "f wide" }, ["Add under", sel])])]), function () {
+        q.forEach(function (x) {
+          var t = function (v) { return String(v || "").trim(); };
+          S.nodes.push({ id: newId(), parent: sel.value, kind: "basic", code: nextCode(), label: t(x.row.label) || "Sent from the FMEA", src: t(x.row.src) });
+        });
+        dropHandoff(ids); bb.remove();
+      });
+    }],
+    ["Not now", function (bb) { bb.remove(); }],
+    ["Discard", function (bb) { if (!confirm("Discard " + (q.length === 1 ? "the cause" : "the " + q.length + " causes") + " sent from the FMEA?")) return; dropHandoff(ids); bb.remove(); }]
+  ]);
+  b.id = "handoff";
 }
 
 /* ---------- editing ---------- */
@@ -1015,6 +1048,8 @@ window.addEventListener("storage", function (e) {
 S = load();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
 startUp();
+checkHandoff();
+window.addEventListener("storage", function (e) { if (e.key === HANDOFF) checkHandoff(); });
 
 })();
 </script>

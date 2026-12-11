@@ -998,6 +998,30 @@ function editCP(i) {
   }, extra);
 }
 /* CSV of a table as it is shown: header row, then each body row, leaving out columns with no heading (the Edit buttons). */
+/* Findings sent from the Red X search wait in this browser's storage, in a queue shared by all the pages. */
+var HANDOFF = "sqcdp_handoff_v1", PHASE_NAMES = ["Define", "Measure", "Analyse", "Improve", "Control"];
+function allHandoffs() { try { var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); return Array.isArray(q) ? q.filter(function (x) { return x && x.row && typeof x.row === "object"; }) : []; } catch (e) { return []; } }
+function dropHandoff(ids) {
+  try { var left = allHandoffs().filter(function (x) { return ids.indexOf(x.id) < 0; }); if (left.length) localStorage.setItem(HANDOFF, JSON.stringify(left)); else localStorage.removeItem(HANDOFF); } catch (e) {}
+}
+function checkHandoff() {
+  var old = document.getElementById("handoff"); if (old) old.remove();
+  if (!storageOK) return;
+  var q = allHandoffs().filter(function (x) { return x.to === "dmaic" && Array.isArray(x.row.items); }); if (!q.length) return;
+  var ids = q.map(function (x) { return x.id; }), items = [];
+  q.forEach(function (x) { x.row.items.forEach(function (i) { var ph = parseInt(i && i.phase, 10); if (i && String(i.text || "").trim() && ph >= 0 && ph < S.phases.length) items.push({ phase: ph, text: String(i.text).trim() }); }); });
+  if (!items.length) { dropHandoff(ids); return; }
+  var b = banner("Findings were sent from the Red X search: " + items.map(function (i) { return "“" + i.text + "” (" + PHASE_NAMES[i.phase] + ")"; }).join("; ") + ". Add them to the phase checklists, not yet ticked?", [
+    ["Add to the checklists", function (bb) {
+      items.forEach(function (i, n) { S.phases[i.phase].items.push(it("s" + Date.now().toString(36) + n, i.text, false, "redx")); });
+      dropHandoff(ids); bb.remove(); commit();
+      banner("Added " + (items.length === 1 ? "1 item" : items.length + " items") + " to the checklists. Tick " + (items.length === 1 ? "it" : "each") + " once the team agrees.", [["Dismiss", function (b2) { b2.remove(); }]]);
+    }],
+    ["Not now", function (bb) { bb.remove(); }],
+    ["Discard", function (bb) { if (!confirm("Discard the findings sent from the Red X search?")) return; dropHandoff(ids); bb.remove(); }]
+  ]);
+  b.id = "handoff";
+}
 function tableCsv(t) {
   function q(v) { v = String(v).replace(/\s*\n+\s*/g, " · ").trim(); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function txt(c) { return c.innerText !== undefined && c.innerText !== "" ? c.innerText : c.textContent; }
@@ -1078,6 +1102,8 @@ window.addEventListener("storage", function (e) {
 S = load();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
 startUp();
+checkHandoff();
+window.addEventListener("storage", function (e) { if (e.key === HANDOFF) checkHandoff(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt, lastW = window.innerWidth; window.addEventListener("resize", function () { if (window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(render, 120); });
 

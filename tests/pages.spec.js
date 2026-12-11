@@ -364,6 +364,42 @@ test.describe('sending rows to the FMEA', () => {
   });
 });
 
+test.describe('sending to the fault tree and DMAIC', () => {
+  test('an FMEA cause becomes a basic event in the fault tree, and other pages leave it alone', async ({ page }) => {
+    await open(page, 'fmea');
+    await page.getByRole('button', { name: 'Edit 20 Press bearing: Bearing under-pressed' }).click();
+    await page.getByRole('button', { name: 'Send to the fault tree' }).click();
+    await expect(page.locator('#sentNote')).toContainText('Sent to the fault tree: “Press stops mid-stroke when the worn strip guide jams”');
+    // The FMEA does not offer its own row back to itself, and the 8D and Red X rows still reach it.
+    await page.reload();
+    await expect(page.locator('#handoff')).toHaveCount(0);
+    await page.goto(url('fta'));
+    await expect(page.locator('#handoff')).toContainText('A cause was sent to this fault tree from the FMEA');
+    await page.getByRole('button', { name: 'Add to the tree' }).click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Add under').selectOption({ label: 'Press stops mid-stroke' });
+    await dlg.locator('button.primary').click();
+    await expect(page.locator('#warn')).toContainText('B11 “Press stops mid-stroke when the worn strip guide jams” has no probability between 0 and 1');
+    const node = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_fta_v1')).nodes.find((n) => n.code === 'B11'));
+    expect(node).toMatchObject({ kind: 'basic', parent: 'g3', src: 'FMEA: Bearing under-pressed, occurrence rated 4' });
+    expect(node.p).toBeUndefined();
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+  });
+
+  test('the Red X and its B vs C result go to the DMAIC checklists', async ({ page }) => {
+    await open(page, 'red-x');
+    await page.click('#btnDmaic');
+    await expect(page.locator('#sentNote')).toContainText('Sent to DMAIC: 2 checklist items, for Analyse and Improve');
+    await page.goto(url('dmaic'));
+    await expect(page.locator('#handoff')).toContainText('Findings were sent from the Red X search');
+    await page.getByRole('button', { name: 'Add to the checklists' }).click();
+    const added = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_dmaic_v1')).phases.map((ph) => ph.items.slice(-1)[0]));
+    expect(added[2]).toMatchObject({ text: 'Red X candidate: Housing bore diameter (bad parts lower) explains bearing press depth, end count 12, 99% confidence', done: false, tool: 'redx' });
+    expect(added[3].text).toBe('B vs C: Housings with the bore at the new 35.008–35.018 mm tolerance better than housings at the current tolerance, 95% confidence');
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+  });
+});
+
 test.describe('imports and saved data that cannot be shown', () => {
   const BROKEN = {
     fta: { meta: {}, nodes: [{ id: 't', parent: null, kind: 'event', gate: 'or', label: 'T' }, { id: 'a', parent: 'b', kind: 'event', gate: 'or', label: 'A' }, { id: 'b', parent: 'a', kind: 'event', gate: 'and', label: 'B' }, { id: 'c', parent: 't', kind: 'basic', code: 'B1', label: 'C', p: 0.1 }] },
