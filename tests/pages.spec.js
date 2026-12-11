@@ -60,25 +60,15 @@ for (const name of PAGES) {
         expect(errors).toEqual([]);
         await expect(page.locator('h1')).toHaveCount(1);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-        // On failure, find what causes it: the deepest elements whose hiding narrows the page.
-        if (overflow > 0) await page.waitForTimeout(1500);
-        const later = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        // On failure, name what causes it: the deepest elements whose hiding removes the most width.
         const wide = overflow > 0 ? await page.evaluate(() => {
           const sw = () => document.documentElement.scrollWidth, base = sw();
-          const first = base; document.body.style.display = 'none'; void document.body.offsetHeight; document.body.style.display = ''; const afterRelayout = sw();
-          if (afterRelayout <= window.innerWidth) return [`stale: ${first} before a forced relayout, ${afterRelayout} after`];
           const name = (e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : ''}`;
-          const clipped = (e) => { for (let a = e.parentElement; a; a = a.parentElement) { if (getComputedStyle(a).overflowX !== 'visible') return true; } return false; };
-          const past = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1 && !clipped(e)).slice(0, 4).map((e) => 'box ' + name(e) + ' right=' + Math.round(e.getBoundingClientRect().right));
-          const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const r = document.createRange(); const texts = [];
-          for (let t = tw.nextNode(); t && texts.length < 4; t = tw.nextNode()) { if (!t.textContent.trim()) continue; r.selectNodeContents(t); const b = r.getBoundingClientRect(); if (b.right > window.innerWidth + 1 && !clipped(t.parentElement.firstChild === t ? t.parentElement : t.parentElement)) texts.push('text in ' + name(t.parentElement) + ' right=' + Math.round(b.right) + ' "' + t.textContent.trim().slice(0, 40) + '"'); }
           const all = [...document.querySelectorAll('body *')].map((e) => { const d = e.style.display; e.style.display = 'none'; const w = sw(); e.style.display = d; return { e, w }; }).filter((x) => x.w < base);
-          const best = Math.min(...all.map((x) => x.w));
-          const top = all.filter((x) => x.w === best).map((x) => x.e);
-          return past.concat(texts, [`${all.length} elements narrow the page; the most, to ${best}, by hiding:`]).concat(top.filter((e) => !top.some((o) => o !== e && e.contains(o))).slice(0, 6)
-            .map((e) => `${name(e)} in ${name(e.parentElement)} left=${Math.round(e.getBoundingClientRect().left)} w=${Math.round(e.getBoundingClientRect().width)} sw=${e.scrollWidth} style=${e.getAttribute('style') || ''}`));
+          const best = Math.min(...all.map((x) => x.w)), top = all.filter((x) => x.w === best).map((x) => x.e);
+          return top.filter((e) => !top.some((o) => o !== e && e.contains(o))).slice(0, 6).map(name);
         }) : [];
-        expect(overflow, `after 1.5 s: ${later}; ` + wide.join('; ')).toBeLessThanOrEqual(0);
+        expect(overflow, wide.join(', ')).toBeLessThanOrEqual(0);
       });
     }
 
