@@ -361,3 +361,53 @@ test.describe('sending rows to the FMEA', () => {
     await expect(page.locator('#handoff')).toHaveCount(0);
   });
 });
+
+test.describe('imports and saved data that cannot be shown', () => {
+  const BROKEN = {
+    fta: { meta: {}, nodes: [{ id: 't', parent: null, kind: 'event', gate: 'or', label: 'T' }, { id: 'a', parent: 'b', kind: 'event', gate: 'or', label: 'A' }, { id: 'b', parent: 'a', kind: 'event', gate: 'and', label: 'B' }, { id: 'c', parent: 't', kind: 'basic', code: 'B1', label: 'C', p: 0.1 }] },
+    fmea: { meta: {}, rows: [null, { mode: 'x' }] },
+  };
+  const KEYS = { fta: 'sqcdp_fta_v1', fmea: 'sqcdp_fmea_v1' };
+  for (const name of Object.keys(BROKEN)) {
+    test(`${name}.html refuses an import it cannot show and saves nothing`, async ({ page }, info) => {
+      const errors = await open(page, name);
+      const file = info.outputPath('broken.json');
+      require('fs').writeFileSync(file, JSON.stringify(BROKEN[name]));
+      await page.locator('input[type=file]').setInputFiles(file);
+      await expect(page.locator('.banner').first()).toContainText('nothing was changed');
+      expect(await page.evaluate((k) => localStorage.getItem(k), KEYS[name])).toBeNull();
+      expect(errors).toEqual([]);
+    });
+
+    test(`${name}.html falls back to the example when saved data cannot be shown`, async ({ page }) => {
+      await open(page, name);
+      await page.evaluate(([k, d]) => localStorage.setItem(k, JSON.stringify(d)), [KEYS[name], BROKEN[name]]);
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.reload();
+      await expect(page.locator('.banner').first()).toContainText('could not be shown, so the example is shown instead');
+      expect(errors).toEqual([]);
+      const kept = await page.evaluate((k) => Object.keys(localStorage).filter((x) => x.startsWith(k + '-unreadable-')).length, KEYS[name]);
+      expect(kept).toBe(1);
+    });
+  }
+
+  test('fta.html caps a voting gate with too many combinations', async ({ page }, info) => {
+    await open(page, 'fta');
+    const nodes = [{ id: 't', parent: null, kind: 'event', gate: 'vote', k: 10, label: 'Ten of twenty' }];
+    for (let i = 0; i < 20; i++) nodes.push({ id: 'b' + i, parent: 't', kind: 'basic', code: 'B' + (i + 1), label: 'e' + i, p: 0.01 });
+    const file = info.outputPath('vote.json');
+    require('fs').writeFileSync(file, JSON.stringify({ meta: {}, nodes }));
+    const t0 = Date.now();
+    await page.locator('input[type=file]').setInputFiles(file);
+    await expect(page.locator('#warn')).toContainText('more than 500 combinations of inputs', { timeout: 15000 });
+    expect(Date.now() - t0).toBeLessThan(15000);
+    // The editor refuses the same gate.
+    await page.locator('#btnTop').click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('k: inputs needed').fill('9');
+    await dlg.locator('button.primary').click();
+    await expect(dlg).toHaveCount(1);
+    expect(await dlg.getByLabel('k: inputs needed').evaluate((e) => e.validationMessage)).toContain('167,960 combinations');
+  });
+});

@@ -526,9 +526,16 @@ function events() {
   return { map: map, list: list, clash: clash, lone: lone };
 }
 var EV = null;
-function combos(n, k) {
+var VOTE_CAP = 500;
+function nCk(n, k) { var r = 1; for (var i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); }
+// Combinations of k of n inputs, stopping once there are more than the limit.
+function combos(n, k, limit) {
   var out = [];
-  (function go(start, cur) { if (cur.length === k) { out.push(cur.slice()); return; } for (var i = start; i < n; i++) { cur.push(i); go(i + 1, cur); cur.pop(); } })(0, []);
+  (function go(start, cur) {
+    if (out.length > limit) return;
+    if (cur.length === k) { out.push(cur.slice()); return; }
+    for (var i = start; i < n && out.length <= limit; i++) { cur.push(i); go(i + 1, cur); cur.pop(); }
+  })(0, []);
   return out;
 }
 function voteK(n, inputs) { var k = parseInt(n.k, 10); return Math.max(1, Math.min(inputs, k >= 1 ? k : 2)); }
@@ -561,11 +568,14 @@ function cutSets(id, st) {
   } else if (n.gate === "vote") {
     // k out of n: an OR over every combination of k inputs, each combination an AND
     res = [];
-    combos(subs.length, voteK(n, subs.length)).forEach(function (c) {
+    var cs = combos(subs.length, voteK(n, subs.length), VOTE_CAP);
+    if (cs.length > VOTE_CAP) { st.capped = true; st.voteCapped = n; cs = cs.slice(0, VOTE_CAP); }
+    cs.forEach(function (c) {
+      if (res.length > CAP) { st.capped = true; return; }
       var r = [[]]; c.forEach(function (i) { r = andSets(r, subs[i], st); });
       res = res.concat(r);
     });
-    res = minimise(res);
+    res = minimise(res.slice(0, CAP));
   } else {
     res = [];
     subs.forEach(function (sub) { res = res.concat(sub); });
@@ -609,7 +619,7 @@ function analyse() {
     return { e: e, n: inSets.length, share: inSets.reduce(function (a, x) { return a + x.p; }, 0) / sumP, all: rows.length > 0 && inSets.length === rows.length };
   }).sort(function (a, b) { return b.share - a.share; });
   var badP = ev.list.filter(function (e) { return !okP(e.p); });
-  return { ev: ev, sets: rows, top: pr, nodeP: nodeP, imp: imp, incomplete: st.incomplete, capped: st.capped, badP: badP, sumP: sumP };
+  return { ev: ev, sets: rows, top: pr, nodeP: nodeP, imp: imp, incomplete: st.incomplete, capped: st.capped, voteCapped: st.voteCapped || null, badP: badP, sumP: sumP };
 }
 
 /* ---------- render ---------- */
@@ -635,7 +645,8 @@ function renderWarnings() {
   A.badP.forEach(function (e) { msgs.push((e.code || "A basic event") + " “" + e.label + "” has no probability between 0 and 1, so it counts as 0."); });
   A.ev.lone.forEach(function (g) { msgs.push("Common-cause group " + g + " has only one member, so it is ignored. Put at least two basic events in it."); });
   A.ev.clash.forEach(function (k) { msgs.push(k + " is used in more than one place with different probabilities. The first one is used; give them the same figure."); });
-  if (A.capped) msgs.push("The tree has more than " + fmtN(CAP) + " cut sets at one gate, so some are left out and the results are incomplete.");
+  if (A.voteCapped) msgs.push("The voting gate “" + (A.voteCapped.label || "Untitled event") + "” has more than " + fmtN(VOTE_CAP) + " combinations of inputs, so only the first " + fmtN(VOTE_CAP) + " are used and the results are incomplete. Split it into smaller gates.");
+  else if (A.capped) msgs.push("The tree has more than " + fmtN(CAP) + " cut sets at one gate, so some are left out and the results are incomplete.");
   if (!A.top.exact) msgs.push("The tree has more than 18 different basic events, so the top event probability is an upper bound from the cut sets, not an exact figure.");
   msgs.forEach(function (m) { w.appendChild(el("p", { class: "banner", style: "margin:0 0 8px", text: m })); });
 }
@@ -827,7 +838,9 @@ function editNode(id) {
       if (g) { n.ccf = g; S.ccf[g] = { beta: beta }; } else delete n.ccf;
     } else {
       var k = parseInt(I.k.value, 10);
-      if (I.gate.value === "vote" && !(k >= 1 && (!ks.length || k <= ks.length))) { I.k.focus(); I.k.setCustomValidity("Enter a whole number from 1 to " + (ks.length || "the number of inputs") + "."); I.k.reportValidity(); I.k.addEventListener("input", function () { I.k.setCustomValidity(""); }, { once: true }); return false; }
+      var kMsg = I.gate.value !== "vote" ? "" : !(k >= 1 && (!ks.length || k <= ks.length)) ? "Enter a whole number from 1 to " + (ks.length || "the number of inputs") + "." :
+        ks.length && nCk(ks.length, k) > VOTE_CAP ? k + " of " + ks.length + " gives " + fmtN(nCk(ks.length, k)) + " combinations of inputs, more than the " + fmtN(VOTE_CAP) + " this page works through. Split the inputs into smaller voting gates." : "";
+      if (kMsg) { I.k.focus(); I.k.setCustomValidity(kMsg); I.k.reportValidity(); I.k.addEventListener("input", function () { I.k.setCustomValidity(""); }, { once: true }); return false; }
       n.kind = "event"; n.gate = I.gate.value; delete n.p; delete n.code; delete n.src; delete n.ccf;
       if (n.gate === "vote") n.k = k; else delete n.k;
     }
@@ -862,6 +875,22 @@ function editMeta() {
   });
 }
 function commit() { save(); render(); }
+/* Accept imported data only if it renders: otherwise put the old data back and save nothing. */
+function accept(d) {
+  var old = S; S = d;
+  try { render(); } catch (e) { S = old; render(); throw e; }
+  save();
+}
+/* First render. If the data saved in this browser cannot be shown, keep a copy of it and show the example. */
+function startUp() {
+  try { render(); return; } catch (e) {}
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); if (raw !== null) { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } } catch (e2) {}
+  S = example(); render();
+  banner("The data saved in this browser could not be shown, so the example is shown instead. A copy of it has been kept and nothing has been saved over it.", [
+    ["Download the copy", function () { download(raw || "", "unreadable-data.json", "application/json"); }],
+    ["Dismiss", function (b) { b.remove(); }]]);
+}
 
 /* ---------- toolbar ---------- */
 $("#btnMeta").addEventListener("click", editMeta);
@@ -870,7 +899,7 @@ $("#btnExport").addEventListener("click", function () { download(JSON.stringify(
 $("#fileImport").addEventListener("change", function () {
   var f = this.files[0]; if (!f) return; var input = this;
   f.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); S = norm(d); commit(); }
+    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); accept(norm(d)); }
     catch (e) { banner("That file is not fault tree data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
     input.value = "";
   });
@@ -886,7 +915,7 @@ window.addEventListener("storage", function (e) {
 /* ---------- start ---------- */
 S = load();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
-render();
+startUp();
 
 })();
 </script>
