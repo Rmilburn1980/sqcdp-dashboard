@@ -314,3 +314,50 @@ test.describe('fta.html voting gate and common cause', () => {
     await expect(page.locator('#summary')).toContainText('0.28');
   });
 });
+
+test.describe('sending rows to the FMEA', () => {
+  test('the 8D and the Red X search queue rows that the FMEA adds', async ({ page }) => {
+    const dlg = page.locator('dialog[open]');
+    await open(page, 'red-x');
+    await page.locator('#btnFmea').click();
+    await expect(dlg.getByLabel('Cause', { exact: true })).toHaveValue(/^Housing bore diameter .*end count 12/);
+    await dlg.locator('button.primary').click();
+    await expect(page.locator('#sentNote')).toContainText('Sent to the process FMEA');
+
+    await open(page, 'board');
+    await page.getByRole('button', { name: 'Send to the FMEA' }).click();
+    await expect(dlg.getByLabel('Cause', { exact: true })).toHaveValue('Tool calibration due dates are not in a tracked system with reminders.');
+    await dlg.locator('button.primary').click();
+    await expect(dlg).toHaveCount(1); // a failure mode is required
+    await dlg.getByLabel('Failure mode', { exact: true }).fill('Joint under-torqued: driver clutch drift');
+    await dlg.locator('button.primary').click();
+    await expect(page.locator('#d8')).toContainText('Sent to the process FMEA on');
+
+    await open(page, 'fmea');
+    await expect(page.locator('#handoff')).toContainText('2 rows were sent to this FMEA');
+    const rows = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_fmea_v1') || 'null'));
+    expect(rows).toBeNull(); // nothing is added until asked
+    await page.getByRole('button', { name: 'Add to the worksheet' }).click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_fmea_v1')).rows.slice(-2).map((r) => [r.mode, r.s, r.act]));
+    expect(saved).toEqual([['Bearings under-pressed at station 20 although the press completes its cycle', '', 'open'], ['Joint under-torqued: driver clutch drift', '', 'open']]);
+    await expect(page.locator('main')).toContainText('Joint under-torqued: driver clutch drift');
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+    await page.reload();
+    await expect(page.locator('#handoff')).toHaveCount(0);
+  });
+
+  test('the FMEA can leave or discard rows sent to it, and ignores a broken queue', async ({ page }) => {
+    await open(page, 'fmea');
+    await page.evaluate(() => localStorage.setItem('sqcdp_handoff_v1', JSON.stringify([{ id: 'x', from: 'red-x', row: { mode: 'M', cause: 'C' } }])));
+    await page.reload();
+    await page.getByRole('button', { name: 'Not now' }).click();
+    await page.reload();
+    page.once('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: 'Discard' }).click();
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+    await page.evaluate(() => localStorage.setItem('sqcdp_handoff_v1', '{not json'));
+    const errors = await open(page, 'fmea');
+    expect(errors).toEqual([]);
+    await expect(page.locator('#handoff')).toHaveCount(0);
+  });
+});
