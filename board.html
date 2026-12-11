@@ -185,7 +185,7 @@ footer .motto { font-weight: 700; color: var(--brand); letter-spacing: .14em; te
 /* Problem solving: fishbone and 5 Whys */
 .rca-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .rca-bar label { font-size: 12px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
-.rca-bar select { min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); max-width: min(520px, 70vw); }
+.rca-bar select { min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); min-width: 0; max-width: min(520px, 70vw); }
 .rca-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 12.5px; color: var(--ink-2); margin-bottom: 10px; }
 .rca-head .stmt { flex-basis: 100%; font-size: 15px; font-weight: 700; color: var(--ink); }
 .rca-head b { color: var(--ink); font-weight: 600; }
@@ -281,6 +281,7 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
   .letters .letter:last-child { grid-column: span 2; }
   .pillars { grid-template-columns: minmax(0,1fr); }
   .pillars > .card { grid-column: 1 / -1; }
+  .rca-bar select { flex: 1 1 100%; width: 100%; max-width: 100%; }
   .cross-wrap { grid-template-columns: 1fr; justify-items: start; }
   .cross { grid-template-columns: repeat(7, 32px); grid-auto-rows: 32px; }
   .toolbar .note { margin-left: 0; }
