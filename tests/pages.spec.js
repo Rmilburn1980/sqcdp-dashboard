@@ -49,11 +49,19 @@ for (const name of PAGES) {
         expect(errors).toEqual([]);
         await expect(page.locator('h1')).toHaveCount(1);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-        // On failure, name the outermost elements that reach past the right edge.
-        const wide = overflow > 0 ? await page.evaluate(() => [...document.querySelectorAll('body *')]
-          .filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1 && !(e.parentElement && e.parentElement.getBoundingClientRect().right > window.innerWidth + 1))
-          .slice(0, 5).map((e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).join('.') : ''} right=${Math.round(e.getBoundingClientRect().right)}`)) : [];
-        expect(overflow, wide.join('; ')).toBeLessThanOrEqual(0);
+        // On failure, find what causes it: walk down from the body, hiding one child at a time.
+        const wide = overflow > 0 ? await page.evaluate(() => {
+          const over = () => document.documentElement.scrollWidth > window.innerWidth;
+          const name = (e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : ''}`;
+          const path = []; let node = document.body;
+          for (;;) {
+            const kid = [...node.children].find((c) => { const d = c.style.display; c.style.display = 'none'; const fixed = !over(); c.style.display = d; return fixed; });
+            if (!kid) break;
+            path.push(name(kid) + ' w=' + Math.round(kid.getBoundingClientRect().width) + ' sw=' + kid.scrollWidth); node = kid;
+          }
+          return path;
+        }) : [];
+        expect(overflow, wide.join(' > ')).toBeLessThanOrEqual(0);
       });
     }
 
