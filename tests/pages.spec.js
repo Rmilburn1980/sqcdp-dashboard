@@ -420,6 +420,7 @@ test.describe('sending to the fault tree and DMAIC', () => {
     await page.getByRole('button', { name: 'Send to the fault tree' }).click();
     await expect(page.locator('#sentNote')).toContainText('Sent to the fault tree: “Press stops mid-stroke when the worn strip guide jams”');
     // The FMEA does not offer its own row back to itself, and the 8D and Red X rows still reach it.
+    await settle(page, 'sqcdp_handoff_v1');
     await page.reload();
     await expect(page.locator('#handoff')).toHaveCount(0);
     await page.goto(url('fta'));
@@ -439,6 +440,7 @@ test.describe('sending to the fault tree and DMAIC', () => {
     await open(page, 'red-x');
     await page.click('#btnDmaic');
     await expect(page.locator('#sentNote')).toContainText('Sent to DMAIC: 2 checklist items, for Analyse and Improve');
+    await settle(page, 'sqcdp_handoff_v1');
     await page.goto(url('dmaic'));
     await expect(page.locator('#handoff')).toContainText('Findings were sent from the Red X search');
     await page.getByRole('button', { name: 'Add to the checklists' }).click();
