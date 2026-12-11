@@ -429,3 +429,45 @@ test.describe('smaller fixes', () => {
     await expect(page.locator('.bt .ctagt')).toHaveText(['C1', 'C2', 'C3']);
   });
 });
+
+test.describe('undo', () => {
+  test('fmea.html: undo puts back a deleted row', async ({ page }) => {
+    await open(page, 'fmea');
+    const undoBtn = page.locator('#btnUndo');
+    await expect(undoBtn).toBeDisabled();
+    const rows = page.locator('table.fmea tbody tr');
+    const n = await rows.count();
+    await page.getByRole('button', { name: 'Edit 50 Pack: Short count' }).click();
+    page.once('dialog', (d) => d.accept());
+    await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+    await expect(rows).toHaveCount(n - 1);
+    await undoBtn.click();
+    await expect(rows).toHaveCount(n);
+    await expect(page.locator('main')).toContainText('Short count');
+    await expect(undoBtn).toBeDisabled();
+    // the restored data is what is saved
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_fmea_v1')).rows.length);
+    expect(saved).toBe(n);
+  });
+
+  test('fta.html: Ctrl+Z undoes the last change, but not while typing in a field', async ({ page }) => {
+    await open(page, 'fta');
+    const dlg = page.locator('dialog[open]');
+    await page.locator('#btnMeta').click();
+    await dlg.getByLabel('Title').fill('Renamed tree');
+    await dlg.locator('button.primary').click();
+    await expect(page.locator('h1')).toHaveText('Renamed tree');
+    await page.locator('#btnMeta').click();
+    await dlg.getByLabel('Title').press('Control+z');
+    await dlg.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('h1')).toHaveText('Renamed tree');
+    await page.locator('body').press('Control+z');
+    await expect(page.locator('h1')).toHaveText('Fault tree analysis');
+  });
+
+  test('board.html: choosing another problem is not a change to undo', async ({ page }) => {
+    await open(page, 'board');
+    await page.locator('#rcaSel').selectOption({ index: 1 });
+    await expect(page.locator('#btnUndo')).toBeDisabled();
+  });
+});
