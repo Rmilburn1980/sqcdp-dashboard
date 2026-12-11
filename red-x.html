@@ -884,7 +884,7 @@ function sendClueToFmea() {
   var cause = best.p.name + (best.e.dir ? " (" + best.e.dir.toLowerCase() + ")" : "") + ": Red X candidate, end count " + best.e.n + ", " + confidence(best.e.n) + "% confidence";
   var fixed = bc.ok && bc.allBetter;
   sendToFmea("Send the Red X to the process FMEA", "A confirmed Red X belongs in the FMEA's causes, with the fix as the action and its control. " + (fixed ? "The B vs C test confirms the fix at " + fmtN(bc.conf, bc.conf >= 99 ? 1 : 0) + "% confidence." : "The fix is not confirmed by a B vs C test yet.") + " The row goes to the FMEA page in this browser, where you add it and rate it.", {
-    mode: M.problem || "", func: M.greenY ? M.greenY + (isFinite(+M.target) ? " " + f(+M.target) + (M.unit ? " " + M.unit : "") : "") : "", cause: cause,
+    mode: M.wow ? (M.greenY ? M.greenY + ": " : "") + M.wow.charAt(0).toLowerCase() + M.wow.slice(1) : M.problem || "", effect: M.problem || "", func: M.greenY ? M.greenY + (isFinite(+M.target) ? " " + f(+M.target) + (M.unit ? " " + M.unit : "") : "") : "", cause: cause,
     action: fixed ? S.bc.bLabel || "" : "", owner: M.owner || ""
   }, "red-x", "Red X search: " + best.p.name);
 }

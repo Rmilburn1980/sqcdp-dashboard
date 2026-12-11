@@ -288,7 +288,7 @@ dialog .wide { grid-column: 1 / -1; }
             <li><b>Ratings to risk.</b> Severity, occurrence and detection are each rated 1 to 10. The RPN is their product, from 1 to 1,000.</li>
             <li><b>Which rows need action.</b> By default, any row with an RPN at or above the threshold (100 unless you change it), and any row with a severity of 9 or 10, whatever its RPN. A high-severity failure that is rare and well detected is still worth acting on.</li>
             <li><b>Action Priority.</b> Every row also shows its Action Priority (High, Medium or Low) from the AIAG and VDA FMEA Handbook (2019), which ranks severity first, then occurrence, then detection, instead of multiplying them. Switch to it in FMEA details and threshold: High rows are then flagged for action, and Medium rows are marked for the team to act on or record why not.</li>
-            <li><b>Closing the loop.</b> Each action has an owner, a due date and a status. Once it is in place, re-rate the row to show the risk after it.</li>
+            <li><b>Closing the loop.</b> Each action has an owner, a due date and a status; an open action is overdue once today is past its due date. Once it is in place, re-rate the row to show the risk after it.</li>
           </ul>
         </div>
         <div>
@@ -521,7 +521,7 @@ function assess(r) {
   var P = ap(r.s, r.o, r.d), revisedP = ap(r.rs, r.ro, r.rd), byAP = useAP();
   var need = byAP ? P === "H" : hiS || R >= threshold();
   if (!R && !(hiS && !byAP)) return { rpn: 0, ap: "", revised: revised, revisedAp: revisedP, hiS: hiS, need: false, late: false, level: "warn", word: "Not rated yet", why: "Rate S, O and D" };
-  var late = r.due && r.due < S.meta.date && (r.act === "open" || r.act === "progress");
+  var late = r.due && r.due < iso(new Date()) && (r.act === "open" || r.act === "progress");
   // after a finished action, the revised ratings say whether the risk is still high
   var stillHigh = r.act === "done" && revised ? (byAP ? revisedP === "H" : revised >= threshold()) : need;
   var level = !need ? (byAP && P === "M" ? "warn" : "good") : r.act === "done" ? (stillHigh ? "warn" : "good") : (r.action ? "warn" : "bad");
@@ -631,7 +631,7 @@ function renderTable(A) {
   list.forEach(function (x) {
     var r = x.r, a = x.a;
     var tr = el("tr", { class: a.need && a.level !== "good" ? "hot" : "" }, [
-      el("th", { scope: "row", text: r.step || "–" }), cell(r.func), cell(r.mode, "strong"), cell(r.effect), rcell(r.s, true), cell(r.cause), cell(r.prev), rcell(r.o), cell(r.det), rcell(r.d),
+      el("th", { scope: "row", text: r.step || "–" }), cell(r.func), el("td", { class: "strong" }, [r.mode || "", r.src ? el("div", { class: "why", text: "From " + r.src }) : null]), cell(r.effect), rcell(r.s, true), cell(r.cause), cell(r.prev), rcell(r.o), cell(r.det), rcell(r.d),
       el("td", { class: "num rpn" + (a.need && !useAP() ? " over" : "") }, [String(a.rpn || "–")]),
       el("td", null, [apEl(a.ap)]),
       el("td", null, [statusEl(a.level, a.word), a.why ? el("div", { class: "why", text: a.why }) : null]),
@@ -761,10 +761,10 @@ function renderGuide() {
 
 /* ---------- CSV ---------- */
 function csv() {
-  var head = ["Process step", "Function / requirement", "Failure mode", "Effect", "Severity", "Cause", "Prevention controls", "Occurrence", "Detection controls", "Detection", "RPN", "Action Priority", "Status", "Recommended action", "Owner", "Due", "Action status", "Severity after", "Occurrence after", "Detection after", "RPN after", "Action Priority after"];
+  var head = ["Process step", "Function / requirement", "Failure mode", "Effect", "Severity", "Cause", "Prevention controls", "Occurrence", "Detection controls", "Detection", "RPN", "Action Priority", "Status", "Recommended action", "Owner", "Due", "Action status", "Severity after", "Occurrence after", "Detection after", "RPN after", "Action Priority after", "Sent from"];
   function q(v) { v = v === undefined || v === null ? "" : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   var lines = [head.map(q).join(",")];
-  S.rows.forEach(function (r) { var a = assess(r); lines.push([r.step, r.func, r.mode, r.effect, rating(r.s), r.cause, r.prev, rating(r.o), r.det, rating(r.d), a.rpn, AP_NAME[a.ap] || "", a.word, r.action, r.owner, r.due, r.action || r.act !== "none" ? ACT[r.act] : "", rating(r.rs) || "", rating(r.ro) || "", rating(r.rd) || "", a.revised || "", AP_NAME[a.revisedAp] || ""].map(q).join(",")); });
+  S.rows.forEach(function (r) { var a = assess(r); lines.push([r.step, r.func, r.mode, r.effect, rating(r.s), r.cause, r.prev, rating(r.o), r.det, rating(r.d), a.rpn, AP_NAME[a.ap] || "", a.word, r.action, r.owner, r.due, r.action || r.act !== "none" ? ACT[r.act] : "", rating(r.rs) || "", rating(r.ro) || "", rating(r.rd) || "", a.revised || "", AP_NAME[a.revisedAp] || "", r.src || ""].map(q).join(",")); });
   return "﻿" + lines.join("\r\n");
 }
 

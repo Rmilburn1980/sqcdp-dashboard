@@ -191,6 +191,8 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
 .bt .path { stroke: var(--axis); stroke-width: 2; fill: none; }
 .bt .box { stroke-width: 1.5; }
 .bt .threat .box { fill: color-mix(in srgb, var(--brand) 13%, var(--surface)); stroke: var(--brand); }
+.bt .ctag { fill: var(--p); }
+.bt .ctagt { fill: #0b0b0b; font-size: 10.5px; font-weight: 800; }
 .bt .cons .box { fill: color-mix(in srgb, var(--p) 13%, var(--surface)); stroke: var(--p); }
 .bt .bar .box { fill: var(--surface-2); }
 .bt .bar.effective .box { stroke: var(--good); }
@@ -724,9 +726,10 @@ function drawBowtie() {
       var nx = left ? 2 : W - NW - 2, joinX = left ? leftEnd : rightStart, e = edge(joinX, y);
       layer.appendChild(sv("path", { class: "path", d: left ? "M" + (nx + NW) + " " + y + "H" + joinX + "L" + e[0] + " " + e[1] : "M" + e[0] + " " + e[1] + "L" + joinX + " " + y + "H" + nx }));
       var info = pathInfo(p), noun = left ? "Threat" : "Consequence";
-      var g = nodeG(left ? "threat" : "cons", p.id, noun + ": " + p.text + ". " + info.why + ", " + info.n.effective + " effective barrier" + (info.n.effective === 1 ? "" : "s") + ".");
+      var g = nodeG(left ? "threat" : "cons", p.id, noun + (left ? "" : " C" + (i + 1)) + ": " + p.text + ". " + info.why + ", " + info.n.effective + " effective barrier" + (info.n.effective === 1 ? "" : "s") + ".");
       g.appendChild(sv("rect", { class: "box", x: nx, y: y - NH / 2, width: NW, height: NH, rx: 8 }));
       textBlock(g, wrap(p.text, NW - 14, 11.5, 4, 600), nx + NW / 2, y, 11.5, 600);
+      if (!left) { g.appendChild(sv("rect", { class: "ctag", x: nx + 6, y: y - NH / 2 - 9, width: 26, height: 17, rx: 8.5 })); g.appendChild(sv("text", { class: "ctagt", x: nx + 19, y: y - NH / 2 + 3.5, "text-anchor": "middle" }, "C" + (i + 1))); }
       g.appendChild(sv("text", { x: nx + NW / 2, y: y + NH / 2 + 14, "text-anchor": "middle", class: "small pst " + info.lvl }, (info.lvl === "good" ? "✓ " : info.lvl === "warn" ? "! " : "✕ ") + info.n.effective + " effective of " + info.min));
       svg.appendChild(g);
       p.barriers.forEach(function (b, k) {
