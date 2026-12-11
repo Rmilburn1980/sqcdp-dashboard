@@ -321,6 +321,7 @@ test.describe('sending rows to the FMEA', () => {
     await open(page, 'red-x');
     await page.locator('#btnFmea').click();
     await expect(dlg.getByLabel('Cause', { exact: true })).toHaveValue(/^Housing bore diameter .*end count 12/);
+    await expect(dlg.getByLabel('Failure mode', { exact: true })).toHaveValue('Bearing press depth: depth below 11.94 mm');
     await dlg.locator('button.primary').click();
     await expect(page.locator('#sentNote')).toContainText('Sent to the process FMEA');
 
@@ -339,8 +340,9 @@ test.describe('sending rows to the FMEA', () => {
     expect(rows).toBeNull(); // nothing is added until asked
     await page.getByRole('button', { name: 'Add to the worksheet' }).click();
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_fmea_v1')).rows.slice(-2).map((r) => [r.mode, r.s, r.act]));
-    expect(saved).toEqual([['Bearings under-pressed at station 20 although the press completes its cycle', '', 'open'], ['Joint under-torqued: driver clutch drift', '', 'open']]);
+    expect(saved).toEqual([['Bearing press depth: depth below 11.94 mm', '', 'open'], ['Joint under-torqued: driver clutch drift', '', 'open']]);
     await expect(page.locator('main')).toContainText('Joint under-torqued: driver clutch drift');
+    await expect(page.locator('main')).toContainText('From 8D: Customer return');
     expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
     await page.reload();
     await expect(page.locator('#handoff')).toHaveCount(0);
@@ -409,5 +411,21 @@ test.describe('imports and saved data that cannot be shown', () => {
     await dlg.locator('button.primary').click();
     await expect(dlg).toHaveCount(1);
     expect(await dlg.getByLabel('k: inputs needed').evaluate((e) => e.validationMessage)).toContain('167,960 combinations');
+  });
+});
+
+test.describe('smaller fixes', () => {
+  test('fmea.html counts an action as overdue against today, not the review date', async ({ page }) => {
+    await open(page, 'fmea');
+    await expect(page.locator('#summary')).toContainText('Overdue actions0');
+    // Two open actions fall due on 12 and 18 Dec, both after the FMEA's 30 Nov review date.
+    await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
+    await page.reload();
+    await expect(page.locator('#summary')).toContainText('Overdue actions2');
+  });
+
+  test('bowtie.html labels each consequence in the diagram as in the risk matrix', async ({ page }) => {
+    await open(page, 'bowtie');
+    await expect(page.locator('.bt .ctagt')).toHaveText(['C1', 'C2', 'C3']);
   });
 });
