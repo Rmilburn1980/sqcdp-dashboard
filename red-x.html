@@ -217,6 +217,8 @@ dialog .slot .btn { align-self: flex-start; }
   .card { break-inside: avoid; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.head .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 640px) { .card .head:has(.acts) { flex-wrap: wrap; } }
 .isogrid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; align-items: start; }
 @media (max-width: 900px) { .isogrid { grid-template-columns: 1fr; } }
 .chart .iso-pt { fill: var(--brand); opacity: .9; }
@@ -283,7 +285,7 @@ dialog .slot .btn { align-self: flex-start; }
       </section>
 
       <section class="card span-12" aria-labelledby="h-pc">
-        <div class="head"><h2 id="h-pc"><span class="tag" aria-hidden="true">3</span>Paired comparisons</h2><button class="btn small" type="button" id="btnPcAdd">Add parameter</button></div>
+        <div class="head"><h2 id="h-pc"><span class="tag" aria-hidden="true">3</span>Paired comparisons</h2><div class="acts"><button class="btn small" type="button" id="btnFmea">Send to the FMEA</button><button class="btn small" type="button" id="btnPcAdd">Add parameter</button></div></div>
         <p class="desc">Measure candidate causes on good and bad parts, then rank each with Tukey's end-count test: put all the readings in order and count how many at each end come from one group only before the groups mix. An end count of 6 gives 90% confidence of a real difference, 7 gives 95%, 10 gives 99% and 13 gives 99.9%. The highest is the Red X candidate.</p>
         <div class="scroll-x"><table class="data" id="tPc"></table></div>
       </section>
@@ -327,7 +329,7 @@ dialog .slot .btn { align-self: flex-start; }
 
   <nav class="card related" aria-labelledby="h-related">
     <h2 id="h-related">Related tools</h2>
-    <p class="desc" style="margin:0">Separate pages; no data passes between them.</p>
+    <p class="desc" style="margin:0">Separate pages. The strongest clue can be sent to the process FMEA as a new row; nothing else passes between them.</p>
     <ul>
       <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>The daily board, with a fishbone and 5 Whys for each problem and an 8D tracker.</li>
       <li><a href="fmea.html" style="color:var(--brand)">Process FMEA</a><br>Rates each failure mode; a confirmed Red X belongs in its causes and controls.</li>
@@ -594,9 +596,12 @@ function render() {
   R.iso = isoplot();
   renderSummary(); renderGreenY(); renderIso(); drawMultiVari(); renderFamilies(); renderPC(); renderBC();
 }
+function rankedClues() { return R.pc.filter(function (x) { return x.e.n >= 6; }).sort(function (a, b) { return b.e.n - a.e.n; }); }
 function renderSummary() {
-  var M = S.meta, ranked = R.pc.filter(function (x) { return x.e.n >= 6; }).sort(function (a, b) { return b.e.n - a.e.n; });
+  var M = S.meta, ranked = rankedClues();
   var best = ranked[0], bc = R.bc;
+  $("#btnFmea").disabled = !best;
+  $("#btnFmea").title = best ? "" : "No parameter reaches an end count of 6 yet";
   var tiles = [
     ["1 · Green Y", M.greenY || "–", (isFinite(+M.target) ? "Target " + f(+M.target) + " " + (M.unit || "") : "") + (isFinite(+M.lsl) && isFinite(+M.usl) ? ", limits " + f(+M.lsl) + "–" + f(+M.usl) : "")],
     ["2 · Where the variation lives", R.mv.top ? R.mv.top.name : "–", R.mv.top ? Math.round(R.mv.top.share * 100) + "% of the total average range. Look for the Red X here." : "Add multi-vari data"],
@@ -852,6 +857,37 @@ function editBc() {
     S.bc.better = I.better.value; S.bc.b = b; S.bc.c = c; S.bc.bLabel = I.bLabel.value.trim(); S.bc.cLabel = I.cLabel.value.trim();
   });
 }
+/* ---------- send a row to the process FMEA ----------
+   Rows wait in this browser's storage until the FMEA page is opened and they are added there. */
+var HANDOFF = "sqcdp_handoff_v1";
+function handoffQueue() { try { var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
+function sendToFmea(title, hint, pre, from, source, onSent) {
+  var I = {}, f = el("div", { class: "fields" });
+  [["step", "Process step"], ["func", "Function or requirement"], ["mode", "Failure mode"], ["effect", "Effect of the failure"], ["cause", "Cause"], ["prev", "Current prevention control"], ["det", "Current detection control"], ["action", "Recommended action"], ["owner", "Action owner"]].forEach(function (x) {
+    I[x[0]] = inp("text", pre[x[0]] || ""); f.appendChild(el("label", { class: "f wide" }, [x[1], I[x[0]]]));
+  });
+  I.due = inp("date", pre.due || ""); f.appendChild(field("Action due", I.due));
+  openDialog(title, el("div", null, [el("p", { class: "hint", text: hint }), f]), function () {
+    var need = !I.mode.value.trim() ? I.mode : !I.cause.value.trim() ? I.cause : null;
+    if (need) { need.focus(); need.setCustomValidity(need === I.mode ? "Describe the failure mode." : "Describe the cause."); need.reportValidity(); need.addEventListener("input", function () { need.setCustomValidity(""); }, { once: true }); return false; }
+    var row = {}; Object.keys(I).forEach(function (k) { row[k] = I[k].value.trim(); });
+    var q = handoffQueue(); q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), from: from, source: source, sent: iso(new Date()), row: row });
+    try { localStorage.setItem(HANDOFF, JSON.stringify(q)); }
+    catch (e) { alert("This browser blocked storage, so the row could not be sent. Copy it into the FMEA by hand."); return false; }
+    if (onSent) onSent();
+    var b = banner("Sent to the process FMEA: “" + row.mode + "”. Open the FMEA page in this browser to add it to the worksheet.", [["Open the FMEA", function () { location.href = "fmea.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]);
+    b.id = "sentNote";
+  });
+}
+function sendClueToFmea() {
+  var best = rankedClues()[0], M = S.meta, bc = R.bc; if (!best) return;
+  var cause = best.p.name + (best.e.dir ? " (" + best.e.dir.toLowerCase() + ")" : "") + ": Red X candidate, end count " + best.e.n + ", " + confidence(best.e.n) + "% confidence";
+  var fixed = bc.ok && bc.allBetter;
+  sendToFmea("Send the Red X to the process FMEA", "A confirmed Red X belongs in the FMEA's causes, with the fix as the action and its control. " + (fixed ? "The B vs C test confirms the fix at " + fmtN(bc.conf, bc.conf >= 99 ? 1 : 0) + "% confidence." : "The fix is not confirmed by a B vs C test yet.") + " The row goes to the FMEA page in this browser, where you add it and rate it.", {
+    mode: M.problem || "", func: M.greenY ? M.greenY + (isFinite(+M.target) ? " " + f(+M.target) + (M.unit ? " " + M.unit : "") : "") : "", cause: cause,
+    action: fixed ? S.bc.bLabel || "" : "", owner: M.owner || ""
+  }, "red-x", "Red X search: " + best.p.name);
+}
 function commit() { save(); render(); }
 
 /* ---------- toolbar ---------- */
@@ -861,6 +897,7 @@ $("#btnMv").addEventListener("click", editMv);
 $("#btnPcAdd").addEventListener("click", function () { editParam(-1); });
 $("#btnBc").addEventListener("click", editBc);
 $("#btnIso").addEventListener("click", editIso);
+$("#btnFmea").addEventListener("click", sendClueToFmea);
 $("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "red-x-search-" + (S.meta.date || "data") + ".json", "application/json"); });
 $("#fileImport").addEventListener("change", function () {
   var fl = this.files[0]; if (!fl) return; var input = this;

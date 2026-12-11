@@ -305,7 +305,7 @@ dialog .wide { grid-column: 1 / -1; }
 
   <nav class="card related" aria-labelledby="h-related">
     <h2 id="h-related">Related tools</h2>
-    <p class="desc" style="margin:0">Separate pages; no data passes between them.</p>
+    <p class="desc" style="margin:0">Separate pages. Step D7 of an 8D on the board, and the Red X search, can send rows here; nothing else passes between them.</p>
     <ul>
       <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>The daily board, with a fishbone and 5 Whys for each problem and an 8D tracker. Step D7 of an 8D updates this FMEA.</li>
       <li><a href="fta.html" style="color:var(--brand)">Fault tree analysis</a><br>For a serious failure with more than one route: how causes combine, the minimal cut sets and the top event probability.</li>
@@ -705,6 +705,34 @@ function editMeta() {
 }
 function commit() { save(); render(); }
 
+/* ---------- rows sent from other pages (the board's 8D and the Red X search) ---------- */
+var HANDOFF = "sqcdp_handoff_v1", FROM = { board: "the board's 8D", "red-x": "the Red X search" };
+function handoffQueue() { try { var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); return Array.isArray(q) ? q.filter(function (x) { return x && x.row && typeof x.row === "object"; }) : []; } catch (e) { return []; } }
+function dropHandoff(ids) {
+  try { var left = handoffQueue().filter(function (x) { return ids.indexOf(x.id) < 0; }); if (left.length) localStorage.setItem(HANDOFF, JSON.stringify(left)); else localStorage.removeItem(HANDOFF); } catch (e) {}
+}
+function checkHandoff() {
+  var old = document.getElementById("handoff"); if (old) old.remove();
+  if (!storageOK) return;
+  var q = handoffQueue(); if (!q.length) return;
+  var ids = q.map(function (x) { return x.id; });
+  var list = q.map(function (x) { return "“" + String(x.row.mode || "Untitled") + "” from " + (FROM[x.from] || "another page"); }).join("; ");
+  var b = banner((q.length === 1 ? "A row was" : q.length + " rows were") + " sent to this FMEA: " + list + ". Add " + (q.length === 1 ? "it" : "them") + " to the end of the worksheet?", [
+    ["Add to the worksheet", function (bb) {
+      q.forEach(function (x) {
+        var r = x.row, t = function (v) { return String(v || "").trim(); };
+        S.rows.push({ step: t(r.step), func: t(r.func), mode: t(r.mode), effect: t(r.effect), s: "", cause: t(r.cause), o: "", prev: t(r.prev), det: t(r.det), d: "",
+          action: t(r.action), owner: t(r.owner), due: /^\d{4}-\d{2}-\d{2}$/.test(t(r.due)) ? t(r.due) : "", act: t(r.action) ? "open" : "none", rs: "", ro: "", rd: "", src: t(x.source) });
+      });
+      dropHandoff(ids); bb.remove(); commit();
+      banner("Added " + (q.length === 1 ? "1 row" : q.length + " rows") + " at the end of the worksheet. Rate severity, occurrence and detection for " + (q.length === 1 ? "it" : "each") + " with Edit.", [["Dismiss", function (b2) { b2.remove(); }]]);
+    }],
+    ["Not now", function (bb) { bb.remove(); }],
+    ["Discard", function (bb) { if (!confirm("Discard " + (q.length === 1 ? "the row" : "the " + q.length + " rows") + " sent from other pages?")) return; dropHandoff(ids); bb.remove(); }]
+  ]);
+  b.id = "handoff";
+}
+
 /* ---------- rating guide ---------- */
 function renderGuide() {
   var g = $("#guide"); g.textContent = "";
@@ -746,12 +774,14 @@ window.addEventListener("storage", function (e) {
   var b = banner("This FMEA was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
   b.id = "tabWarn";
 });
+window.addEventListener("storage", function (e) { if (e.key === HANDOFF) checkHandoff(); });
 
 /* ---------- start ---------- */
 S = load();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
 renderGuide();
 render();
+checkHandoff();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
 
