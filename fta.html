@@ -208,6 +208,7 @@ table.data .why { color: var(--ink-2); font-size: 11px; font-weight: 400; }
 dialog .wide { grid-column: 1 / -1; }
 @media (max-width: 1100px) { .summary { grid-template-columns: repeat(3, minmax(0,1fr)); } }
 @media (max-width: 640px) { .summary { grid-template-columns: repeat(2, minmax(0,1fr)); } .wrap { padding: 12px 16px; } .toolbar .note { margin-left: 0; } }
+@media (max-width: 1180px) { .span-5, .span-7 { grid-column: span 12; } }
 @media print {
   :root { color-scheme: light; --page:#fff; --surface:#fff; --surface-2:#fff; --ink:#191919; --ink-2:#555; --line:#bbb; --grid:#e5e5e5; --axis:#777; --label:#1f4f8a; --brand:#0e7490; --violet:#6d28d9; --empty:#eee; --shadow:none; --good-ink:#006c10; --warn-ink:#8a5a00; --bad-ink:#b3261e; }
   body { background-image: none; }
@@ -269,13 +270,13 @@ dialog .wide { grid-column: 1 / -1; }
       </section>
 
       <section class="card span-7" aria-labelledby="h-cut">
-        <div class="head"><h2 id="h-cut"><span class="tag" aria-hidden="true">∩</span>Minimal cut sets</h2></div>
+        <div class="head"><h2 id="h-cut"><span class="tag" aria-hidden="true">∩</span>Minimal cut sets</h2><button class="btn small" type="button" data-csv="tCut" data-name="fault-tree-cut-sets" aria-label="Download the cut sets as CSV">CSV</button></div>
         <p class="desc">The smallest combinations of basic events that cause the top event, most likely first. A cut set of one event is a single-point failure.</p>
         <div class="scroll-x"><table class="data" id="tCut"></table></div>
       </section>
 
       <section class="card span-5" aria-labelledby="h-imp">
-        <div class="head"><h2 id="h-imp"><span class="tag" aria-hidden="true">%</span>Where the risk comes from</h2></div>
+        <div class="head"><h2 id="h-imp"><span class="tag" aria-hidden="true">%</span>Where the risk comes from</h2><button class="btn small" type="button" data-csv="tImp" data-name="fault-tree-basic-events" aria-label="Download the basic events as CSV">CSV</button></div>
         <p class="desc">Each basic event's share of the total, from the cut sets it is in. Reducing the largest shares, or an event that is in every cut set, cuts the most risk.</p>
         <div class="scroll-x"><table class="data" id="tImp"></table></div>
       </section>
@@ -876,6 +877,22 @@ function editMeta() {
     Object.keys(I).forEach(function (k) { M[k] = I[k].value.trim ? I[k].value.trim() : I[k].value; });
   });
 }
+/* CSV of a table as it is shown: header row, then each body row, leaving out columns with no heading (the Edit buttons). */
+function tableCsv(t) {
+  function q(v) { v = String(v).replace(/\s*\n+\s*/g, " · ").trim(); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function txt(c) { return c.innerText !== undefined && c.innerText !== "" ? c.innerText : c.textContent; }
+  var heads = t.tHead ? [].slice.call(t.tHead.rows[t.tHead.rows.length - 1].cells) : [], keep = heads.map(function (h) { return txt(h).trim() !== ""; });
+  var rows = [];
+  [].slice.call(t.tBodies).forEach(function (b) { [].slice.call(b.rows).forEach(function (r) { if (r.cells.length === heads.length) rows.push([].slice.call(r.cells).map(txt)); }); });
+  keep = keep.map(function (k, i) { return k && (!rows.length || rows.some(function (r) { return r[i].trim() !== ""; })); });
+  var lines = [heads.filter(function (h, i) { return keep[i]; }).map(function (h) { return q(txt(h)); }).join(",")];
+  rows.forEach(function (r) { lines.push(r.filter(function (c, i) { return keep[i]; }).map(q).join(",")); });
+  return lines.join("\r\n") + "\r\n";
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest ? e.target.closest("[data-csv]") : null; if (!b) return;
+  download(tableCsv(document.getElementById(b.getAttribute("data-csv"))), b.getAttribute("data-name") + "-" + (S.meta && S.meta.date || iso(new Date())) + ".csv", "text/csv");
+});
 function commit() { remember(); save(); render(); }
 /* Undo: the last 20 saved states, in memory only. A change that only moves a selection is not counted. */
 var UNDO = [], LAST = null;
@@ -917,7 +934,7 @@ function startUp() {
 /* ---------- toolbar ---------- */
 $("#btnMeta").addEventListener("click", editMeta);
 $("#btnTop").addEventListener("click", function () { editNode(root().id); });
-$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "fault-tree-" + (S.meta.date || "data") + ".json", "application/json"); });
+$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "fault-tree-" + (S.meta && S.meta.date || iso(new Date())) + ".json", "application/json"); });
 $("#fileImport").addEventListener("change", function () {
   var f = this.files[0]; if (!f) return; var input = this;
   f.text().then(function (txt) {

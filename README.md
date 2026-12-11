@@ -16,7 +16,7 @@ At the foot of the page, a "Problem-solving and risk tools" list links to the pr
 
 It is a single HTML page with no build step and no server. Data stays in your browser.
 
-The board and every tool page share the same working parts. Undo (or Ctrl+Z) steps back through the last 20 changes made since the page was opened, including an import or a reset to the example. A file that a page cannot show is refused without saving anything, and data saved in the browser that cannot be shown is kept aside while the example opens instead.
+The board and every tool page share the same working parts. Undo (or Ctrl+Z) steps back through the last 20 changes made since the page was opened, including an import or a reset to the example. A file that a page cannot show is refused without saving anything, and data saved in the browser that cannot be shown is kept aside while the example opens instead. Each results table on the tool pages (the fault tree's cut sets and basic events, the bowtie barrier register, the DMAIC control plan and the Red X paired comparisons) has a CSV button that downloads it as shown, for a spreadsheet; the FMEA exports its whole worksheet as CSV.
 
 ## About the figures
 
