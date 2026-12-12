@@ -70,7 +70,7 @@ Send only one follow-up, then stop.
 ## 5. When they reply "Interested, how much?"
 
 > Thanks, [Name]. The health check is free. After it, I send a one-page note with what I saw and, if it makes sense, a fixed-price proposal. As a guide:
-> – setting up an SQCDP board and coaching the first two weeks: from £2,000 per area
+> – setting up an SQCDP board and coaching your team leaders through the first two weeks: from £2,000 per area
 > – leading one 8D or DMAIC on a specific problem: from £1,500
 >
 > I'd rather see the floor before quoting properly. Would [day] or [day] work for a visit?
