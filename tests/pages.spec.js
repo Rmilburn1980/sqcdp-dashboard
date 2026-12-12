@@ -650,6 +650,18 @@ test.describe('CSV downloads of the tables', () => {
     });
   }
 
+  test('status icons are left out, so a cell holds only its words', async ({ page }) => {
+    const cases = [['bowtie', 'tReg', 2, 'Failed or not in place'], ['red-x', 'tPc', 2, '99%'], ['board', 'tAi', 9, 'None']];
+    for (const [name, table, col, want] of cases) {
+      await open(page, name);
+      const [dl] = await Promise.all([page.waitForEvent('download'), page.click(`[data-csv=${table}]`)]);
+      const text = fs.readFileSync(await dl.path(), 'utf8');
+      expect(text, name).not.toMatch(/[✓✕]|(^|,|· )! ·/m);
+      const firstRow = text.split('\r\n')[1].match(/("([^"]|"")*"|[^,]*)(,|$)/g).map((c) => c.replace(/,$/, ''));
+      expect(firstRow[col], name).toBe(want);
+    }
+  });
+
   test('a cell that a spreadsheet would read as a formula is written as text', async ({ page }) => {
     await open(page, 'red-x');
     await page.evaluate(() => { [...document.querySelectorAll('#tPc tbody tr:first-child td')].find((c) => c.textContent.includes('smaller bores')).textContent = '=HYPERLINK("x")'; });
