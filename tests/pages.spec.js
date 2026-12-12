@@ -556,6 +556,78 @@ test.describe('undo', () => {
   });
 });
 
+test.describe('board.html AI initiatives', () => {
+  const row = (page, name) => page.locator('#tAi tbody tr', { hasText: name });
+
+  test('flags each initiative against its approval, checks and results', async ({ page }) => {
+    const errors = await open(page, 'board');
+    const roll = page.locator('#aiRoll');
+    await expect(roll).toContainText('3 of 5 (60%)');
+    await expect(roll).toContainText('1 action needed');
+    await expect(roll).toContainText('1 to watch');
+    await expect(row(page, 'Automatic reorder')).toContainText('Acts on its own with no approver, risk assessment, output check');
+    const handover = row(page, 'Shift handover summary');
+    await expect(handover).toContainText('No approver, risk assessment');
+    await expect(handover).toContainText('No finance review after 6 months in use');
+    await expect(handover).toContainText('Review overdue since 20 Nov');
+    await expect(handover).toContainText('Target met');
+    await expect(row(page, 'Vision check')).toContainText('Better, short of target');
+    await expect(row(page, 'Predicting press 3')).toContainText('Not measured yet');
+    expect(errors).toEqual([]);
+  });
+
+  test('filling in the approval clears the red flag, and undo brings it back', async ({ page }) => {
+    await open(page, 'board');
+    await row(page, 'Automatic reorder').getByRole('button', { name: /^Edit/ }).click();
+    const dlg = page.locator('#dlg');
+    await dlg.getByLabel('Approved by').fill('Operations manager');
+    await dlg.getByLabel('Risk assessment date').fill('2026-11-25');
+    await dlg.getByLabel('Who checks its output, and how').fill('Planner approves each order');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(row(page, 'Automatic reorder')).toContainText('None');
+    await expect(page.locator('#aiRoll')).not.toContainText('action needed');
+    await page.click('#btnUndo');
+    await expect(row(page, 'Automatic reorder')).toContainText('Acts on its own');
+  });
+
+  test('a new initiative needs a name, and is saved in the browser', async ({ page }) => {
+    await open(page, 'board');
+    await page.click('#aiNew');
+    const dlg = page.locator('#dlg');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toBeVisible();
+    await dlg.getByLabel('Initiative').fill('Scrap reason photos sorted by AI');
+    await dlg.getByLabel('Stage').selectOption('use');
+    await dlg.getByLabel('How far it acts on its own').selectOption('rules');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    const r = row(page, 'Scrap reason photos');
+    await expect(r).toContainText('Acts on its own with no approver, risk assessment, output check');
+    await expect(r).toContainText('No baseline to measure against');
+    await expect(page.locator('#aiRoll')).toContainText('6');
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).ai.items.length);
+    expect(saved).toBe(6);
+  });
+
+  test('an 8D raised from an initiative links back to it', async ({ page }) => {
+    await open(page, 'board');
+    await row(page, 'Automatic reorder').getByRole('button', { name: 'Raise an 8D' }).click();
+    const dlg = page.locator('#dlg');
+    await expect(dlg.getByLabel('8D title')).toHaveValue('AI initiative: Automatic reorder of line consumables: ');
+    await dlg.getByLabel('8D title').fill('AI initiative: Automatic reorder of line consumables: 400 boxes of gloves ordered twice');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('#d8Body')).toContainText('Raised from the AI initiative');
+    await expect(row(page, 'Automatic reorder').getByRole('button', { name: 'Open its 8D' })).toBeVisible();
+  });
+
+  test('saved initiatives with missing or unknown fields still show', async ({ page }) => {
+    await seed(page, 'sqcdp_board_v1', JSON.stringify({ meta: { title: 'Board', date: '2026-11-30' }, days: [], ai: { items: [{ name: 'Old record', stage: 'live', autonomy: 'robot' }, null] } }));
+    const errors = await open(page, 'board');
+    await expect(row(page, 'Old record')).toContainText('Idea');
+    await expect(row(page, 'Old record')).toContainText('Suggests only');
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('CSV downloads of the tables', () => {
   const CASES = [
     ['fta', 'tCut', 'fault-tree-cut-sets-2026-11-30.csv', '#,Basic events that together cause the top event,Order,Probability,Share of total', '1,B3 Wrong depth program selected at changeover AND B5'],
@@ -563,6 +635,7 @@ test.describe('CSV downloads of the tables', () => {
     ['bowtie', 'tReg', 'bowtie-barrier-register-2026-12-01.csv', 'Barrier,Path,Status,Owner,Last checked,Escalation factors', 'Ram block fitted before clearing a jam'],
     ['dmaic', 'tCp', 'dmaic-control-plan-2026-12-01.csv', 'What is controlled,How it is checked,Limit,How often,Owner,If it goes wrong', 'Housing bore diameter (key input),"Air gauge, 5 housings per batch'],
     ['red-x', 'tPc', 'red-x-paired-comparisons-2026-11-30.csv', 'Parameter,End count,Confidence,Notes', '"Housing bore diameter (mm) · 6 good, 6 bad · Bad parts lower",12,'],
+    ['board', 'tAi', 'ai-initiatives-2026-11-30.csv', 'Initiative,SQCDP,Stage,Change,Autonomy,Approved and checked,Result,Finance review,Next review,Flags', '"Vision check of label position at station 5 · Quality engineer'],
   ];
   for (const [name, table, file, head, first] of CASES) {
     test(`${name}.html: ${table} downloads with its header and rows`, async ({ page }) => {
