@@ -104,6 +104,9 @@ header h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 800; lett
 .chart .bar { fill: var(--pc); }
 .chart .bar.miss { fill: var(--miss); }
 .chart .bar.acc { fill: var(--bad); } .chart .bar.nearm { fill: var(--warn); }
+.record { font-size: 12px; color: var(--ink-2); margin: -2px 0 8px; line-height: 1.4; }
+.record b { color: var(--ink); }
+.record .new { color: var(--good-ink, var(--good)); font-weight: 700; }
 .since-box { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .month-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-width: 0; }
 .month-pair h3 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
@@ -357,6 +360,7 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
           <div>
             <div class="k-label" style="font-size:11px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em">Days since last recordable incident</div>
             <div class="big-num" id="daysSince"></div>
+            <div class="record" id="crossRecord"></div>
             <div class="counts" id="safetyCounts"></div>
           </div>
         </div>
@@ -600,7 +604,10 @@ function example() {
       { cat: "Energy", actual: 8920, budget: 9500 },
       { cat: "Consumables", actual: 2140, budget: 2300 }
     ],
-    safety: { month: "2026-11", days: cross, monthly: [
+    safety: { month: "2026-11", days: cross,
+      // Illustrative accident dates, matching the monthly figures below; the last is the cross's day 12.
+      accidentDates: ["2025-12-09", "2026-01-14", "2026-01-27", "2026-03-18", "2026-05-06", "2026-07-22", "2026-10-02", "2026-11-12"],
+      monthly: [
       ["2025-12", 1, 6], ["2026-01", 2, 9], ["2026-02", 0, 7], ["2026-03", 1, 11], ["2026-04", 0, 8], ["2026-05", 1, 5],
       ["2026-06", 0, 9], ["2026-07", 1, 6], ["2026-08", 0, 4], ["2026-09", 0, 7], ["2026-10", 1, 5], ["2026-11", 1, 2]
     ].map(function (r) { return { month: r[0], accidents: r[1], near: r[2] }; }) },
@@ -1028,6 +1035,14 @@ function render() {
   $("#safetyMonth").textContent = new Date(ss.y, ss.mo - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   renderCross(ss);
   $("#daysSince").textContent = ss.since === null ? (ss.counts.incident ? "–" : (ss.lastDay ? ss.lastDay + "+" : "–")) : String(ss.since);
+  var rec = $("#crossRecord"); rec.textContent = "";
+  var la = lastAccident(ss);
+  if (la && la.longest !== null) {
+    rec.appendChild(document.createTextNode("Record: ")); rec.appendChild(el("b", { text: la.longest + " days" }));
+    rec.appendChild(el("br"));
+    if (la.days >= la.longest) rec.appendChild(el("span", { class: "new", text: "New record: this run" }));
+    else rec.appendChild(document.createTextNode((la.longest - la.days) + " day" + (la.longest - la.days === 1 ? "" : "s") + " to beat it"));
+  }
   var sc = $("#safetyCounts"); sc.textContent = "";
   [["Incidents", ss.counts.incident], ["Near misses", ss.counts.near], ["Safety observations", ss.counts.obs], ["Days with no incident", ss.counts.ok]].forEach(function (r) { sc.appendChild(el("span", { text: r[0] })); sc.appendChild(el("span", { text: String(r[1]) })); });
 

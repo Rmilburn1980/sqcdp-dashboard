@@ -820,6 +820,8 @@ test.describe('board.html incident export import', () => {
     const panel = page.locator('[aria-labelledby="h-acc"]');
     await expect(page.locator('#sinceAcc')).toHaveText('18'); // the example's incident on 12 Nov, board date 30 Nov
     await expect(page.locator('#daysSince')).toHaveText('18');
+    // The example's longest gap between accidents is 6 May to 22 Jul 2026: 77 days.
+    await expect(page.locator('#crossRecord')).toHaveText('Record: 77 days59 days to beat it');
     const boardDate = async (v) => {
       await page.getByRole('button', { name: 'Board details and targets' }).click();
       await page.locator('dialog[open]').getByLabel('Board date').fill(v);
@@ -839,6 +841,7 @@ test.describe('board.html incident export import', () => {
     await boardDate('2026-04-10');
     await expect(page.locator('#sinceAcc')).toHaveText('49');
     await expect(panel).toContainText('Records end 25 Feb 2026');
+    await expect(page.locator('#crossRecord')).toHaveText('Record: 49 daysNew record: this run');
     // A later month with accidents in the monthly figures is flagged.
     await panel.getByRole('button', { name: 'Edit' }).click();
     await page.locator('dialog[open]').getByRole('button', { name: 'Add row' }).click();
