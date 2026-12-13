@@ -12,7 +12,11 @@ A "Responsible AI and data" section maps the page to the 4D AI Fluency framework
 
 [![Responsible AI and data section: a table mapping Delegation, Description, Discernment and Diligence to where the dashboard shows each one](docs/4d-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/#rm-4d-h)
 
-At the foot of the page, a "Problem-solving and risk tools" list links to the process FMEA, fault tree analysis, Red X search, bowtie and DMAIC project pages in this repository.
+At the foot of the page, a "Problem-solving and risk tools" list links to the process FMEA, fault tree analysis, Red X search, bowtie and DMAIC project pages in this repository, and to a "Which tool should I use?" guide.
+
+## Which tool should I use?
+
+[`tool-guide.html`](tool-guide.html) helps pick the right problem-solving tool for the problem. Two quick questions (what you need to do, then what the problem is like) point to one page: the board's Pareto, fishbone and 5 Whys, or 8D tracker, or the Red X, DMAIC, FMEA, fault tree or bowtie page. Each answer says why that tool fits, how to start and what it works well with. Below the questions, "Tools that work together" lists the hand-offs between pages (Pareto to fishbone and 5 Whys, 8D step D7 to the FMEA, Red X to the FMEA and DMAIC, FMEA causes to the fault tree), and "Every tool at a glance" gives each tool with when to use it, which also works without JavaScript and in print. The page saves no data.
 
 It is a single HTML page with no build step and no server. Data stays in your browser.
 

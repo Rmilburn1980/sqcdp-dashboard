@@ -10,7 +10,7 @@ const { pathToFileURL } = require('url');
 const ROOT = path.resolve(__dirname, '..');
 const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic'];
 const EDITABLE = ['board', ...TOOLS];
-const PAGES = ['index', ...EDITABLE];
+const PAGES = ['index', ...EDITABLE, 'tool-guide'];
 // The example data is dated around late 2026; freeze the clock there so
 // "overdue" and "days safe" figures do not drift as real time passes.
 const NOW = new Date('2026-12-01T09:00:00Z');
@@ -988,5 +988,49 @@ test.describe('board.html incident export import', () => {
     await page.locator('[data-edit="safety"]').click();
     await page.locator('#incidentFile').setInputFiles({ name: 'other.csv', mimeType: 'text/csv', buffer: Buffer.from('Name,Score\nA,1\n') });
     await expect(page.locator('body')).toContainText('nothing was changed');
+  });
+});
+
+test.describe('tool-guide.html', () => {
+  test('two answers lead to a tool, its link and what it works with', async ({ page }) => {
+    const errors = await open(page, 'tool-guide');
+    const answer = page.locator('#answer');
+    await page.getByRole('button', { name: /^Decide where to focus/ }).click();
+    await expect(answer.locator('.tool')).toHaveText('Pareto analysis');
+    await expect(answer.getByRole('link')).toHaveAttribute('href', 'board.html#h-dt');
+
+    await page.getByRole('button', { name: /^Find the cause of a problem/ }).click();
+    await expect(answer).toHaveCount(0);
+    await expect(page.locator('#q2-cause')).toBeVisible();
+    await expect(page.locator('#q2-prevent')).toBeHidden();
+    await page.getByRole('button', { name: /^Serious or customer-facing/ }).click();
+    await expect(answer.locator('.tool')).toHaveText('8D');
+    await expect(answer).toContainText('step D7 sends a row to the process FMEA');
+    await expect(page.getByRole('button', { name: /^Serious or customer-facing/ })).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByRole('button', { name: /^Stop a problem before it happens/ }).click();
+    await page.getByRole('button', { name: /^One serious failure with several routes/ }).click();
+    await expect(answer.getByRole('link')).toHaveAttribute('href', 'fta.html');
+
+    await page.getByRole('button', { name: 'Start again' }).click();
+    await expect(answer).toHaveCount(0);
+    await expect(page.locator('#q2-prevent')).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test('every answer has a tool, and the glance list covers every tool page', async ({ page }) => {
+    await open(page, 'tool-guide');
+    const hrefs = await page.$$eval('#glance a[href]', (as) => as.map((a) => a.getAttribute('href').split('#')[0]));
+    for (const t of ['board', ...TOOLS]) expect(hrefs).toContain(`${t}.html`);
+    for (const [q1, q2s] of [['Find the cause', 4], ['Stop a problem', 3], ['Improve a process', 0]]) {
+      await page.getByRole('button', { name: new RegExp('^' + q1) }).click();
+      const opts = page.locator('fieldset:not([hidden]) .opt[data-q="2"]');
+      await expect(opts).toHaveCount(q2s);
+      for (let i = 0; i < q2s; i++) {
+        await opts.nth(i).click();
+        await expect(page.locator('#answer .tool')).not.toBeEmpty();
+      }
+      if (!q2s) await expect(page.locator('#answer .tool')).toHaveText('DMAIC project');
+    }
   });
 });
