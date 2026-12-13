@@ -137,13 +137,14 @@ test.describe('Related tools', () => {
       const hrefs = await page.$$eval('nav.related a[href]', (as) => as.map((a) => a.getAttribute('href').split('#')[0]));
       const expected = [...TOOLS, ...(name === 'board' ? [] : ['board'])].filter((t) => t !== name).map((t) => `${t}.html`);
       for (const h of expected) expect(hrefs, `${name}.html should link to ${h}`).toContain(h);
+      expect(hrefs, `${name}.html should link to the tool guide`).toContain('tool-guide.html');
     });
   }
 
-  test('index.html links to the board and every tool page', async ({ page }) => {
+  test('index.html links to the board, every tool page and the tool guide', async ({ page }) => {
     await open(page, 'index');
     const hrefs = await page.$$eval('a[href]', (as) => as.map((a) => a.getAttribute('href')));
-    for (const t of ['board', ...TOOLS]) expect(hrefs).toContain(`${t}.html`);
+    for (const t of ['board', ...TOOLS, 'tool-guide']) expect(hrefs).toContain(`${t}.html`);
   });
 });
 
