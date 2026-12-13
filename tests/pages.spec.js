@@ -795,6 +795,26 @@ test.describe('board.html incident export import', () => {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).targets.nearMiss)).toBeNull();
   });
 
+  test('the accident target (at most, 0 allowed) is drawn on the trend and can be removed', async ({ page }) => {
+    await open(page, 'board');
+    const panel = page.locator('[aria-labelledby="h-acc"]');
+    // The example target is 0; its accidents are 1, 2, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1.
+    await expect(panel.locator('#cAcc line.target')).toHaveCount(1);
+    await expect(panel).toContainText('Target: 0 a month');
+    await expect(panel).toContainText('Accident target met in 5 of 12 months');
+    const setTarget = async (v) => {
+      await page.getByRole('button', { name: 'Board details and targets' }).click();
+      await page.locator('dialog[open]').getByLabel('Accidents per month, at most (blank for none)').fill(v);
+      await page.locator('dialog[open] button.primary').click();
+    };
+    await setTarget('1');
+    await expect(panel).toContainText('Target: at most 1 a month');
+    await expect(panel).toContainText('Accident target met in 11 of 12 months');
+    await setTarget('');
+    await expect(panel.locator('#cAcc line.target')).toHaveCount(0);
+    await expect(panel).not.toContainText('Accident target');
+  });
+
   test('refuses a file without dates and event types', async ({ page }) => {
     await open(page, 'board');
     await page.locator('[data-edit="safety"]').click();
