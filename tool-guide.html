@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Which problem-solving tool should I use?</title>
+<meta name="description" content="Answer two quick questions to choose between the Pareto, fishbone, 5 Whys, 8D, Red X, DMAIC, FMEA, fault tree and bowtie pages, and see which tools work together.">
+<link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
+<style>
+  :root { --bg:#070a1a; --panel:#11192B; --line:#2A3A52; --text:#f1f5f9; --muted:#c9c8e6; --accent:#00D9C0; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--text);
+    font:16px/1.6 'Special Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; }
+  a { color:var(--accent); }
+  .top { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; padding:10px 20px;
+    background:var(--panel); border-bottom:1px solid var(--line); font-size:14px; font-weight:600; }
+  .top a { text-decoration:none; }
+  main { max-width:960px; margin:0 auto; padding:24px 20px 60px; }
+  h1 { font-size:clamp(28px,5vw,40px); line-height:1.15; margin:24px 0 12px; }
+  h2 { font-size:24px; margin:48px 0 12px; }
+  h3 { font-size:19px; margin:0 0 6px; }
+  .lede { font-size:18px; color:var(--muted); max-width:720px; }
+  .muted { color:var(--muted); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
+  fieldset { border:0; margin:0 0 20px; padding:0; min-width:0; }
+  legend { font-size:19px; font-weight:700; margin:0 0 10px; padding:0; }
+  .opts { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+  .opt { text-align:left; font:inherit; color:var(--text); background:#0b1226; border:2px solid var(--line);
+    border-radius:10px; padding:12px 14px; cursor:pointer; }
+  .opt small { display:block; color:var(--muted); font-size:14px; margin-top:2px; }
+  .opt:hover { border-color:var(--accent); }
+  .opt:focus-visible, .btn:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .opt[aria-pressed="true"] { border-color:var(--accent); background:#082a2a; }
+  .result { border-color:var(--accent); }
+  .result .tool { font-size:24px; font-weight:700; color:var(--accent); margin:0 0 6px; }
+  .result dl { margin:12px 0 0; }
+  .result dt { font-weight:700; margin-top:10px; }
+  .result dd { margin:2px 0 0; color:var(--muted); }
+  .btn { display:inline-block; margin:16px 12px 0 0; padding:10px 18px; border-radius:10px; font:inherit; font-weight:700;
+    text-decoration:none; background:var(--accent); color:#04201c; border:2px solid var(--accent); cursor:pointer; }
+  .btn.ghost { background:transparent; color:var(--accent); }
+  .chain { list-style:none; padding:0; margin:0; }
+  .chain li { padding:10px 0; border-top:1px solid var(--line); color:var(--muted); }
+  .chain li:first-child { border-top:0; }
+  .chain strong { color:var(--text); }
+  .glance h3 a { text-decoration:none; }
+  .glance p { margin:0; color:var(--muted); }
+  .glance .when { margin-top:8px; font-size:14px; }
+  footer { color:var(--muted); font-size:14px; border-top:1px solid var(--line); margin-top:48px; padding-top:16px; }
+  [hidden] { display:none !important; }
+  @media print {
+    html, body { background:#fff; color:#000; }
+    .top, #picker { display:none; }
+    .card { border-color:#999; background:#fff; }
+    a, .muted, .glance p, .chain li { color:#000; }
+  }
+</style>
+</head>
+<body>
+<nav class="top" aria-label="Portfolio">
+  <a href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
+  <a href="./">SQCDP evidence dashboard</a>
+</nav>
+<main>
+
+<h1>Which problem-solving tool should I use?</h1>
+<p class="lede">Having the tools is not the same as picking the right one. Answer two quick questions and this page
+points you to the page in this project that fits the problem, and the tools it works well with.</p>
+
+<section id="picker" aria-labelledby="h-pick">
+  <h2 id="h-pick">Choose a tool</h2>
+  <div class="card">
+    <fieldset id="q1">
+      <legend>1. What do you need to do?</legend>
+      <div class="opts">
+        <button type="button" class="opt" data-q="1" data-a="focus">Decide where to focus<small>Lots of problems or losses, and you need to know which matters most</small></button>
+        <button type="button" class="opt" data-q="1" data-a="cause">Find the cause of a problem<small>Something has already gone wrong, or keeps going wrong</small></button>
+        <button type="button" class="opt" data-q="1" data-a="prevent">Stop a problem before it happens<small>Nothing has gone wrong yet, but it could</small></button>
+        <button type="button" class="opt" data-q="1" data-a="improve">Improve a process measure<small>Scrap, yield or cycle time is off target over weeks or months</small></button>
+      </div>
+    </fieldset>
+
+    <fieldset id="q2-cause" hidden>
+      <legend>2. What is the problem like?</legend>
+      <div class="opts">
+        <button type="button" class="opt" data-q="2" data-a="simple">Simple, with one clear chain of events<small>A stoppage or a defect the team can trace on the floor</small></button>
+        <button type="button" class="opt" data-q="2" data-a="many">Many possible causes<small>The team has different ideas about why it happens</small></button>
+        <button type="button" class="opt" data-q="2" data-a="serious">Serious or customer-facing<small>A complaint or escape that needs containment and a team</small></button>
+        <button type="button" class="opt" data-q="2" data-a="stubborn">Stubborn variation<small>Some parts are good and some bad, and nobody knows why</small></button>
+      </div>
+    </fieldset>
+
+    <fieldset id="q2-prevent" hidden>
+      <legend>2. What do you want to protect against?</legend>
+      <div class="opts">
+        <button type="button" class="opt" data-q="2" data-a="steps">Any step of a process failing<small>A line, a product or a new process, step by step</small></button>
+        <button type="button" class="opt" data-q="2" data-a="combine">One serious failure with several routes<small>Causes that only matter in combination, such as two sensors failing</small></button>
+        <button type="button" class="opt" data-q="2" data-a="hazard">One major hazard<small>Show the barriers that stop it and the ones that limit the harm</small></button>
+      </div>
+    </fieldset>
+
+    <div id="result" aria-live="polite"></div>
+  </div>
+  <noscript><p class="muted">The questions need JavaScript. Every tool is listed below with when to use it.</p></noscript>
+</section>
+
+<section aria-labelledby="h-pairs">
+  <h2 id="h-pairs">Tools that work together</h2>
+  <p class="muted">Each tool is a different lens on the problem. Several of these pages pass work on to each other, so one finding becomes the next tool's starting point.</p>
+  <div class="card">
+    <ul class="chain">
+      <li><strong>Pareto, then fishbone and 5 Whys.</strong> The board's Pareto shows the biggest loss; the problem-solving panel finds its cause and sets a countermeasure with an owner and due date.</li>
+      <li><strong>8D, with fishbone, 5 Whys and the FMEA.</strong> Step D4 of an 8D links to a fishbone and 5 Whys record, and step D7 sends a row to the process FMEA with the root cause and the corrective action.</li>
+      <li><strong>Red X, then the FMEA and DMAIC.</strong> The strongest clue from a Red X search goes to the FMEA as a new row, and the search and its B vs C result go to the DMAIC checklists.</li>
+      <li><strong>FMEA, then the fault tree.</strong> A failure mode's cause can be sent to the fault tree as a basic event, to see how it combines with other causes.</li>
+      <li><strong>Fault tree and bowtie.</strong> The fault tree shows how causes combine into one top event; the bowtie shows the barriers on both sides of it.</li>
+    </ul>
+  </div>
+</section>
+
+<section aria-labelledby="h-all">
+  <h2 id="h-all">Every tool at a glance</h2>
+  <div class="grid glance" id="glance">
+    <div class="card"><h3><a href="board.html#h-dt">Pareto analysis</a></h3><p>Ranks losses so the few that matter most stand out.</p><p class="when"><strong>Use when:</strong> you need to decide where to focus.</p></div>
+    <div class="card"><h3><a href="board.html#rca">5 Whys</a></h3><p>Asks why repeatedly to get from the symptom to the underlying cause.</p><p class="when"><strong>Use when:</strong> the problem has one clear chain of events.</p></div>
+    <div class="card"><h3><a href="board.html#rca">Fishbone diagram</a></h3><p>Sorts possible causes under People, Machine, Method, Material, Measurement and Environment.</p><p class="when"><strong>Use when:</strong> there are many possible causes to sort out.</p></div>
+    <div class="card"><h3><a href="board.html#d8">8D</a></h3><p>Eight disciplines from team and containment to root cause, corrective action and prevention.</p><p class="when"><strong>Use when:</strong> the problem is serious or came from a customer.</p></div>
+    <div class="card"><h3><a href="red-x.html">Red X search</a></h3><p>Compares the best and worst parts to narrow the variation down to its main cause.</p><p class="when"><strong>Use when:</strong> a chronic quality problem resists other tools.</p></div>
+    <div class="card"><h3><a href="dmaic.html">DMAIC project</a></h3><p>Define, Measure, Analyse, Improve and Control, with tollgates and a before-and-after test.</p><p class="when"><strong>Use when:</strong> a process measure needs improving over weeks.</p></div>
+    <div class="card"><h3><a href="fmea.html">Process FMEA</a></h3><p>Rates how each process step could fail, and acts on the highest risks.</p><p class="when"><strong>Use when:</strong> you want to anticipate failures step by step.</p></div>
+    <div class="card"><h3><a href="fta.html">Fault tree analysis</a></h3><p>Breaks one top event down into the combinations of causes that lead to it.</p><p class="when"><strong>Use when:</strong> one serious failure has several routes.</p></div>
+    <div class="card"><h3><a href="bowtie.html">Bowtie</a></h3><p>Shows every barrier around one hazard, before and after it happens.</p><p class="when"><strong>Use when:</strong> one major hazard needs its controls on one picture.</p></div>
+  </div>
+</section>
+
+<footer>
+  <p>A guide, not a rule. The tools are most useful with experience, critical thinking and an understanding of where they are applied. Before choosing how to solve a problem, consider what you need to understand about it.</p>
+</footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var TOOLS = {
+    pareto: { name: 'Pareto analysis', href: 'board.html#h-dt', page: 'the production board',
+      why: 'It ranks the losses, so the few causes behind most of the downtime stand out.',
+      how: 'Open the Breakdown Pareto on the board and select Edit to enter your own stoppages.',
+      next: 'Take the top bar to the fishbone and 5 Whys in the board\'s problem-solving panel.' },
+    whys: { name: '5 Whys', href: 'board.html#rca', page: 'the production board',
+      why: 'Asking why repeatedly follows one chain of events from the symptom to its underlying cause.',
+      how: 'Use the problem-solving panel on the board; it ends in a countermeasure with an owner and due date.',
+      next: 'If the answers branch into several causes, add a fishbone in the same panel first.' },
+    fishbone: { name: 'Fishbone diagram, then 5 Whys', href: 'board.html#rca', page: 'the production board',
+      why: 'The fishbone sorts the team\'s ideas under People, Machine, Method, Material, Measurement and Environment, so the likely causes can be marked and checked.',
+      how: 'Use the problem-solving panel on the board, then run the 5 Whys on the likely cause.',
+      next: 'If the cause stays hidden after checking, try a Red X search.' },
+    d8: { name: '8D', href: 'board.html#d8', page: 'the production board',
+      why: 'The eight disciplines contain the problem first, then find and verify the root cause and stop it coming back.',
+      how: 'Open the 8D tracker on the board and select New 8D.',
+      next: 'Step D4 links to a fishbone and 5 Whys record; step D7 sends a row to the process FMEA.' },
+    redx: { name: 'Red X search', href: 'red-x.html', page: 'the Red X page',
+      why: 'Comparing the best and worst parts narrows the variation down to its main cause, even when nobody can explain it.',
+      how: 'Check the measurement with an Isoplot, then use the multi-vari chart and paired comparisons.',
+      next: 'Send the strongest clue to the FMEA, and the result to the DMAIC checklists.' },
+    dmaic: { name: 'DMAIC project', href: 'dmaic.html', page: 'the DMAIC page',
+      why: 'It gives a bigger improvement a structure: a baseline, analysis, a tested fix and a control plan.',
+      how: 'Work through Define, Measure, Analyse, Improve and Control, with a tollgate at each.',
+      next: 'In Analyse, use a fishbone, Red X or fault tree to find the cause.' },
+    fmea: { name: 'Process FMEA', href: 'fmea.html', page: 'the FMEA page',
+      why: 'It rates how each step could fail by severity, occurrence and detection, so action goes on the highest risks first.',
+      how: 'Add a failure mode for each step and rate it; the page flags the rows that need action.',
+      next: 'Send a serious cause to the fault tree to see how it combines with others.' },
+    fta: { name: 'Fault tree analysis', href: 'fta.html', page: 'the fault tree page',
+      why: 'It shows which combinations of causes lead to one serious failure, and how likely it is.',
+      how: 'Start from the top event and break it down through AND and OR gates to basic events.',
+      next: 'Put the barriers around the same event on a bowtie.' },
+    bowtie: { name: 'Bowtie', href: 'bowtie.html', page: 'the bowtie page',
+      why: 'It puts every barrier on one picture: the ones that stop the hazard, and the ones that limit the harm.',
+      how: 'List the threats and consequences, then the barriers on each path; weak paths are flagged.',
+      next: 'Use a fault tree to work out how the threats combine.' }
+  };
+  var DIRECT = { focus: 'pareto', improve: 'dmaic' };
+  var SECOND = { cause: 'q2-cause', prevent: 'q2-prevent' };
+  var ANSWER = { simple: 'whys', many: 'fishbone', serious: 'd8', stubborn: 'redx', steps: 'fmea', combine: 'fta', hazard: 'bowtie' };
+
+  var result = document.getElementById('result');
+
+  function press(btn) {
+    var group = document.querySelectorAll('.opt[data-q="' + btn.getAttribute('data-q') + '"]');
+    for (var i = 0; i < group.length; i++) group[i].setAttribute('aria-pressed', group[i] === btn ? 'true' : 'false');
+  }
+
+  function el(tag, text, cls) {
+    var e = document.createElement(tag);
+    if (text) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+
+  function show(key) {
+    var t = TOOLS[key];
+    result.textContent = '';
+    if (!t) return;
+    var card = el('div', '', 'card result');
+    card.id = 'answer';
+    card.appendChild(el('p', 'Suggested tool', 'muted'));
+    card.firstChild.style.margin = '0';
+    card.appendChild(el('p', t.name, 'tool'));
+    var dl = document.createElement('dl');
+    [['Why this tool', t.why], ['How to start', t.how], ['Works well with', t.next]].forEach(function (p) {
+      dl.appendChild(el('dt', p[0]));
+      dl.appendChild(el('dd', p[1]));
+    });
+    card.appendChild(dl);
+    var a = el('a', 'Open ' + t.page, 'btn');
+    a.href = t.href;
+    card.appendChild(a);
+    var again = el('button', 'Start again', 'btn ghost');
+    again.type = 'button';
+    again.addEventListener('click', reset);
+    card.appendChild(again);
+    result.appendChild(card);
+  }
+
+  function reset() {
+    var opts = document.querySelectorAll('.opt');
+    for (var i = 0; i < opts.length; i++) opts[i].setAttribute('aria-pressed', 'false');
+    document.getElementById('q2-cause').hidden = true;
+    document.getElementById('q2-prevent').hidden = true;
+    result.textContent = '';
+    document.querySelector('#q1 .opt').focus();
+  }
+
+  document.getElementById('picker').addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.opt') : null;
+    if (!btn) return;
+    press(btn);
+    var a = btn.getAttribute('data-a');
+    if (btn.getAttribute('data-q') === '1') {
+      var q2 = document.querySelectorAll('.opt[data-q="2"]');
+      for (var i = 0; i < q2.length; i++) q2[i].setAttribute('aria-pressed', 'false');
+      document.getElementById('q2-cause').hidden = a !== 'cause';
+      document.getElementById('q2-prevent').hidden = a !== 'prevent';
+      result.textContent = '';
+      if (DIRECT[a]) show(DIRECT[a]);
+      else document.querySelector('#' + SECOND[a] + ' .opt').focus();
+    } else {
+      show(ANSWER[a]);
+    }
+  });
+
+  var opts = document.querySelectorAll('.opt');
+  for (var i = 0; i < opts.length; i++) opts[i].setAttribute('aria-pressed', 'false');
+})();
+</script>
+</body></html>
