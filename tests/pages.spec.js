@@ -665,9 +665,28 @@ test.describe('board.html incident export import', () => {
     expect(safety.month).toBe('2026-02');
     expect(safety.lastIncidentDate).toBe('2026-01-28');
     expect([safety.days[3], safety.days[10], safety.days[20], safety.days[1]]).toEqual(['incident', 'near', 'ok', 'ok']);
+    expect(safety.monthly).toEqual([{ month: '2026-01', accidents: 1, near: 0 }, { month: '2026-02', accidents: 1, near: 2 }]);
     expect(saved).not.toContain('Person');
     await expect(page.locator('#safetyCounts')).toContainText('Incidents1');
     expect(errors).toEqual([]);
+  });
+
+  test('the monthly trend counts months with no events as 0 and can be edited', async ({ page }) => {
+    await open(page, 'board');
+    await page.locator('[data-edit="safety"]').click();
+    const csv = CSV + '\r\nIND7,Slip,Accident Report,Closed,15/04/2026,Low,Line,Assembly,,15/04/2026,Person D';
+    await page.locator('#incidentFile').setInputFiles({ name: 'incidents.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.locator('dialog[open] button.primary').click();
+    const panel = page.locator('[aria-labelledby="h-acc"]');
+    await expect(panel).toContainText('4 accidents');
+    await panel.getByText('Show the data as a table').click();
+    await expect(panel.locator('table tbody tr')).toHaveCount(4); // Jan to Apr, with March as 0
+    await expect(panel.locator('table tbody tr').nth(2)).toHaveText(/March 2026\s*0\s*0/);
+    await panel.getByRole('button', { name: 'Edit' }).click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.locator('input[type=number]').nth(4).fill('3'); // March accidents
+    await dlg.locator('button.primary').click();
+    await expect(panel).toContainText('7 accidents');
   });
 
   test('refuses a file without dates and event types', async ({ page }) => {
