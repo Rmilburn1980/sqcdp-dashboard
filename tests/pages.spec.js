@@ -657,15 +657,17 @@ test.describe('board.html incident export import', () => {
     await expect(dlg).toContainText('Quality Alert (1)'); // an unrecognised type is reported, not guessed
     await dlg.locator('select').selectOption('2026-02');
     await expect(dlg).toContainText('2 accidents (2 days), 2 near misses (1 day) this month. Last accident before this month: 2026-01-28.');
-    await dlg.getByLabel('Offices (1)').uncheck();
+    await dlg.getByLabel('Offices: safety cross').uncheck(); // the trend still counts Offices
     await expect(dlg).toContainText('1 accident (1 day), 2 near misses (1 day)');
+    await expect(dlg).toContainText('Monthly trend: 3 accidents and 2 near misses over 2 months');
     await dlg.locator('button.primary').click();
     const saved = await page.evaluate(() => localStorage.getItem('sqcdp_board_v1'));
     const safety = JSON.parse(saved).safety;
     expect(safety.month).toBe('2026-02');
     expect(safety.lastIncidentDate).toBe('2026-01-28');
     expect([safety.days[3], safety.days[10], safety.days[20], safety.days[1]]).toEqual(['incident', 'near', 'ok', 'ok']);
-    expect(safety.monthly).toEqual([{ month: '2026-01', accidents: 1, near: 0 }, { month: '2026-02', accidents: 1, near: 2 }]);
+    expect(safety.monthly).toEqual([{ month: '2026-01', accidents: 1, near: 0 }, { month: '2026-02', accidents: 2, near: 2 }]);
+    expect(safety.importDepts).toEqual({ cross: ['Assembly'], trend: ['Assembly', 'Offices'] });
     expect(saved).not.toContain('Person');
     await expect(page.locator('#safetyCounts')).toContainText('Incidents1');
     expect(errors).toEqual([]);
@@ -687,6 +689,30 @@ test.describe('board.html incident export import', () => {
     await dlg.locator('input[type=number]').nth(4).fill('3'); // March accidents
     await dlg.locator('button.primary').click();
     await expect(panel).toContainText('7 accidents');
+  });
+
+  test('the trend can count fewer departments than the cross, and the choice is remembered', async ({ page }) => {
+    await open(page, 'board');
+    const importFile = async (csv) => {
+      await page.locator('[data-edit="safety"]').click();
+      await page.locator('#incidentFile').setInputFiles({ name: 'incidents.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    };
+    const dlg = page.locator('dialog[open]');
+    await importFile(CSV);
+    await dlg.getByLabel('Offices: monthly trend').uncheck();
+    await dlg.locator('button.primary').click();
+    let safety = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).safety);
+    expect(safety.monthly).toEqual([{ month: '2026-01', accidents: 1, near: 0 }, { month: '2026-02', accidents: 1, near: 2 }]);
+    expect(safety.days[20]).toBe('incident'); // the cross still counts Offices
+    // Next import: the choices are kept, and a department not seen before is left out of the trend.
+    await importFile(CSV + '\r\nIND8,Burn,Accident Report,Closed,12/02/2026,Low,Line,Paint,,12/02/2026,Person E');
+    await expect(dlg.getByLabel('Offices: monthly trend')).not.toBeChecked();
+    await expect(dlg.getByLabel('Paint: monthly trend')).not.toBeChecked();
+    await expect(dlg.getByLabel('Paint: safety cross')).not.toBeChecked();
+    await expect(dlg.getByLabel('Assembly: monthly trend')).toBeChecked();
+    await dlg.getByLabel('Assembly: monthly trend').uncheck();
+    await dlg.locator('button.primary').click();
+    await expect(dlg).toHaveCount(1); // at least one department is needed for the trend
   });
 
   test('refuses a file without dates and event types', async ({ page }) => {

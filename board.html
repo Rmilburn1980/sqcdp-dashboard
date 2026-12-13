@@ -276,6 +276,11 @@ dialog label.f { display: flex; flex-direction: column; gap: 3px; font-size: 12p
 dialog label.f > * { color: var(--ink); }
 dialog .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); margin: 4px 0; }
 dialog .check input { width: auto; min-height: 0; margin: 0; }
+dialog table.dept-pick { border-collapse: collapse; width: 100%; font-size: 13px; color: var(--ink); }
+dialog table.dept-pick th, dialog table.dept-pick td { padding: 3px 6px; text-align: left; font-weight: 400; }
+dialog table.dept-pick thead th { font-size: 12px; color: var(--ink-2); }
+dialog table.dept-pick .num { text-align: center; width: 64px; }
+dialog table.dept-pick input { width: auto; min-height: 0; margin: 0; }
 dialog fieldset.depts { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin: 10px 0; font-size: 12px; color: var(--ink-2); }
 dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
 
@@ -1230,10 +1235,11 @@ function readIncidents(txt) {
   });
   return ev.length ? { events: ev, unknown: unknown, bad: bad, hasDept: pc >= 0 } : null;
 }
-// Counts per month from the first month in the list to the last, with months that had no events as 0.
-function monthlyFrom(events) {
+// Counts per month over the months of `span` (all the file's events), with months that had no
+// counted events as 0, so a quiet month at either end still shows.
+function monthlyFrom(events, span) {
   if (!events.length) return [];
-  var by = {}, ms = events.map(function (e) { return e.date.slice(0, 7); }).sort();
+  var by = {}, ms = (span || events).map(function (e) { return e.date.slice(0, 7); }).sort();
   events.forEach(function (e) { var k = e.date.slice(0, 7), r = by[k] || (by[k] = { accidents: 0, near: 0 }); if (e.mark === "incident") r.accidents++; else if (e.mark === "near") r.near++; });
   var out = [], p = ms[0].split("-"), d = new Date(+p[0], +p[1] - 1, 1), end = ms[ms.length - 1];
   for (var k = ms[0]; k <= end; d.setMonth(d.getMonth() + 1), k = d.getFullYear() + "-" + pad(d.getMonth() + 1)) {
@@ -1250,23 +1256,34 @@ function importIncidents(txt) {
   var msel = el("select");
   mlist.forEach(function (m) { var p = m.split("-"); msel.appendChild(el("option", { value: m, text: new Date(+p[0], +p[1] - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) })); });
   msel.value = months[S.safety.month] ? S.safety.month : mlist[0];
-  var boxes = [], dwrap = null;
+  // Department choices are remembered from the last import. A department not seen before is
+  // included on a list that has never been set, and left out of one that has.
+  var prefs = S.safety.importDepts || {}, boxes = { cross: [], trend: [] }, dwrap = null;
   if (data.hasDept) {
-    dwrap = el("fieldset", { class: "depts" }, [el("legend", { text: "Departments to include" })]);
+    var tb = el("tbody");
     Object.keys(depts).sort().forEach(function (d) {
-      var cb = el("input", { type: "checkbox", value: d }); cb.checked = true; boxes.push(cb);
-      dwrap.appendChild(el("label", { class: "check" }, [cb, d + " (" + depts[d] + ")"]));
+      var tr = el("tr", null, [el("th", { scope: "row", text: d + " (" + depts[d] + ")" })]);
+      ["cross", "trend"].forEach(function (k) {
+        var cb = el("input", { type: "checkbox", value: d, "aria-label": d + ": " + (k === "cross" ? "safety cross" : "monthly trend") });
+        cb.checked = Array.isArray(prefs[k]) ? prefs[k].indexOf(d) >= 0 : true; boxes[k].push(cb);
+        tr.appendChild(el("td", { class: "num" }, [cb]));
+      });
+      tb.appendChild(tr);
     });
+    dwrap = el("fieldset", { class: "depts" }, [el("legend", { text: "Departments to count" }),
+      el("table", { class: "dept-pick" }, [el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "Department (events)" }), el("th", { scope: "col", class: "num", text: "Cross" }), el("th", { scope: "col", class: "num", text: "Trend" })])]), tb]),
+      el("p", { class: "hint", style: "margin:6px 0 0", text: "These ticks are remembered for the next import. A department that appears for the first time is left unticked once you have saved a choice." })]);
   }
   var fill = el("input", { type: "checkbox" }); fill.checked = true;
   var preview = el("p", { class: "hint", "aria-live": "polite" });
-  function chosen() {
-    var keep = {}; boxes.forEach(function (b) { if (b.checked) keep[b.value] = 1; });
+  function picked(k) { return boxes[k].filter(function (b) { return b.checked; }).map(function (b) { return b.value; }); }
+  function chosen(k) {
+    var keep = {}; picked(k).forEach(function (d) { keep[d] = 1; });
     return ev.filter(function (e) { return !data.hasDept || keep[e.dept]; });
   }
   function plan() {
     var m = msel.value, days = {}, n = { incident: 0, near: 0, obs: 0 }, lastBefore = "";
-    chosen().forEach(function (e) {
+    chosen("cross").forEach(function (e) {
       if (e.date.slice(0, 7) === m) { var d = +e.date.slice(8); n[e.mark]++; if (!days[d] || MARK_RANK[e.mark] > MARK_RANK[days[d]]) days[d] = e.mark; }
       else if (e.mark === "incident" && e.date < m + "-01" && e.date > lastBefore) lastBefore = e.date;
     });
@@ -1279,20 +1296,24 @@ function importIncidents(txt) {
       p.n.near + " near miss" + (p.n.near === 1 ? "" : "es") + " (" + dn.near + " day" + (dn.near === 1 ? "" : "s") + ")" +
       (p.n.obs ? ", " + p.n.obs + " observation" + (p.n.obs === 1 ? "" : "s") : "") + " this month. " +
       (p.lastBefore ? "Last accident before this month: " + p.lastBefore + "." : "No accident before this month in the file.");
+    var t = monthlyFrom(chosen("trend"), ev), ta = 0, tn = 0; t.forEach(function (r) { ta += r.accidents; tn += r.near; });
+    trendNote.textContent = t.length ? "Monthly trend: " + ta + " accident" + (ta === 1 ? "" : "s") + " and " + tn + " near miss" + (tn === 1 ? "" : "es") + " over " + t.length + " month" + (t.length === 1 ? "" : "s") + " (" + fmtMonth(t[0].month, true) + " to " + fmtMonth(t[t.length - 1].month, true) + ")." : "Monthly trend: no events in the departments chosen.";
   }
-  [msel, fill].concat(boxes).forEach(function (x) { x.addEventListener("change", show); });
+  var trendNote = el("p", { class: "hint", "aria-live": "polite" });
+  [msel, fill].concat(boxes.cross, boxes.trend).forEach(function (x) { x.addEventListener("change", show); });
   var notes = [el("p", { class: "hint", text: "Each day is marked with its most serious event: an accident shows as an incident (✕), a hazard or near miss as a near miss (!). Dates are read day first (dd/mm/yyyy). Importing replaces the marks for the month chosen and the monthly accident trend; Undo steps back. Only dates, event types and departments are read from the file; names are not kept." })];
   var unk = Object.keys(data.unknown);
   if (unk.length) notes.push(el("p", { class: "hint", text: "Left out, as the board does not recognise the type: " + unk.map(function (k) { return k + " (" + data.unknown[k] + ")"; }).join(", ") + "." }));
   if (data.bad) notes.push(el("p", { class: "hint", text: data.bad + " row" + (data.bad === 1 ? "" : "s") + " left out for having no readable date." }));
   var f = el("div", { class: "fields" }, [field("Month to show on the cross", msel)]);
-  var body = el("div", null, notes.concat([f, dwrap, el("label", { class: "check" }, [fill, "Mark other days up to the board date as no incident"]), preview]).filter(Boolean));
+  var body = el("div", null, notes.concat([f, dwrap, el("label", { class: "check" }, [fill, "Mark other days up to the board date as no incident"]), preview, trendNote]).filter(Boolean));
   show();
   openDialog("Import incident export", body, function () {
-    if (data.hasDept && !boxes.some(function (b) { return b.checked; })) { alert("Choose at least one department."); return false; }
+    if (data.hasDept && (!picked("cross").length || !picked("trend").length)) { alert("Tick at least one department for the cross and one for the trend."); return false; }
     var p = plan();
     S.safety.month = p.month; S.safety.days = p.days; S.safety.lastIncidentDate = p.lastBefore;
-    S.safety.monthly = monthlyFrom(chosen());
+    S.safety.monthly = monthlyFrom(chosen("trend"), ev);
+    if (data.hasDept) S.safety.importDepts = { cross: picked("cross"), trend: picked("trend") };
     if (fill.checked) { var ss = safetyStats(); for (var d = 1; d <= ss.lastDay; d++) if (!S.safety.days[d]) S.safety.days[d] = "ok"; }
   });
 }
