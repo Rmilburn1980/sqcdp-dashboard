@@ -889,6 +889,21 @@ test.describe('board.html incident export import', () => {
     await expect(panel.locator('#trendAccRecord')).toHaveText('Accident-free record: 1 month (Feb 26)Current run: 0 months');
   });
 
+  test('the Safety summary shows the near miss trend for the last 12 months', async ({ page }) => {
+    await open(page, 'board');
+    const spark = page.locator('#letters #nearSpark');
+    await expect(spark).toContainText('Near misses, 12 mo: 2 latest · avg 6.6');
+    await expect(spark.locator('svg')).toHaveAttribute('aria-label', 'Near misses, last 12 months: latest 2 (November 2026), average 6.6, target at least 6');
+    await expect(spark.locator('rect')).toHaveCount(12);
+    await expect(spark.locator('line')).toHaveCount(1); // the target
+    // With fewer than two months of near misses there is no trend to show.
+    await page.locator('[aria-labelledby="h-acc"]').getByRole('button', { name: 'Edit' }).click();
+    const dlg = page.locator('dialog[open]');
+    while (await dlg.getByRole('button', { name: /^Remove/ }).count() > 1) await dlg.getByRole('button', { name: /^Remove/ }).first().click();
+    await dlg.locator('button.primary').click();
+    await expect(page.locator('#letters #nearSpark')).toHaveCount(0);
+  });
+
   test('the trend panel marks the near miss record month', async ({ page }) => {
     await open(page, 'board');
     const panel = page.locator('[aria-labelledby="h-acc"]');

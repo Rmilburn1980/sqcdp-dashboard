@@ -112,6 +112,8 @@ header h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 800; lett
 .record b { color: var(--ink); }
 .record .new { color: var(--good-ink, var(--good)); font-weight: 700; }
 #kAcc { max-width: 300px; }
+.letter .spark { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--ink-2); flex-wrap: wrap; }
+.letter .spark svg { flex: none; }
 .since-box { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .month-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-width: 0; }
 .month-pair h3 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
@@ -1181,8 +1183,29 @@ function render() {
       el("div", { class: "L", "aria-hidden": "true", text: l[0] }),
       el("div", { class: "name" }, [l[1] + " ", statusEl(l[4], word)]),
       el("div", { class: "val", text: l[2] }),
-      el("div", { class: "sub", text: l[3] })]));
+      el("div", { class: "sub", text: l[3] }),
+      l[0] === "S" ? nearSpark() : null]));
   });
+}
+// Near misses for the last 12 months of the monthly figures, as small bars for the Safety summary.
+function nearSpark() {
+  var rows = monthlyRows().filter(function (r) { return r.month <= String(S.meta.date).slice(0, 7); }).slice(-12);
+  var got = rows.filter(function (r) { return r.near !== null && r.near !== undefined && r.near !== ""; });
+  if (got.length < 2) return null;
+  var vals = rows.map(function (r) { return r.near === null || r.near === undefined || r.near === "" ? null : num(r.near); });
+  var t = num(S.targets.nearMiss) > 0 ? Math.round(num(S.targets.nearMiss)) : 0;
+  var mx = Math.max(1, t, Math.max.apply(null, got.map(function (r) { return num(r.near); })));
+  var W = 120, H = 24, n = rows.length, slot = W / n, bw = Math.max(2, slot * 0.66);
+  var latest = got[got.length - 1], avg = got.reduce(function (a, r) { return a + num(r.near); }, 0) / got.length;
+  var label = "Near misses, last " + n + " months: latest " + num(latest.near) + " (" + fmtMonth(latest.month, true) + "), average " + fmtN(avg, 1) + (t ? ", target at least " + t : "");
+  var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": label });
+  vals.forEach(function (v, i) {
+    if (v === null) return;
+    var h = Math.max(1, v / mx * (H - 2));
+    svg.appendChild(sv("rect", { x: i * slot + (slot - bw) / 2, y: H - h, width: bw, height: h, rx: 1, style: "fill:var(--warn)" + (i === n - 1 ? "" : ";opacity:.7") }));
+  });
+  if (t) svg.appendChild(sv("line", { x1: 0, x2: W, y1: H - t / mx * (H - 2), y2: H - t / mx * (H - 2), style: "stroke:var(--target);stroke-width:1;stroke-dasharray:3 2" }));
+  return el("div", { class: "spark", id: "nearSpark" }, [svg, el("div", { text: "Near misses, " + n + " mo: " + num(latest.near) + " latest · avg " + fmtN(avg, 1) })]);
 }
 
 var CROSS_ORDER = ["", "ok", "near", "incident", "obs"];
