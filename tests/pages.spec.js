@@ -666,7 +666,8 @@ test.describe('board.html incident export import', () => {
     expect(safety.month).toBe('2026-02');
     expect(safety.lastIncidentDate).toBe('2026-01-28');
     expect([safety.days[3], safety.days[10], safety.days[20], safety.days[1]]).toEqual(['incident', 'near', 'ok', 'ok']);
-    expect(safety.monthly).toEqual([{ month: '2026-01', accidents: 1, near: 0 }, { month: '2026-02', accidents: 2, near: 2 }]);
+    // The export has no safety observation type, so observations are not recorded rather than 0.
+    expect(safety.monthly).toEqual([{ month: '2026-01', accidents: 1, near: 0, obs: null }, { month: '2026-02', accidents: 2, near: 2, obs: null }]);
     expect(safety.importDepts).toEqual({ cross: ['Assembly'], trend: ['Assembly', 'Offices'] });
     expect(saved).not.toContain('Person');
     await expect(page.locator('#safetyCounts')).toContainText('Incidents1');
@@ -686,7 +687,7 @@ test.describe('board.html incident export import', () => {
     await expect(panel.locator('table tbody tr').nth(2)).toHaveText(/March 2026\s*0\s*0/);
     await panel.getByRole('button', { name: 'Edit' }).click();
     const dlg = page.locator('dialog[open]');
-    await dlg.locator('input[type=number]').nth(4).fill('3'); // March accidents
+    await dlg.getByLabel('Accidents row 3').fill('3'); // March
     await dlg.locator('button.primary').click();
     await expect(panel).toContainText('7 accidents');
   });
@@ -702,7 +703,7 @@ test.describe('board.html incident export import', () => {
     await dlg.getByLabel('Offices: monthly trend').uncheck();
     await dlg.locator('button.primary').click();
     let safety = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).safety);
-    expect(safety.monthly).toEqual([{ month: '2026-01', accidents: 1, near: 0 }, { month: '2026-02', accidents: 1, near: 2 }]);
+    expect(safety.monthly).toEqual([{ month: '2026-01', accidents: 1, near: 0, obs: null }, { month: '2026-02', accidents: 1, near: 2, obs: null }]);
     expect(safety.days[20]).toBe('incident'); // the cross still counts Offices
     // Next import: the choices are kept, and a department not seen before is left out of the trend.
     await importFile(CSV + '\r\nIND8,Burn,Accident Report,Closed,12/02/2026,Low,Line,Paint,,12/02/2026,Person E');
@@ -732,8 +733,8 @@ test.describe('board.html incident export import', () => {
     const monthly = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).safety.monthly);
     // The example's months are kept: October and November get the new accidents and keep their near misses.
     expect(monthly.slice(-4)).toEqual([
-      { month: '2026-09', accidents: 0, near: 7 }, { month: '2026-10', accidents: 4, near: 5 },
-      { month: '2026-11', accidents: 0, near: 2 }, { month: '2026-12', accidents: 3, near: null }]);
+      { month: '2026-09', accidents: 0, near: 7, obs: 4 }, { month: '2026-10', accidents: 4, near: 5, obs: 3 },
+      { month: '2026-11', accidents: 0, near: 2, obs: 2 }, { month: '2026-12', accidents: 3, near: null, obs: null }]);
     await panel.getByText('Show the data as a table').click();
     await expect(panel.locator('table tbody tr').last()).toHaveText(/December 2026\s*3\s*–/);
     await expect(panel).toContainText('* some months not recorded');
@@ -750,7 +751,7 @@ test.describe('board.html incident export import', () => {
     await expect(dlg.getByLabel('What Near misses counts')).toHaveValue('near');
     await dlg.locator('button.primary').click();
     const monthly = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).safety.monthly);
-    expect(monthly.slice(-2)).toEqual([{ month: '2027-01', accidents: 2, near: 9 }, { month: '2027-02', accidents: 1, near: 4 }]);
+    expect(monthly.slice(-2)).toEqual([{ month: '2027-01', accidents: 2, near: 9, obs: null }, { month: '2027-02', accidents: 1, near: 4, obs: null }]);
   });
 
   test('a monthly sheet named for near misses fills in near misses and keeps the accidents', async ({ page }) => {
@@ -762,7 +763,7 @@ test.describe('board.html incident export import', () => {
     await expect(dlg.getByLabel('What Column B counts')).toHaveValue('near');
     await dlg.locator('button.primary').click();
     const monthly = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).safety.monthly);
-    expect(monthly.slice(-2)).toEqual([{ month: '2026-10', accidents: 1, near: 14 }, { month: '2026-11', accidents: 1, near: 6 }]);
+    expect(monthly.slice(-2)).toEqual([{ month: '2026-10', accidents: 1, near: 14, obs: 3 }, { month: '2026-11', accidents: 1, near: 6, obs: 2 }]);
   });
 
   test('a monthly figure left blank in the editor is kept as not recorded', async ({ page }) => {
@@ -772,7 +773,7 @@ test.describe('board.html incident export import', () => {
     await page.locator('dialog[open]').getByLabel('Near misses row 12').fill('');
     await page.locator('dialog[open] button.primary').click();
     const last = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).safety.monthly.slice(-1)[0]);
-    expect(last).toEqual({ month: '2026-11', accidents: 1, near: null });
+    expect(last).toEqual({ month: '2026-11', accidents: 1, near: null, obs: 2 });
   });
 
   test('the near miss target is drawn on the trend and can be changed or removed', async ({ page }) => {
@@ -924,6 +925,29 @@ test.describe('board.html incident export import', () => {
     await page.locator('dialog[open]').getByLabel('Month shown on the cross').fill('2026-05');
     await page.locator('dialog[open] button.primary').click();
     await expect(sub).toHaveText('0 incident days, 0 near-miss days this month');
+  });
+
+  test('the trend panel counts safety observations where they are recorded', async ({ page }) => {
+    await open(page, 'board');
+    const panel = page.locator('[aria-labelledby="h-acc"]');
+    await expect(panel.locator('#obsCount')).toHaveText('40 safety observations'); // the example's 12 months
+    // An export with observations counts them by month.
+    const csv = CSV + '\r\nIND9,Good housekeeping,Safety Observation,Closed,11/02/2026,Low,Line,Assembly,,11/02/2026,Person F';
+    await page.locator('[data-edit="safety"]').click();
+    await page.locator('#incidentFile').setInputFiles({ name: 'incidents.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.locator('dialog[open] button.primary').click();
+    await expect(panel.locator('#obsCount')).toHaveText('1 safety observation');
+    // An export without them leaves them out.
+    await page.locator('[data-edit="safety"]').click();
+    await page.locator('#incidentFile').setInputFiles({ name: 'incidents.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
+    await page.locator('dialog[open] button.primary').click();
+    await expect(panel.locator('#obsCount')).toHaveCount(0);
+    // A monthly sheet column can be set to safety observations.
+    await panel.getByRole('button', { name: 'Edit' }).click();
+    await page.locator('#monthlyFile').setInputFiles({ name: 'obs.csv', mimeType: 'text/csv', buffer: Buffer.from('Month,Safety observations\nJan 2026,5\nFeb 2026,7\n') });
+    await expect(page.locator('dialog[open]').getByLabel('What Safety observations counts')).toHaveValue('obs');
+    await page.locator('dialog[open] button.primary').click();
+    await expect(panel.locator('#obsCount')).toHaveText('12 safety observations');
   });
 
   test('the trend panel marks the near miss record month', async ({ page }) => {

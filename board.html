@@ -616,9 +616,9 @@ function example() {
       // Illustrative accident dates, matching the monthly figures below; the last is the cross's day 12.
       accidentDates: ["2025-12-09", "2026-01-14", "2026-01-27", "2026-03-18", "2026-05-06", "2026-07-22", "2026-10-02", "2026-11-12"],
       monthly: [
-      ["2025-12", 1, 6], ["2026-01", 2, 9], ["2026-02", 0, 7], ["2026-03", 1, 11], ["2026-04", 0, 8], ["2026-05", 1, 5],
-      ["2026-06", 0, 9], ["2026-07", 1, 6], ["2026-08", 0, 4], ["2026-09", 0, 7], ["2026-10", 1, 5], ["2026-11", 1, 2]
-    ].map(function (r) { return { month: r[0], accidents: r[1], near: r[2] }; }) },
+      ["2025-12", 1, 6, 3], ["2026-01", 2, 9, 4], ["2026-02", 0, 7, 2], ["2026-03", 1, 11, 5], ["2026-04", 0, 8, 3], ["2026-05", 1, 5, 4],
+      ["2026-06", 0, 9, 2], ["2026-07", 1, 6, 3], ["2026-08", 0, 4, 5], ["2026-09", 0, 7, 4], ["2026-10", 1, 5, 3], ["2026-11", 1, 2, 2]
+    ].map(function (r) { return { month: r[0], accidents: r[1], near: r[2], obs: r[3] }; }) },
     skills: { people: people, tasks: tasks, levels: levels },
     suggestions: [
       { title: "Replace worn jig on station 3", owner: "Op A", raised: "2026-11-20", status: "review", due: "2026-12-04", benefit: "Cut set-up time" },
@@ -996,7 +996,9 @@ function renderMonthly() {
   k.appendChild(el("div", { class: "k-label", text: "Last " + last12.length + " months" }));
   k.appendChild(el("div", { class: "k-val", style: "color:var(--ink)", text: acc12 + " accident" + (acc12 === 1 ? "" : "s") + (accFull ? "" : "*") }));
   k.appendChild(el("div", { class: "k-sub", text: !nearAny ? "Near misses not recorded" : near12 + " near miss" + (near12 === 1 ? "" : "es") + (nearFull ? "" : "*") + (acc12 && accFull && nearFull ? " · " + fmtN(near12 / acc12, 1) + " per accident" : "") }));
-  if (!accFull || (nearAny && !nearFull)) k.appendChild(el("div", { class: "k-sub", text: "* some months not recorded" }));
+  var obsAny = last12.some(function (r) { return has(r, "obs"); });
+  if (obsAny) { var obs12 = sum(last12, "obs"); k.appendChild(el("div", { class: "k-sub", id: "obsCount", text: obs12 + " safety observation" + (obs12 === 1 ? "" : "s") + (full(last12, "obs") ? "" : "*") })); }
+  if (!accFull || (nearAny && !nearFull) || (obsAny && !full(last12, "obs"))) k.appendChild(el("div", { class: "k-sub", text: "* some months not recorded" }));
   var accRec = last12.filter(function (r) { return has(r, "accidents"); });
   if (acSet && accRec.length) {
     var accMet = accRec.filter(function (r) { return num(r.accidents) <= acT; }).length;
@@ -1013,7 +1015,8 @@ function renderMonthly() {
   }
   if (nrec) k.appendChild(el("div", { class: "k-sub", id: "trendNearRecord", style: "margin-top:4px" }, ["Near miss record: ", el("b", { style: "color:var(--ink)", text: String(num(nrec.near)) }), " (" + fmtMonth(nrec.month, true) + ")"]));
   if (p3.length === 3 && full(rows.slice(-6), "accidents")) k.appendChild(el("div", { style: "margin-top:4px" }, [statusEl(a3 < b3 ? "good" : a3 === b3 ? "warn" : "bad", "Last 3 months: " + a3 + " (previous 3: " + b3 + ")")]));
-  dataTable($("#cNear"), "Accidents and near misses by month", ["Month", "Accidents", "Near misses"], rows.map(function (r) { return [fmtMonth(r.month, true), r.accidents === null || r.accidents === undefined ? "–" : num(r.accidents), r.near === null || r.near === undefined ? "–" : num(r.near)]; }));
+  var cell = function (v) { return v === null || v === undefined || v === "" ? "–" : num(v); };
+  dataTable($("#cNear"), "Accidents, near misses and safety observations by month", ["Month", "Accidents", "Near misses", "Safety observations"], rows.map(function (r) { return [fmtMonth(r.month, true), cell(r.accidents), cell(r.near), cell(r.obs)]; }));
 }
 
 function kpi(id, label, value, target, level, sub) {
@@ -1468,13 +1471,13 @@ function importMonthlyFile(f) {
     function () { banner("That file could not be read as Excel, so nothing was changed. Try saving it as .xlsx or CSV.", [["Dismiss", function (b) { b.remove(); }]]); });
 }
 function monthlyImportDialog(d) {
-  var opts = [["", "Leave out"], ["accidents", "Accidents"], ["near", "Near misses"]], sels = [];
+  var opts = [["", "Leave out"], ["accidents", "Accidents"], ["near", "Near misses"], ["obs", "Safety observations"]], sels = [];
   var tb = el("tbody");
   // A heading decides; without one, a file named for near misses (such as "near miss rate.xlsx")
   // starts its first column on near misses, and any other file on accidents.
-  var nearFile = /near.?miss|hazard/i.test(d.fileName || "");
+  var nearFile = /near.?miss|hazard/i.test(d.fileName || ""), obsFile = /observ/i.test(d.fileName || "");
   d.cols.forEach(function (col, i) {
-    var guess = /near|hazard/i.test(col.name) ? "near" : /accident|incident|injur|lti|riddor/i.test(col.name) ? "accidents" : i === 0 ? (nearFile ? "near" : "accidents") : "";
+    var guess = /observ/i.test(col.name) ? "obs" : /near|hazard/i.test(col.name) ? "near" : /accident|incident|injur|lti|riddor/i.test(col.name) ? "accidents" : i === 0 ? (obsFile ? "obs" : nearFile ? "near" : "accidents") : "";
     var sel = el("select", { "aria-label": "What " + col.name + " counts" });
     opts.forEach(function (o) { var op = el("option", { value: o[0], text: o[1] }); if (o[0] === guess) op.selected = true; sel.appendChild(op); });
     sels.push(sel);
@@ -1485,21 +1488,21 @@ function monthlyImportDialog(d) {
   function show() {
     var a = sels.map(function (s) { return s.value; });
     preview.textContent = d.rows.length + " month" + (d.rows.length === 1 ? "" : "s") + ", " + fmtMonth(d.rows[0].month, true) + " to " + fmtMonth(d.rows[d.rows.length - 1].month, true) + ". " +
-      (a.indexOf("accidents") < 0 && a.indexOf("near") < 0 ? "Choose what at least one column counts." : "");
+      (a.join("") === "" ? "Choose what at least one column counts." : "");
   }
   sels.forEach(function (s) { s.addEventListener("change", show); });
   show();
   var body = el("div", null, [
-    el("p", { class: "hint", text: "The months found in the file update the monthly trend. Other months already on the board are kept. A figure the file does not have, such as near misses when it only counts accidents, is kept for months already on the board and left blank (not recorded) for new ones." }),
+    el("p", { class: "hint", text: "The months found in the file update the monthly trend. Other months already on the board are kept. A figure the file does not have, such as near misses or safety observations when it only counts accidents, is kept for months already on the board and left blank (not recorded) for new ones." }),
     el("table", { class: "dept-pick" }, [el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "Column in the file" }), el("th", { scope: "col", text: "Counts" }), el("th", { scope: "col", text: "First figures" })])]), tb]),
     preview]);
   openDialog("Import monthly figures", body, function () {
     var a = sels.map(function (s) { return s.value; });
-    if (a.indexOf("accidents") < 0 && a.indexOf("near") < 0) { alert("Choose what at least one column counts."); return false; }
-    if (a.filter(function (x) { return x === "accidents"; }).length > 1 || a.filter(function (x) { return x === "near"; }).length > 1) { alert("Choose each of accidents and near misses for one column at most."); return false; }
-    var by = {}; (S.safety.monthly || []).forEach(function (r) { by[r.month] = { month: r.month, accidents: r.accidents, near: r.near }; });
+    if (a.join("") === "") { alert("Choose what at least one column counts."); return false; }
+    if (["accidents", "near", "obs"].some(function (k) { return a.filter(function (x) { return x === k; }).length > 1; })) { alert("Choose each of accidents, near misses and safety observations for one column at most."); return false; }
+    var by = {}; (S.safety.monthly || []).forEach(function (r) { by[r.month] = { month: r.month, accidents: r.accidents, near: r.near, obs: r.obs === undefined ? null : r.obs }; });
     d.rows.forEach(function (r) {
-      var row = by[r.month] || (by[r.month] = { month: r.month, accidents: null, near: null });
+      var row = by[r.month] || (by[r.month] = { month: r.month, accidents: null, near: null, obs: null });
       a.forEach(function (k, i) { if (k) row[k] = r.values[i]; });
     });
     S.safety.monthly = Object.keys(by).sort().map(function (m) { return by[m]; });
@@ -1511,10 +1514,12 @@ function monthlyImportDialog(d) {
 function monthlyFrom(events, span) {
   if (!events.length) return [];
   var by = {}, ms = (span || events).map(function (e) { return e.date.slice(0, 7); }).sort();
-  events.forEach(function (e) { var k = e.date.slice(0, 7), r = by[k] || (by[k] = { accidents: 0, near: 0 }); if (e.mark === "incident") r.accidents++; else if (e.mark === "near") r.near++; });
+  // Observations are counted only if the export has any: otherwise they were not recorded, not 0.
+  var hasObs = (span || events).some(function (e) { return e.mark === "obs"; });
+  events.forEach(function (e) { var k = e.date.slice(0, 7), r = by[k] || (by[k] = { accidents: 0, near: 0, obs: 0 }); if (e.mark === "incident") r.accidents++; else if (e.mark === "near") r.near++; else if (e.mark === "obs") r.obs++; });
   var out = [], p = ms[0].split("-"), d = new Date(+p[0], +p[1] - 1, 1), end = ms[ms.length - 1];
   for (var k = ms[0]; k <= end; d.setMonth(d.getMonth() + 1), k = d.getFullYear() + "-" + pad(d.getMonth() + 1)) {
-    var r = by[k] || { accidents: 0, near: 0 }; out.push({ month: k, accidents: r.accidents, near: r.near });
+    var r = by[k] || { accidents: 0, near: 0, obs: 0 }; out.push({ month: k, accidents: r.accidents, near: r.near, obs: hasObs ? r.obs : null });
   }
   return out;
 }
@@ -1698,10 +1703,10 @@ var editors = {
     }, [file, imp, clear]);
   },
   monthly: function () {
-    var ed = rowEditor([{ key: "month", label: "Month", type: "month" }, { key: "accidents", label: "Accidents", type: "number", blank: true }, { key: "near", label: "Near misses", type: "number", blank: true }],
+    var ed = rowEditor([{ key: "month", label: "Month", type: "month" }, { key: "accidents", label: "Accidents", type: "number", blank: true }, { key: "near", label: "Near misses", type: "number", blank: true }, { key: "obs", label: "Safety observations", type: "number", blank: true }],
       monthlyRows().length ? (S.safety.monthly || []).slice().sort(function (a, c) { return a.month < c.month ? -1 : 1; }) : [], function (data) {
         var l = data.length ? data[data.length - 1].month : S.safety.month, p = String(l || "").split("-"), d = new Date(+p[0] || 2026, +p[1] || 1, 1);
-        return { month: d.getFullYear() + "-" + pad(d.getMonth() + 1), accidents: 0, near: 0 };
+        return { month: d.getFullYear() + "-" + pad(d.getMonth() + 1), accidents: 0, near: 0, obs: "" };
       }, "One row per month. Leave a figure blank if it was not recorded; 0 means none happened. Importing an incident export on the safety cross replaces these rows.");
     function count(v) { return v === "" || v === null || v === undefined || !isFinite(parseFloat(v)) ? null : Math.max(0, Math.round(num(v))); }
     var file = el("input", { type: "file", accept: ".xlsx,.xls,.csv", hidden: "hidden", id: "monthlyFile" });
@@ -1709,7 +1714,7 @@ var editors = {
     imp.addEventListener("click", function () { file.click(); });
     file.addEventListener("change", function () { var f = file.files[0]; if (!f) return; dlg.close(); importMonthlyFile(f); });
     openDialog("Accidents and near misses by month", ed.node, function () {
-      S.safety.monthly = ed.get().filter(function (r) { return r.month; }).map(function (r) { return { month: r.month, accidents: count(r.accidents), near: count(r.near) }; });
+      S.safety.monthly = ed.get().filter(function (r) { return r.month; }).map(function (r) { return { month: r.month, accidents: count(r.accidents), near: count(r.near), obs: count(r.obs) }; });
     }, [file, imp]);
   },
   skills: function () {
