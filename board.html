@@ -1298,14 +1298,17 @@ function importMonthlyFile(f) {
       var wb = XLSX.read(buf, { type: "array", cellDates: true });
       return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, blankrows: true, defval: null });
     });
-  read.then(function (cells) { var d = readMonthlyRows(cells || []); if (d) monthlyImportDialog(d); else fail(); },
+  read.then(function (cells) { var d = readMonthlyRows(cells || []); if (d) { d.fileName = f.name; monthlyImportDialog(d); } else fail(); },
     function () { banner("That file could not be read as Excel, so nothing was changed. Try saving it as .xlsx or CSV.", [["Dismiss", function (b) { b.remove(); }]]); });
 }
 function monthlyImportDialog(d) {
   var opts = [["", "Leave out"], ["accidents", "Accidents"], ["near", "Near misses"]], sels = [];
   var tb = el("tbody");
+  // A heading decides; without one, a file named for near misses (such as "near miss rate.xlsx")
+  // starts its first column on near misses, and any other file on accidents.
+  var nearFile = /near.?miss|hazard/i.test(d.fileName || "");
   d.cols.forEach(function (col, i) {
-    var guess = /near|hazard/i.test(col.name) ? "near" : (/accident|incident|injur|lti|riddor/i.test(col.name) || i === 0) ? "accidents" : "";
+    var guess = /near|hazard/i.test(col.name) ? "near" : /accident|incident|injur|lti|riddor/i.test(col.name) ? "accidents" : i === 0 ? (nearFile ? "near" : "accidents") : "";
     var sel = el("select", { "aria-label": "What " + col.name + " counts" });
     opts.forEach(function (o) { var op = el("option", { value: o[0], text: o[1] }); if (o[0] === guess) op.selected = true; sel.appendChild(op); });
     sels.push(sel);

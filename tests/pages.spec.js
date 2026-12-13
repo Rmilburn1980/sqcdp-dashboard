@@ -753,6 +753,18 @@ test.describe('board.html incident export import', () => {
     expect(monthly.slice(-2)).toEqual([{ month: '2027-01', accidents: 2, near: 9 }, { month: '2027-02', accidents: 1, near: 4 }]);
   });
 
+  test('a monthly sheet named for near misses fills in near misses and keeps the accidents', async ({ page }) => {
+    await open(page, 'board');
+    const panel = page.locator('[aria-labelledby="h-acc"]');
+    await panel.getByRole('button', { name: 'Edit' }).click();
+    await page.locator('#monthlyFile').setInputFiles({ name: 'CV line near miss rate.csv', mimeType: 'text/csv', buffer: Buffer.from(',\n01/10/2026,14\n01/11/2026,6\n') });
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg.getByLabel('What Column B counts')).toHaveValue('near');
+    await dlg.locator('button.primary').click();
+    const monthly = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).safety.monthly);
+    expect(monthly.slice(-2)).toEqual([{ month: '2026-10', accidents: 1, near: 14 }, { month: '2026-11', accidents: 1, near: 6 }]);
+  });
+
   test('a monthly figure left blank in the editor is kept as not recorded', async ({ page }) => {
     await open(page, 'board');
     const panel = page.locator('[aria-labelledby="h-acc"]');
