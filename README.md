@@ -36,6 +36,10 @@ Part of my portfolio: https://rmilburn1980.github.io/
 
 [![Problem-solving panel with a fishbone diagram and 5 Whys chain, and an 8D tracker with eight step tiles](docs/board-problem-solving-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html#rca)
 
+An AI initiatives panel lists every AI tool used on or for the line. Each one has an SQCDP measure, a stage (idea, pilot, in use, scaled or stopped), whether it does the same work faster, redesigns a process or adds a new capability, and how far it acts on its own. It also records who approved it, when it was risk assessed, who checks what it produces, and a result measured as baseline, target and figure now, with the date finance reviewed the return. A tool in a pilot or in use that acts on its own without an approver, a risk assessment and a named check is flagged red. One in use with no baseline, with no finance review six months after it went into use, or past its review date is flagged amber. A summary above the table counts how many initiatives change the process rather than speed it up, and how many in use have a measured result and a finance review. Any initiative can raise an 8D, which links back to it, and the register downloads as CSV. These checks follow the board's AI and data governance below. The example initiatives are illustrative.
+
+[![AI initiatives panel: a summary of five initiatives and a register showing each one's stage, approval, result and flags](docs/board-ai-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html#ai)
+
 The Related tools panel at the foot of the board links each panel to a fuller tool in the portfolio, and to the problem-solving and risk pages in this repository: the process FMEA, fault tree analysis, Red X search, DMAIC project and bowtie.
 
 [![Related tools panel linking the board to the management operating system, the incident log, SPC, OEE, daily management, skills and kaizen tools, and the FMEA, fault tree, Red X, DMAIC and bowtie pages](docs/board-related-tools-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html#h-related)

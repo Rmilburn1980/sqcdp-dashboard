@@ -971,10 +971,18 @@ function editMeta() {
     Object.keys(I).forEach(function (k) { M[k] = I[k].value.trim ? I[k].value.trim() : I[k].value; });
   });
 }
-/* CSV of a table as it is shown: header row, then each body row, leaving out columns with no heading (the Edit buttons). */
+/* CSV of a table as it is shown: header row, then each body row, leaving out columns with no heading (the Edit buttons).
+   Status icons and other marks hidden from screen readers are left out too, so "✓ Effective" is written as "Effective". */
 function tableCsv(t) {
   function q(v) { v = String(v).replace(/\s*\n+\s*/g, " · ").trim(); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
-  function txt(c) { return c.innerText !== undefined && c.innerText !== "" ? c.innerText : c.textContent; }
+  function txt(c) {
+    var hid = [].slice.call(c.querySelectorAll("[aria-hidden=true]")), was = hid.map(function (h) { var d = h.style.display; h.style.display = "none"; return d; });
+    var v = c.innerText;
+    hid.forEach(function (h, i) { h.style.display = was[i]; });
+    if (v !== undefined && v !== "") return v;
+    var k = c.cloneNode(true); [].slice.call(k.querySelectorAll("[aria-hidden=true]")).forEach(function (h) { h.remove(); });
+    return k.textContent;
+  }
   var heads = t.tHead ? [].slice.call(t.tHead.rows[t.tHead.rows.length - 1].cells) : [], keep = heads.map(function (h) { return txt(h).trim() !== ""; });
   var rows = [];
   [].slice.call(t.tBodies).forEach(function (b) { [].slice.call(b.rows).forEach(function (r) { if (r.cells.length === heads.length) rows.push([].slice.call(r.cells).map(txt)); }); });
