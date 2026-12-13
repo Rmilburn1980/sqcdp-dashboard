@@ -875,6 +875,20 @@ test.describe('board.html incident export import', () => {
     await expect(page.locator('[aria-labelledby="h-acc"]')).toContainText('Records end 20 Feb 2026');
   });
 
+  test('the trend panel shows the record run of months without an accident', async ({ page }) => {
+    await open(page, 'board');
+    const panel = page.locator('[aria-labelledby="h-acc"]');
+    // Example accidents: Dec 1, Jan 2, Feb 0, Mar 1, Apr 0, May 1, Jun 0, Jul 1, Aug 0, Sep 0, Oct 1, Nov 1.
+    await expect(panel.locator('#trendAccRecord')).toHaveText(/^Accident-free record: 2 months \(Aug 26 – Sept? 26\)Current run: 0 months$/);
+    await expect(panel.locator('#cAcc rect.best-band')).toHaveCount(1);
+    await expect(panel.locator('#cAcc')).toContainText('★ Record run without an accident');
+    // A month not recorded breaks a run: blank September, and the record becomes a single month.
+    await panel.getByRole('button', { name: 'Edit' }).click();
+    await page.locator('dialog[open]').getByLabel('Accidents row 10').fill('');
+    await page.locator('dialog[open] button.primary').click();
+    await expect(panel.locator('#trendAccRecord')).toHaveText('Accident-free record: 1 month (Feb 26)Current run: 0 months');
+  });
+
   test('the trend panel marks the near miss record month', async ({ page }) => {
     await open(page, 'board');
     const panel = page.locator('[aria-labelledby="h-acc"]');
