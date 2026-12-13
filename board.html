@@ -586,7 +586,7 @@ function example() {
   return {
     version: 1,
     meta: { title: "SQCDP Production Board", line: "Line 1 – Assembly", shift: "A", date: iso(end), owner: "Team leader", currency: "£", motto: "Safety first · People first · Quality always", minQualified: 3 },
-    targets: { oee: 85, otd: 95, fpy: 98 },
+    targets: { oee: 85, otd: 95, fpy: 98, nearMiss: 6 },
     days: days,
     downtime: [
       { code: "M1", reason: "Mechanical", mins: 46 }, { code: "M2", reason: "Electrical", mins: 21 },
@@ -872,12 +872,12 @@ function paretoChart(id, rows) {
 
 // Monthly event counts as bars, with the count above each bar
 function fmtMonth(m, long) { var p = String(m).split("-"); return new Date(+p[0], +p[1] - 1, 1).toLocaleDateString("en-GB", long ? { month: "long", year: "numeric" } : { month: "short" }); }
-function monthBars(id, rows, key, name, cls) {
+function monthBars(id, rows, key, name, cls, target) {
   var b = chartBox(id), W = b.w, H = 150, m = { l: 26, r: 6, t: 16, b: 24 }, n = rows.length;
   b.c.appendChild(el("h3", { text: name }));
   if (!n) { b.c.appendChild(document.createTextNode("No months recorded yet.")); return; }
   var vals = rows.map(function (r) { var v = r[key]; return v === null || v === undefined || v === "" ? null : num(v); });
-  var mx = Math.max(4, Math.max.apply(null, vals.map(function (v) { return v || 0; })) * 1.15);
+  var mx = Math.max(4, Math.max.apply(null, vals.map(function (v) { return v || 0; }).concat([target || 0])) * 1.15);
   var tk = ticks(0, mx, 3).filter(function (t) { return t % 1 === 0; }); mx = Math.max(mx, tk[tk.length - 1]);
   var y = function (v) { return m.t + (1 - v / mx) * (H - m.t - m.b); };
   var slot = (W - m.l - m.r) / n, bw = Math.min(24, slot * 0.66);
@@ -892,7 +892,7 @@ function monthBars(id, rows, key, name, cls) {
     var bar = sv("rect", { class: "bar " + cls, x: cx - bw / 2, y: top, width: bw, height: h, rx: Math.min(3, h / 2) });
     svg.appendChild(bar);
     if (slot >= 14) svg.appendChild(sv("text", { x: cx, y: top - 4, "text-anchor": "middle", style: v === null ? "fill:var(--ink-2)" : "fill:var(--ink)" }, v === null ? "–" : String(v)));
-    var tipRows = [{ head: fmtMonth(r.month, true) }, { value: v === null ? "not recorded" : String(v), label: name }];
+    var tipRows = [{ head: fmtMonth(r.month, true) }, { value: v === null ? "not recorded" : String(v), label: name }].concat(target ? [{ key: "dash", value: "at least " + target, label: "Target" }] : []);
     var hit = sv("rect", { class: "hit", x: cx - slot / 2, y: m.t, width: slot, height: H - m.t - m.b, tabindex: 0, "aria-label": fmtMonth(r.month, true) + ": " + (v === null ? name.toLowerCase() + " not recorded" : v + " " + name.toLowerCase()) });
     hit.addEventListener("pointermove", function (e) { bar.classList.add("on"); showTip(e, tipRows); });
     hit.addEventListener("focus", function (e) { bar.classList.add("on"); showTip(e, tipRows); });
@@ -902,7 +902,9 @@ function monthBars(id, rows, key, name, cls) {
     if ((i % ev === 0 && n - 1 - i >= ev) || i === n - 1) svg.appendChild(sv("text", { x: cx, y: H - 7, "text-anchor": "middle" }, fmtMonth(r.month) + " " + r.month.slice(2, 4)));
   });
   svg.appendChild(sv("line", { class: "baseline", x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }));
+  if (target) { var tl = sv("line", { class: "target", x1: m.l, x2: W - m.r, y1: y(target), y2: y(target) }); tl.style.pointerEvents = "none"; svg.appendChild(tl); }
   b.c.appendChild(svg);
+  if (target) b.c.appendChild(el("div", { class: "legend" }, [el("span", null, [el("i", { class: "ln dash" }), "Target: at least " + target + " a month"])]));
 }
 function monthlyRows() {
   return (S.safety.monthly || []).filter(function (r) { return /^\d{4}-\d{2}$/.test(r.month); })
@@ -911,7 +913,8 @@ function monthlyRows() {
 function renderMonthly() {
   var rows = monthlyRows();
   monthBars("cAcc", rows, "accidents", "Accidents", "acc");
-  monthBars("cNear", rows, "near", "Near misses", "nearm");
+  var nmT = num(S.targets.nearMiss) > 0 ? Math.round(num(S.targets.nearMiss)) : 0;
+  monthBars("cNear", rows, "near", "Near misses", "nearm", nmT);
   var k = $("#kAcc"); k.textContent = "";
   if (!rows.length) return;
   function has(r, f) { return r[f] !== null && r[f] !== undefined && r[f] !== ""; }
@@ -924,6 +927,10 @@ function renderMonthly() {
   k.appendChild(el("div", { class: "k-val", style: "color:var(--ink)", text: acc12 + " accident" + (acc12 === 1 ? "" : "s") + (accFull ? "" : "*") }));
   k.appendChild(el("div", { class: "k-sub", text: !nearAny ? "Near misses not recorded" : near12 + " near miss" + (near12 === 1 ? "" : "es") + (nearFull ? "" : "*") + (acc12 && accFull && nearFull ? " · " + fmtN(near12 / acc12, 1) + " per accident" : "") }));
   if (!accFull || (nearAny && !nearFull)) k.appendChild(el("div", { class: "k-sub", text: "* some months not recorded" }));
+  if (nmT && nearAny) {
+    var rec = last12.filter(function (r) { return has(r, "near"); }), met = rec.filter(function (r) { return num(r.near) >= nmT; }).length;
+    k.appendChild(el("div", { style: "margin-top:4px" }, [statusEl(met === rec.length ? "good" : met >= rec.length * 0.75 ? "warn" : "bad", "Near miss target met in " + met + " of " + rec.length + " months")]));
+  }
   if (p3.length === 3 && full(rows.slice(-6), "accidents")) k.appendChild(el("div", { style: "margin-top:4px" }, [statusEl(a3 < b3 ? "good" : a3 === b3 ? "warn" : "bad", "Last 3 months: " + a3 + " (previous 3: " + b3 + ")")]));
   dataTable($("#cNear"), "Accidents and near misses by month", ["Month", "Accidents", "Near misses"], rows.map(function (r) { return [fmtMonth(r.month, true), r.accidents === null || r.accidents === undefined ? "–" : num(r.accidents), r.near === null || r.near === undefined ? "–" : num(r.near)]; }));
 }
@@ -1474,10 +1481,12 @@ var editors = {
     [["title", "Board title", "text", M.title], ["line", "Line / area", "text", M.line], ["shift", "Shift", "text", M.shift], ["date", "Board date", "date", M.date], ["owner", "Owner", "text", M.owner], ["currency", "Currency symbol", "text", M.currency], ["motto", "Footer motto", "text", M.motto], ["minQualified", "Qualified people needed per task", "number", M.minQualified]]
       .forEach(function (x) { I[x[0]] = inp(x[2], x[3]); f.appendChild(field(x[1], I[x[0]])); });
     [["oee", "OEE target %"], ["otd", "On-time delivery target %"], ["fpy", "First pass yield goal %"]].forEach(function (x) { I["t_" + x[0]] = inp("number", T[x[0]], { step: "0.1" }); f.appendChild(field(x[1], I["t_" + x[0]])); });
+    I.t_nearMiss = inp("number", T.nearMiss || "", { min: 0, step: 1 }); f.appendChild(field("Near misses reported per month, at least (blank for none)", I.t_nearMiss));
     openDialog("Board details and targets", f, function () {
       ["title", "line", "shift", "date", "owner", "currency", "motto"].forEach(function (k) { M[k] = I[k].value; });
       M.minQualified = Math.max(1, Math.round(num(I.minQualified.value, 3)));
       ["oee", "otd", "fpy"].forEach(function (k) { T[k] = num(I["t_" + k].value); });
+      var nm = I.t_nearMiss.value.trim(); T.nearMiss = nm === "" ? null : Math.max(0, Math.round(num(nm)));
     });
   },
   days: function () {

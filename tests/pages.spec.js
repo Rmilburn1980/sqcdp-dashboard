@@ -775,6 +775,26 @@ test.describe('board.html incident export import', () => {
     expect(last).toEqual({ month: '2026-11', accidents: 1, near: null });
   });
 
+  test('the near miss target is drawn on the trend and can be changed or removed', async ({ page }) => {
+    await open(page, 'board');
+    const panel = page.locator('[aria-labelledby="h-acc"]');
+    // The example target is 6 a month; its near misses are 6, 9, 7, 11, 8, 5, 9, 6, 4, 7, 5, 2.
+    await expect(panel.locator('#cNear line.target')).toHaveCount(1);
+    await expect(panel).toContainText('Target: at least 6 a month');
+    await expect(panel).toContainText('Near miss target met in 8 of 12 months');
+    const setTarget = async (v) => {
+      await page.getByRole('button', { name: 'Board details and targets' }).click();
+      await page.locator('dialog[open]').getByLabel('Near misses reported per month, at least (blank for none)').fill(v);
+      await page.locator('dialog[open] button.primary').click();
+    };
+    await setTarget('5');
+    await expect(panel).toContainText('Near miss target met in 10 of 12 months');
+    await setTarget('');
+    await expect(panel.locator('#cNear line.target')).toHaveCount(0);
+    await expect(panel).not.toContainText('Near miss target');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).targets.nearMiss)).toBeNull();
+  });
+
   test('refuses a file without dates and event types', async ({ page }) => {
     await open(page, 'board');
     await page.locator('[data-edit="safety"]').click();
