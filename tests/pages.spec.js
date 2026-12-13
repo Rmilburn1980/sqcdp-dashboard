@@ -832,11 +832,14 @@ test.describe('board.html incident export import', () => {
     await page.locator('#incidentFile').setInputFiles({ name: 'incidents.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
     await page.locator('dialog[open]').locator('select').selectOption('2026-02');
     await page.locator('dialog[open] button.primary').click();
-    // Accidents on 28 Jan, 3 Feb and 20 Feb; the cross is marked to the 25th.
+    // Accidents on 28 Jan, 3 Feb and 20 Feb; the export ends on the 20th, so the cross is marked to there.
     await expect(page.locator('#sinceAcc')).toHaveText('5');
     await expect(page.locator('#daysSince')).toHaveText('5');
     await expect(panel).toContainText('Last accident 20 Feb 2026');
     await expect(panel).toContainText('Longest run without one: 17 days');
+    await expect(panel).toContainText('Records end 20 Feb 2026');
+    // Marking the rest of the days by hand covers the gap.
+    for (const d of ['21', '22', '23', '24', '25']) await page.locator('#cross').getByRole('button', { name: `Day ${d}:` }).click();
     await expect(panel).not.toContainText('Records end');
     await boardDate('2026-04-10');
     await expect(page.locator('#sinceAcc')).toHaveText('49');
@@ -859,6 +862,27 @@ test.describe('board.html incident export import', () => {
     await page.locator('dialog[open]').getByLabel('Near misses row 12').fill('14');
     await page.locator('dialog[open] button.primary').click();
     await expect(page.locator('#nearRecord')).toHaveText('Near miss record: 11 (March 2026)New record this month: 14');
+  });
+
+  test('the import does not mark days after the export ends as no incident', async ({ page }) => {
+    await open(page, 'board'); // board date 30 Nov 2026, after the export's last date of 20 Feb 2026
+    await page.locator('[data-edit="safety"]').click();
+    await page.locator('#incidentFile').setInputFiles({ name: 'incidents.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
+    await page.locator('dialog[open]').locator('select').selectOption('2026-02');
+    await page.locator('dialog[open] button.primary').click();
+    const days = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).safety.days);
+    expect([days[19], days[20], days[21], days[28]]).toEqual(['ok', 'incident', undefined, undefined]);
+    await expect(page.locator('[aria-labelledby="h-acc"]')).toContainText('Records end 20 Feb 2026');
+  });
+
+  test('the trend panel marks the near miss record month', async ({ page }) => {
+    await open(page, 'board');
+    const panel = page.locator('[aria-labelledby="h-acc"]');
+    await expect(panel.locator('#trendNearRecord')).toHaveText('Near miss record: 11 (March 2026)');
+    await expect(panel.locator('#cNear rect.bar.best')).toHaveCount(1);
+    await expect(panel.locator('#cNear')).toContainText('11 ★');
+    await expect(panel.locator('#cNear')).toContainText('★ Record month');
+    await expect(panel.locator('#cAcc rect.bar.best')).toHaveCount(0);
   });
 
   test('refuses a file without dates and event types', async ({ page }) => {
