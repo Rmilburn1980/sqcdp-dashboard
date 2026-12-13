@@ -815,6 +815,38 @@ test.describe('board.html incident export import', () => {
     await expect(panel).not.toContainText('Accident target');
   });
 
+  test('counts days since the last accident to the board date, with warnings when records stop short', async ({ page }) => {
+    await open(page, 'board');
+    const panel = page.locator('[aria-labelledby="h-acc"]');
+    await expect(page.locator('#sinceAcc')).toHaveText('18'); // the example's incident on 12 Nov, board date 30 Nov
+    await expect(page.locator('#daysSince')).toHaveText('18');
+    const boardDate = async (v) => {
+      await page.getByRole('button', { name: 'Board details and targets' }).click();
+      await page.locator('dialog[open]').getByLabel('Board date').fill(v);
+      await page.locator('dialog[open] button.primary').click();
+    };
+    await boardDate('2026-02-25');
+    await page.locator('[data-edit="safety"]').click();
+    await page.locator('#incidentFile').setInputFiles({ name: 'incidents.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
+    await page.locator('dialog[open]').locator('select').selectOption('2026-02');
+    await page.locator('dialog[open] button.primary').click();
+    // Accidents on 28 Jan, 3 Feb and 20 Feb; the cross is marked to the 25th.
+    await expect(page.locator('#sinceAcc')).toHaveText('5');
+    await expect(page.locator('#daysSince')).toHaveText('5');
+    await expect(panel).toContainText('Last accident 20 Feb 2026');
+    await expect(panel).toContainText('Longest run without one: 17 days');
+    await expect(panel).not.toContainText('Records end');
+    await boardDate('2026-04-10');
+    await expect(page.locator('#sinceAcc')).toHaveText('49');
+    await expect(panel).toContainText('Records end 25 Feb 2026');
+    // A later month with accidents in the monthly figures is flagged.
+    await panel.getByRole('button', { name: 'Edit' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Add row' }).click();
+    await page.locator('dialog[open]').getByLabel('Accidents row 3').fill('1');
+    await page.locator('dialog[open] button.primary').click();
+    await expect(panel).toContainText('The monthly figures show an accident in March 2026');
+  });
+
   test('refuses a file without dates and event types', async ({ page }) => {
     await open(page, 'board');
     await page.locator('[data-edit="safety"]').click();

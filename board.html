@@ -104,6 +104,7 @@ header h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 800; lett
 .chart .bar { fill: var(--pc); }
 .chart .bar.miss { fill: var(--miss); }
 .chart .bar.acc { fill: var(--bad); } .chart .bar.nearm { fill: var(--warn); }
+.since-box { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .month-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-width: 0; }
 .month-pair h3 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .chart .hit { fill: transparent; }
@@ -919,6 +920,17 @@ function renderMonthly() {
   var nmT = num(S.targets.nearMiss) > 0 ? Math.round(num(S.targets.nearMiss)) : 0;
   monthBars("cNear", rows, "near", "Near misses", "nearm", nmT ? { v: nmT } : null);
   var k = $("#kAcc"); k.textContent = "";
+  var la = lastAccident(safetyStats());
+  if (la) {
+    var cnt = el("div", { class: "since-box" }, [
+      el("div", { class: "k-label", text: "Days since last accident" }),
+      el("div", { class: "k-val", id: "sinceAcc", style: "color:var(--ink)", text: String(la.days) }),
+      el("div", { class: "k-sub", text: "Last accident " + fmtDate(la.date) + " · counted to " + fmtDate(S.meta.date) })]);
+    if (la.longest !== null) cnt.appendChild(el("div", { class: "k-sub", text: "Longest run without one: " + la.longest + " days" + (la.longest === la.days ? " (this one)" : "") }));
+    if (la.recordsTo) cnt.appendChild(el("div", { style: "margin-top:4px" }, [statusEl("warn", "Records end " + fmtDate(la.recordsTo) + ": import a newer export to be sure")]));
+    if (la.laterMonth) cnt.appendChild(el("div", { style: "margin-top:4px" }, [statusEl("warn", "The monthly figures show an accident in " + fmtMonth(la.laterMonth, true) + ", after this date")]));
+    k.appendChild(cnt);
+  }
   if (!rows.length) return;
   function has(r, f) { return r[f] !== null && r[f] !== undefined && r[f] !== ""; }
   function sum(list, f) { return list.reduce(function (s, r) { return s + (has(r, f) ? num(r[f]) : 0); }, 0); }
@@ -958,10 +970,32 @@ function safetyStats() {
   var board = parseISO(S.meta.date), lastDay = (board.getFullYear() === y && board.getMonth() + 1 === mo) ? board.getDate() : (board > new Date(y, mo, 0) ? dim : 0);
   var c = { ok: 0, near: 0, incident: 0, obs: 0 }, lastInc = 0;
   for (var d = 1; d <= dim; d++) { var s = S.safety.days[d]; if (s && c[s] !== undefined) c[s]++; if (s === "incident" && d <= lastDay) lastInc = d; }
-  var since = null;
-  if (lastInc) since = lastDay - lastInc;
-  else if (S.safety.lastIncidentDate) since = Math.round((board - parseISO(S.safety.lastIncidentDate)) / 864e5);
-  return { y: y, mo: mo, dim: dim, lastDay: lastDay, counts: c, since: since };
+  var ss = { y: y, mo: mo, dim: dim, lastDay: lastDay, counts: c }, la = lastAccident(ss);
+  ss.since = la ? la.days : null;
+  return ss;
+}
+// The most recent accident the board knows of, counted to the board date: accident dates from an
+// incident export, the cross's incident days up to the board date, and the date of the last
+// incident before the cross's month. Also the longest run between them, and reasons the count
+// may be too high (records that stop before the board date, or a later month with accidents).
+function lastAccident(ss) {
+  var board = parseISO(S.meta.date), bIso = iso(board), dates = {};
+  (S.safety.accidentDates || []).forEach(function (d) { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d <= bIso) dates[d] = 1; });
+  if (S.safety.lastIncidentDate && S.safety.lastIncidentDate <= bIso) dates[S.safety.lastIncidentDate] = 1;
+  for (var d = 1; d <= ss.lastDay; d++) if (S.safety.days[d] === "incident") dates[ss.y + "-" + pad(ss.mo) + "-" + pad(d)] = 1;
+  var list = Object.keys(dates).sort(); if (!list.length) return null;
+  var last = list[list.length - 1], gap = function (a, b) { return Math.round((parseISO(b) - parseISO(a)) / 864e5); };
+  var out = { date: last, days: gap(last, bIso), count: list.length, longest: null, recordsTo: "", laterMonth: "" };
+  if (list.length > 1) { out.longest = out.days; for (var i = 1; i < list.length; i++) out.longest = Math.max(out.longest, gap(list[i - 1], list[i])); }
+  if (S.safety.recordsTo) {
+    // Records reach the export's last date, or further if the cross is marked by hand past it.
+    var cover = S.safety.recordsTo, lastMarked = 0;
+    Object.keys(S.safety.days || {}).forEach(function (k) { if (S.safety.days[k] && +k <= ss.lastDay) lastMarked = Math.max(lastMarked, +k); });
+    if (lastMarked) { var ce = ss.y + "-" + pad(ss.mo) + "-" + pad(lastMarked); if (ce > cover) cover = ce; }
+    if (cover < bIso) out.recordsTo = cover;
+  }
+  (S.safety.monthly || []).forEach(function (r) { if (r.month > last.slice(0, 7) && r.month <= bIso.slice(0, 7) && num(r.accidents) > 0 && (!out.laterMonth || r.month > out.laterMonth)) out.laterMonth = r.month; });
+  return out;
 }
 function costRows() {
   return S.cost.map(function (r) {
@@ -1434,6 +1468,9 @@ function importIncidents(txt) {
     S.safety.month = p.month; S.safety.days = p.days; S.safety.lastIncidentDate = p.lastBefore;
     S.safety.monthly = monthlyFrom(chosen("trend"), ev);
     if (data.hasDept) S.safety.importDepts = { cross: picked("cross"), trend: picked("trend") };
+    var ad = {}; chosen("trend").forEach(function (e) { if (e.mark === "incident") ad[e.date] = 1; });
+    S.safety.accidentDates = Object.keys(ad).sort();
+    S.safety.recordsTo = ev.reduce(function (m, e) { return e.date > m ? e.date : m; }, "");
     if (fill.checked) { var ss = safetyStats(); for (var d = 1; d <= ss.lastDay; d++) if (!S.safety.days[d]) S.safety.days[d] = "ok"; }
   });
 }
