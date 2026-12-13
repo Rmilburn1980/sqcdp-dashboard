@@ -599,7 +599,7 @@ function example() {
   return {
     version: 1,
     meta: { title: "SQCDP Production Board", line: "Line 1 – Assembly", shift: "A", date: iso(end), owner: "Team leader", currency: "£", motto: "Safety first · People first · Quality always", minQualified: 3 },
-    targets: { oee: 85, otd: 95, fpy: 98, nearMiss: 6, accidents: 0 },
+    targets: { oee: 85, otd: 95, fpy: 98, nearMiss: 6, accidents: 0, obs: 3 },
     days: days,
     downtime: [
       { code: "M1", reason: "Mechanical", mins: 46 }, { code: "M2", reason: "Electrical", mins: 21 },
@@ -998,16 +998,23 @@ function renderMonthly() {
   k.appendChild(el("div", { class: "k-sub", text: !nearAny ? "Near misses not recorded" : near12 + " near miss" + (near12 === 1 ? "" : "es") + (nearFull ? "" : "*") + (acc12 && accFull && nearFull ? " · " + fmtN(near12 / acc12, 1) + " per accident" : "") }));
   var obsAny = last12.some(function (r) { return has(r, "obs"); });
   if (obsAny) { var obs12 = sum(last12, "obs"); k.appendChild(el("div", { class: "k-sub", id: "obsCount", text: obs12 + " safety observation" + (obs12 === 1 ? "" : "s") + (full(last12, "obs") ? "" : "*") })); }
+  var obT = num(S.targets.obs) > 0 ? Math.round(num(S.targets.obs)) : 0;
   if (!accFull || (nearAny && !nearFull) || (obsAny && !full(last12, "obs"))) k.appendChild(el("div", { class: "k-sub", text: "* some months not recorded" }));
   var accRec = last12.filter(function (r) { return has(r, "accidents"); });
   if (acSet && accRec.length) {
     var accMet = accRec.filter(function (r) { return num(r.accidents) <= acT; }).length;
     k.appendChild(el("div", { style: "margin-top:4px" }, [statusEl(accMet === accRec.length ? "good" : accMet >= accRec.length * 0.75 ? "warn" : "bad", "Accident target met in " + accMet + " of " + accRec.length + " months")]));
   }
+  var oTarget = null;
+  if (obT && obsAny) {
+    var orec = last12.filter(function (r) { return has(r, "obs"); }), omet = orec.filter(function (r) { return num(r.obs) >= obT; }).length;
+    oTarget = el("div", { style: "margin-top:4px", id: "obsTarget" }, [statusEl(omet === orec.length ? "good" : omet >= orec.length * 0.75 ? "warn" : "bad", "Observation target met in " + omet + " of " + orec.length + " months")]);
+  }
   if (nmT && nearAny) {
     var rec = last12.filter(function (r) { return has(r, "near"); }), met = rec.filter(function (r) { return num(r.near) >= nmT; }).length;
     k.appendChild(el("div", { style: "margin-top:4px" }, [statusEl(met === rec.length ? "good" : met >= rec.length * 0.75 ? "warn" : "bad", "Near miss target met in " + met + " of " + rec.length + " months")]));
   }
+  if (oTarget) k.appendChild(oTarget);
   if (afr) {
     var sm = function (m) { return fmtMonth(m) + " " + m.slice(2, 4); }, mo = function (x) { return x + " month" + (x === 1 ? "" : "s"); };
     k.appendChild(el("div", { class: "k-sub", id: "trendAccRecord", style: "margin-top:4px" }, ["Accident-free record: ", el("b", { style: "color:var(--ink)", text: mo(afr.best.n) }),
@@ -1188,7 +1195,7 @@ function render() {
       el("div", { class: "val", text: l[2] }),
       el("div", { class: "sub", text: l[3] }),
       l[0] === "S" ? monthSpark("near", "Near misses", "var(--warn)", "nearSpark", num(S.targets.nearMiss) > 0 ? Math.round(num(S.targets.nearMiss)) : 0) : null,
-      l[0] === "S" ? monthSpark("obs", "Safety observations", "var(--obs)", "obsSpark", 0, "Observations") : null]));
+      l[0] === "S" ? monthSpark("obs", "Safety observations", "var(--obs)", "obsSpark", num(S.targets.obs) > 0 ? Math.round(num(S.targets.obs)) : 0, "Observations") : null]));
   });
 }
 // This month's incidents and near misses for the Safety summary, counted as events where the board
@@ -1657,12 +1664,14 @@ var editors = {
       .forEach(function (x) { I[x[0]] = inp(x[2], x[3]); f.appendChild(field(x[1], I[x[0]])); });
     [["oee", "OEE target %"], ["otd", "On-time delivery target %"], ["fpy", "First pass yield goal %"]].forEach(function (x) { I["t_" + x[0]] = inp("number", T[x[0]], { step: "0.1" }); f.appendChild(field(x[1], I["t_" + x[0]])); });
     I.t_nearMiss = inp("number", T.nearMiss || "", { min: 0, step: 1 }); f.appendChild(field("Near misses reported per month, at least (blank for none)", I.t_nearMiss));
+    I.t_obs = inp("number", T.obs || "", { min: 0, step: 1 }); f.appendChild(field("Safety observations per month, at least (blank for none)", I.t_obs));
     I.t_accidents = inp("number", T.accidents === null || T.accidents === undefined ? "" : T.accidents, { min: 0, step: 1 }); f.appendChild(field("Accidents per month, at most (blank for none)", I.t_accidents));
     openDialog("Board details and targets", f, function () {
       ["title", "line", "shift", "date", "owner", "currency", "motto"].forEach(function (k) { M[k] = I[k].value; });
       M.minQualified = Math.max(1, Math.round(num(I.minQualified.value, 3)));
       ["oee", "otd", "fpy"].forEach(function (k) { T[k] = num(I["t_" + k].value); });
       var nm = I.t_nearMiss.value.trim(); T.nearMiss = nm === "" ? null : Math.max(0, Math.round(num(nm)));
+      var ob = I.t_obs.value.trim(); T.obs = ob === "" ? null : Math.max(0, Math.round(num(ob)));
       var at = I.t_accidents.value.trim(); T.accidents = at === "" ? null : Math.max(0, Math.round(num(at)));
     });
   },

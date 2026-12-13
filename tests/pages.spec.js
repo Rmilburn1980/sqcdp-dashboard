@@ -909,9 +909,17 @@ test.describe('board.html incident export import', () => {
     await open(page, 'board');
     const spark = page.locator('#letters #obsSpark');
     await expect(spark).toContainText('Observations, 12 mo: 2 latest · avg 3.3');
-    await expect(spark.locator('svg')).toHaveAttribute('aria-label', 'Safety observations, last 12 months: latest 2 (November 2026), average 3.3');
+    await expect(spark.locator('svg')).toHaveAttribute('aria-label', 'Safety observations, last 12 months: latest 2 (November 2026), average 3.3, target at least 3');
     await expect(spark.locator('rect')).toHaveCount(12);
-    await expect(spark.locator('line')).toHaveCount(0); // no target
+    await expect(spark.locator('line')).toHaveCount(1); // the target, at least 3
+    await expect(spark.locator('svg')).toHaveAttribute('aria-label', /, target at least 3$/);
+    // Example observations: 3, 4, 2, 5, 3, 4, 2, 3, 5, 4, 3, 2 against at least 3.
+    await expect(page.locator('#obsTarget')).toContainText('Observation target met in 9 of 12 months');
+    await page.getByRole('button', { name: 'Board details and targets' }).click();
+    await page.locator('dialog[open]').getByLabel('Safety observations per month, at least (blank for none)').fill('');
+    await page.locator('dialog[open] button.primary').click();
+    await expect(spark.locator('line')).toHaveCount(0);
+    await expect(page.locator('#obsTarget')).toHaveCount(0);
     // An export with no observation type: nothing to show.
     await page.locator('[data-edit="safety"]').click();
     await page.locator('#incidentFile').setInputFiles({ name: 'incidents.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
