@@ -905,6 +905,21 @@ test.describe('board.html incident export import', () => {
     await expect(page.locator('#letters #nearSpark')).toHaveCount(0);
   });
 
+  test('the Safety summary shows the safety observation trend where it is recorded', async ({ page }) => {
+    await open(page, 'board');
+    const spark = page.locator('#letters #obsSpark');
+    await expect(spark).toContainText('Observations, 12 mo: 2 latest · avg 3.3');
+    await expect(spark.locator('svg')).toHaveAttribute('aria-label', 'Safety observations, last 12 months: latest 2 (November 2026), average 3.3');
+    await expect(spark.locator('rect')).toHaveCount(12);
+    await expect(spark.locator('line')).toHaveCount(0); // no target
+    // An export with no observation type: nothing to show.
+    await page.locator('[data-edit="safety"]').click();
+    await page.locator('#incidentFile').setInputFiles({ name: 'incidents.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
+    await page.locator('dialog[open] button.primary').click();
+    await expect(page.locator('#letters #obsSpark')).toHaveCount(0);
+    await expect(page.locator('#letters #nearSpark')).toHaveCount(1);
+  });
+
   test('the Safety summary counts incidents and near misses as events where it can', async ({ page }) => {
     await open(page, 'board');
     const sub = page.locator('#letters .letter.p-s .sub');

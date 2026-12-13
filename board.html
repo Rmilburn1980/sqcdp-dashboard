@@ -1187,7 +1187,8 @@ function render() {
       el("div", { class: "name" }, [l[1] + " ", statusEl(l[4], word)]),
       el("div", { class: "val", text: l[2] }),
       el("div", { class: "sub", text: l[3] }),
-      l[0] === "S" ? nearSpark() : null]));
+      l[0] === "S" ? monthSpark("near", "Near misses", "var(--warn)", "nearSpark", num(S.targets.nearMiss) > 0 ? Math.round(num(S.targets.nearMiss)) : 0) : null,
+      l[0] === "S" ? monthSpark("obs", "Safety observations", "var(--obs)", "obsSpark", 0, "Observations") : null]));
   });
 }
 // This month's incidents and near misses for the Safety summary, counted as events where the board
@@ -1201,25 +1202,26 @@ function monthEventsText(ss) {
   if (has("accidents") && has("near")) return pl(num(r.accidents), "incident", "incidents") + ", " + pl(num(r.near), "near miss", "near misses") + " this month";
   return pl(ss.counts.incident, "incident day", "incident days") + ", " + pl(ss.counts.near, "near-miss day", "near-miss days") + " this month";
 }
-// Near misses for the last 12 months of the monthly figures, as small bars for the Safety summary.
-function nearSpark() {
+// One monthly figure (near misses or safety observations) for the last 12 months, as small bars for
+// the Safety summary, with an optional "at least" target line. Left out with under two months of figures.
+function monthSpark(f, name, color, id, t, short) {
   var rows = monthlyRows().filter(function (r) { return r.month <= String(S.meta.date).slice(0, 7); }).slice(-12);
-  var got = rows.filter(function (r) { return r.near !== null && r.near !== undefined && r.near !== ""; });
+  var has = function (r) { return r[f] !== null && r[f] !== undefined && r[f] !== ""; };
+  var got = rows.filter(has);
   if (got.length < 2) return null;
-  var vals = rows.map(function (r) { return r.near === null || r.near === undefined || r.near === "" ? null : num(r.near); });
-  var t = num(S.targets.nearMiss) > 0 ? Math.round(num(S.targets.nearMiss)) : 0;
-  var mx = Math.max(1, t, Math.max.apply(null, got.map(function (r) { return num(r.near); })));
+  var vals = rows.map(function (r) { return has(r) ? num(r[f]) : null; });
+  var mx = Math.max(1, t, Math.max.apply(null, got.map(function (r) { return num(r[f]); })));
   var W = 120, H = 24, n = rows.length, slot = W / n, bw = Math.max(2, slot * 0.66);
-  var latest = got[got.length - 1], avg = got.reduce(function (a, r) { return a + num(r.near); }, 0) / got.length;
-  var label = "Near misses, last " + n + " months: latest " + num(latest.near) + " (" + fmtMonth(latest.month, true) + "), average " + fmtN(avg, 1) + (t ? ", target at least " + t : "");
+  var latest = got[got.length - 1], avg = got.reduce(function (a, r) { return a + num(r[f]); }, 0) / got.length;
+  var label = name + ", last " + n + " months: latest " + num(latest[f]) + " (" + fmtMonth(latest.month, true) + "), average " + fmtN(avg, 1) + (t ? ", target at least " + t : "");
   var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": label });
   vals.forEach(function (v, i) {
     if (v === null) return;
     var h = Math.max(1, v / mx * (H - 2));
-    svg.appendChild(sv("rect", { x: i * slot + (slot - bw) / 2, y: H - h, width: bw, height: h, rx: 1, style: "fill:var(--warn)" + (i === n - 1 ? "" : ";opacity:.7") }));
+    svg.appendChild(sv("rect", { x: i * slot + (slot - bw) / 2, y: H - h, width: bw, height: h, rx: 1, style: "fill:" + color + (i === n - 1 ? "" : ";opacity:.7") }));
   });
   if (t) svg.appendChild(sv("line", { x1: 0, x2: W, y1: H - t / mx * (H - 2), y2: H - t / mx * (H - 2), style: "stroke:var(--target);stroke-width:1;stroke-dasharray:3 2" }));
-  return el("div", { class: "spark", id: "nearSpark" }, [svg, el("div", { text: "Near misses, " + n + " mo: " + num(latest.near) + " latest · avg " + fmtN(avg, 1) })]);
+  return el("div", { class: "spark", id: id }, [svg, el("div", { text: (short || name) + ", " + n + " mo: " + num(latest[f]) + " latest · avg " + fmtN(avg, 1) })]);
 }
 
 var CROSS_ORDER = ["", "ok", "near", "incident", "obs"];
