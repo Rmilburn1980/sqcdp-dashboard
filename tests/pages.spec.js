@@ -850,6 +850,17 @@ test.describe('board.html incident export import', () => {
     await expect(panel).toContainText('The monthly figures show an accident in March 2026');
   });
 
+  test('the safety cross shows the near miss record month and this month against it', async ({ page }) => {
+    await open(page, 'board');
+    // Example near misses by month: the most is 11 in March 2026; November 2026 (the cross's month) has 2.
+    await expect(page.locator('#nearRecord')).toHaveText('Near miss record: 11 (March 2026)This month: 2');
+    const panel = page.locator('[aria-labelledby="h-acc"]');
+    await panel.getByRole('button', { name: 'Edit' }).click();
+    await page.locator('dialog[open]').getByLabel('Near misses row 12').fill('14');
+    await page.locator('dialog[open] button.primary').click();
+    await expect(page.locator('#nearRecord')).toHaveText('Near miss record: 11 (March 2026)New record this month: 14');
+  });
+
   test('refuses a file without dates and event types', async ({ page }) => {
     await open(page, 'board');
     await page.locator('[data-edit="safety"]').click();

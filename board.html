@@ -361,6 +361,7 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
             <div class="k-label" style="font-size:11px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em">Days since last recordable incident</div>
             <div class="big-num" id="daysSince"></div>
             <div class="record" id="crossRecord"></div>
+            <div class="record" id="nearRecord"></div>
             <div class="counts" id="safetyCounts"></div>
           </div>
         </div>
@@ -1042,6 +1043,21 @@ function render() {
     rec.appendChild(el("br"));
     if (la.days >= la.longest) rec.appendChild(el("span", { class: "new", text: "New record: this run" }));
     else rec.appendChild(document.createTextNode((la.longest - la.days) + " day" + (la.longest - la.days === 1 ? "" : "s") + " to beat it"));
+  }
+  // Near miss record: the most reported in any earlier month of the monthly figures. More reports
+  // is the better result, so the record is a high, not a run without one.
+  var nmRows = (S.safety.monthly || []).filter(function (r) { return r.near !== null && r.near !== undefined && r.near !== "" && r.month <= S.safety.month; });
+  var nmNow = nmRows.filter(function (r) { return r.month === S.safety.month; })[0], nmBest = null;
+  nmRows.forEach(function (r) { if (r.month !== S.safety.month && (!nmBest || num(r.near) > num(nmBest.near))) nmBest = r; });
+  var nr = $("#nearRecord"); nr.textContent = "";
+  if (nmBest && num(nmBest.near) > 0) {
+    nr.appendChild(document.createTextNode("Near miss record: ")); nr.appendChild(el("b", { text: String(num(nmBest.near)) }));
+    nr.appendChild(document.createTextNode(" (" + fmtMonth(nmBest.month, true) + ")"));
+    if (nmNow) {
+      nr.appendChild(el("br"));
+      if (num(nmNow.near) >= num(nmBest.near)) nr.appendChild(el("span", { class: "new", text: (num(nmNow.near) > num(nmBest.near) ? "New record" : "Record equalled") + " this month: " + num(nmNow.near) }));
+      else nr.appendChild(document.createTextNode("This month: " + num(nmNow.near)));
+    }
   }
   var sc = $("#safetyCounts"); sc.textContent = "";
   [["Incidents", ss.counts.incident], ["Near misses", ss.counts.near], ["Safety observations", ss.counts.obs], ["Days with no incident", ss.counts.ok]].forEach(function (r) { sc.appendChild(el("span", { text: r[0] })); sc.appendChild(el("span", { text: String(r[1]) })); });
