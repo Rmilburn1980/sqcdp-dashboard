@@ -379,7 +379,7 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
 
       <section class="card span-12 p-s" aria-labelledby="h-acc">
         <div class="head"><h2 id="h-acc"><span class="tag">S</span>Accidents and near misses by month</h2><button class="btn small" type="button" data-edit="monthly">Edit</button></div>
-        <p class="desc">Events reported each month, up to the last 24 months. Filled in when you import an incident export on the safety cross, or typed in with Edit.</p>
+        <p class="desc">Events reported each month, up to the last 24 months. Filled in when you import an incident export on the safety cross, or with Edit: type the figures or import a monthly sheet (Excel or CSV). A dash means not recorded.</p>
         <div class="chart-row"><div class="month-pair"><div class="chart" id="cAcc"></div><div class="chart" id="cNear"></div></div><div class="kpi" id="kAcc"></div></div>
       </section>
 
@@ -876,7 +876,8 @@ function monthBars(id, rows, key, name, cls) {
   var b = chartBox(id), W = b.w, H = 150, m = { l: 26, r: 6, t: 16, b: 24 }, n = rows.length;
   b.c.appendChild(el("h3", { text: name }));
   if (!n) { b.c.appendChild(document.createTextNode("No months recorded yet.")); return; }
-  var vals = rows.map(function (r) { return num(r[key]); }), mx = Math.max(4, Math.max.apply(null, vals) * 1.15);
+  var vals = rows.map(function (r) { var v = r[key]; return v === null || v === undefined || v === "" ? null : num(v); });
+  var mx = Math.max(4, Math.max.apply(null, vals.map(function (v) { return v || 0; })) * 1.15);
   var tk = ticks(0, mx, 3).filter(function (t) { return t % 1 === 0; }); mx = Math.max(mx, tk[tk.length - 1]);
   var y = function (v) { return m.t + (1 - v / mx) * (H - m.t - m.b); };
   var slot = (W - m.l - m.r) / n, bw = Math.min(24, slot * 0.66);
@@ -887,12 +888,12 @@ function monthBars(id, rows, key, name, cls) {
   });
   var ev = Math.ceil(n / Math.max(1, Math.floor((W - m.l) / 46)));
   rows.forEach(function (r, i) {
-    var cx = m.l + slot * (i + 0.5), v = vals[i], top = y(v), h = Math.max(0, H - m.b - top);
+    var cx = m.l + slot * (i + 0.5), v = vals[i], top = y(v || 0), h = v === null ? 0 : Math.max(0, H - m.b - top);
     var bar = sv("rect", { class: "bar " + cls, x: cx - bw / 2, y: top, width: bw, height: h, rx: Math.min(3, h / 2) });
     svg.appendChild(bar);
-    if (slot >= 14) svg.appendChild(sv("text", { x: cx, y: top - 4, "text-anchor": "middle", style: "fill:var(--ink)" }, String(v)));
-    var tipRows = [{ head: fmtMonth(r.month, true) }, { value: String(v), label: name }];
-    var hit = sv("rect", { class: "hit", x: cx - slot / 2, y: m.t, width: slot, height: H - m.t - m.b, tabindex: 0, "aria-label": fmtMonth(r.month, true) + ": " + v + " " + name.toLowerCase() });
+    if (slot >= 14) svg.appendChild(sv("text", { x: cx, y: top - 4, "text-anchor": "middle", style: v === null ? "fill:var(--ink-2)" : "fill:var(--ink)" }, v === null ? "–" : String(v)));
+    var tipRows = [{ head: fmtMonth(r.month, true) }, { value: v === null ? "not recorded" : String(v), label: name }];
+    var hit = sv("rect", { class: "hit", x: cx - slot / 2, y: m.t, width: slot, height: H - m.t - m.b, tabindex: 0, "aria-label": fmtMonth(r.month, true) + ": " + (v === null ? name.toLowerCase() + " not recorded" : v + " " + name.toLowerCase()) });
     hit.addEventListener("pointermove", function (e) { bar.classList.add("on"); showTip(e, tipRows); });
     hit.addEventListener("focus", function (e) { bar.classList.add("on"); showTip(e, tipRows); });
     function off() { bar.classList.remove("on"); hideTip(); }
@@ -913,13 +914,18 @@ function renderMonthly() {
   monthBars("cNear", rows, "near", "Near misses", "nearm");
   var k = $("#kAcc"); k.textContent = "";
   if (!rows.length) return;
-  var last12 = rows.slice(-12), acc12 = last12.reduce(function (s, r) { return s + num(r.accidents); }, 0), near12 = last12.reduce(function (s, r) { return s + num(r.near); }, 0);
-  var l3 = rows.slice(-3), p3 = rows.slice(-6, -3), a3 = l3.reduce(function (s, r) { return s + num(r.accidents); }, 0), b3 = p3.reduce(function (s, r) { return s + num(r.accidents); }, 0);
+  function has(r, f) { return r[f] !== null && r[f] !== undefined && r[f] !== ""; }
+  function sum(list, f) { return list.reduce(function (s, r) { return s + (has(r, f) ? num(r[f]) : 0); }, 0); }
+  function full(list, f) { return list.every(function (r) { return has(r, f); }); }
+  var last12 = rows.slice(-12), acc12 = sum(last12, "accidents"), near12 = sum(last12, "near");
+  var l3 = rows.slice(-3), p3 = rows.slice(-6, -3), a3 = sum(l3, "accidents"), b3 = sum(p3, "accidents");
+  var accFull = full(last12, "accidents"), nearFull = full(last12, "near"), nearAny = last12.some(function (r) { return has(r, "near"); });
   k.appendChild(el("div", { class: "k-label", text: "Last " + last12.length + " months" }));
-  k.appendChild(el("div", { class: "k-val", style: "color:var(--ink)", text: acc12 + " accident" + (acc12 === 1 ? "" : "s") }));
-  k.appendChild(el("div", { class: "k-sub", text: near12 + " near miss" + (near12 === 1 ? "" : "es") + (acc12 ? " · " + fmtN(near12 / acc12, 1) + " per accident" : "") }));
-  if (p3.length === 3) k.appendChild(el("div", { style: "margin-top:4px" }, [statusEl(a3 < b3 ? "good" : a3 === b3 ? "warn" : "bad", "Last 3 months: " + a3 + " (previous 3: " + b3 + ")")]));
-  dataTable($("#cNear"), "Accidents and near misses by month", ["Month", "Accidents", "Near misses"], rows.map(function (r) { return [fmtMonth(r.month, true), num(r.accidents), num(r.near)]; }));
+  k.appendChild(el("div", { class: "k-val", style: "color:var(--ink)", text: acc12 + " accident" + (acc12 === 1 ? "" : "s") + (accFull ? "" : "*") }));
+  k.appendChild(el("div", { class: "k-sub", text: !nearAny ? "Near misses not recorded" : near12 + " near miss" + (near12 === 1 ? "" : "es") + (nearFull ? "" : "*") + (acc12 && accFull && nearFull ? " · " + fmtN(near12 / acc12, 1) + " per accident" : "") }));
+  if (!accFull || (nearAny && !nearFull)) k.appendChild(el("div", { class: "k-sub", text: "* some months not recorded" }));
+  if (p3.length === 3 && full(rows.slice(-6), "accidents")) k.appendChild(el("div", { style: "margin-top:4px" }, [statusEl(a3 < b3 ? "good" : a3 === b3 ? "warn" : "bad", "Last 3 months: " + a3 + " (previous 3: " + b3 + ")")]));
+  dataTable($("#cNear"), "Accidents and near misses by month", ["Month", "Accidents", "Near misses"], rows.map(function (r) { return [fmtMonth(r.month, true), r.accidents === null || r.accidents === undefined ? "–" : num(r.accidents), r.near === null || r.near === undefined ? "–" : num(r.near)]; }));
 }
 
 function kpi(id, label, value, target, level, sub) {
@@ -1235,6 +1241,102 @@ function readIncidents(txt) {
   });
   return ev.length ? { events: ev, unknown: unknown, bad: bad, hasDept: pc >= 0 } : null;
 }
+/* ---------- monthly figures import (Excel or CSV) ---------- */
+// For a sheet of monthly counts, such as a chart's data: a month in one column and one or more
+// counts beside it. The Excel reader is loaded only when an Excel file is chosen.
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve();
+  if (!window.__xlsxP) window.__xlsxP = new Promise(function (res, rej) {
+    var sc = document.createElement("script"); sc.src = "vendor/xlsx.full.min.js";
+    sc.onload = function () { window.XLSX ? res() : rej(new Error("XLSX missing")); };
+    sc.onerror = function () { window.__xlsxP = null; rej(new Error("XLSX failed to load")); };
+    document.head.appendChild(sc);
+  });
+  return window.__xlsxP;
+}
+var MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+// "yyyy-mm" for a month written in any of the usual ways, or "".
+function monthKey(v) {
+  if (v instanceof Date && !isNaN(v)) { var d = new Date(v.getTime() + 12 * 3600e3); return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
+  var s = String(v === null || v === undefined ? "" : v).trim(), m;
+  if (!s) return "";
+  if ((m = s.match(/^(\d{4})-(\d{1,2})(?:-\d{1,2})?(?:[T ].*)?$/))) return +m[2] >= 1 && +m[2] <= 12 ? m[1] + "-" + pad(+m[2]) : "";
+  var dd = incidentDate(s); if (dd) return dd.slice(0, 7);
+  if ((m = s.match(/^\d{1,2}[\/.-](\d{4})$/))) { var mm = +s.split(/[\/.-]/)[0]; return mm >= 1 && mm <= 12 ? m[1] + "-" + pad(mm) : ""; }
+  if ((m = s.toLowerCase().match(/^([a-z]{3})[a-z]*\.?[\s'\/-]*(\d{2}|\d{4})$/)) && MONTHS.indexOf(m[1]) >= 0) return (m[2].length === 2 ? "20" + m[2] : m[2]) + "-" + pad(MONTHS.indexOf(m[1]) + 1);
+  return "";
+}
+// Rows of cells -> { rows: [{ month, values: [n...] }], cols: [{ index, name }] }, or null.
+function readMonthlyRows(cells) {
+  var data = [], mcol = -1, header = null;
+  cells.forEach(function (row, ri) {
+    if (!row) return;
+    for (var c = 0; c < row.length; c++) {
+      var k = monthKey(row[c]); if (!k) continue;
+      if (mcol < 0) { mcol = c; if (ri > 0) header = cells[ri - 1] || null; }
+      if (c === mcol) { data.push({ month: k, cells: row }); break; }
+    }
+  });
+  if (!data.length) return null;
+  var cols = [], width = Math.max.apply(null, data.map(function (d) { return d.cells.length; }));
+  for (var c = 0; c < width; c++) {
+    if (c === mcol) continue;
+    var nums = data.filter(function (d) { var v = d.cells[c]; return typeof v === "number" || (typeof v === "string" && /^\s*\d+(\.\d+)?\s*$/.test(v)); }).length;
+    if (nums && nums >= data.length / 2) cols.push({ index: c, name: header && header[c] !== undefined && header[c] !== null && String(header[c]).trim() ? String(header[c]).trim() : "Column " + String.fromCharCode(65 + c) });
+  }
+  if (!cols.length) return null;
+  var by = {};
+  data.forEach(function (d) {
+    by[d.month] = cols.map(function (col) { var v = d.cells[col.index], x = parseFloat(v); return isFinite(x) && x >= 0 ? Math.round(x) : null; });
+  });
+  return { rows: Object.keys(by).sort().map(function (m) { return { month: m, values: by[m] }; }), cols: cols };
+}
+function importMonthlyFile(f) {
+  var fail = function () { banner("That file has no column of months with counts beside them, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); };
+  var read = /\.csv$/i.test(f.name) ? f.text().then(function (t) { return parseCSV(t); }) :
+    loadXlsx().then(function () { return f.arrayBuffer(); }).then(function (buf) {
+      var wb = XLSX.read(buf, { type: "array", cellDates: true });
+      return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, blankrows: true, defval: null });
+    });
+  read.then(function (cells) { var d = readMonthlyRows(cells || []); if (d) monthlyImportDialog(d); else fail(); },
+    function () { banner("That file could not be read as Excel, so nothing was changed. Try saving it as .xlsx or CSV.", [["Dismiss", function (b) { b.remove(); }]]); });
+}
+function monthlyImportDialog(d) {
+  var opts = [["", "Leave out"], ["accidents", "Accidents"], ["near", "Near misses"]], sels = [];
+  var tb = el("tbody");
+  d.cols.forEach(function (col, i) {
+    var guess = /near|hazard/i.test(col.name) ? "near" : (/accident|incident|injur|lti|riddor/i.test(col.name) || i === 0) ? "accidents" : "";
+    var sel = el("select", { "aria-label": "What " + col.name + " counts" });
+    opts.forEach(function (o) { var op = el("option", { value: o[0], text: o[1] }); if (o[0] === guess) op.selected = true; sel.appendChild(op); });
+    sels.push(sel);
+    var sample = d.rows.slice(0, 4).map(function (r) { return r.values[i] === null ? "–" : r.values[i]; }).join(", ");
+    tb.appendChild(el("tr", null, [el("th", { scope: "row", text: col.name }), el("td", null, [sel]), el("td", { class: "hint", text: sample + (d.rows.length > 4 ? ", …" : "") })]));
+  });
+  var preview = el("p", { class: "hint", "aria-live": "polite" });
+  function show() {
+    var a = sels.map(function (s) { return s.value; });
+    preview.textContent = d.rows.length + " month" + (d.rows.length === 1 ? "" : "s") + ", " + fmtMonth(d.rows[0].month, true) + " to " + fmtMonth(d.rows[d.rows.length - 1].month, true) + ". " +
+      (a.indexOf("accidents") < 0 && a.indexOf("near") < 0 ? "Choose what at least one column counts." : "");
+  }
+  sels.forEach(function (s) { s.addEventListener("change", show); });
+  show();
+  var body = el("div", null, [
+    el("p", { class: "hint", text: "The months found in the file update the monthly trend. Other months already on the board are kept. A figure the file does not have, such as near misses when it only counts accidents, is kept for months already on the board and left blank (not recorded) for new ones." }),
+    el("table", { class: "dept-pick" }, [el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "Column in the file" }), el("th", { scope: "col", text: "Counts" }), el("th", { scope: "col", text: "First figures" })])]), tb]),
+    preview]);
+  openDialog("Import monthly figures", body, function () {
+    var a = sels.map(function (s) { return s.value; });
+    if (a.indexOf("accidents") < 0 && a.indexOf("near") < 0) { alert("Choose what at least one column counts."); return false; }
+    if (a.filter(function (x) { return x === "accidents"; }).length > 1 || a.filter(function (x) { return x === "near"; }).length > 1) { alert("Choose each of accidents and near misses for one column at most."); return false; }
+    var by = {}; (S.safety.monthly || []).forEach(function (r) { by[r.month] = { month: r.month, accidents: r.accidents, near: r.near }; });
+    d.rows.forEach(function (r) {
+      var row = by[r.month] || (by[r.month] = { month: r.month, accidents: null, near: null });
+      a.forEach(function (k, i) { if (k) row[k] = r.values[i]; });
+    });
+    S.safety.monthly = Object.keys(by).sort().map(function (m) { return by[m]; });
+  });
+}
+
 // Counts per month over the months of `span` (all the file's events), with months that had no
 // counted events as 0, so a quiet month at either end still shows.
 function monthlyFrom(events, span) {
@@ -1349,8 +1451,8 @@ function rowEditor(cols, rows, blank, hint) {
         var input;
         if (c.options) { input = el("select", { "aria-label": c.label + " row " + (i + 1) }); Object.keys(c.options).forEach(function (k) { var o = el("option", { value: k, text: c.options[k] }); if (r[c.key] === k) o.selected = true; input.appendChild(o); }); }
         else input = inp(c.type || "text", r[c.key], { "aria-label": c.label + " row " + (i + 1), step: c.step || null, min: c.min, max: c.max, style: c.width ? "min-width:" + c.width : null });
-        input.addEventListener("input", function () { r[c.key] = c.type === "number" ? num(input.value) : input.value; });
-        input.addEventListener("change", function () { r[c.key] = c.type === "number" ? num(input.value) : input.value; });
+        input.addEventListener("input", function () { r[c.key] = c.type === "number" ? (c.blank && input.value.trim() === "" ? "" : num(input.value)) : input.value; });
+        input.addEventListener("change", function () { r[c.key] = c.type === "number" ? (c.blank && input.value.trim() === "" ? "" : num(input.value)) : input.value; });
         tr.appendChild(el("td", null, [input]));
       });
       tr.appendChild(el("td", null, [el("button", { class: "btn small", type: "button", "aria-label": "Remove row " + (i + 1), text: "Remove", onclick: function () { data.splice(i, 1); draw(); } })]));
@@ -1414,14 +1516,19 @@ var editors = {
     }, [file, imp, clear]);
   },
   monthly: function () {
-    var ed = rowEditor([{ key: "month", label: "Month", type: "month" }, { key: "accidents", label: "Accidents", type: "number" }, { key: "near", label: "Near misses", type: "number" }],
+    var ed = rowEditor([{ key: "month", label: "Month", type: "month" }, { key: "accidents", label: "Accidents", type: "number", blank: true }, { key: "near", label: "Near misses", type: "number", blank: true }],
       monthlyRows().length ? (S.safety.monthly || []).slice().sort(function (a, c) { return a.month < c.month ? -1 : 1; }) : [], function (data) {
         var l = data.length ? data[data.length - 1].month : S.safety.month, p = String(l || "").split("-"), d = new Date(+p[0] || 2026, +p[1] || 1, 1);
         return { month: d.getFullYear() + "-" + pad(d.getMonth() + 1), accidents: 0, near: 0 };
-      }, "One row per month. Importing an incident export on the safety cross replaces these rows.");
+      }, "One row per month. Leave a figure blank if it was not recorded; 0 means none happened. Importing an incident export on the safety cross replaces these rows.");
+    function count(v) { return v === "" || v === null || v === undefined || !isFinite(parseFloat(v)) ? null : Math.max(0, Math.round(num(v))); }
+    var file = el("input", { type: "file", accept: ".xlsx,.xls,.csv", hidden: "hidden", id: "monthlyFile" });
+    var imp = el("button", { class: "btn", type: "button", text: "Import monthly figures (Excel or CSV)" });
+    imp.addEventListener("click", function () { file.click(); });
+    file.addEventListener("change", function () { var f = file.files[0]; if (!f) return; dlg.close(); importMonthlyFile(f); });
     openDialog("Accidents and near misses by month", ed.node, function () {
-      S.safety.monthly = ed.get().filter(function (r) { return r.month; }).map(function (r) { return { month: r.month, accidents: Math.max(0, Math.round(num(r.accidents))), near: Math.max(0, Math.round(num(r.near))) }; });
-    });
+      S.safety.monthly = ed.get().filter(function (r) { return r.month; }).map(function (r) { return { month: r.month, accidents: count(r.accidents), near: count(r.near) }; });
+    }, [file, imp]);
   },
   skills: function () {
     var sk = S.skills, p = el("textarea", { rows: 7 }), t = el("textarea", { rows: 7 });

@@ -715,6 +715,54 @@ test.describe('board.html incident export import', () => {
     await expect(dlg).toHaveCount(1); // at least one department is needed for the trend
   });
 
+  test('imports monthly counts from an Excel chart sheet, keeping other months and figures', async ({ page }) => {
+    // Laid out like a chart's data: two blank rows, then a date for each month and a count beside it.
+    const XLSX = require('../vendor/xlsx.full.min.js');
+    const ws = XLSX.utils.aoa_to_sheet([[null, null], [null, null], [new Date(2026, 9, 1), 4], [new Date(2026, 10, 1), 0], [new Date(2026, 11, 1), 3]], { cellDates: true });
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+    const buffer = Buffer.from(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }));
+    await open(page, 'board');
+    const panel = page.locator('[aria-labelledby="h-acc"]');
+    await panel.getByRole('button', { name: 'Edit' }).click();
+    await page.locator('#monthlyFile').setInputFiles({ name: 'chart.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer });
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg).toContainText('3 months, October 2026 to December 2026.');
+    await expect(dlg.getByLabel('What Column B counts')).toHaveValue('accidents');
+    await dlg.locator('button.primary').click();
+    const monthly = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).safety.monthly);
+    // The example's months are kept: October and November get the new accidents and keep their near misses.
+    expect(monthly.slice(-4)).toEqual([
+      { month: '2026-09', accidents: 0, near: 7 }, { month: '2026-10', accidents: 4, near: 5 },
+      { month: '2026-11', accidents: 0, near: 2 }, { month: '2026-12', accidents: 3, near: null }]);
+    await panel.getByText('Show the data as a table').click();
+    await expect(panel.locator('table tbody tr').last()).toHaveText(/December 2026\s*3\s*–/);
+    await expect(panel).toContainText('* some months not recorded');
+  });
+
+  test('imports a CSV of months written as text with accidents and near misses', async ({ page }) => {
+    await open(page, 'board');
+    const panel = page.locator('[aria-labelledby="h-acc"]');
+    await panel.getByRole('button', { name: 'Edit' }).click();
+    const csv = 'Month,Accidents,Near misses\nJan 2027,2,9\nFeb-27,1,4\n';
+    await page.locator('#monthlyFile').setInputFiles({ name: 'months.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg.getByLabel('What Accidents counts')).toHaveValue('accidents');
+    await expect(dlg.getByLabel('What Near misses counts')).toHaveValue('near');
+    await dlg.locator('button.primary').click();
+    const monthly = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).safety.monthly);
+    expect(monthly.slice(-2)).toEqual([{ month: '2027-01', accidents: 2, near: 9 }, { month: '2027-02', accidents: 1, near: 4 }]);
+  });
+
+  test('a monthly figure left blank in the editor is kept as not recorded', async ({ page }) => {
+    await open(page, 'board');
+    const panel = page.locator('[aria-labelledby="h-acc"]');
+    await panel.getByRole('button', { name: 'Edit' }).click();
+    await page.locator('dialog[open]').getByLabel('Near misses row 12').fill('');
+    await page.locator('dialog[open] button.primary').click();
+    const last = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).safety.monthly.slice(-1)[0]);
+    expect(last).toEqual({ month: '2026-11', accidents: 1, near: null });
+  });
+
   test('refuses a file without dates and event types', async ({ page }) => {
     await open(page, 'board');
     await page.locator('[data-edit="safety"]').click();
