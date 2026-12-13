@@ -904,6 +904,28 @@ test.describe('board.html incident export import', () => {
     await expect(page.locator('#letters #nearSpark')).toHaveCount(0);
   });
 
+  test('the Safety summary counts incidents and near misses as events where it can', async ({ page }) => {
+    await open(page, 'board');
+    const sub = page.locator('#letters .letter.p-s .sub');
+    await expect(sub).toHaveText('1 incident, 2 near misses this month'); // the example's monthly figures for November
+    await page.locator('[data-edit="safety"]').click();
+    await page.locator('#incidentFile').setInputFiles({ name: 'incidents.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
+    const dlg = page.locator('dialog[open]');
+    await dlg.locator('select').selectOption('2026-02');
+    await dlg.getByLabel('Offices: monthly trend').uncheck();
+    await dlg.locator('button.primary').click();
+    // February from the export: 2 accidents and 2 near misses, though the near misses fall on 1 near-miss day.
+    await expect(sub).toHaveText('2 incidents, 2 near misses this month');
+    // A change by hand on the cross: the export's counts no longer apply, so the monthly figures (no Offices) are used.
+    await page.locator('#cross').getByRole('button', { name: 'Day 1:' }).click();
+    await expect(sub).toHaveText('1 incident, 2 near misses this month');
+    // A month with neither: days marked on the cross, worded as days.
+    await page.locator('[data-edit="safety"]').click();
+    await page.locator('dialog[open]').getByLabel('Month shown on the cross').fill('2026-05');
+    await page.locator('dialog[open] button.primary').click();
+    await expect(sub).toHaveText('0 incident days, 0 near-miss days this month');
+  });
+
   test('the trend panel marks the near miss record month', async ({ page }) => {
     await open(page, 'board');
     const panel = page.locator('[aria-labelledby="h-acc"]');

@@ -1170,7 +1170,7 @@ function render() {
   var dLevel = dL.indexOf("bad") >= 0 ? "bad" : dL.indexOf("warn") >= 0 ? "warn" : "good";
   var pLevel = covOK === cov.length ? "good" : covOK >= cov.length - 1 ? "warn" : "bad";
   var letters = [
-    ["S", "Safety", ss.since === null ? (ss.counts.incident ? "–" : "No incidents") : ss.since + " days safe", ss.counts.incident + " incident" + (ss.counts.incident === 1 ? "" : "s") + ", " + ss.counts.near + " near miss" + (ss.counts.near === 1 ? "" : "es") + " this month", sL],
+    ["S", "Safety", ss.since === null ? (ss.counts.incident ? "–" : "No incidents") : ss.since + " days safe", monthEventsText(ss), sL],
     ["Q", "Quality", fmtN(num(last.fpy), 1) + "% FPY", "Goal " + fmtN(num(T.fpy), 1) + "%", fpyL],
     ["C", "Cost", (tpct > 0 ? "+" : "") + fmtN(tpct, 1) + "% vs budget", cur + fmtN(Math.abs(tv)) + (tv > 0 ? " over" : " under") + " · " + dtTotal + " min downtime", tl],
     ["D", "Delivery", fmtN(num(last.otd)) + "% on time", fmtN(num(last.actual)) + "/" + fmtN(num(last.target)) + " units · OEE " + fmtN(lo, 1) + "%", dLevel],
@@ -1186,6 +1186,17 @@ function render() {
       el("div", { class: "sub", text: l[3] }),
       l[0] === "S" ? nearSpark() : null]));
   });
+}
+// This month's incidents and near misses for the Safety summary, counted as events where the board
+// has them (an incident export for the cross's month, then the monthly figures), else as days marked.
+function monthEventsText(ss) {
+  function pl(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  var e = S.safety.events;
+  if (e && e.month === S.safety.month) return pl(e.incident, "incident", "incidents") + ", " + pl(e.near, "near miss", "near misses") + " this month";
+  var r = (S.safety.monthly || []).filter(function (x) { return x.month === S.safety.month; })[0];
+  function has(f) { return r && r[f] !== null && r[f] !== undefined && r[f] !== ""; }
+  if (has("accidents") && has("near")) return pl(num(r.accidents), "incident", "incidents") + ", " + pl(num(r.near), "near miss", "near misses") + " this month";
+  return pl(ss.counts.incident, "incident day", "incident days") + ", " + pl(ss.counts.near, "near-miss day", "near-miss days") + " this month";
 }
 // Near misses for the last 12 months of the monthly figures, as small bars for the Safety summary.
 function nearSpark() {
@@ -1230,6 +1241,7 @@ function renderCross(ss) {
       if (future) return;
       var i = CROSS_ORDER.indexOf(st); S.safety.days[d] = CROSS_ORDER[(i + 1) % CROSS_ORDER.length];
       if (!S.safety.days[d]) delete S.safety.days[d];
+      delete S.safety.events; // the export's counts no longer match the cross
       commit(); var nb = $("#cross").children[d - 1]; if (nb) nb.focus();
     });
     box.appendChild(bt);
@@ -1571,6 +1583,7 @@ function importIncidents(txt) {
     if (data.hasDept && (!picked("cross").length || !picked("trend").length)) { alert("Tick at least one department for the cross and one for the trend."); return false; }
     var p = plan();
     S.safety.month = p.month; S.safety.days = p.days; S.safety.lastIncidentDate = p.lastBefore;
+    S.safety.events = { month: p.month, incident: p.n.incident, near: p.n.near, obs: p.n.obs };
     S.safety.monthly = monthlyFrom(chosen("trend"), ev);
     if (data.hasDept) S.safety.importDepts = { cross: picked("cross"), trend: picked("trend") };
     var ad = {}; chosen("trend").forEach(function (e) { if (e.mark === "incident") ad[e.date] = 1; });
@@ -1671,7 +1684,7 @@ var editors = {
     f.appendChild(field("Date of last incident before this month (optional)", last));
     var body = el("div", null, [el("p", { class: "hint", text: "Change a day's status by selecting it on the cross. Changing the month starts a blank cross; the previous month's marks are cleared." }), f]);
     var clear = el("button", { class: "btn", type: "button", text: "Clear all days" });
-    clear.addEventListener("click", function () { if (confirm("Clear every day on the safety cross?")) { S.safety.days = {}; dlg.close(); commit(); } });
+    clear.addEventListener("click", function () { if (confirm("Clear every day on the safety cross?")) { S.safety.days = {}; delete S.safety.events; dlg.close(); commit(); } });
     var file = el("input", { type: "file", accept: ".csv,text/csv", hidden: "hidden", id: "incidentFile" });
     var imp = el("button", { class: "btn", type: "button", text: "Import incident export (CSV)" });
     imp.addEventListener("click", function () { file.click(); });
@@ -1680,7 +1693,7 @@ var editors = {
       f.text().then(function (txt) { dlg.close(); importIncidents(txt); });
     });
     openDialog("Safety cross", body, function () {
-      if (month.value && month.value !== S.safety.month) { S.safety.month = month.value; S.safety.days = {}; }
+      if (month.value && month.value !== S.safety.month) { S.safety.month = month.value; S.safety.days = {}; delete S.safety.events; }
       S.safety.lastIncidentDate = last.value || "";
     }, [file, imp, clear]);
   },
