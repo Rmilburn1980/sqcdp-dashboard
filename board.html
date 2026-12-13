@@ -271,6 +271,9 @@ dialog table.edit td { padding: 3px 4px; }
 dialog .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
 dialog label.f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); }
 dialog label.f > * { color: var(--ink); }
+dialog .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); margin: 4px 0; }
+dialog .check input { width: auto; min-height: 0; margin: 0; }
+dialog fieldset.depts { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin: 10px 0; font-size: 12px; color: var(--ink-2); }
 dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
 
 @media (max-width: 1180px) {
@@ -1108,6 +1111,113 @@ function startUp() {
     ["Dismiss", function (b) { b.remove(); }]]);
 }
 
+/* ---------- incident export import (safety cross) ---------- */
+// Reads an incident system's CSV export (one row per event, such as SafetyQube's) and marks the
+// cross from it. Only the date, type and department columns are read; names and other columns are
+// never kept.
+function parseCSV(txt) {
+  var rows = [], row = [], cell = "", q = false, s = String(txt).replace(/^﻿/, "");
+  for (var i = 0; i < s.length; i++) {
+    var ch = s[i];
+    if (q) { if (ch === '"') { if (s[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && s[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(function (r) { return r.some(function (c) { return c.trim(); }); });
+}
+// Day first (dd/mm/yyyy, as UK systems export) or ISO yyyy-mm-dd. Returns "yyyy-mm-dd" or "".
+function incidentDate(v) {
+  var s = String(v || "").trim(), m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/), y, mo, d;
+  if (m) { d = +m[1]; mo = +m[2]; y = +m[3]; }
+  else if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else return "";
+  var dt = new Date(y, mo - 1, d);
+  return dt.getMonth() === mo - 1 && dt.getDate() === d ? iso(dt) : "";
+}
+// The cross mark for an event type, or "" if the type is not recognised.
+function incidentMark(type) {
+  var t = String(type || "").toLowerCase();
+  if (/observation|good catch|positive/.test(t)) return "obs";
+  if (/near.?miss|hazard|unsafe/.test(t)) return "near";
+  if (/accident|injur|incident|riddor|first.?aid|dangerous occurrence|lost time/.test(t)) return "incident";
+  return "";
+}
+var MARK_RANK = { obs: 1, near: 2, incident: 3 };
+function readIncidents(txt) {
+  var rows = parseCSV(txt); if (rows.length < 2) return null;
+  var h = rows[0].map(function (x) { return x.trim().toLowerCase(); });
+  function col(re) { for (var i = 0; i < h.length; i++) if (re.test(h[i])) return i; return -1; }
+  var dc = col(/date of occurrence|occurr|incident date|event date/); if (dc < 0) dc = col(/^date$/);
+  var tc = col(/^(incident |event |report )?type$/); if (tc < 0) tc = col(/type/);
+  var pc = col(/^department$/);
+  if (dc < 0 || tc < 0) return null;
+  var ev = [], unknown = {}, bad = 0;
+  rows.slice(1).forEach(function (r) {
+    var date = incidentDate(r[dc]), type = String(r[tc] || "").trim(), mark = incidentMark(type);
+    if (!date) { bad++; return; }
+    if (!mark) { unknown[type || "(blank)"] = (unknown[type || "(blank)"] || 0) + 1; return; }
+    ev.push({ date: date, mark: mark, dept: pc >= 0 ? (String(r[pc] || "").trim() || "Not specified") : "" });
+  });
+  return ev.length ? { events: ev, unknown: unknown, bad: bad, hasDept: pc >= 0 } : null;
+}
+function importIncidents(txt) {
+  var data = readIncidents(txt);
+  if (!data) { banner("That file has no rows with a date of occurrence and an event type the board recognises, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); return; }
+  var ev = data.events, months = {}, depts = {};
+  ev.forEach(function (e) { months[e.date.slice(0, 7)] = 1; if (data.hasDept) depts[e.dept] = (depts[e.dept] || 0) + 1; });
+  var mlist = Object.keys(months).sort().reverse();
+  var msel = el("select");
+  mlist.forEach(function (m) { var p = m.split("-"); msel.appendChild(el("option", { value: m, text: new Date(+p[0], +p[1] - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) })); });
+  msel.value = months[S.safety.month] ? S.safety.month : mlist[0];
+  var boxes = [], dwrap = null;
+  if (data.hasDept) {
+    dwrap = el("fieldset", { class: "depts" }, [el("legend", { text: "Departments to include" })]);
+    Object.keys(depts).sort().forEach(function (d) {
+      var cb = el("input", { type: "checkbox", value: d }); cb.checked = true; boxes.push(cb);
+      dwrap.appendChild(el("label", { class: "check" }, [cb, d + " (" + depts[d] + ")"]));
+    });
+  }
+  var fill = el("input", { type: "checkbox" }); fill.checked = true;
+  var preview = el("p", { class: "hint", "aria-live": "polite" });
+  function chosen() {
+    var keep = {}; boxes.forEach(function (b) { if (b.checked) keep[b.value] = 1; });
+    return ev.filter(function (e) { return !data.hasDept || keep[e.dept]; });
+  }
+  function plan() {
+    var m = msel.value, days = {}, n = { incident: 0, near: 0, obs: 0 }, lastBefore = "";
+    chosen().forEach(function (e) {
+      if (e.date.slice(0, 7) === m) { var d = +e.date.slice(8); n[e.mark]++; if (!days[d] || MARK_RANK[e.mark] > MARK_RANK[days[d]]) days[d] = e.mark; }
+      else if (e.mark === "incident" && e.date < m + "-01" && e.date > lastBefore) lastBefore = e.date;
+    });
+    return { month: m, days: days, n: n, lastBefore: lastBefore };
+  }
+  function show() {
+    var p = plan(), dn = { incident: 0, near: 0, obs: 0 };
+    Object.keys(p.days).forEach(function (d) { dn[p.days[d]]++; });
+    preview.textContent = p.n.incident + " accident" + (p.n.incident === 1 ? "" : "s") + " (" + dn.incident + " day" + (dn.incident === 1 ? "" : "s") + "), " +
+      p.n.near + " near miss" + (p.n.near === 1 ? "" : "es") + " (" + dn.near + " day" + (dn.near === 1 ? "" : "s") + ")" +
+      (p.n.obs ? ", " + p.n.obs + " observation" + (p.n.obs === 1 ? "" : "s") : "") + " this month. " +
+      (p.lastBefore ? "Last accident before this month: " + p.lastBefore + "." : "No accident before this month in the file.");
+  }
+  [msel, fill].concat(boxes).forEach(function (x) { x.addEventListener("change", show); });
+  var notes = [el("p", { class: "hint", text: "Each day is marked with its most serious event: an accident shows as an incident (✕), a hazard or near miss as a near miss (!). Dates are read day first (dd/mm/yyyy). Importing replaces the marks for the month chosen; Undo steps back. Only dates, event types and departments are read from the file; names are not kept." })];
+  var unk = Object.keys(data.unknown);
+  if (unk.length) notes.push(el("p", { class: "hint", text: "Left out, as the board does not recognise the type: " + unk.map(function (k) { return k + " (" + data.unknown[k] + ")"; }).join(", ") + "." }));
+  if (data.bad) notes.push(el("p", { class: "hint", text: data.bad + " row" + (data.bad === 1 ? "" : "s") + " left out for having no readable date." }));
+  var f = el("div", { class: "fields" }, [field("Month to show on the cross", msel)]);
+  var body = el("div", null, notes.concat([f, dwrap, el("label", { class: "check" }, [fill, "Mark other days up to the board date as no incident"]), preview]).filter(Boolean));
+  show();
+  openDialog("Import incident export", body, function () {
+    if (data.hasDept && !boxes.some(function (b) { return b.checked; })) { alert("Choose at least one department."); return false; }
+    var p = plan();
+    S.safety.month = p.month; S.safety.days = p.days; S.safety.lastIncidentDate = p.lastBefore;
+    if (fill.checked) { var ss = safetyStats(); for (var d = 1; d <= ss.lastDay; d++) if (!S.safety.days[d]) S.safety.days[d] = "ok"; }
+  });
+}
+
 /* ---------- editors ---------- */
 var dlg = $("#dlg");
 function openDialog(title, body, onSave, extraFoot) {
@@ -1191,10 +1301,17 @@ var editors = {
     var body = el("div", null, [el("p", { class: "hint", text: "Change a day's status by selecting it on the cross. Changing the month starts a blank cross; the previous month's marks are cleared." }), f]);
     var clear = el("button", { class: "btn", type: "button", text: "Clear all days" });
     clear.addEventListener("click", function () { if (confirm("Clear every day on the safety cross?")) { S.safety.days = {}; dlg.close(); commit(); } });
+    var file = el("input", { type: "file", accept: ".csv,text/csv", hidden: "hidden", id: "incidentFile" });
+    var imp = el("button", { class: "btn", type: "button", text: "Import incident export (CSV)" });
+    imp.addEventListener("click", function () { file.click(); });
+    file.addEventListener("change", function () {
+      var f = file.files[0]; if (!f) return;
+      f.text().then(function (txt) { dlg.close(); importIncidents(txt); });
+    });
     openDialog("Safety cross", body, function () {
       if (month.value && month.value !== S.safety.month) { S.safety.month = month.value; S.safety.days = {}; }
       S.safety.lastIncidentDate = last.value || "";
-    }, [clear]);
+    }, [file, imp, clear]);
   },
   skills: function () {
     var sk = S.skills, p = el("textarea", { rows: 7 }), t = el("textarea", { rows: 7 });

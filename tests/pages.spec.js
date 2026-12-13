@@ -635,3 +635,45 @@ test.describe('fta.html failure rates and larger trees', () => {
     await expect(page.locator('#summary')).toContainText('0.639');
   });
 });
+
+test.describe('board.html incident export import', () => {
+  // Shaped like a SafetyQube "Incidents by Facility" CSV export. Names are made up.
+  const CSV = [
+    '﻿ID,Title,Type,Status,Date of Occurrence,Criticality / Priority,Facility,Department,Location,Raised On,Raised By',
+    'IND1,Trip hazard,Hazard/ Near Miss Report,Closed,03/02/2026,High,Line,Assembly,Bay 1,03/02/2026,Person A',
+    'IND2,"Cut hand, glove torn",Accident Report,Closed,03/02/2026,Medium,Line,Assembly,Bay 2,03/02/2026,Person B',
+    'IND3,Air line,Hazard/ Near Miss Report,Closed,10/02/2026,Low,Line,Assembly,Bay 3,10/02/2026,Person A',
+    'IND4,Strain,Accident Report,Closed,20/02/2026,Low,Line,Offices,,20/02/2026,Person C',
+    'IND5,Bump,Accident Report,Closed,28/01/2026,Low,Line,Assembly,,28/01/2026,Person C',
+    'IND6,Something,Quality Alert,Closed,05/02/2026,Low,Line,Assembly,,05/02/2026,Person A',
+  ].join('\r\n');
+
+  test('marks each day with its most serious event and keeps no names', async ({ page }) => {
+    const errors = await open(page, 'board');
+    await page.locator('[data-edit="safety"]').click();
+    await page.locator('#incidentFile').setInputFiles({ name: 'incidents.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg).toContainText('Import incident export');
+    await expect(dlg).toContainText('Quality Alert (1)'); // an unrecognised type is reported, not guessed
+    await dlg.locator('select').selectOption('2026-02');
+    await expect(dlg).toContainText('2 accidents (2 days), 2 near misses (1 day) this month. Last accident before this month: 2026-01-28.');
+    await dlg.getByLabel('Offices (1)').uncheck();
+    await expect(dlg).toContainText('1 accident (1 day), 2 near misses (1 day)');
+    await dlg.locator('button.primary').click();
+    const saved = await page.evaluate(() => localStorage.getItem('sqcdp_board_v1'));
+    const safety = JSON.parse(saved).safety;
+    expect(safety.month).toBe('2026-02');
+    expect(safety.lastIncidentDate).toBe('2026-01-28');
+    expect([safety.days[3], safety.days[10], safety.days[20], safety.days[1]]).toEqual(['incident', 'near', 'ok', 'ok']);
+    expect(saved).not.toContain('Person');
+    await expect(page.locator('#safetyCounts')).toContainText('Incidents1');
+    expect(errors).toEqual([]);
+  });
+
+  test('refuses a file without dates and event types', async ({ page }) => {
+    await open(page, 'board');
+    await page.locator('[data-edit="safety"]').click();
+    await page.locator('#incidentFile').setInputFiles({ name: 'other.csv', mimeType: 'text/csv', buffer: Buffer.from('Name,Score\nA,1\n') });
+    await expect(page.locator('body')).toContainText('nothing was changed');
+  });
+});
