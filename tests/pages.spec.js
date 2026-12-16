@@ -1078,3 +1078,47 @@ test.describe('board.html OEE loss tree', () => {
     await expect(page.locator('dialog').getByLabel('Loss row 1')).toHaveValue('setup');
   });
 });
+
+test.describe('board.html status summary', () => {
+  test('the Delivery tile leads with the measure behind its status', async ({ page }) => {
+    const errors = await open(page, 'board');
+    // In the example on-time delivery meets its target but OEE (77.7%) does not, so OEE leads.
+    const tile = page.locator('#letters .letter.p-d');
+    await expect(tile.locator('.status')).toContainText('Action needed');
+    await expect(tile.locator('.val')).toHaveText('OEE 77.7%');
+    await expect(tile.locator('.sub')).toHaveText('Target 85% · 95% on time · 420/400 units');
+    expect(errors).toEqual([]);
+  });
+
+  test('with every Delivery measure on target, the tile shows on-time delivery', async ({ page }) => {
+    await seed(page, 'sqcdp_board_v1', JSON.stringify({ meta: { date: '2026-11-30' },
+      days: [{ date: '2026-11-30', fpy: 99, actual: 400, target: 400, otd: 98, avail: 95, perf: 95, qual: 99 }] }));
+    const errors = await open(page, 'board');
+    const tile = page.locator('#letters .letter.p-d');
+    await expect(tile.locator('.status')).toContainText('On target');
+    await expect(tile.locator('.val')).toHaveText('98% on time');
+    expect(errors).toEqual([]);
+  });
+
+  test('each tile links to its pillar, and the panels follow S, Q, C, D, P', async ({ page }) => {
+    await open(page, 'board');
+    for (const l of ['s', 'q', 'c', 'd', 'p']) {
+      await expect(page.locator(`#letters .letter.p-${l}`)).toHaveAttribute('href', `#sec-${l}`);
+      await expect(page.locator(`#sec-${l}`)).toHaveClass(new RegExp(`p-${l}`));
+    }
+    const order = await page.locator('.pillars > section[class*=" p-"]').evaluateAll((s) => s.map((x) => x.className.match(/ p-([sqcdp])/)[1]).join(''));
+    expect(order).toMatch(/^s+q+c+d+p+$/);
+    await page.locator('#letters .letter.p-p').click();
+    await expect(page.locator('#sec-p')).toBeInViewport();
+  });
+
+  test('the safety trend column keeps its records under "More safety records"', async ({ page }) => {
+    await open(page, 'board');
+    const more = page.locator('#kAcc details.k-more');
+    await expect(more).not.toHaveAttribute('open');
+    await expect(page.locator('#trendNearRecord')).toBeHidden();
+    await more.locator('summary').click();
+    await expect(page.locator('#trendNearRecord')).toBeVisible();
+    await expect(page.locator('#kAcc')).toContainText('Accident target met in 5 of 12 months');
+  });
+});
