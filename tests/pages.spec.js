@@ -1035,3 +1035,38 @@ test.describe('tool-guide.html', () => {
     }
   });
 });
+
+test.describe('board.html OEE loss tree', () => {
+  test('splits the example into the six big losses and ranks by minutes or stops', async ({ page }) => {
+    const errors = await open(page, 'board');
+    const tree = page.locator('#lossTree');
+    await expect(tree).toContainText('Availability');
+    await expect(tree.locator('.leaf', { hasText: 'Equipment failure' })).toContainText('67 min');
+    await expect(tree.locator('.leaf', { hasText: 'Idling and minor stops' })).toContainText('52 stops');
+    await expect(tree.locator('.leaf', { hasText: 'Equipment failure' })).toContainText('Most minutes');
+    await expect(tree.locator('.leaf', { hasText: 'Idling and minor stops' })).toContainText('Most stops');
+    await expect(page.locator('#lossNote')).toContainText('OEE 78.0%');
+    await expect(page.locator('#lossNote')).toContainText('(Other)');
+
+    await page.locator('[data-rank="stops"]').click();
+    await expect(page.locator('[data-rank="stops"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#cDt svg')).toHaveAttribute('aria-label', 'Stops by reason code');
+    // Ranking is a view, not a change to undo or save
+    await expect(page.locator('#btnUndo')).toBeDisabled();
+
+    await page.getByRole('button', { name: /Start a fishbone: Feeder jams/ }).click();
+    await expect(page.locator('dialog').getByLabel('Problem statement')).toHaveValue(/^Feeder jams \(short stops\) \(Idling and minor stops, performance loss\): 28 min over 41 stops/);
+    expect(errors).toEqual([]);
+  });
+
+  test('places older downtime rows with no loss by their reason', async ({ page }) => {
+    await seed(page, 'sqcdp_board_v1', JSON.stringify({ meta: { date: '2026-11-30' }, days: [],
+      downtime: [{ code: 'X1', reason: 'Changeover', mins: 30 }, { code: 'X2', reason: 'Start-up scrap', mins: 5 }] }));
+    const errors = await open(page, 'board');
+    expect(errors).toEqual([]);
+    await expect(page.locator('#lossTree .leaf', { hasText: 'Set-up and adjustments' })).toContainText('30 min');
+    await expect(page.locator('#lossTree .leaf', { hasText: 'Reduced yield (start-up)' })).toContainText('5 min');
+    await page.locator('#loss').getByRole('button', { name: 'Edit losses' }).click();
+    await expect(page.locator('dialog').getByLabel('Loss row 1')).toHaveValue('setup');
+  });
+});
