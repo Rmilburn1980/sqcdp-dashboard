@@ -74,6 +74,7 @@ points you to the page in this project that fits the problem, and the tools it w
       <legend>1. What do you need to do?</legend>
       <div class="opts">
         <button type="button" class="opt" data-q="1" data-a="focus">Decide where to focus<small>Lots of problems or losses, and you need to know which matters most</small></button>
+        <button type="button" class="opt" data-q="1" data-a="oee">Find out why OEE has fallen<small>The score is down and you need to know which loss is behind it</small></button>
         <button type="button" class="opt" data-q="1" data-a="cause">Find the cause of a problem<small>Something has already gone wrong, or keeps going wrong</small></button>
         <button type="button" class="opt" data-q="1" data-a="prevent">Stop a problem before it happens<small>Nothing has gone wrong yet, but it could</small></button>
         <button type="button" class="opt" data-q="1" data-a="improve">Improve a process measure<small>Scrap, yield or cycle time is off target over weeks or months</small></button>
@@ -109,6 +110,7 @@ points you to the page in this project that fits the problem, and the tools it w
   <p class="muted">Each tool is a different lens on the problem. Several of these pages pass work on to each other, so one finding becomes the next tool's starting point.</p>
   <div class="card">
     <ul class="chain">
+      <li><strong>OEE loss tree, then the Pareto and a fishbone.</strong> The loss tree splits the OEE gap into the six big losses; the Pareto ranks their reasons by minutes or by stops, and the tree's last step starts a fishbone and 5 Whys for the top loss.</li>
       <li><strong>Pareto, then fishbone and 5 Whys.</strong> The board's Pareto shows the biggest loss; the problem-solving panel finds its cause and sets a countermeasure with an owner and due date.</li>
       <li><strong>8D, with fishbone, 5 Whys and the FMEA.</strong> Step D4 of an 8D links to a fishbone and 5 Whys record, and step D7 sends a row to the process FMEA with the root cause and the corrective action.</li>
       <li><strong>Red X, then the FMEA and DMAIC.</strong> The strongest clue from a Red X search goes to the FMEA as a new row, and the search and its B vs C result go to the DMAIC checklists.</li>
@@ -121,6 +123,7 @@ points you to the page in this project that fits the problem, and the tools it w
 <section aria-labelledby="h-all">
   <h2 id="h-all">Every tool at a glance</h2>
   <div class="grid glance" id="glance">
+    <div class="card"><h3><a href="board.html#loss">OEE loss tree</a></h3><p>Splits availability, performance and quality into the six big losses, with minutes and stops for each.</p><p class="when"><strong>Use when:</strong> OEE has fallen and you need to know which loss is behind it.</p></div>
     <div class="card"><h3><a href="board.html#h-dt">Pareto analysis</a></h3><p>Ranks losses so the few that matter most stand out.</p><p class="when"><strong>Use when:</strong> you need to decide where to focus.</p></div>
     <div class="card"><h3><a href="board.html#rca">5 Whys</a></h3><p>Asks why repeatedly to get from the symptom to the underlying cause.</p><p class="when"><strong>Use when:</strong> the problem has one clear chain of events.</p></div>
     <div class="card"><h3><a href="board.html#rca">Fishbone diagram</a></h3><p>Sorts possible causes under People, Machine, Method, Material, Measurement and Environment.</p><p class="when"><strong>Use when:</strong> there are many possible causes to sort out.</p></div>
@@ -146,6 +149,10 @@ points you to the page in this project that fits the problem, and the tools it w
       why: 'It ranks the losses, so the few causes behind most of the downtime stand out.',
       how: 'Open the Breakdown Pareto on the board and select Edit to enter your own stoppages.',
       next: 'Take the top bar to the fishbone and 5 Whys in the board\'s problem-solving panel.' },
+    losstree: { name: 'OEE loss tree', href: 'board.html#loss', page: 'the production board',
+      why: 'A falling OEE is a signal, not a root cause. The tree splits the gap into the six big losses, so the team works on the one that costs most rather than each function chasing its own symptom.',
+      how: 'Open the OEE loss tree on the board, check every shift defines planned time and counts the same way, then select Edit losses to give each stoppage its minutes, stops and loss.',
+      next: 'Rank the reasons on the Pareto by minutes and by stops, then start a fishbone and 5 Whys for the top loss.' },
     whys: { name: '5 Whys', href: 'board.html#rca', page: 'the production board',
       why: 'Asking why repeatedly follows one chain of events from the symptom to its underlying cause.',
       how: 'Use the problem-solving panel on the board; it ends in a countermeasure with an owner and due date.',
@@ -179,7 +186,7 @@ points you to the page in this project that fits the problem, and the tools it w
       how: 'List the threats and consequences, then the barriers on each path; weak paths are flagged.',
       next: 'Use a fault tree to work out how the threats combine.' }
   };
-  var DIRECT = { focus: 'pareto', improve: 'dmaic' };
+  var DIRECT = { focus: 'pareto', oee: 'losstree', improve: 'dmaic' };
   var SECOND = { cause: 'q2-cause', prevent: 'q2-prevent' };
   var ANSWER = { simple: 'whys', many: 'fishbone', serious: 'd8', stubborn: 'redx', steps: 'fmea', combine: 'fta', hazard: 'bowtie' };
 

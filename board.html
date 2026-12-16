@@ -326,6 +326,35 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
   .cross button span.sym { forced-color-adjust: none; }
 }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
+/* OEE loss tree */
+.ltree { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.lf { --fc: var(--pc); border: 1px solid var(--line); border-top: 3px solid var(--fc); border-radius: 10px; padding: 10px; background: var(--surface-2); min-width: 0; }
+.lf.f-a { --fc: var(--c); } .lf.f-p { --fc: var(--q); } .lf.f-q { --fc: var(--s); }
+.lf h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--fc); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lf .fv { font-size: 24px; font-weight: 900; color: var(--fc); letter-spacing: 0; }
+.lf .fq { font-size: 12px; color: var(--ink-2); margin: 2px 0 6px; }
+.gapbar { height: 6px; background: var(--empty); border-radius: 3px; overflow: hidden; }
+.gapbar span { display: block; height: 100%; background: var(--fc); }
+.lf .gap { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+.leaves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.leaf { border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 12px; color: var(--ink-2); min-width: 0; }
+.leaf.top { border-color: var(--fc); box-shadow: inset 0 0 0 1px var(--fc); }
+.leaf .ln { color: var(--ink); font-weight: 700; display: block; }
+.leaf .lv { color: var(--ink); font-size: 16px; font-weight: 900; display: block; margin-top: 2px; }
+.leaf .rs { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+.leaf .chip { margin-top: 6px; color: var(--fc); }
+.lnote { font-size: 12px; color: var(--ink-2); margin: 8px 0 0; }
+.ls-steps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; }
+.ls-steps li { border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 12px; color: var(--ink-2); background: var(--surface-2); min-width: 0; }
+.ls-steps li b.st { display: block; color: var(--pc); font-size: 12.5px; margin-bottom: 4px; }
+.ls-steps li .btn { margin-top: 6px; }
+.seg { display: inline-flex; gap: 4px; }
+.seg .btn[aria-pressed="true"] { border-color: var(--pc); color: var(--pc); font-weight: 700; }
+.head .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 1180px) { .ls-steps { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 900px) { .ltree { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .ls-steps, .leaves { grid-template-columns: 1fr; } }
+@media print { .ls-steps { grid-template-columns: repeat(5, minmax(0,1fr)); } .ltree { grid-template-columns: repeat(3, minmax(0,1fr)); } }
 </style>
 </head>
 <body>
@@ -416,9 +445,18 @@ dialog .hint { color: var(--ink-2); font-size: 12px; margin: 0 0 10px; }
         <div class="legend" id="oeeParts"></div>
       </section>
 
+      <section class="card span-12 p-d" aria-labelledby="h-loss" id="loss">
+        <div class="head"><h2 id="h-loss"><span class="tag">D</span>OEE loss tree</h2><button class="btn small" type="button" data-edit="downtime">Edit losses</button></div>
+        <p class="desc">A falling OEE is a signal, not a root cause. Each factor splits into its two big losses, filled from the breakdown log, so the team works on the loss that costs most.</p>
+        <div class="ltree" id="lossTree"></div>
+        <p class="lnote" id="lossNote"></p>
+        <h3 style="margin:14px 0 0;font-size:13px">From score to action</h3>
+        <ol class="ls-steps" id="lossSteps"></ol>
+      </section>
+
       <section class="card span-5 p-c" aria-labelledby="h-dt">
-        <div class="head"><h2 id="h-dt"><span class="tag">C</span>Breakdown Pareto</h2><button class="btn small" type="button" data-edit="downtime">Edit</button></div>
-        <p class="desc">Downtime minutes by reason code, largest first.</p>
+        <div class="head"><h2 id="h-dt"><span class="tag">C</span>Breakdown Pareto</h2><div class="acts"><div class="seg" role="group" aria-label="Rank the Pareto by"><button class="btn small" type="button" data-rank="mins" aria-pressed="true">Minutes</button><button class="btn small" type="button" data-rank="stops" aria-pressed="false">Stops</button></div><button class="btn small" type="button" data-edit="downtime">Edit</button></div></div>
+        <p class="desc" id="dtDesc">Downtime minutes by reason code, largest first.</p>
         <div class="chart-row"><div class="chart" id="cDt"></div><div class="kpi" id="kDt"></div></div>
       </section>
 
@@ -603,9 +641,10 @@ function example() {
     targets: { oee: 85, otd: 95, fpy: 98, nearMiss: 6, accidents: 0, obs: 3 },
     days: days,
     downtime: [
-      { code: "M1", reason: "Mechanical", mins: 46 }, { code: "M2", reason: "Electrical", mins: 21 },
-      { code: "M3", reason: "Set-up / changeover", mins: 32 }, { code: "M4", reason: "Material shortage", mins: 9 },
-      { code: "M5", reason: "Cleaning", mins: 6 }, { code: "M6", reason: "Operator wait", mins: 4 }, { code: "M7", reason: "Other", mins: 2 }
+      { code: "M1", reason: "Mechanical", mins: 46, stops: 3, loss: "breakdown" }, { code: "M2", reason: "Electrical", mins: 21, stops: 2, loss: "breakdown" },
+      { code: "M3", reason: "Set-up / changeover", mins: 32, stops: 4, loss: "setup" }, { code: "M8", reason: "Feeder jams (short stops)", mins: 28, stops: 41, loss: "minor" },
+      { code: "M4", reason: "Material shortage", mins: 9, stops: 6, loss: "minor" }, { code: "M5", reason: "Cleaning", mins: 6, stops: 2, loss: "setup" },
+      { code: "M6", reason: "Operator wait", mins: 4, stops: 5, loss: "minor" }, { code: "M7", reason: "Other", mins: 2, stops: 1, loss: "" }
     ],
     cost: [
       { cat: "Labour", actual: 48750, budget: 46000 },
@@ -855,26 +894,31 @@ function barChart(id, days) {
   dataTable(b.c, "Throughput by day", ["Day", "Actual", "Target"], days.map(function (d) { return [fmtDate(d.date), fmtN(num(d.actual)), fmtN(num(d.target))]; }));
 }
 
-// Horizontal Pareto bars with cumulative %
-function paretoChart(id, rows) {
-  var b = chartBox(id), list = rows.slice().sort(function (a, c) { return num(c.mins) - num(a.mins); });
+// Horizontal Pareto bars with cumulative %, ranked by minutes lost or by number of stops
+function paretoChart(id, rows, by) {
+  var key = by === "stops" ? "stops" : "mins", unit = function (v) { return key === "stops" ? v + (v === 1 ? " stop" : " stops") : v + " min"; };
+  var noun = key === "stops" ? "stops" : "downtime";
+  var b = chartBox(id), list = rows.slice().sort(function (a, c) { return num(c[key]) - num(a[key]) || num(c.mins) - num(a.mins); });
   if (!list.length) { b.c.textContent = "No downtime recorded."; return; }
-  var total = list.reduce(function (s, r) { return s + num(r.mins); }, 0) || 1;
+  var total = list.reduce(function (s, r) { return s + num(r[key]); }, 0);
+  if (!total) { b.c.textContent = key === "stops" ? "No stop counts recorded yet. Select Edit to add how many times each reason stopped the line." : "No downtime recorded."; return; }
   var W = b.w, rowH = 24, labW = Math.min(150, W * 0.42), H = list.length * rowH + 4, valW = 70;
-  var mx = Math.max.apply(null, list.map(function (r) { return num(r.mins); })) || 1;
-  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Downtime minutes by reason code" });
+  var mx = Math.max.apply(null, list.map(function (r) { return num(r[key]); })) || 1;
+  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": key === "stops" ? "Stops by reason code" : "Downtime minutes by reason code" });
   var cum = 0;
   list.forEach(function (r, i) {
-    var v = num(r.mins); cum += v;
+    var v = num(r[key]); cum += v;
     var y0 = i * rowH + 3, bh = rowH - 8, w = Math.max(2, (W - labW - valW) * v / mx);
-    svg.appendChild(sv("text", { x: labW - 8, y: y0 + bh / 2 + 4, "text-anchor": "end", style: "fill:var(--ink)" }, (r.code ? r.code + " " : "") + r.reason));
+    svg.appendChild(sv("text", { x: labW - 8, y: y0 + bh / 2 + 4, "text-anchor": "end", style: "fill:var(--ink)" }, clip((r.code ? r.code + " " : "") + r.reason, Math.max(8, Math.floor(labW / 7)))));
     var rr = Math.min(4, w / 2);
     var bar = sv("path", { class: "bar", d: "M" + labW + " " + y0 + "H" + (labW + w - rr) + "Q" + (labW + w) + " " + y0 + " " + (labW + w) + " " + (y0 + rr) + "V" + (y0 + bh - rr) + "Q" + (labW + w) + " " + (y0 + bh) + " " + (labW + w - rr) + " " + (y0 + bh) + "H" + labW + "Z" });
     svg.appendChild(bar);
-    svg.appendChild(sv("text", { x: labW + w + 6, y: y0 + bh / 2 + 4 }, v + " min"));
-    var c = Math.round(cum / total * 100);
-    var hit = sv("rect", { class: "hit", x: 0, y: y0 - 3, width: W, height: rowH, tabindex: 0, "aria-label": r.reason + ": " + v + " minutes, " + Math.round(v / total * 100) + "% of downtime" });
-    var tipRows = [{ head: (r.code ? r.code + " · " : "") + r.reason }, { key: "line", value: v + " min", label: Math.round(v / total * 100) + "% of total" }, { value: c + "%", label: "cumulative" }];
+    svg.appendChild(sv("text", { x: labW + w + 6, y: y0 + bh / 2 + 4 }, unit(v)));
+    var c = Math.round(cum / total * 100), L = LOSSES[lossOf(r)];
+    var hit = sv("rect", { class: "hit", x: 0, y: y0 - 3, width: W, height: rowH, tabindex: 0, "aria-label": r.reason + ": " + unit(v) + ", " + Math.round(v / total * 100) + "% of " + noun + (L ? ", " + L.name : "") });
+    var tipRows = [{ head: (r.code ? r.code + " · " : "") + r.reason }, { key: "line", value: unit(v), label: Math.round(v / total * 100) + "% of total" }, { value: c + "%", label: "cumulative" }];
+    if (key === "stops") tipRows.push({ value: num(r.mins) + " min", label: "lost" }); else if (r.stops !== undefined && r.stops !== "") tipRows.push({ value: num(r.stops) + (num(r.stops) === 1 ? " stop" : " stops"), label: "logged" });
+    if (L) tipRows.push({ value: L.f, label: L.name });
     hit.addEventListener("pointermove", function (e) { bar.classList.add("on"); showTip(e, tipRows); });
     hit.addEventListener("focus", function (e) { bar.classList.add("on"); showTip(e, tipRows); });
     function off() { bar.classList.remove("on"); hideTip(); }
@@ -884,7 +928,111 @@ function paretoChart(id, rows) {
   svg.appendChild(sv("line", { class: "baseline", x1: labW, x2: labW, y1: 0, y2: H }));
   b.c.appendChild(svg);
   var c2 = 0;
-  dataTable(b.c, "Downtime by reason", ["Reason", "Minutes", "Share", "Cumulative"], list.map(function (r) { c2 += num(r.mins); return [(r.code ? r.code + " " : "") + r.reason, num(r.mins), Math.round(num(r.mins) / total * 100) + "%", Math.round(c2 / total * 100) + "%"]; }));
+  dataTable(b.c, key === "stops" ? "Stops by reason" : "Downtime by reason", ["Reason", "Loss", "Minutes", "Stops", "Share", "Cumulative"], list.map(function (r) {
+    c2 += num(r[key]); var L = LOSSES[lossOf(r)];
+    return [(r.code ? r.code + " " : "") + r.reason, L ? L.f + " · " + L.name : "Not classified", num(r.mins), r.stops === undefined || r.stops === "" ? "–" : num(r.stops), Math.round(num(r[key]) / total * 100) + "%", Math.round(c2 / total * 100) + "%"];
+  }));
+}
+
+/* ---------- OEE loss tree ----------
+   The six big losses under Availability, Performance and Quality. Each breakdown log row is put
+   under one of them; rows saved before the loss field existed are placed by their reason's wording. */
+var FACTORS = { A: { name: "Availability", key: "avail", cls: "f-a", q: "Was it running when it was planned to run?" },
+  P: { name: "Performance", key: "perf", cls: "f-p", q: "Did it run at the intended rate?" },
+  Q: { name: "Quality", key: "qual", cls: "f-q", q: "Did it make acceptable output?" } };
+var LOSSES = {
+  breakdown: { f: "A", name: "Equipment failure", fix: "Restore basic conditions, analyse the failures with maintenance, or change the design." },
+  setup: { f: "A", name: "Set-up and adjustments", fix: "SMED: move set-up work outside the stop and prepare tools and material beforehand." },
+  minor: { f: "P", name: "Idling and minor stops", fix: "Look at feeding, sensing, alignment and material: short stops repeat because their mechanism is never removed." },
+  speed: { f: "P", name: "Reduced speed", fix: "Check tooling, process capability and equipment condition, and whether the ideal cycle is realistic." },
+  defect: { f: "Q", name: "Process defects", fix: "Stronger process controls and error-proofing at the step that makes the defect." },
+  startup: { f: "Q", name: "Reduced yield (start-up)", fix: "Stabilise start-up conditions so the first good part comes sooner." }
+};
+var LOSS_OPTS = { "": "Not classified" };
+Object.keys(LOSSES).forEach(function (k) { LOSS_OPTS[k] = LOSSES[k].f + " · " + LOSSES[k].name; });
+function guessLoss(reason) {
+  var t = String(reason || "").toLowerCase();
+  if (/start-?up|warm-?up|first[- ]off/.test(t)) return "startup";
+  if (/reject|scrap|defect|rework/.test(t)) return "defect";
+  if (/set-?up|changeover|adjust|cleaning/.test(t)) return "setup";
+  if (/speed|slow|cycle/.test(t)) return "speed";
+  if (/jam|minor|short stop|idl|wait|shortage|blocked|starved/.test(t)) return "minor";
+  if (/mechan|electr|breakdown|fail|fault|hydraul|pneumat/.test(t)) return "breakdown";
+  return "";
+}
+function lossOf(r) { return r.loss === undefined ? guessLoss(r.reason) : (LOSSES[r.loss] ? r.loss : ""); }
+var PARETO_BY = "mins";
+function lossSums() {
+  var out = {}; Object.keys(LOSSES).forEach(function (k) { out[k] = { mins: 0, stops: 0, rows: [] }; });
+  var none = { mins: 0, stops: 0, rows: [] };
+  S.downtime.forEach(function (r) { var o = out[lossOf(r)] || none; o.mins += num(r.mins); o.stops += num(r.stops); o.rows.push(r); });
+  return { by: out, none: none };
+}
+function renderLossTree(days) {
+  var tree = $("#lossTree"), note = $("#lossNote"), steps = $("#lossSteps");
+  tree.textContent = ""; note.textContent = ""; steps.textContent = "";
+  var n = days.length, avg = {};
+  Object.keys(FACTORS).forEach(function (f) { avg[f] = n ? days.reduce(function (s, d) { return s + num(d[FACTORS[f].key]); }, 0) / n : 0; });
+  var oee = avg.A * avg.P * avg.Q / 10000;
+  var worstF = Object.keys(FACTORS).sort(function (a, b) { return avg[a] - avg[b]; })[0];
+  var sums = lossSums(), keys = Object.keys(LOSSES);
+  var topMins = keys.slice().sort(function (a, b) { return sums.by[b].mins - sums.by[a].mins; })[0];
+  var topStops = keys.slice().sort(function (a, b) { return sums.by[b].stops - sums.by[a].stops || sums.by[b].mins - sums.by[a].mins; })[0];
+  if (!sums.by[topMins].mins) topMins = null;
+  if (!sums.by[topStops].stops) topStops = null;
+  Object.keys(FACTORS).forEach(function (f) {
+    var F = FACTORS[f], box = el("div", { class: "lf " + F.cls });
+    box.appendChild(el("h3", null, [F.name, el("span", { class: "fv", text: n ? fmtN(avg[f], 1) + "%" : "–" })]));
+    box.appendChild(el("p", { class: "fq", text: F.q }));
+    var bar = el("div", { class: "gapbar", role: "img", "aria-label": F.name + " " + fmtN(avg[f], 1) + "%" }, [el("span", { style: "width:" + Math.max(0, Math.min(100, avg[f])) + "%" })]);
+    box.appendChild(bar);
+    box.appendChild(el("div", { class: "gap" }, [fmtN(Math.max(0, 100 - avg[f]), 1) + " points lost", f === worstF && n ? el("b", { style: "color:var(--fc)", text: " · largest gap" }) : ""]));
+    var leaves = el("div", { class: "leaves" });
+    keys.filter(function (k) { return LOSSES[k].f === f; }).forEach(function (k) {
+      var L = LOSSES[k], sm = sums.by[k], lf = el("div", { class: "leaf" + (k === topMins || k === topStops ? " top" : "") });
+      lf.appendChild(el("span", { class: "ln", text: L.name }));
+      if (sm.rows.length) {
+        lf.appendChild(el("span", { class: "lv", text: sm.mins + " min" }));
+        lf.appendChild(el("span", { text: sm.stops + (sm.stops === 1 ? " stop" : " stops") + (sm.stops ? " · " + fmtN(sm.mins / sm.stops, 1) + " min each" : "") }));
+        lf.appendChild(el("span", { class: "rs", text: sm.rows.map(function (r) { return (r.code ? r.code + " " : "") + r.reason; }).join(", ") }));
+      } else if (f === "Q") lf.appendChild(el("span", { class: "rs" }, ["Not logged as time. ", el("a", { href: "#h-fpy", style: "color:var(--fc)", text: "See first pass yield" }), "."]));
+      else if (k === "speed") lf.appendChild(el("span", { class: "rs", text: "Not logged as stops. Compare the actual rate with the ideal cycle time." }));
+      else lf.appendChild(el("span", { class: "rs", text: "Nothing logged." }));
+      if (k === topMins) lf.appendChild(el("span", { class: "chip", text: "Most minutes" }));
+      if (k === topStops) lf.appendChild(el("span", { class: "chip", style: k === topMins ? "margin-left:4px" : "", text: "Most stops" }));
+      leaves.appendChild(lf);
+    });
+    box.appendChild(leaves);
+    tree.appendChild(box);
+  });
+  var parts = [n ? "Factors are the average of the " + n + " days on the board (" + fmtShort(days[0].date) + " – " + fmtDate(days[n - 1].date) + "): " + fmtN(avg.A, 1) + "% × " + fmtN(avg.P, 1) + "% × " + fmtN(avg.Q, 1) + "% = OEE " + fmtN(oee, 1) + "%. Losses are the breakdown log for the same period." : "No daily figures yet."];
+  if (sums.none.rows.length) parts.push(sums.none.mins + " min under " + sums.none.rows.length + (sums.none.rows.length === 1 ? " reason has" : " reasons have") + " no loss yet (" + sums.none.rows.map(function (r) { return r.reason; }).join(", ") + "): select Edit losses to place " + (sums.none.rows.length === 1 ? "it" : "them") + ".");
+  note.textContent = parts.join(" ");
+
+  // From score to action
+  var rank = PARETO_BY === "stops" ? topStops : topMins, rankRow = null;
+  if (rank) rankRow = sums.by[rank].rows.slice().sort(function (a, b) { return PARETO_BY === "stops" ? num(b.stops) - num(a.stops) : num(b.mins) - num(a.mins); })[0];
+  function step(i, title, kids) { steps.appendChild(el("li", null, [el("b", { class: "st", text: i + ". " + title })].concat(kids))); }
+  step(1, "Verify the boundary", ["Planned time, ideal cycle time, total count and good count defined the same way on every shift. A meeting counted as planned on one shift and as a stop on another distorts the comparison."]);
+  step(2, "Split the score", [n ? FACTORS[worstF].name + " has the largest gap: " + fmtN(100 - avg[worstF], 1) + " points." : "Add daily figures to split the score."]);
+  var s3 = [];
+  if (topMins) s3.push("By minutes: " + LOSSES[topMins].name + " (" + sums.by[topMins].mins + " min). ");
+  if (topStops) s3.push("By stops: " + LOSSES[topStops].name + " (" + sums.by[topStops].stops + "). ");
+  if (topMins && topStops && topMins !== topStops) s3.push("They differ: many short stops can cost more than one long failure shows.");
+  if (!s3.length) s3.push("Log losses with minutes and stops to rank them.");
+  step(3, "Rank the losses", s3);
+  step(4, "Observe at the work", ["Confirm what happened, where, when it began and under which condition. The reason code is not the cause."]);
+  var s5 = [];
+  if (rank) {
+    s5.push(LOSSES[rank].fix + " ");
+    s5.push(el("button", { class: "btn small", type: "button", text: "Start a fishbone: " + clip(rankRow.reason, 28), onclick: function () {
+      var r = rankRow, L = LOSSES[rank];
+      editRCA(-1, { problem: r.reason + " (" + L.name + ", " + FACTORS[L.f].name.toLowerCase() + " loss): " + num(r.mins) + " min" + (r.stops !== undefined && r.stops !== "" ? " over " + num(r.stops) + (num(r.stops) === 1 ? " stop" : " stops") : "") + " in the period", pillar: "D",
+        causes: [{ cat: "machine", text: "", likely: "" }] });
+    } }));
+  } else s5.push("Then check the same figures, on the same definitions, show the loss stays removed.");
+  step(5, "Remove the mechanism", s5);
+  steps.appendChild(el("li", { style: "grid-column:1/-1" }, [el("b", { class: "st", style: "color:var(--warn-ink)", text: "Avoid" }), "Raising OEE by moving time outside the calculation, lowering the ideal rate, increasing batch sizes, leaving out awkward losses or blaming operators. Check the loss stays removed using the same definitions."]));
 }
 
 // Monthly event counts as bars, with the count above each bar
@@ -1161,7 +1309,10 @@ function render() {
   [["Availability", last.avail], ["Performance", last.perf], ["Quality", last.qual]].forEach(function (p) { op.appendChild(el("span", null, [p[0] + ": ", el("b", { style: "color:var(--ink)", text: num(p[1]) + "%" })])); });
 
   // Downtime
-  paretoChart("cDt", S.downtime);
+  paretoChart("cDt", S.downtime, PARETO_BY);
+  Array.prototype.forEach.call(document.querySelectorAll("[data-rank]"), function (bt) { bt.setAttribute("aria-pressed", String(bt.getAttribute("data-rank") === PARETO_BY)); });
+  $("#dtDesc").textContent = PARETO_BY === "stops" ? "How often each reason stopped the line, most first. Short, frequent stops show here when minutes hide them." : "Downtime minutes by reason code, largest first.";
+  renderLossTree(days);
   var dtTotal = S.downtime.reduce(function (s, r) { return s + num(r.mins); }, 0);
   var top = S.downtime.slice().sort(function (a, b) { return num(b.mins) - num(a.mins); })[0];
   kpi("kDt", "Total downtime", dtTotal + " min", top ? "Top: " + top.reason : "");
@@ -1688,7 +1839,9 @@ var editors = {
     openDialog("Daily figures: throughput, OEE, delivery and yield", ed.node, function () { S.days = ed.get().filter(function (d) { return d.date; }); });
   },
   downtime: function () {
-    var ed = rowEditor([{ key: "code", label: "Code" }, { key: "reason", label: "Reason", width: "180px" }, { key: "mins", label: "Minutes", type: "number" }], S.downtime, { code: "", reason: "", mins: 0 }, "Downtime minutes for the period, by reason code.");
+    var rows = S.downtime.map(function (r) { var c = clone(r); c.loss = lossOf(r); return c; });
+    var ed = rowEditor([{ key: "code", label: "Code" }, { key: "reason", label: "Reason", width: "180px" }, { key: "mins", label: "Minutes", type: "number" }, { key: "stops", label: "Stops", type: "number", blank: true, min: 0 }, { key: "loss", label: "Loss", options: LOSS_OPTS }],
+      rows, { code: "", reason: "", mins: 0, stops: "", loss: "" }, "Downtime for the period, by reason code: the minutes lost, how many times it stopped the line, and which of the six big losses it is. The OEE loss tree adds them up under availability, performance and quality.");
     openDialog("Breakdown downtime", ed.node, function () { S.downtime = ed.get().filter(function (r) { return r.reason || r.code; }); });
   },
   cost: function () {
@@ -1936,8 +2089,8 @@ function renderRCA() {
 function newId(prefix) { return prefix + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function goTo(id, focusSel) { var n = document.getElementById(id); if (n) n.scrollIntoView({ behavior: "smooth", block: "start" }); var f = $(focusSel); if (f) f.focus({ preventScroll: true }); }
 function blankProblem() { return { id: newId("rca"), problem: "", pillar: "Q", owner: S.meta.owner || "", raised: S.meta.date, status: "open", causes: [], whys: ["", "", "", "", ""], root: "", action: "", actionOwner: "", due: "" }; }
-function editRCA(index) {
-  var R = rcaState(), isNew = index < 0, it = isNew ? blankProblem() : clone(R.items[index]);
+function editRCA(index, preset) {
+  var R = rcaState(), isNew = index < 0, it = isNew ? Object.assign(blankProblem(), preset || {}) : clone(R.items[index]);
   var body = el("div"), f = el("div", { class: "fields" }), I = {};
   I.problem = inp("text", it.problem, { placeholder: "What happened, where, when and how much" });
   f.appendChild(el("label", { class: "f wide" }, ["Problem statement", I.problem]));
@@ -1972,6 +2125,10 @@ function editRCA(index) {
 }
 $("#rcaSel").addEventListener("change", function () { S.rca.sel = num(this.value); commit(); $("#rcaSel").focus(); });
 $("#rcaNew").addEventListener("click", function () { editRCA(-1); });
+document.addEventListener("click", function (e) {
+  var t = e.target.closest("[data-rank]"); if (!t) return;
+  PARETO_BY = t.getAttribute("data-rank"); render(); var b = $('[data-rank="' + PARETO_BY + '"]'); if (b) b.focus();
+});
 $("#rcaEdit").addEventListener("click", function () { editRCA(rcaState().sel); });
 $("#rcaDel").addEventListener("click", function () {
   var R = rcaState(), it = R.items[R.sel]; if (!it) return;
