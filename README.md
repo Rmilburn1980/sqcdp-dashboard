@@ -36,6 +36,8 @@ Part of my portfolio: https://rmilburn1980.github.io/
 
 The OEE loss tree splits the gap behind the OEE score into the six big losses: equipment failure and set-up under availability, idling and minor stops and reduced speed under performance, process defects and start-up yield under quality. Each row of the breakdown log has its minutes, how many times it stopped the line, and which loss it is, and the tree adds them up beside each factor's average for the period; rows saved before the loss field existed are placed by their reason's wording, and any that cannot be placed are named. The breakdown Pareto ranks by minutes or by stops, so many short stops show even when one long failure has the most minutes. Below the tree, "From score to action" takes the team through five steps: verify the measurement boundary, split the score, rank the losses, observe at the work, and remove the mechanism, with a countermeasure direction for the top loss and a button that starts a fishbone and 5 Whys for it.
 
+[![OEE loss tree: availability, performance and quality each split into two big losses, with minutes and stops, and five steps from score to action](docs/loss-tree-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html#loss)
+
 [![Problem-solving panel with a fishbone diagram and 5 Whys chain, and an 8D tracker with eight step tiles](docs/board-problem-solving-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html#rca)
 
 The Related tools panel at the foot of the board links each panel to a fuller tool in the portfolio, and to the problem-solving and risk pages in this repository: the process FMEA, fault tree analysis, Red X search, DMAIC project and bowtie.
