@@ -1000,6 +1000,10 @@ test.describe('tool-guide.html', () => {
     await expect(answer.locator('.tool')).toHaveText('Pareto analysis');
     await expect(answer.getByRole('link')).toHaveAttribute('href', 'board.html#h-dt');
 
+    await page.getByRole('button', { name: /^Find out why OEE has fallen/ }).click();
+    await expect(answer.locator('.tool')).toHaveText('OEE loss tree');
+    await expect(answer.getByRole('link')).toHaveAttribute('href', 'board.html#loss');
+
     await page.getByRole('button', { name: /^Find the cause of a problem/ }).click();
     await expect(answer).toHaveCount(0);
     await expect(page.locator('#q2-cause')).toBeVisible();
@@ -1032,6 +1036,10 @@ test.describe('tool-guide.html', () => {
         await expect(page.locator('#answer .tool')).not.toBeEmpty();
       }
       if (!q2s) await expect(page.locator('#answer .tool')).toHaveText('DMAIC project');
+    }
+    for (const [q1, tool] of [['Decide where to focus', 'Pareto analysis'], ['Find out why OEE has fallen', 'OEE loss tree']]) {
+      await page.getByRole('button', { name: new RegExp('^' + q1) }).click();
+      await expect(page.locator('#answer .tool')).toHaveText(tool);
     }
   });
 });
