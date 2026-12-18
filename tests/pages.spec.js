@@ -312,8 +312,7 @@ test.describe('bowtie.html risk matrix', () => {
 
 test.describe('fta.html voting gate and common cause', () => {
   async function editFromList(page, name) {
-    const list = page.locator('details.tbl');
-    if (!(await list.evaluate((d) => d.open))) await list.locator('summary').click();
+    await page.locator('#viewList').click();
     await page.locator('#outline').getByRole('button', { name }).click();
   }
 
@@ -321,7 +320,7 @@ test.describe('fta.html voting gate and common cause', () => {
     await open(page, 'fta');
     // Checked by brute force over all 2^11 states of the 11 basic events: 1.81 × 10^-4.
     await expect(page.locator('#summary')).toContainText('about 1 in 5,517');
-    await expect(page.locator('#outline')).toContainText('Two of three pressure transducers fail to trip (2-out-of-3 voting gate, P = 1.2 × 10⁻³)');
+    await expect(page.locator('#outline')).toContainText('Two of three pressure transducers fail to trip 2-out-of-3 voting gate · P = 1.2 × 10⁻³');
     const rows = page.locator('#tCut tbody tr');
     await expect(rows).toHaveCount(12);
     await expect(page.locator('#tCut')).toContainText('B8 Transducer PT1 fails to trip AND B9 Transducer PT2 fails to trip');
@@ -338,7 +337,7 @@ test.describe('fta.html voting gate and common cause', () => {
     await dlg.getByLabel('k: inputs needed').fill('3');
     await dlg.locator('button.primary').click();
     // 3 of 3: (0.009)^3 independent, or the 0.001 common cause.
-    await expect(page.locator('#outline')).toContainText('(3-out-of-3 voting gate, P = 1 × 10⁻³)');
+    await expect(page.locator('#outline')).toContainText('3-out-of-3 voting gate · P = 1 × 10⁻³');
     for (const name of [/^B9 · Transducer PT2/, /^B10 · Transducer PT3/]) {
       await editFromList(page, name);
       await dlg.getByLabel('Common-cause group').fill('');
@@ -468,8 +467,8 @@ test.describe('imports and saved data that cannot be shown', () => {
       const file = info.outputPath('broken.json');
       require('fs').writeFileSync(file, JSON.stringify(BROKEN[name]));
       await page.locator('input[type=file]').setInputFiles(file);
-      // The FMEA answers inside its File and data menu; the fault tree in a banner.
-      await expect(page.locator(name === 'fmea' ? '#fMsg' : '.banner').first()).toContainText('nothing was changed');
+      // Both answer inside their File and data menu.
+      await expect(page.locator('#fMsg')).toContainText('nothing was changed');
       expect(await page.evaluate((k) => localStorage.getItem(k), KEYS[name])).toBeNull();
       expect(errors).toEqual([]);
     });
@@ -595,8 +594,7 @@ test.describe('CSV downloads of the tables', () => {
 test.describe('fta.html failure rates and larger trees', () => {
   test('works out a basic event probability from a failure rate and an exposure time', async ({ page }) => {
     await open(page, 'fta');
-    const list = page.locator('details.tbl');
-    if (!(await list.evaluate((d) => d.open))) await list.locator('summary').click();
+    await page.locator('#viewList').click();
     await page.locator('#outline').getByRole('button', { name: /^B6 · Under-press/ }).click();
     const dlg = page.locator('dialog[open]');
     await dlg.getByLabel('Probability from').selectOption('rate');

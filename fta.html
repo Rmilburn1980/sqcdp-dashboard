@@ -221,10 +221,101 @@ dialog .wide { grid-column: 1 / -1; }
 }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 </style>
+<style id="ftHub">
+/* Fault tree page only: hub header, File and data menu, diagram or list view, 12px minimum text, 44px targets */
+.hubtop{position:relative;z-index:30;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:10px 20px;background:#0b0e24;border-bottom:1px solid #343a7a}
+.hubtop nav.hublinks{display:flex;flex-wrap:wrap;gap:8px}
+.hubtop .hub{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #454b92;border-radius:8px;color:#22d3ee;text-decoration:none;font-weight:600;font-size:14px}
+.hubtop .hub:hover{border-color:#22d3ee}
+header.board-head .meta.links a{display:inline-flex;align-items:center;min-height:44px}
+:focus-visible{outline:3px solid #ffd27a!important;outline-offset:2px}
+.skip:focus{min-height:44px;display:inline-flex;align-items:center}
+.btn,.btn.small{min-height:44px;min-width:44px}
+.toolbar{position:relative;z-index:20}
+.filemenu{position:relative}
+.filemenu>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;list-style:none}
+.filemenu>summary::-webkit-details-marker{display:none}
+.filemenu>summary::after{content:"\25BE";font-size:12px}
+.filemenu[open]>summary::after{content:"\25B4"}
+.filemenu>summary:hover{border-color:var(--brand)}
+.fm-pop{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:min(380px,calc(100vw - 32px));display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid #454b92;border-radius:12px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.fm-pop .fh{margin:0;color:var(--ink-2);font-size:13px;line-height:1.45}
+.fm-pop hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.fm-pop>.btn{text-align:left;width:100%;justify-content:flex-start}
+.fm-pop label.btn{display:flex;align-items:center;cursor:pointer}
+.fm-pop .btn.danger{color:var(--bad-ink)}
+.fm-pop .msg p{margin:4px 0 8px;color:var(--ink);line-height:1.45}
+.fm-pop .msg .err{color:var(--bad-ink);font-weight:600}
+.fm-pop .msg .btns{display:flex;gap:8px;flex-wrap:wrap}
+.fm-pop .msg:empty{display:none}
+.tile .name{font-size:12px}
+table.data .why{font-size:12px}
+.about summary{padding:11px 0}
+.related li a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:0}
+dialog input,dialog select{min-height:44px}
+/* Diagram or list */
+.tv-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 8px}
+.tv-switch{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tv-switch .btn{border:0;border-radius:0;background:var(--surface-2);color:var(--ink-2);font-weight:600;padding:8px 16px}
+.tv-switch .btn+.btn{border-left:1px solid var(--line)}
+.tv-switch .btn[aria-pressed="true"]{background:color-mix(in srgb,var(--brand) 22%,var(--surface));color:var(--ink)}
+.tv-hint{color:var(--ink-2);font-size:13px;margin:0}
+.tree-wrap{max-height:none}
+.tree-wrap.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
+.tree-wrap text{font-size:12px}
+.node .pv,.node .gt,.node .code,.node .ccft{font-size:12px}
+.node:focus-visible{outline:none!important}
+.node:focus-visible .box{stroke:#ffd27a;stroke-width:3}
+.outline{margin-top:4px}
+.outline ul{list-style:none;margin:0;padding:0}
+.outline ul ul{margin-left:9px;padding-left:12px;border-left:1px solid var(--line)}
+.outline li{margin:0;font-size:14px}
+.outline .linkish{display:block;width:100%;min-height:44px;padding:6px 0;text-decoration:none}
+.outline .ol1{display:block;font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.outline .linkish:hover .ol1{color:var(--brand)}
+.outline .ol2{display:block;color:var(--ink-2);font-size:13px}
+.outline .hot .ol2{color:var(--bad-ink)}
+/* Cut sets: each event on its own chip; on phones a card per cut set */
+#tCut td:last-child{white-space:nowrap}
+#tImp tbody th{font-size:14px;color:var(--ink)}
+.cs-ev{display:inline-block;padding:2px 8px;margin:2px 0;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);line-height:1.35}
+.cs-ev b{color:var(--brand)}
+.cs-and{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--ink-2)}
+.cs-cards{display:none;list-style:none;margin:0;padding:0}
+.csc{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 10px;background:var(--surface-2)}
+.csc-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-variant-numeric:tabular-nums}
+.csc-n{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--brand);font-weight:800}
+.csc-m{margin:6px 0 8px;color:var(--ink-2);font-size:14px}
+.csc-lead{margin:0 0 4px;color:var(--ink-2);font-size:13px}
+.csc ul{list-style:none;margin:0;padding:0}
+.csc li{padding:4px 0;border-top:1px solid var(--line);font-size:14px}
+.csc li:first-child{border-top:0}
+.csc li b{color:var(--brand);margin-right:4px}
+.ph-more{display:none}
+@media (max-width:700px){
+  .ph-more{display:block;width:100%;margin-top:4px}
+  .ph-more[hidden]{display:none}
+  .cs-cards:not(.all)>li:nth-child(n+6){display:none}
+  #tImp:not(.all) tbody tr:nth-child(n+6){display:none}
+  #tCutWrap{display:none}
+  .cs-cards{display:block}
+  .toolbar .note:not(.blocked){display:none}
+  #tImp thead{display:none}
+  #tImp,#tImp tbody,#tImp tr,#tImp th,#tImp td{display:block;width:auto}
+  #tImp tr{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:var(--surface-2)}
+  #tImp th,#tImp td{border:0;padding:3px 0;text-align:left}
+  #tImp td.num{text-align:left;white-space:normal}
+  #tImp td[data-label]::before{content:attr(data-label) ": ";color:var(--ink-2)}
+  .filemenu{position:static}
+  .fm-pop{left:0;right:0;width:auto;max-width:380px}
+}
+@media (max-width:430px){.hubtop{padding:10px 12px}.hubtop .lg{display:none}}
+@media print{.hubtop,.filemenu,.tv-bar,.ph-more,#treeList,.cs-cards{display:none!important}#treeDiagram{display:block!important}#tCutWrap{display:block!important}.tree-wrap.more{-webkit-mask-image:none;mask-image:none}}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the fault tree</a>
-<a class="hubbar no-print" href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
+<div class="hubtop no-print"><nav class="hublinks" aria-label="Portfolio"><a class="hub" href="board.html"><span>SQCDP <span class="lg">production </span>board</span></a><a class="hub" href="https://rmilburn1980.github.io/"><span>Back to <span class="lg">portfolio </span>hub</span></a></nav></div>
 <div class="stripe" aria-hidden="true"></div>
 <div class="wrap">
   <header class="board-head">
@@ -233,18 +324,25 @@ dialog .wide { grid-column: 1 / -1; }
       <h1>Fault tree analysis</h1>
       <div class="meta" id="meta"></div>
     </div>
-    <div class="meta"><a href="fmea.html">Process FMEA</a><a href="board.html">SQCDP production board</a></div>
+    <div class="meta links no-print"><a href="fmea.html">Process FMEA</a></div>
   </header>
 
   <div class="toolbar" role="toolbar" aria-label="Fault tree tools">
     <button class="btn primary" type="button" id="btnTop">Edit top event</button>
     <button class="btn" type="button" id="btnMeta">Fault tree details</button>
     <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
-    <button class="btn" type="button" id="btnExport">Export data</button>
-    <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
-    <input type="file" id="fileImport" accept="application/json,.json" hidden>
-    <button class="btn" type="button" id="btnPrint">Print</button>
-    <button class="btn" type="button" id="btnReset">Reset to example</button>
+    <details class="filemenu" id="fileMenu"><summary>File and data</summary>
+      <div class="fm-pop">
+        <p class="fh">This fault tree is saved only in this browser on this device. Save a backup file to keep a copy you can move or restore.</p>
+        <button class="btn" type="button" id="btnExport">Save a backup (JSON)</button>
+        <label class="btn" for="fileImport">Load a backup</label>
+        <input type="file" id="fileImport" accept="application/json,.json" hidden>
+        <button class="btn" type="button" id="btnPrint">Print</button>
+        <hr>
+        <button class="btn danger" type="button" id="btnReset">Replace with the example</button>
+        <div class="msg" id="fMsg" role="status"></div>
+      </div>
+    </details>
     <span class="note" id="saveNote">Data is saved in this browser only.</span>
   </div>
   <div id="banners"></div>
@@ -257,28 +355,40 @@ dialog .wide { grid-column: 1 / -1; }
       <section class="card span-12" aria-labelledby="h-tree">
         <div class="head"><h2 id="h-tree"><span class="tag" aria-hidden="true">⊥</span><span>Fault tree: <span id="topName"></span></span></h2></div>
         <p class="desc">Read it from the top down: each event happens when its gate's inputs do. Select any event to edit it, add inputs under it or delete it. P is the probability of each event, assuming the basic events are independent apart from the common-cause groups.</p>
+        <div class="tv-bar">
+          <div class="tv-switch" role="group" aria-label="Show the tree as">
+            <button class="btn" type="button" id="viewDiagram" aria-pressed="true">Diagram</button>
+            <button class="btn" type="button" id="viewList" aria-pressed="false">List</button>
+          </div>
+          <p class="tv-hint" id="treeHint" hidden>The tree is wider than this screen: scroll it sideways, or choose List.</p>
+        </div>
+        <div id="treeDiagram">
         <div class="tree-wrap" id="tree"></div>
         <div class="tkey" aria-hidden="true">
           <span><svg width="30" height="28"><path d="M1 27V14A14 13 0 0 1 29 14V27Z" fill="color-mix(in srgb, #8b5cf6 30%, #12143a)" stroke="#8b5cf6" stroke-width="1.5"/></svg>AND gate: needs all its inputs</span>
           <span><svg width="30" height="28"><path d="M1 27Q15 19 29 27Q27 9 15 1Q3 9 1 27Z" fill="color-mix(in srgb, #8b5cf6 30%, #12143a)" stroke="#8b5cf6" stroke-width="1.5"/></svg>OR gate: any one input is enough</span>
-          <span><svg width="30" height="28"><path d="M1 27Q15 19 29 27Q27 9 15 1Q3 9 1 27Z" fill="color-mix(in srgb, #8b5cf6 30%, #12143a)" stroke="#8b5cf6" stroke-width="1.5"/><text x="15" y="21" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">2/3</text></svg>Voting gate: needs k of its n inputs</span>
+          <span><svg width="30" height="28"><path d="M1 27Q15 19 29 27Q27 9 15 1Q3 9 1 27Z" fill="color-mix(in srgb, #8b5cf6 30%, #12143a)" stroke="#8b5cf6" stroke-width="1.5"/><text x="15" y="21" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">2/3</text></svg>Voting gate: needs k of its n inputs</span>
           <span><svg width="30" height="30"><circle cx="15" cy="15" r="13" fill="color-mix(in srgb, #22d3ee 18%, #12143a)" stroke="#22d3ee" stroke-width="1.5"/></svg>Basic event, with a probability</span>
           <span><svg width="30" height="30"><circle cx="15" cy="15" r="13" fill="color-mix(in srgb, #22d3ee 18%, #12143a)" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="4 2"/></svg>Basic event in a common-cause group</span>
           <span><svg width="30" height="30"><circle cx="15" cy="15" r="13" fill="color-mix(in srgb, #EF4444 30%, #12143a)" stroke="#EF4444" stroke-width="1.5"/></svg>Basic event in half or more of the risk</span>
         </div>
-        <details class="tbl"><summary>Show the tree as a list</summary><div class="outline" id="outline"></div></details>
+        </div>
+        <div id="treeList" hidden><div class="outline" id="outline"></div></div>
       </section>
 
-      <section class="card span-7" aria-labelledby="h-cut">
+      <section class="card span-12" aria-labelledby="h-cut">
         <div class="head"><h2 id="h-cut"><span class="tag" aria-hidden="true">∩</span>Minimal cut sets</h2><button class="btn small" type="button" data-csv="tCut" data-name="fault-tree-cut-sets" aria-label="Download the cut sets as CSV">CSV</button></div>
         <p class="desc">The smallest combinations of basic events that cause the top event, most likely first. A cut set of one event is a single-point failure.</p>
-        <div class="scroll-x"><table class="data" id="tCut"></table></div>
+        <div class="scroll-x" id="tCutWrap"><table class="data" id="tCut"></table></div>
+        <ol class="cs-cards" id="csCards" aria-label="Minimal cut sets, most likely first"></ol>
+        <button class="btn ph-more" type="button" id="csMore" aria-controls="csCards" aria-expanded="false" hidden></button>
       </section>
 
-      <section class="card span-5" aria-labelledby="h-imp">
+      <section class="card span-12" aria-labelledby="h-imp">
         <div class="head"><h2 id="h-imp"><span class="tag" aria-hidden="true">%</span>Where the risk comes from</h2><button class="btn small" type="button" data-csv="tImp" data-name="fault-tree-basic-events" aria-label="Download the basic events as CSV">CSV</button></div>
         <p class="desc">Each basic event's share of the total, from the cut sets it is in. Reducing the largest shares, or an event that is in every cut set, cuts the most risk.</p>
         <div class="scroll-x"><table class="data" id="tImp"></table></div>
+        <button class="btn ph-more" type="button" id="impMore" aria-controls="tImp" aria-expanded="false" hidden></button>
       </section>
     </div>
 
@@ -725,7 +835,7 @@ function renderSummary() {
 }
 
 /* tree drawing */
-var BW = 150, BH = 62, GAP = 14, LEVEL = 138;
+var BW = 150, BH = 74, GAP = 10, LEVEL = 152, MINBW = 120, MAXBW = 170;
 function gatePath(g, x, y) {
   // symbol 28 wide, 26 tall, output at top (y), inputs at bottom (y + 26)
   if (g === "and") return "M" + (x - 14) + " " + (y + 26) + "V" + (y + 13) + "A14 13 0 0 1 " + (x + 14) + " " + (y + 13) + "V" + (y + 26) + "Z";
@@ -736,9 +846,9 @@ function layout() {
   function walk(n, depth) {
     maxDepth = Math.max(maxDepth, depth);
     var ks = n.kind === "basic" ? [] : kids(n.id);
-    if (!ks.length) { pos[n.id] = { x: cursor + BW / 2, d: depth }; cursor += BW + GAP; return; }
+    if (!ks.length) { pos[n.id] = { x: cursor + BW / 2, d: depth, lo: cursor + BW / 2, hi: cursor + BW / 2 }; cursor += BW + GAP; return; }
     ks.forEach(function (k) { walk(k, depth + 1); });
-    pos[n.id] = { x: (pos[ks[0].id].x + pos[ks[ks.length - 1].id].x) / 2, d: depth };
+    pos[n.id] = { x: (pos[ks[0].id].x + pos[ks[ks.length - 1].id].x) / 2, d: depth, lo: pos[ks[0].id].lo, hi: pos[ks[ks.length - 1].id].hi };
   }
   walk(root(), 0);
   return { pos: pos, w: Math.max(cursor - GAP, BW), h: (maxDepth + 1) * LEVEL };
@@ -758,37 +868,42 @@ function nodeDesc(n) {
 }
 function drawTree() {
   var box = $("#tree"); box.textContent = "";
+  // Boxes as wide as the space allows, between MINBW and MAXBW; below MINBW the diagram scrolls sideways.
+  var avail = box.clientWidth - 16 - 20;
+  BW = avail > 0 ? Math.max(MINBW, Math.min(MAXBW, Math.floor((avail + GAP) / leafCount(root())) - GAP)) : MINBW;
   var L = layout(), pad = 10, W = L.w + pad * 2, H = L.h + 10;
-  var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "Fault tree. Select an event to edit it. The same tree is in the list below." });
+  var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "Fault tree. Select an event to edit it. The same tree is in the List view." });
   var share = {}; A.imp.forEach(function (x) { share[x.e.key] = x; });
   S.nodes.forEach(function (n) {
     var P = L.pos[n.id]; if (!P) return;
     var cx = P.x + pad, y = P.d * LEVEL + 6, ks = n.kind === "basic" ? [] : kids(n.id);
     // connectors to children
     if (ks.length) {
-      var gy = y + BH + 10, busY = gy + 26 + 12;
+      var gy = y + BH + 8, busY = gy + 34 + 14;
       svg.appendChild(sv("line", { class: "wire", x1: cx, y1: y + BH, x2: cx, y2: gy }));
-      svg.appendChild(sv("line", { class: "wire", x1: cx, y1: gy + 26 - (n.gate === "and" ? 0 : 4), x2: cx, y2: busY }));
+      svg.appendChild(sv("line", { class: "wire", x1: cx, y1: gy + 34 - (n.gate === "and" ? 0 : 5), x2: cx, y2: busY }));
       var xs = ks.map(function (k) { return L.pos[k.id].x + pad; });
       svg.appendChild(sv("line", { class: "wire", x1: Math.min.apply(null, xs.concat(cx)), x2: Math.max.apply(null, xs.concat(cx)), y1: busY, y2: busY }));
       xs.forEach(function (x) { svg.appendChild(sv("line", { class: "wire", x1: x, y1: busY, x2: x, y2: (P.d + 1) * LEVEL + 6 })); });
     }
     var g = sv("g", { class: "node " + n.kind + (n.parent === null ? " top" : ""), tabindex: 0, role: "button", "aria-label": nodeDesc(n) + " Select to edit." });
-    g.appendChild(sv("rect", { class: "box", x: cx - BW / 2, y: y, width: BW, height: BH, rx: 7 }));
-    var lines = wrap(n.label || "Untitled", 24, 3);
-    lines.forEach(function (l, i) { g.appendChild(sv("text", { class: "lbl", x: cx, y: y + 16 + i * 13, "text-anchor": "middle" }, l)); });
-    g.appendChild(sv("text", { class: "pv", x: cx, y: y + BH - 7, "text-anchor": "middle" }, "P = " + fmtP(A.nodeP[n.id])));
+    // An event above several inputs can be wider than one box, as long as it stays over its own inputs.
+    var bw = ks.length ? Math.min(BW * 1.6, BW + 2 * Math.min(P.x - P.lo, P.hi - P.x)) : BW;
+    g.appendChild(sv("rect", { class: "box", x: cx - bw / 2, y: y, width: bw, height: BH, rx: 7 }));
+    var lines = wrapPx(n.label || "Untitled", bw - 14, 3);
+    lines.forEach(function (l, i) { g.appendChild(sv("text", { class: "lbl", x: cx, y: y + 18 + i * 15, "text-anchor": "middle" }, l)); });
+    g.appendChild(sv("text", { class: "pv", x: cx, y: y + BH - 9, "text-anchor": "middle" }, "P = " + fmtP(A.nodeP[n.id])));
     if (n.kind === "basic") {
-      var cy = y + BH + 22;
-      g.appendChild(sv("line", { class: "wire", x1: cx, y1: y + BH, x2: cx, y2: cy - 14 }));
+      var cy = y + BH + 24;
+      g.appendChild(sv("line", { class: "wire", x1: cx, y1: y + BH, x2: cx, y2: cy - 16 }));
       var imp = share[keyOf(n)], hot = imp && imp.share >= 0.5;
-      g.appendChild(sv("circle", { class: "bev" + (hot ? " hot" : "") + (n.ccf ? " ccf" : ""), cx: cx, cy: cy, r: 14 }));
-      g.appendChild(sv("text", { class: "code", x: cx, y: cy + 4, "text-anchor": "middle" }, n.code || "?"));
-      if (n.ccf) g.appendChild(sv("text", { class: "ccft", x: cx, y: cy + 28, "text-anchor": "middle" }, "Group " + n.ccf + ", β " + fmtN(S.ccf[n.ccf] ? S.ccf[n.ccf].beta : 0.1, 2)));
+      g.appendChild(sv("circle", { class: "bev" + (hot ? " hot" : "") + (n.ccf ? " ccf" : ""), cx: cx, cy: cy, r: 16 }));
+      g.appendChild(sv("text", { class: "code", x: cx, y: cy + 4.5, "text-anchor": "middle" }, n.code || "?"));
+      if (n.ccf) g.appendChild(sv("text", { class: "ccft", x: cx, y: cy + 32, "text-anchor": "middle" }, "Group " + n.ccf + ", β " + fmtN(S.ccf[n.ccf] ? S.ccf[n.ccf].beta : 0.1, 2)));
     } else {
-      g.appendChild(sv("path", { class: "gate " + (ks.length ? "" : "empty"), d: gatePath(n.gate, cx, y + BH + 10) }));
-      g.appendChild(sv("text", { class: "gt", x: cx, y: y + BH + 30, "text-anchor": "middle" }, n.gate === "and" ? "AND" : n.gate === "vote" ? voteK(n, Math.max(1, ks.length)) + "/" + ks.length : "OR"));
-      if (!ks.length) g.appendChild(sv("text", { class: "need", x: cx, y: y + BH + 52, "text-anchor": "middle" }, "Needs inputs"));
+      g.appendChild(sv("path", { class: "gate " + (ks.length ? "" : "empty"), d: gatePath36(n.gate, cx, y + BH + 8) }));
+      g.appendChild(sv("text", { class: "gt", x: cx, y: y + BH + 8 + 27, "text-anchor": "middle" }, n.gate === "and" ? "AND" : n.gate === "vote" ? voteK(n, Math.max(1, ks.length)) + "/" + ks.length : "OR"));
+      if (!ks.length) g.appendChild(sv("text", { class: "need", x: cx, y: y + BH + 58, "text-anchor": "middle" }, "Needs inputs"));
     }
     g.appendChild(sv("title", {}, nodeDesc(n)));
     g.addEventListener("click", function () { editNode(n.id); });
@@ -796,13 +911,53 @@ function drawTree() {
     svg.appendChild(g);
   });
   box.appendChild(svg);
+  treeCue();
+}
+function leafCount(n) { var ks = n.kind === "basic" ? [] : kids(n.id); return ks.length ? ks.reduce(function (a, k) { return a + leafCount(k); }, 0) : 1; }
+/* The gate symbols at 36 by 34, so a 12px AND, OR or k/n fits inside. */
+function gatePath36(g, x, y) {
+  if (g === "and") return "M" + (x - 18) + " " + (y + 34) + "V" + (y + 17) + "A18 17 0 0 1 " + (x + 18) + " " + (y + 17) + "V" + (y + 34) + "Z";
+  return "M" + (x - 18) + " " + (y + 34) + "Q" + x + " " + (y + 24) + " " + (x + 18) + " " + (y + 34) + "Q" + (x + 15) + " " + (y + 10) + " " + x + " " + y + "Q" + (x - 15) + " " + (y + 10) + " " + (x - 18) + " " + (y + 34) + "Z";
+}
+/* Wrap a label to a width in pixels, measured in the page's own font at 12px. */
+function wrapPx(text, maxPx, lines) {
+  var c = wrapPx.c || (wrapPx.c = document.createElement("canvas").getContext("2d"));
+  c.font = "600 12px " + getComputedStyle(document.body).fontFamily;
+  function w(t) { return c.measureText(t).width; }
+  var words = String(text || "").split(/\s+/).filter(Boolean), out = [], cur = "";
+  words.forEach(function (x) { var t = cur ? cur + " " + x : x; if (cur && w(t) > maxPx) { out.push(cur); cur = x; } else cur = t; });
+  if (cur) out.push(cur);
+  if (out.length > lines) {
+    out = out.slice(0, lines);
+    var last = out[lines - 1] + "…";
+    while (w(last) > maxPx && last.indexOf(" ") > 0) last = last.replace(/\s+\S+…$/, "…");
+    out[lines - 1] = last;
+  }
+  return out;
+}
+/* A fade on the right edge and a note while there is more of the diagram to scroll to. */
+function treeCue() {
+  var t = $("#tree"); if (!t) return;
+  var wide = t.scrollWidth - t.clientWidth > 2;
+  t.classList.toggle("more", wide && t.scrollWidth - t.clientWidth - t.scrollLeft > 2);
+  $("#treeHint").hidden = !wide || $("#treeDiagram").hidden;
+}
+/* Diagram or List. Phones start on the list; the choice lasts until the page is reloaded. */
+function setView(v) {
+  var list = v === "list";
+  $("#treeDiagram").hidden = list; $("#treeList").hidden = !list;
+  $("#viewDiagram").setAttribute("aria-pressed", String(!list)); $("#viewList").setAttribute("aria-pressed", String(list));
+  if (!list && A) drawTree(); else treeCue();
 }
 function renderOutline() {
   var box = $("#outline"); box.textContent = "";
   function li(n) {
     var ks = n.kind === "basic" ? [] : kids(n.id);
-    var head = n.kind === "basic" ? (n.code ? n.code + " · " : "") + n.label + " (basic event, P = " + fmtP(A.nodeP[n.id]) + ")" : n.label + " (" + gateName(n) + " gate, P = " + fmtP(A.nodeP[n.id]) + ")";
-    var item = el("li", null, [el("button", { class: "linkish", type: "button", text: head, onclick: function () { editNode(n.id); } })]);
+    var name = n.kind === "basic" ? (n.code ? n.code + " · " : "") + n.label : n.label;
+    var kind = n.kind === "basic" ? "Basic event" : (n.parent === null ? "Top event, " : "") + gateName(n) + " gate";
+    var imp = n.kind === "basic" && A.imp.filter(function (x) { return x.e.key === keyOf(n); })[0], hot = imp && imp.share >= 0.5;
+    var item = el("li", hot ? { class: "hot" } : null, [el("button", { class: "linkish", type: "button", onclick: function () { editNode(n.id); } }, [
+      el("span", { class: "ol1", text: name }), " ", el("span", { class: "ol2", text: kind + " · P = " + fmtP(A.nodeP[n.id]) + (hot ? " · " + Math.round(imp.share * 100) + "% of the risk" : "") })])]);
     if (ks.length) { var ul = el("ul"); ks.forEach(function (k) { ul.appendChild(li(k)); }); item.appendChild(ul); }
     return item;
   }
@@ -819,12 +974,44 @@ function renderCutSets() {
   A.sets.forEach(function (x, i) {
     var sh = x.p / A.sumP;
     tb.appendChild(el("tr", null, [el("td", { class: "num", text: String(i + 1) }),
-      el("th", { scope: "row", style: "font-weight:500" }, [x.keys.map(evName).sort(function (p, q) { return p.localeCompare(q, "en", { numeric: true }); }).join(" AND ")]),
+      el("th", { scope: "row", style: "font-weight:500" }, csChips(x.keys)),
       el("td", { class: "num" }, x.keys.length === 1 ? [statusEl("bad", "1")] : [String(x.keys.length)]),
       el("td", { class: "num", text: fmtP(x.p) }),
       el("td", null, [el("span", { class: "meter", "aria-hidden": "true" }, [el("i", { style: "width:" + Math.max(1, Math.round(x.p / (mx || 1) * 100)) + "%" })]), " " + Math.round(sh * 100) + "%"])]));
   });
   t.appendChild(tb);
+  renderCsCards();
+}
+function csKeys(keys) { return keys.slice().sort(function (p, q) { return evName(p).localeCompare(evName(q), "en", { numeric: true }); }); }
+function csChips(keys) {
+  var out = [];
+  csKeys(keys).forEach(function (k, i) {
+    var e = A.ev.map[k];
+    if (i) out.push(" ", el("span", { class: "cs-and", text: "AND" }), " ");
+    out.push(el("span", { class: "cs-ev" }, e && e.code ? [el("b", { text: e.code }), " " + e.label] : [evName(k)]));
+  });
+  return out;
+}
+function renderCsCards() {
+  var ol = $("#csCards"); ol.textContent = "";
+  if (!A.sets.length) { ol.appendChild(el("li", { class: "csc", text: "No cut sets yet: add inputs down to basic events." })); return; }
+  var mx = A.sets[0].p;
+  A.sets.forEach(function (x, i) {
+    var n = x.keys.length, sh = Math.round(x.p / A.sumP * 100);
+    ol.appendChild(el("li", { class: "csc" }, [
+      el("div", { class: "csc-h" }, [el("span", { class: "csc-n", text: String(i + 1) }), n === 1 ? statusEl("bad", "Single-point failure") : el("span", { text: n + " events" }), el("span", { text: "P = " + fmtP(x.p) })]),
+      el("div", { class: "csc-m" }, [el("span", { class: "meter", "aria-hidden": "true" }, [el("i", { style: "width:" + Math.max(1, Math.round(x.p / (mx || 1) * 100)) + "%" })]), " " + sh + "% of the total"]),
+      n > 1 ? el("p", { class: "csc-lead", text: "All of these together:" }) : null,
+      el("ul", null, csKeys(x.keys).map(function (k) { var e = A.ev.map[k]; return el("li", null, e && e.code ? [el("b", { text: e.code }), e.label] : [evName(k)]); }))
+    ]));
+  });
+  moreLabel("#csMore", "#csCards");
+}
+/* On phones the cut sets and contributions show the top 5, with a button for the rest. */
+var MORE = { "#csMore": ["Show all {n} cut sets", "Show the 5 most likely"], "#impMore": ["Show all {n} basic events", "Show the 5 largest"] };
+function moreLabel(btn, box) {
+  var b = $(btn), x = $(box), n = btn === "#csMore" ? A.sets.length : A.imp.length, all = x.classList.contains("all");
+  b.hidden = n <= 5; b.textContent = MORE[btn][all ? 1 : 0].replace("{n}", n); b.setAttribute("aria-expanded", String(all));
 }
 function renderImportance() {
   var t = $("#tImp"); t.textContent = "";
@@ -835,12 +1022,13 @@ function renderImportance() {
     tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:500" }, [evName(x.e.key), x.all ? el("div", { class: "why", text: "In every cut set" }) : null, x.e.count > 1 ? el("div", { class: "why", text: "Appears in " + x.e.count + " places in the tree" }) : null,
       x.e.ccf ? el("div", { class: "why", text: "Independent part of " + fmtP(x.e.total) + "; the rest is the common cause" }) : null,
       x.e.isCcf ? el("div", { class: "why", text: "Shared by group " + x.e.group }) : null]),
-      el("td", { class: "num", text: fmtP(x.e.p) }), el("td", { class: "num", text: x.n + " of " + A.sets.length }),
-      el("td", null, [el("span", { class: "meter", "aria-hidden": "true" }, [el("i", { style: "width:" + Math.round(x.share * 100) + "%" })]), " " + Math.round(x.share * 100) + "%"]),
-      el("td", { text: x.e.src || "–" })]));
+      el("td", { class: "num", "data-label": "Probability", text: fmtP(x.e.p) }), el("td", { class: "num", "data-label": "Cut sets it is in", text: x.n + " of " + A.sets.length }),
+      el("td", { "data-label": "Contribution" }, [el("span", { class: "meter", "aria-hidden": "true" }, [el("i", { style: "width:" + Math.round(x.share * 100) + "%" })]), " " + Math.round(x.share * 100) + "%"]),
+      el("td", { "data-label": "Where the figure comes from", text: x.e.src || "–" })]));
   });
   if (!A.imp.length) tb.appendChild(el("tr", null, [el("td", { colspan: 5, text: "No basic events yet." })]));
   t.appendChild(tb);
+  moreLabel("#impMore", "#tImp");
 }
 
 /* ---------- causes sent from the FMEA ----------
@@ -871,7 +1059,15 @@ function checkHandoff() {
       });
     }],
     ["Not now", function (bb) { bb.remove(); }],
-    ["Discard", function (bb) { if (!confirm("Discard " + (q.length === 1 ? "the cause" : "the " + q.length + " causes") + " sent from the FMEA?")) return; dropHandoff(ids); bb.remove(); }]
+    ["Discard", function (bb) {
+      var p = bb.querySelector("p"), row = bb.querySelector("div");
+      p.textContent = "Discard " + (q.length === 1 ? "the cause" : "the " + q.length + " causes") + " sent from the FMEA? " + (q.length === 1 ? "It" : "They") + " cannot be got back.";
+      row.textContent = "";
+      var yes = el("button", { class: "btn small", type: "button", text: "Discard " + (q.length === 1 ? "it" : "them"), onclick: function () { dropHandoff(ids); bb.remove(); } });
+      row.appendChild(yes);
+      row.appendChild(el("button", { class: "btn small", type: "button", text: "Keep", onclick: function () { checkHandoff(); } }));
+      yes.focus();
+    }]
   ]);
   b.id = "handoff";
 }
@@ -947,7 +1143,7 @@ function editNode(id) {
   function addChild(k) {
     return el("button", { class: "btn", type: "button", text: k === "basic" ? "Add basic event" : "Add input event", onclick: function () {
       if (apply() === false) return;
-      if (n.kind === "basic") { alert("A basic event cannot have inputs. Change its type to an intermediate event first."); return; }
+      if (n.kind === "basic") { pHint.textContent = "A basic event cannot have inputs. Change its type to an intermediate event first."; return; }
       var c = k === "basic" ? { id: newId(), parent: n.id, kind: "basic", code: nextCode(), label: "New basic event", p: 0.01, src: "" } : { id: newId(), parent: n.id, kind: "event", gate: "or", label: "New event" };
       S.nodes.push(c); dlg.close(); commit(); editNode(c.id);
     } });
@@ -955,8 +1151,8 @@ function editNode(id) {
   if (n.kind !== "basic" || !ks.length) { extra.push(addChild("event")); extra.push(addChild("basic")); }
   if (!isTop) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () {
     var ids = subtree(n.id);
-    if (!confirm(ids.length > 1 ? "Delete “" + n.label + "” and the " + (ids.length - 1) + " event" + (ids.length === 2 ? "" : "s") + " under it?" : "Delete “" + n.label + "”?")) return;
     S.nodes = S.nodes.filter(function (o) { return ids.indexOf(o.id) < 0; }); dlg.close(); commit();
+    undoBar("Deleted “" + n.label + "”" + (ids.length > 1 ? " and the " + (ids.length - 1) + " event" + (ids.length === 2 ? "" : "s") + " under it." : "."));
   } }));
   openDialog(isTop ? "Edit top event" : n.kind === "basic" ? "Edit basic event" : "Edit event", body, apply, extra);
   // basic-only nodes: hide the add buttons until the type changes
@@ -1028,17 +1224,66 @@ function startUp() {
 /* ---------- toolbar ---------- */
 $("#btnMeta").addEventListener("click", editMeta);
 $("#btnTop").addEventListener("click", function () { editNode(root().id); });
-$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "fault-tree-" + (S.meta && S.meta.date || iso(new Date())) + ".json", "application/json"); });
+$("#btnExport").addEventListener("click", function () { backup(); fsay("Backup saved to your downloads."); });
 $("#fileImport").addEventListener("change", function () {
   var f = this.files[0]; if (!f) return; var input = this;
   f.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); accept(norm(d)); }
-    catch (e) { banner("That file is not fault tree data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
+    var d = null;
+    try { d = JSON.parse(txt); if (!valid(d)) throw new Error(); d = norm(d); } catch (e) { d = null; }
     input.value = "";
+    if (!d) { fsay("That file is not fault tree data exported from this page, so nothing was changed.", true); return; }
+    function go() {
+      try { accept(d); } catch (e2) { fsay("That file could not be shown, so nothing was changed.", true); return; }
+      $("#fileMenu").open = false; undoBar("Loaded “" + f.name + "”." + (mine ? " Your fault tree was saved as a backup first." : ""));
+    }
+    var mine = ownWork();
+    if (!mine) { go(); return; }
+    askInMenu("Replace this fault tree with “" + f.name + "”? Your current fault tree is saved as a backup first, and Undo puts it back.", "Replace", function () { backup(); go(); });
   });
 });
 $("#btnPrint").addEventListener("click", function () { window.print(); });
-$("#btnReset").addEventListener("click", function () { if (!confirm("Replace this fault tree with the example? Export first if you want to keep yours.")) return; S = example(); commit(); });
+$("#btnReset").addEventListener("click", function () {
+  if (!ownWork()) { fsay("This is already the example."); return; }
+  askInMenu("Replace this fault tree with the example? Your fault tree is saved as a backup first, and Undo puts it back.", "Replace with the example", function () {
+    backup(); S = example(); commit(); $("#fileMenu").open = false; undoBar("Replaced with the example. Your fault tree was saved as a backup first.");
+  }, $("#btnReset"));
+});
+/* File and data menu: messages and questions show inside the menu; Escape or a click outside closes it. */
+function ownWork() { return JSON.stringify(S) !== JSON.stringify(example()); }
+function backup() { download(JSON.stringify(S, null, 2), "fault-tree-" + (S.meta && S.meta.date || iso(new Date())) + ".json", "application/json"); }
+function fsay(t, err) {
+  var m = $("#fMsg"); m.textContent = "";
+  var p = el("p", { class: err ? "err" : "", text: t }); if (err) p.setAttribute("role", "alert");
+  m.appendChild(p); $("#fileMenu").open = true;
+}
+function askInMenu(text, okLabel, fn, back) {
+  var m = $("#fMsg"); m.textContent = ""; $("#fileMenu").open = true;
+  var ok = el("button", { class: "btn primary", type: "button", text: okLabel, onclick: function () { m.textContent = ""; fn(); } });
+  var no = el("button", { class: "btn", type: "button", text: "Cancel", onclick: function () { m.textContent = ""; if (back) back.focus(); } });
+  m.appendChild(el("p", { text: text })); m.appendChild(el("div", { class: "btns" }, [ok, no])); ok.focus();
+}
+function undoBar(text) {
+  var old = document.getElementById("undoNote"); if (old) old.remove();
+  var b = banner(text, [["Undo", function (bb) { bb.remove(); undo(); }], ["Dismiss", function (bb) { bb.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+  var u = b.querySelector("button"); if (u) u.focus({ preventScroll: true });
+}
+(function () {
+  var fm = $("#fileMenu");
+  fm.addEventListener("toggle", function () { if (!fm.open) $("#fMsg").textContent = ""; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && fm.open) { fm.open = false; fm.querySelector("summary").focus(); } });
+  document.addEventListener("click", function (e) { if (e.isTrusted && fm.open && !fm.contains(e.target)) fm.open = false; }, true);
+  $("#tree").addEventListener("scroll", treeCue, { passive: true });
+  $("#viewDiagram").addEventListener("click", function () { setView("diagram"); });
+  $("#viewList").addEventListener("click", function () { setView("list"); });
+  [["#csMore", "#csCards"], ["#impMore", "#tImp"]].forEach(function (m) {
+    $(m[0]).addEventListener("click", function () { var x = $(m[1]), all = x.classList.toggle("all"); moreLabel(m[0], m[1]); if (!all) x.scrollIntoView({ block: "nearest" }); });
+  });
+  // Redraw when the space for the diagram changes, and once the page's font has loaded.
+  var lastW = 0, t = null;
+  window.addEventListener("resize", function () { clearTimeout(t); t = setTimeout(function () { var w = $("#tree").clientWidth; if (A && w && w !== lastW) { lastW = w; drawTree(); } }, 150); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (A && !$("#treeDiagram").hidden) drawTree(); });
+})();
 window.addEventListener("storage", function (e) {
   if (e.key !== KEY || document.getElementById("tabWarn")) return;
   var b = banner("This fault tree was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
@@ -1047,7 +1292,8 @@ window.addEventListener("storage", function (e) {
 
 /* ---------- start ---------- */
 S = load();
-if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
+if (window.matchMedia && matchMedia("(max-width: 700px)").matches) setView("list");
+if (!storageOK) { $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Save a backup in File and data to keep them."; $("#saveNote").classList.add("blocked"); }
 startUp();
 checkHandoff();
 window.addEventListener("storage", function (e) { if (e.key === HANDOFF) checkHandoff(); });
