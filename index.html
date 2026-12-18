@@ -45,6 +45,28 @@
 </style>
 
 <link rel="stylesheet" href="https://rmilburn1980.github.io/theme.css">
+<style id="sqHub">
+.hubtop{position:relative;z-index:30;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:10px 20px;background:#0b0e24;border-bottom:1px solid #343a7a;font-family:'Special Gothic',system-ui,-apple-system,sans-serif}
+.hubtop nav.hublinks{display:flex;flex-wrap:wrap;gap:8px}
+.hubtop .hub{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #454b92;border-radius:8px;color:#22d3ee;text-decoration:none;font-weight:600;font-size:14px}
+.hubtop .hub:hover{border-color:#22d3ee}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffd27a!important;outline-offset:2px}
+#root button{min-height:44px;min-width:44px}
+#rmLogBox{color:#dcdbf2;background:#12143a;border-color:#454b92!important}
+#rmLogBox summary{color:#f2f1ff;padding:11px 0;min-height:44px;box-sizing:border-box}
+.rm-related ul{gap:0 18px!important}
+.rm-related a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}
+@media (max-width:560px){
+  .rm-4d thead{display:none}
+  .rm-4d table,.rm-4d tbody,.rm-4d tr,.rm-4d th,.rm-4d td{display:block}
+  .rm-4d tr{padding:10px 0;border-bottom:1px solid #2a2d5c}
+  .rm-4d th,.rm-4d td{border:0!important;padding:2px 0!important}
+  .rm-4d td:nth-of-type(1)::before{content:"What it asks: ";font-weight:700;color:#f1f5f9}
+  .rm-4d td:nth-of-type(2)::before{content:"Where this dashboard shows it: ";font-weight:700;color:#f1f5f9}
+}
+@media (max-width:430px){.hubtop{padding:10px 12px}.hubtop .lg{display:none}}
+@media print{.hubtop{display:none!important}}
+</style>
 <!-- rm-guard: if saved data cannot be read, keep a copy instead of letting the tool save over it; warn when another tab changes it -->
 <script>
 (function(){
@@ -184,7 +206,7 @@
 })();
 </script>
 </head>
-<body><nav aria-label="Portfolio" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:10px 20px;background:#11192B;border-bottom:1px solid #2A3A52;font-size:14px;font-weight:600;"><a href="https://rmilburn1980.github.io/" style="color:#00D9C0;text-decoration:none;">&larr; Back to portfolio hub</a><a href="board.html" style="color:#00D9C0;text-decoration:none;">SQCDP production board &rarr;</a></nav>
+<body><div class="hubtop"><nav class="hublinks" aria-label="Portfolio"><a class="hub" href="board.html"><span>SQCDP <span class="lg">production </span>board</span></a><a class="hub" href="https://rmilburn1980.github.io/">Back to portfolio hub</a></nav></div>
 
 <div id="loading">
   <div class="spinner"></div>
@@ -1122,14 +1144,14 @@ const Stat = ({
   color: color
 }), /*#__PURE__*/React.createElement("div", {
   style: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 700,
     color: C.text,
     marginBottom: 2
   }
 }, label), sub && /*#__PURE__*/React.createElement("div", {
   style: {
-    fontSize: 10,
+    fontSize: 12,
     color: C.muted
   }
 }, sub));
@@ -1146,7 +1168,7 @@ const SectionLabel = ({
 }, /*#__PURE__*/React.createElement("span", {
   style: {
     fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-    fontSize: 9,
+    fontSize: 12,
     color,
     letterSpacing: "0.18em",
     textTransform: "uppercase"
@@ -1700,7 +1722,7 @@ function UploadPanel({
         border: `1px solid ${color}55`,
         borderRadius: 8,
         color,
-        fontSize: 11,
+        fontSize: 12,
         fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
         letterSpacing: "0.06em",
         cursor: "pointer",
@@ -1712,7 +1734,7 @@ function UploadPanel({
         background: color + "33",
         borderRadius: 4,
         padding: "1px 7px",
-        fontSize: 9,
+        fontSize: 12,
         color
       }
     }, count, " upload", count > 1 ? "s" : "", " saved"));
@@ -1752,7 +1774,7 @@ function UploadPanel({
     style: {
       color,
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: 700,
       letterSpacing: "0.1em"
     }
@@ -1770,7 +1792,7 @@ function UploadPanel({
       border: `1px solid ${C.border}`,
       borderRadius: 6,
       color: C.muted,
-      fontSize: 10,
+      fontSize: 12,
       cursor: "pointer",
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif"
     }
@@ -1801,7 +1823,7 @@ function UploadPanel({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 10,
       letterSpacing: "0.1em"
@@ -1826,13 +1848,13 @@ function UploadPanel({
     }
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 11,
+      fontSize: 12,
       color: C.text,
       fontWeight: 600
     }
   }, "Default data"), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted
     }
   }, DEFAULTS[tabId][dataset]?.length ?? ", ", " rows · Original portfolio data")), /*#__PURE__*/React.createElement("button", {
@@ -1843,7 +1865,7 @@ function UploadPanel({
       border: `1px solid ${C.border}`,
       borderRadius: 6,
       color: C.muted,
-      fontSize: 10,
+      fontSize: 12,
       cursor: "pointer"
     }
   }, "Restore")), snapshots.map((snap, i) => /*#__PURE__*/React.createElement("div", {
@@ -1859,14 +1881,14 @@ function UploadPanel({
     }
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 11,
+      fontSize: 12,
       color: C.text,
       fontWeight: 600
     }
   }, snap.label, i === snapshots.length - 1 && /*#__PURE__*/React.createElement("span", {
     style: {
       marginLeft: 8,
-      fontSize: 9,
+      fontSize: 12,
       background: color + "33",
       color,
       borderRadius: 4,
@@ -1874,7 +1896,7 @@ function UploadPanel({
     }
   }, "ACTIVE")), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted
     }
   }, snap.rows.length, " rows · ", new Date(snap.ts).toLocaleString("en-GB"))), i !== snapshots.length - 1 && /*#__PURE__*/React.createElement("button", {
@@ -1885,7 +1907,7 @@ function UploadPanel({
       border: `1px solid ${C.border}`,
       borderRadius: 6,
       color: C.muted,
-      fontSize: 10,
+      fontSize: 12,
       cursor: "pointer"
     }
   }, "Restore"))))), /*#__PURE__*/React.createElement("div", {
@@ -1912,14 +1934,14 @@ function UploadPanel({
         border: `1px solid ${dataset === key ? color : C.border}`,
         background: dataset === key ? color + "22" : "none",
         color: dataset === key ? color : C.muted,
-        fontSize: 11,
+        fontSize: 12,
         cursor: "pointer",
         fontWeight: dataset === key ? 700 : 400
       }
     }, val.label, snaps.length > 0 && /*#__PURE__*/React.createElement("span", {
       style: {
         marginLeft: 6,
-        fontSize: 9,
+        fontSize: 12,
         color: dataset === key ? color : C.dim
       }
     }, "(", snaps.length, ")"));
@@ -1930,7 +1952,7 @@ function UploadPanel({
       padding: "10px 12px",
       marginBottom: 12,
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       lineHeight: 1.8
     }
@@ -1958,7 +1980,7 @@ function UploadPanel({
     style: {
       margin: "4px 0 0",
       color: C.text,
-      fontSize: 10,
+      fontSize: 12,
       whiteSpace: "pre-wrap"
     }
   }, current.example)), /*#__PURE__*/React.createElement("div", {
@@ -1968,7 +1990,7 @@ function UploadPanel({
       borderRadius: 8,
       padding: "8px 12px",
       marginBottom: 12,
-      fontSize: 11,
+      fontSize: 12,
       color: C.green
     }
   }, "🔒 Every push is saved as a new snapshot. Your existing data is never overwritten, you can restore any previous upload at any time."), /*#__PURE__*/React.createElement("div", {
@@ -1999,7 +2021,7 @@ function UploadPanel({
       borderRadius: 8,
       padding: "10px 12px",
       color: C.text,
-      fontSize: 11,
+      fontSize: 12,
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
       resize: "vertical",
       boxSizing: "border-box",
@@ -2019,7 +2041,7 @@ function UploadPanel({
       border: `1px solid ${C.border}`,
       borderRadius: 8,
       color: C.muted,
-      fontSize: 11,
+      fontSize: 12,
       cursor: "pointer",
       whiteSpace: "nowrap"
     }
@@ -2065,12 +2087,12 @@ function UploadPanel({
   }, "⬆ Push & Save ", preview.length, " rows"), error && /*#__PURE__*/React.createElement("span", {
     style: {
       color: C.red,
-      fontSize: 11
+      fontSize: 12
     }
   }, error), success && /*#__PURE__*/React.createElement("span", {
     style: {
       color: C.green,
-      fontSize: 11
+      fontSize: 12
     }
   }, success)), preview && /*#__PURE__*/React.createElement("div", {
     style: {
@@ -2080,14 +2102,14 @@ function UploadPanel({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 6
     }
   }, "Preview, ", preview.length, " rows (will be saved as new snapshot)"), /*#__PURE__*/React.createElement("table", {
     style: {
       borderCollapse: "collapse",
-      fontSize: 11,
+      fontSize: 12,
       width: "100%"
     }
   }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
@@ -2100,7 +2122,7 @@ function UploadPanel({
       padding: "6px 10px",
       textAlign: "left",
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 9,
+      fontSize: 12,
       color: C.accentL,
       letterSpacing: "0.08em",
       textTransform: "uppercase"
@@ -2121,7 +2143,7 @@ function UploadPanel({
     style: {
       padding: "5px 10px",
       color: C.muted,
-      fontSize: 10
+      fontSize: 12
     }
   }, "…and ", preview.length - 5, " more rows"))))));
 }
@@ -2149,12 +2171,12 @@ function ReportBars({ data, color }) {
       const hh = d.reports / top * (y1 - y0), hi = i === 0 || d === pk, x = x0 + i * bw + 3, cx = x + (bw - 6) / 2;
       return h("g", { key: i },
         h("rect", { x, y: y1 - hh, width: bw - 6, height: hh, rx: 3, fill: color, opacity: hi ? 1 : 0.4 }),
-        h("text", { x: cx, y: y1 - hh - 5, textAnchor: "middle", fontSize: hi ? 13 : 11.5, fontWeight: hi ? 800 : 500, fill: hi ? C.text : C.muted }, d.reports),
-        h("text", { x: cx, y: y1 + 14, textAnchor: "middle", fontSize: 11, fill: C.muted }, String(d.mo).split(" ")[0]));
+        h("text", { x: cx, y: y1 - hh - 5, textAnchor: "middle", fontSize: hi ? 13 : 12, fontWeight: hi ? 800 : 500, fill: hi ? C.text : C.muted }, d.reports),
+        h("text", { x: cx, y: y1 + 14, textAnchor: "middle", fontSize: 12, fill: C.muted }, String(d.mo).split(" ")[0]));
     }),
     h("line", { x1: x0, x2: x1, y1, y2: y1, stroke: C.border }),
-    h("text", { x: x0 + 3, y: y1 + 31, fontSize: 11, fill: C.muted }, "20" + String(first.mo).split(" ")[1]),
-    h("text", { x: x1 - 3, y: y1 + 31, textAnchor: "end", fontSize: 11, fill: C.muted }, "20" + String(last.mo).split(" ")[1]));
+    h("text", { x: x0 + 3, y: y1 + 31, fontSize: 12, fill: C.muted }, "20" + String(first.mo).split(" ")[1]),
+    h("text", { x: x1 - 3, y: y1 + 31, textAnchor: "end", fontSize: 12, fill: C.muted }, "20" + String(last.mo).split(" ")[1]));
 }
 const ACCIDENT_RATE = [{ label: "Aug 2024 to Mar 2025", v: 2.5, n: 20 }, { label: "Apr 2025 to Feb 2026", v: 1.5, n: 17 }];
 function AccidentBars({ color }) {
@@ -2163,7 +2185,7 @@ function AccidentBars({ color }) {
     ACCIDENT_RATE.map((r, i) => {
       const y = 4 + i * 46, w = r.v / 3 * 230;
       return h("g", { key: i },
-        h("text", { x: 2, y: y + 11, fontSize: 11, fill: C.muted }, r.label + " (" + r.n + " accidents)"),
+        h("text", { x: 2, y: y + 11, fontSize: 12, fill: C.muted }, r.label + " (" + r.n + " accidents)"),
         h("rect", { x: 2, y: y + 17, width: w, height: 16, rx: 4, fill: color, opacity: i ? 1 : 0.4 }),
         h("text", { x: w + 9, y: y + 30, fontSize: 13, fontWeight: 800, fill: C.text }, r.v + " a month"));
     }));
@@ -2174,10 +2196,10 @@ function ShareRing({ mine, total, next, color }) {
     h("circle", { cx: 46, cy: 48, r: R, fill: "none", stroke: color, strokeOpacity: 0.2, strokeWidth: 11 }),
     h("circle", { cx: 46, cy: 48, r: R, fill: "none", stroke: color, strokeWidth: 11, strokeDasharray: `${CIRC * mine / total} ${CIRC}`, transform: "rotate(-90 46 48)" }),
     h("text", { x: 46, y: 53, textAnchor: "middle", fontSize: 16, fontWeight: 800, fill: C.text }, pct + "%"),
-    h("text", { x: 104, y: 22, fontSize: 11, fill: C.muted }, "My reports"),
+    h("text", { x: 104, y: 22, fontSize: 12, fill: C.muted }, "My reports"),
     h("rect", { x: 104, y: 28, width: 150, height: 14, rx: 4, fill: color }),
     h("text", { x: 260, y: 40, fontSize: 13, fontWeight: 800, fill: C.text }, mine),
-    h("text", { x: 104, y: 64, fontSize: 11, fill: C.muted }, "Next highest reporter"),
+    h("text", { x: 104, y: 64, fontSize: 12, fill: C.muted }, "Next highest reporter"),
     h("rect", { x: 104, y: 70, width: 150 * next / mine, height: 14, rx: 4, fill: color, opacity: 0.4 }),
     h("text", { x: 104 + 150 * next / mine + 6, y: 82, fontSize: 13, fontWeight: 800, fill: C.text }, next));
 }
@@ -2205,7 +2227,7 @@ function QecBody({ rows }) {
       h("rect", { x: 52, y: 120, width: 15, height: 26, rx: 5, fill: "none", stroke: C.dim, strokeWidth: 2 }),
       h("rect", { x: 73, y: 120, width: 15, height: 26, rx: 5, fill: "none", stroke: C.dim, strokeWidth: 2 }),
       lab("neck", "Neck", 37, 78), lab("shoulder", "Shoulder", 62, 108), lab("back", "Back", 90, 94), lab("wrist", "Wrist", 119, 114)),
-    h("div", { style: { fontSize: 10, color: C.muted, marginTop: 4 } }, "Highest score recorded for each body area across the " + rows.length + " assessments."));
+    h("div", { style: { fontSize: 12, color: C.muted, marginTop: 4 } }, "Highest score recorded for each body area across the " + rows.length + " assessments."));
 }
 function PillarIcon({ id, color, size = 26 }) {
   const h = React.createElement, p = { fill: "none", stroke: color, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
@@ -2226,17 +2248,17 @@ function CostRunning({ rows, color }) {
   const d = rows.map(r => { t += Number(r.target) || 0; ac += Number(r.actual) || 0; return { mo: r.mo, Budget: t, Actual: ac }; });
   const gap = t - ac;
   return h(Card, { style: { marginBottom: 14 } },
-    h("div", { style: { fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif", fontSize: 10, color: C.muted, marginBottom: 12, letterSpacing: "0.1em" } }, "Running Total, Actual Scrap Against Budget"),
+    h("div", { style: { fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif", fontSize: 12, color: C.muted, marginBottom: 12, letterSpacing: "0.1em" } }, "Running Total, Actual Scrap Against Budget"),
     h(ResponsiveContainer, { width: "100%", height: 220 },
       h(LineChart, { data: d, margin: { top: 6, right: 12, bottom: 0, left: 0 } },
         h(CartesianGrid, { stroke: C.border, strokeDasharray: "3 3" }),
-        h(XAxis, { dataKey: "mo", tick: { fill: C.muted, fontSize: 10 } }),
-        h(YAxis, { tick: { fill: C.muted, fontSize: 10 }, tickFormatter: v => "£" + (v / 1000).toFixed(0) + "k" }),
+        h(XAxis, { dataKey: "mo", tick: { fill: C.muted, fontSize: 12 } }),
+        h(YAxis, { tick: { fill: C.muted, fontSize: 12 }, tickFormatter: v => "£" + (v / 1000).toFixed(0) + "k" }),
         h(Tooltip, { content: h(Tip, { prefix: "£" }) }),
-        h(Legend, { wrapperStyle: { color: C.muted, fontSize: 11 } }),
+        h(Legend, { wrapperStyle: { color: C.muted, fontSize: 12 } }),
         h(Line, { type: "linear", isAnimationActive: false, dataKey: "Budget", stroke: C.muted, strokeWidth: 2, strokeDasharray: "6 4", dot: { fill: C.muted, r: 3 } }),
         h(Line, { type: "linear", isAnimationActive: false, dataKey: "Actual", stroke: color, strokeWidth: 2.5, dot: { fill: color, r: 4 } }))),
-    h("div", { style: { fontSize: 11, color: C.muted, marginTop: 8 } }, "Actual spend started above budget in the first month and finished " + (gap >= 0 ? "£" + gap.toLocaleString("en-GB") + " under" : "£" + (-gap).toLocaleString("en-GB") + " over") + " the running budget."));
+    h("div", { style: { fontSize: 12, color: C.muted, marginTop: 8 } }, "Actual spend started above budget in the first month and finished " + (gap >= 0 ? "£" + gap.toLocaleString("en-GB") + " under" : "£" + (-gap).toLocaleString("en-GB") + " over") + " the running budget."));
 }
 
 const OVERVIEW_STATS = [{
@@ -2363,7 +2385,7 @@ function OverviewTab({
     }
   }, t.label.replace(/^., \s*/, "")), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted
     }
   }, t.id === "S" && "Near-miss culture, QEC ergonomic risk", t.id === "Q" && "FPY, fault reduction, action tracker", t.id === "C" && "Scrap reduction vs budget", t.id === "D" && "Production flow & throughput", t.id === "P" && "Skills matrix & competency growth")))));
@@ -2393,7 +2415,7 @@ function SafetyTab({
   }, /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 12,
       letterSpacing: "0.1em"
@@ -2404,7 +2426,7 @@ function SafetyTab({
   })), /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 10,
       letterSpacing: "0.1em"
@@ -2412,15 +2434,16 @@ function SafetyTab({
   }, "QEC Ergonomic Exposure Heat Map"), /*#__PURE__*/React.createElement("div", {
     tabIndex: 0,
     role: "region",
-    "aria-label": "Table, scrolls sideways",
+    "aria-label": "QEC scores by workstation",
     style: {
       overflowX: "auto"
     }
   }, /*#__PURE__*/React.createElement("table", {
+    className: "sqcdp-qec",
     style: {
       width: "100%",
       borderCollapse: "collapse",
-      fontSize: 11
+      fontSize: 12
     }
   }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
     style: {
@@ -2431,7 +2454,7 @@ function SafetyTab({
     style: {
       padding: "5px 8px",
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 8,
+      fontSize: 12,
       color: "#7EB8F7",
       letterSpacing: "0.08em",
       textTransform: "uppercase",
@@ -2443,20 +2466,22 @@ function SafetyTab({
       borderBottom: `1px solid ${C.border}44`
     }
   }, /*#__PURE__*/React.createElement("td", {
+    className: "qn",
     style: {
       padding: "4px 8px",
       color: C.text,
-      fontSize: 10,
-      whiteSpace: "nowrap"
+      fontSize: 12
     }
   }, op.name), /*#__PURE__*/React.createElement("td", {
+    className: "qb",
     style: {
       padding: "4px 8px",
       color: C.muted,
-      fontSize: 9
+      fontSize: 12
     }
   }, op.bay), [op.back, op.shoulder, op.wrist, op.neck].map((s, j) => /*#__PURE__*/React.createElement("td", {
     key: j,
+    "data-label": ["Back", "Shoulder", "Wrist", "Neck"][j],
     style: {
       padding: "3px 6px",
       textAlign: "center"
@@ -2466,7 +2491,7 @@ function SafetyTab({
       background: scoreColor(s) + "33",
       borderRadius: 5,
       padding: "2px 5px",
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: 800,
       color: scoreColor(s)
     }
@@ -2485,7 +2510,7 @@ function SafetyTab({
       display: "flex",
       alignItems: "center",
       gap: 4,
-      fontSize: 9,
+      fontSize: 12,
       color: C.muted
     }
   }, /*#__PURE__*/React.createElement("div", {
@@ -2503,7 +2528,7 @@ function SafetyTab({
   }, /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 12,
       letterSpacing: "0.1em"
@@ -2512,14 +2537,14 @@ function SafetyTab({
     color: color
   }), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginTop: 6
     }
   }, "By date of occurrence in the SafetyQube export.")), /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 12,
       letterSpacing: "0.1em"
@@ -2531,7 +2556,7 @@ function SafetyTab({
     color: color
   }), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginTop: 6
     }
@@ -2569,7 +2594,7 @@ function QualityTab({
   }, /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 12,
       letterSpacing: "0.1em"
@@ -2592,13 +2617,13 @@ function QualityTab({
     dataKey: "wk",
     tick: {
       fill: C.muted,
-      fontSize: 10
+      fontSize: 12
     }
   }), /*#__PURE__*/React.createElement(YAxis, {
     domain: [40, 105],
     tick: {
       fill: C.muted,
-      fontSize: 10
+      fontSize: 12
     },
     tickFormatter: v => v + "%"
   }), /*#__PURE__*/React.createElement(Tooltip, {
@@ -2612,7 +2637,7 @@ function QualityTab({
     label: {
       value: "95%",
       fill: C.green,
-      fontSize: 9,
+      fontSize: 12,
       position: "right"
     }
   }), /*#__PURE__*/React.createElement(Line, {
@@ -2642,14 +2667,14 @@ function QualityTab({
   }))), /*#__PURE__*/React.createElement("p", {
     style: {
       margin: "10px 0 0",
-      fontSize: 10,
+      fontSize: 12,
       color: C.dim,
       lineHeight: 1.5
     }
   }, "Weeks 18 and 19 were 53%. Pilot builds were excluded from the data in Wk21 (10 pilots) and Wk22 (2 pilots). The 95% target was met in 3 of the 11 weeks (Wk17, Wk20, Wk26). Read from the weekly Stage 8 slide.")), /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 12,
       letterSpacing: "0.1em"
@@ -2674,7 +2699,7 @@ function QualityTab({
     domain: [0, 50],
     tick: {
       fill: C.muted,
-      fontSize: 10
+      fontSize: 12
     },
     tickFormatter: v => v + "%"
   }), /*#__PURE__*/React.createElement(YAxis, {
@@ -2682,7 +2707,7 @@ function QualityTab({
     dataKey: "name",
     tick: {
       fill: C.text,
-      fontSize: 10
+      fontSize: 12
     },
     width: 82
   }), /*#__PURE__*/React.createElement(Tooltip, {
@@ -2710,7 +2735,7 @@ function QualityTab({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       letterSpacing: "0.1em"
     }
@@ -2725,7 +2750,7 @@ function QualityTab({
     return n > 0 && /*#__PURE__*/React.createElement("span", {
       key: s,
       style: {
-        fontSize: 9,
+        fontSize: 12,
         fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
         color: col,
         background: col + "18",
@@ -2757,7 +2782,7 @@ function QualityTab({
       padding: "7px 10px",
       textAlign: "left",
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 9,
+      fontSize: 12,
       color: "#7EB8F7",
       letterSpacing: "0.08em",
       textTransform: "uppercase"
@@ -2792,7 +2817,7 @@ function QualityTab({
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: 10,
+        fontSize: 12,
         fontWeight: 700,
         color: col,
         background: col + "18",
@@ -2805,7 +2830,7 @@ function QualityTab({
     style: {
       margin: "12px 0 0",
       color: C.muted,
-      fontSize: 11,
+      fontSize: 12,
       lineHeight: 1.6
     }
   }, "Every fault has an owner, a target date and a visible status, nothing discussed and forgotten.")), /*#__PURE__*/React.createElement(Card, {
@@ -2815,7 +2840,7 @@ function QualityTab({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 14,
       letterSpacing: "0.1em"
@@ -2868,14 +2893,14 @@ function QualityTab({
     }
   }, step.n), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: 700,
       color: C.text,
       marginBottom: 4
     }
   }, step.t), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       lineHeight: 1.5
     }
@@ -2913,7 +2938,7 @@ function CostTab({
   }, /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 12,
       letterSpacing: "0.1em"
@@ -2936,12 +2961,12 @@ function CostTab({
     dataKey: "mo",
     tick: {
       fill: C.muted,
-      fontSize: 10
+      fontSize: 12
     }
   }), /*#__PURE__*/React.createElement(YAxis, {
     tick: {
       fill: C.muted,
-      fontSize: 10
+      fontSize: 12
     },
     tickFormatter: v => "£" + (v / 1000).toFixed(0) + "k"
   }), /*#__PURE__*/React.createElement(Tooltip, {
@@ -2951,7 +2976,7 @@ function CostTab({
   }), /*#__PURE__*/React.createElement(Legend, {
     wrapperStyle: {
       color: C.muted,
-      fontSize: 11
+      fontSize: 12
     }
   }), /*#__PURE__*/React.createElement(Bar, {
     dataKey: "target",
@@ -2968,7 +2993,7 @@ function CostTab({
   })))))), /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 12,
       letterSpacing: "0.1em"
@@ -3000,7 +3025,7 @@ function CostTab({
     style: {
       display: "flex",
       justifyContent: "space-between",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted
     }
   }, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("span", {
@@ -3053,7 +3078,7 @@ function DeliveryTab({
   }, /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 12,
       letterSpacing: "0.1em"
@@ -3076,19 +3101,19 @@ function DeliveryTab({
     dataKey: "mo",
     tick: {
       fill: C.muted,
-      fontSize: 11
+      fontSize: 12
     }
   }), /*#__PURE__*/React.createElement(YAxis, {
     tick: {
       fill: C.muted,
-      fontSize: 11
+      fontSize: 12
     }
   }), /*#__PURE__*/React.createElement(Tooltip, {
     content: /*#__PURE__*/React.createElement(Tip, null)
   }), /*#__PURE__*/React.createElement(Legend, {
     wrapperStyle: {
       color: C.muted,
-      fontSize: 11
+      fontSize: 12
     }
   }), /*#__PURE__*/React.createElement(Bar, {
     dataKey: "in",
@@ -3103,7 +3128,7 @@ function DeliveryTab({
   })))), /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 12,
       letterSpacing: "0.1em"
@@ -3124,7 +3149,7 @@ function DeliveryTab({
       style: {
         display: "flex",
         justifyContent: "space-between",
-        fontSize: 11,
+        fontSize: 12,
         marginBottom: 4
       }
     }, /*#__PURE__*/React.createElement("span", {
@@ -3184,7 +3209,7 @@ function PeopleTab({
   }, /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 12,
       letterSpacing: "0.1em"
@@ -3207,13 +3232,13 @@ function PeopleTab({
     dataKey: "area",
     tick: {
       fill: C.muted,
-      fontSize: 10
+      fontSize: 12
     }
   }), /*#__PURE__*/React.createElement(YAxis, {
     domain: [0, 100],
     tick: {
       fill: C.muted,
-      fontSize: 10
+      fontSize: 12
     },
     tickFormatter: v => v + "%"
   }), /*#__PURE__*/React.createElement(Tooltip, {
@@ -3223,7 +3248,7 @@ function PeopleTab({
   }), /*#__PURE__*/React.createElement(Legend, {
     wrapperStyle: {
       color: C.muted,
-      fontSize: 11
+      fontSize: 12
     }
   }), /*#__PURE__*/React.createElement(Bar, {
     dataKey: "before",
@@ -3238,7 +3263,7 @@ function PeopleTab({
   })))), /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 12,
       letterSpacing: "0.1em"
@@ -3257,7 +3282,7 @@ function PeopleTab({
     dataKey: "area",
     tick: {
       fill: C.muted,
-      fontSize: 9
+      fontSize: 12
     }
   }), /*#__PURE__*/React.createElement(Radar, {
     name: "%",
@@ -3483,7 +3508,7 @@ function DailyBriefTab({
       border: "1px solid #F472B666",
       borderRadius: 6,
       color: "#F472B6",
-      fontSize: 10,
+      fontSize: 12,
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
       cursor: "pointer",
       fontWeight: 700,
@@ -3493,7 +3518,7 @@ function DailyBriefTab({
   }, "↻ Refresh")), /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 8,
-      fontSize: 9,
+      fontSize: 12,
       color: C.dim,
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif"
     }
@@ -3505,7 +3530,7 @@ function DailyBriefTab({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.red,
       marginBottom: 10,
       letterSpacing: "0.1em"
@@ -3568,7 +3593,7 @@ function DailyBriefTab({
         border: `1px solid ${tabInfo.color}33`,
         borderRadius: 8,
         padding: "8px 12px",
-        fontSize: 11,
+        fontSize: 12,
         color: C.text,
         lineHeight: 1.6
       }
@@ -3707,7 +3732,7 @@ function ScorecardTab({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 9,
+      fontSize: 12,
       color: C.muted,
       letterSpacing: "0.16em",
       textTransform: "uppercase",
@@ -3758,21 +3783,21 @@ function ScorecardTab({
     }
   }, counts[s]), /*#__PURE__*/React.createElement("span", {
     style: {
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: 700,
       color: C.text
     }
   }, s)))), /*#__PURE__*/React.createElement("p", {
     style: {
       margin: "16px 0 0",
-      fontSize: 11,
+      fontSize: 12,
       color: C.muted,
       lineHeight: 1.6
     }
   }, "A roll-up of my own judgement of each pillar's evidence, 0 to 100. The measured figures are on each pillar card and its tab.")), /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 6,
       letterSpacing: "0.1em"
@@ -3789,7 +3814,7 @@ function ScorecardTab({
     dataKey: "pillar",
     tick: {
       fill: C.text,
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: 700
     }
   }), /*#__PURE__*/React.createElement(PolarRadiusAxis, {
@@ -3866,7 +3891,7 @@ function ScorecardTab({
       style: {
         padding: "3px 9px",
         borderRadius: 20,
-        fontSize: 9,
+        fontSize: 12,
         fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
         fontWeight: 800,
         letterSpacing: "0.06em",
@@ -3884,7 +3909,7 @@ function ScorecardTab({
       }
     }, p.headline.val), /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: 700,
         color: C.muted,
         marginTop: 3,
@@ -3914,20 +3939,20 @@ function ScorecardTab({
       }
     }, m.val), /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 9,
+        fontSize: 12,
         color: C.muted,
         marginTop: 2
       }
     }, m.label)))), /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 11,
+        fontSize: 12,
         color: C.muted,
         lineHeight: 1.55
       }
     }, p.note), /*#__PURE__*/React.createElement("div", {
       style: {
         marginTop: 10,
-        fontSize: 10,
+        fontSize: 12,
         fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
         fontWeight: 700,
         color: t.color
@@ -4098,7 +4123,7 @@ function TrendsTab({
           color: t.color,
           fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
           fontWeight: 800,
-          fontSize: 11
+          fontSize: 12
         }
       }, "Upload to ", t.label.replace(/^., \s*/, ""), " →");
     }))));
@@ -4166,7 +4191,7 @@ function TrendsTab({
         justifyContent: "center",
         fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
         fontWeight: 900,
-        fontSize: 11,
+        fontSize: 12,
         background: t.color,
         color: "#05080F"
       }
@@ -4178,7 +4203,7 @@ function TrendsTab({
       }
     }, FIELD_MAPS[a.tabId][a.ds].label), /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: 10,
+        fontSize: 12,
         fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
         color: C.dim
       }
@@ -4199,7 +4224,7 @@ function TrendsTab({
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 9,
+      fontSize: 12,
       color: C.muted,
       letterSpacing: "0.14em",
       textTransform: "uppercase",
@@ -4217,7 +4242,7 @@ function TrendsTab({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 3
     }
@@ -4256,7 +4281,7 @@ function TrendsTab({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 12,
       letterSpacing: "0.1em"
@@ -4280,12 +4305,12 @@ function TrendsTab({
     dataKey: "name",
     tick: {
       fill: C.muted,
-      fontSize: 10
+      fontSize: 12
     }
   }), /*#__PURE__*/React.createElement(YAxis, {
     tick: {
       fill: C.muted,
-      fontSize: 10
+      fontSize: 12
     }
   }), /*#__PURE__*/React.createElement(Tooltip, {
     cursor: {
@@ -4305,7 +4330,7 @@ function TrendsTab({
   })))))), /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 10,
+      fontSize: 12,
       color: C.muted,
       marginBottom: 10,
       letterSpacing: "0.1em"
@@ -4332,7 +4357,7 @@ function TrendsTab({
     style: {
       padding: "6px 10px",
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 8,
+      fontSize: 12,
       color: tabInfo.color,
       letterSpacing: "0.08em",
       textTransform: "uppercase",
@@ -4356,7 +4381,7 @@ function TrendsTab({
     }, i === 0 && /*#__PURE__*/React.createElement("span", {
       style: {
         fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-        fontSize: 9,
+        fontSize: 12,
         color: C.dim,
         marginRight: 6
       }
@@ -4364,7 +4389,7 @@ function TrendsTab({
       style: {
         padding: "7px 10px",
         color: C.muted,
-        fontSize: 11
+        fontSize: 12
       }
     }, p.ts ? new Date(p.ts).toLocaleDateString("en-GB") : ", "), /*#__PURE__*/React.createElement("td", {
       style: {
@@ -4392,7 +4417,7 @@ function TrendsTab({
   })))), /*#__PURE__*/React.createElement("p", {
     style: {
       margin: "12px 0 0",
-      fontSize: 10,
+      fontSize: 12,
       color: C.dim,
       lineHeight: 1.6
     }
@@ -4437,7 +4462,7 @@ function TweaksPanel({
   const lbl = {
     display: "block",
     fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-    fontSize: 8,
+    fontSize: 12,
     color: C.muted,
     letterSpacing: "0.12em",
     textTransform: "uppercase",
@@ -4467,14 +4492,18 @@ function TweaksPanel({
     style: inp
   }));
   return /*#__PURE__*/React.createElement("div", {
+    className: "sqcdp-tweaks",
     style: {
-      position: "fixed",
-      right: 18,
-      bottom: 18,
-      zIndex: 5000,
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "flex-end",
+      padding: "0 18px 18px",
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif"
     }
   }, open && /*#__PURE__*/React.createElement("div", {
+    id: "sqcdpTweaks",
+    role: "group",
+    "aria-label": "Page settings",
     style: {
       width: 288,
       maxWidth: "calc(100vw - 36px)",
@@ -4506,7 +4535,7 @@ function TweaksPanel({
       border: `1px solid ${C.border}`,
       borderRadius: 6,
       color: C.muted,
-      fontSize: 10,
+      fontSize: 12,
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
       padding: "3px 9px",
       cursor: "pointer"
@@ -4533,13 +4562,17 @@ function TweaksPanel({
   }, t.label)))), /*#__PURE__*/React.createElement("p", {
     style: {
       margin: "12px 0 0",
-      fontSize: 9,
+      fontSize: 12,
       color: C.dim,
       lineHeight: 1.5
     }
   }, "Saved to this browser. Default tab applies on next load.")), /*#__PURE__*/React.createElement("button", {
+    type: "button",
     onClick: () => setOpen(o => !o),
-    title: "Tweaks",
+    title: "Page settings",
+    "aria-label": "Page settings",
+    "aria-expanded": open,
+    "aria-controls": open ? "sqcdpTweaks" : undefined,
     style: {
       width: 46,
       height: 46,
@@ -4633,12 +4666,21 @@ function Dashboard() {
         .sqcdp-g2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
         .sqcdp-g2 > *, .sqcdp-g32 > * { min-width:0; }
         .sqcdp-g32 { display:grid; grid-template-columns:3fr 2fr; gap:14px; }
+        .sqcdp-quals, .sqcdp-quals > div { align-items:flex-start !important; justify-content:flex-start !important; }
         .sqcdp-gscore { display:grid; grid-template-columns:minmax(220px,0.9fr) 1.1fr; gap:14px; }
         @media (max-width:760px) {
-          .sqcdp-tabbar { overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
-          .sqcdp-tabbar::-webkit-scrollbar { display:none; }
-          .sqcdp-tab { flex:0 0 auto; min-width:84px; }
+          .sqcdp-tabbar { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+          .sqcdp-tab { min-width:0; padding-top:10px !important; padding-bottom:9px !important; }
           .sqcdp-g2, .sqcdp-g32, .sqcdp-gscore { grid-template-columns:1fr; }
+        }
+        @media (max-width:560px) {
+          .sqcdp-qec thead { display:none; }
+          .sqcdp-qec, .sqcdp-qec tbody { display:block; }
+          .sqcdp-qec tr { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px 6px; padding:10px 0; }
+          .sqcdp-qec td { display:block; padding:0 !important; }
+          .sqcdp-qec td.qn { grid-column:1 / -1; white-space:normal !important; font-weight:600; }
+          .sqcdp-qec td.qb { grid-column:1 / -1; margin-bottom:4px; }
+          .sqcdp-qec td[data-label]::before { content:attr(data-label); display:block; text-align:center; font-size:12px; color:#bcbbdc; margin-bottom:3px; }
         }
         @media (max-width:480px) {
           .sqcdp-header, .sqcdp-content { padding-left:14px !important; padding-right:14px !important; }
@@ -4673,7 +4715,7 @@ function Dashboard() {
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
-      fontSize: 9,
+      fontSize: 12,
       color: C.accent,
       letterSpacing: "0.16em",
       textTransform: "uppercase",
@@ -4695,6 +4737,7 @@ function Dashboard() {
       color: C.muted
     }
   }, tweaks.subtitle)), /*#__PURE__*/React.createElement("div", {
+    className: "sqcdp-quals",
     style: {
       display: "flex",
       flexDirection: "column",
@@ -4713,7 +4756,7 @@ function Dashboard() {
     style: {
       padding: "4px 10px",
       borderRadius: 6,
-      fontSize: 10,
+      fontSize: 12,
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
       fontWeight: 700,
       background: C.accent + "22",
@@ -4732,7 +4775,7 @@ function Dashboard() {
     style: {
       padding: "3px 9px",
       borderRadius: 6,
-      fontSize: 9,
+      fontSize: 12,
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
       background: C.dim + "22",
       color: C.muted,
@@ -4747,6 +4790,8 @@ function Dashboard() {
       return /*#__PURE__*/React.createElement("button", {
         key: t.id,
         className: "sqcdp-tab",
+        type: "button",
+        "aria-current": active ? "page" : undefined,
         onClick: () => setTab(t.id),
         style: {
           display: "flex",
@@ -4762,6 +4807,7 @@ function Dashboard() {
           transition: "all 0.15s"
         }
       }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
         style: {
           minWidth: bs,
           height: bs,
@@ -4774,7 +4820,7 @@ function Dashboard() {
           justifyContent: "center",
           fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
           fontWeight: 900,
-          fontSize: badge.length > 2 ? secondary ? 11 : 12 : badge.length > 1 ? secondary ? 10 : 12 : secondary ? 13 : 15,
+          fontSize: badge.length > 1 ? 12 : secondary ? 13 : 15,
           background: active ? t.color : t.color + "22",
           color: active ? "#05080F" : t.color,
           boxShadow: active ? `0 0 0 3px ${t.color}30` : "none",
@@ -4783,7 +4829,7 @@ function Dashboard() {
       }, badge), /*#__PURE__*/React.createElement("span", {
         className: "tab-label",
         style: {
-          fontSize: secondary ? 9 : 10,
+          fontSize: 12,
           fontWeight: 800,
           letterSpacing: "0.04em",
           color: active ? t.color : C.muted,
@@ -4793,14 +4839,16 @@ function Dashboard() {
     };
     const primary = TABS.filter(t => ["O", "S", "Q", "C", "D", "P"].includes(t.id));
     const secondary = TABS.filter(t => ["SCORE", "TRENDS", "AI", "BRIEF"].includes(t.id));
-    return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("nav", {
       className: "sqcdp-tabbar",
+      "aria-label": "Pillars",
       style: {
         background: C.ink,
         borderBottom: `1px solid ${C.border}`
       }
-    }, primary.map(t => renderTab(t, false))), /*#__PURE__*/React.createElement("div", {
+    }, primary.map(t => renderTab(t, false))), /*#__PURE__*/React.createElement("nav", {
       className: "sqcdp-tabbar sqcdp-tabbar-sub",
+      "aria-label": "Views",
       style: {
         background: C.navy,
         borderBottom: `1px solid ${C.border}`
@@ -4852,18 +4900,26 @@ function Dashboard() {
       flexWrap: "wrap",
       gap: 10,
       color: C.dim,
-      fontSize: 11
+      fontSize: 12
     }
   }, /*#__PURE__*/React.createElement("span", null, tweaks.footer), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
-      gap: 14,
-      flexWrap: "wrap"
+      gap: 4,
+      flexWrap: "wrap",
+      justifyContent: "center"
     }
-  }, TABS.map(t => /*#__PURE__*/React.createElement("span", {
+  }, TABS.map(t => /*#__PURE__*/React.createElement("button", {
     key: t.id,
+    type: "button",
+    "aria-label": t.label.replace(/^\S+\s*, \s*/, ""),
+    "aria-current": tab === t.id ? "page" : undefined,
     style: {
       color: t.color,
+      background: "none",
+      border: "none",
+      padding: "0 6px",
+      fontSize: 12,
       fontFamily: "'Special Gothic',system-ui,-apple-system,sans-serif",
       fontWeight: 700,
       cursor: "pointer"
