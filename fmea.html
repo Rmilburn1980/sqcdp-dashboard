@@ -223,10 +223,79 @@ dialog .wide { grid-column: 1 / -1; }
 }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 </style>
+<style id="fmHub">
+/* FMEA page only: hub header, File and data menu, 12px minimum text, 44px targets, worksheet cards */
+.hubtop{position:relative;z-index:30;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:10px 20px;background:#0b0e24;border-bottom:1px solid #343a7a}
+.hubtop nav.hublinks{display:flex;flex-wrap:wrap;gap:8px}
+.hubtop .hub{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #454b92;border-radius:8px;color:#22d3ee;text-decoration:none;font-weight:600;font-size:14px}
+.hubtop .hub:hover{border-color:#22d3ee}
+header.board-head .meta.links a{display:inline-flex;align-items:center;min-height:44px}
+:focus-visible{outline:3px solid #ffd27a!important;outline-offset:2px}
+.skip:focus{min-height:44px;display:inline-flex;align-items:center}
+.btn,.btn.small{min-height:44px;min-width:44px}
+.toolbar{position:relative;z-index:20}
+.filemenu{position:relative}
+.filemenu>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;list-style:none}
+.filemenu>summary::-webkit-details-marker{display:none}
+.filemenu>summary::after{content:"\25BE";font-size:12px}
+.filemenu[open]>summary::after{content:"\25B4"}
+.filemenu>summary:hover{border-color:var(--brand)}
+.fm-pop{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:min(380px,calc(100vw - 32px));display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid #454b92;border-radius:12px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.fm-pop .fh{margin:0;color:var(--ink-2);font-size:13px;line-height:1.45}
+.fm-pop hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.fm-pop>.btn{text-align:left;width:100%;justify-content:flex-start}
+.fm-pop label.btn{display:flex;align-items:center;cursor:pointer}
+.fm-pop .btn.danger{color:var(--bad-ink)}
+.fm-pop .msg p{margin:4px 0 8px;color:var(--ink);line-height:1.45}
+.fm-pop .msg .err{color:var(--bad-ink);font-weight:600}
+.fm-pop .msg .btns{display:flex;gap:8px;flex-wrap:wrap}
+.fm-pop .msg:empty{display:none}
+.tile .name{font-size:12px}
+.filters{font-size:14px}
+.filters select{min-height:44px}
+.filters label{display:inline-flex;align-items:center;min-height:44px}
+table.fmea th.grp{font-size:12px}
+table.fmea .why{font-size:12px}
+.about summary{padding:11px 0}
+.related li a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:0}
+dialog input,dialog select{min-height:44px}
+/* Worksheet: Edit first, and Edit and the process step stay in view while the rest scrolls */
+table.fmea .ed{position:sticky;left:0;z-index:2;width:60px;min-width:60px;max-width:60px;background:var(--surface)}
+table.fmea .stp{position:sticky;left:60px;z-index:1;background:var(--surface);box-shadow:1px 0 0 var(--line)}
+table.fmea thead th.ed,table.fmea thead th.stp{z-index:3}
+table.fmea tr.hot .ed,table.fmea tr.hot .stp{background:color-mix(in srgb,var(--bad) 6%,var(--surface))}
+.scroll-x.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+.ws-hint{color:var(--ink-2);font-size:13px;margin:0 0 6px}
+.fm-cards{display:none;list-style:none;margin:0;padding:0}
+.fc{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 10px;background:var(--surface-2)}
+.fc.hot{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.fc h3{margin:0 0 6px;font-size:15px;line-height:1.35}
+.fc h3 .st{display:block;color:var(--ink-2);font-size:13px;font-weight:600}
+.fc .src{color:var(--ink-2);font-size:12px;margin:-2px 0 6px}
+.fc-rt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.fc-r{display:inline-block;padding:2px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;font-variant-numeric:tabular-nums}
+.fc-r.hi,.fc-r.over{color:var(--bad-ink);border-color:currentColor;font-weight:700}
+.fc .why{color:var(--ink-2);font-size:12px;margin-top:2px}
+.fc dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0 0;font-size:14px}
+.fc dt{color:var(--ink-2)}
+.fc dd{margin:0}
+.fc details{margin-top:8px}
+.fc details summary{cursor:pointer;color:var(--brand);font-weight:600;padding:11px 0;min-height:44px;box-sizing:border-box}
+.fc .fc-edit{width:100%;margin-top:10px}
+@media (max-width:700px){
+  #wsScroll,.ws-hint{display:none}
+  .fm-cards{display:block}
+  .filemenu{position:static}
+  .fm-pop{left:0;right:0;width:auto;max-width:380px}
+  .toolbar .note:not(.blocked){display:none}
+}
+@media (max-width:430px){.hubtop{padding:10px 12px}.hubtop .lg{display:none}}
+@media print{.hubtop,.fm-cards,.filemenu,.ws-hint{display:none!important}table.fmea .ed{display:none}table.fmea .stp{position:static}.scroll-x.more{-webkit-mask-image:none;mask-image:none}}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the FMEA</a>
-<a class="hubbar no-print" href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
+<div class="hubtop no-print"><nav class="hublinks" aria-label="Portfolio"><a class="hub" href="board.html"><span>SQCDP <span class="lg">production </span>board</span></a><a class="hub" href="https://rmilburn1980.github.io/"><span>Back to <span class="lg">portfolio </span>hub</span></a></nav></div>
 <div class="stripe" aria-hidden="true"></div>
 <div class="wrap">
   <header class="board-head">
@@ -236,19 +305,26 @@ dialog .wide { grid-column: 1 / -1; }
       <div class="meta" id="meta"></div>
       <div class="team" id="team"></div>
     </div>
-    <div class="meta"><a href="board.html">SQCDP production board</a><a href="./">SQCDP interview evidence dashboard</a></div>
+    <div class="meta links no-print"><a href="./">SQCDP interview evidence dashboard</a></div>
   </header>
 
   <div class="toolbar" role="toolbar" aria-label="FMEA tools">
     <button class="btn primary" type="button" id="btnAdd">Add failure mode</button>
     <button class="btn" type="button" id="btnMeta">FMEA details and threshold</button>
     <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
-    <button class="btn" type="button" id="btnExport">Export data</button>
-    <button class="btn" type="button" id="btnCsv">Export CSV</button>
-    <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
-    <input type="file" id="fileImport" accept="application/json,.json" hidden>
-    <button class="btn" type="button" id="btnPrint">Print</button>
-    <button class="btn" type="button" id="btnReset">Reset to example</button>
+    <details class="filemenu" id="fileMenu"><summary>File and data</summary>
+      <div class="fm-pop">
+        <p class="fh">This FMEA is saved only in this browser on this device. Save a backup file to keep a copy you can move or restore.</p>
+        <button class="btn" type="button" id="btnExport">Save a backup (JSON)</button>
+        <label class="btn" for="fileImport">Load a backup</label>
+        <input type="file" id="fileImport" accept="application/json,.json" hidden>
+        <button class="btn" type="button" id="btnCsv">Download the worksheet (CSV)</button>
+        <button class="btn" type="button" id="btnPrint">Print</button>
+        <hr>
+        <button class="btn danger" type="button" id="btnReset">Replace with the example</button>
+        <div class="msg" id="fMsg" role="status"></div>
+      </div>
+    </details>
     <span class="note" id="saveNote">Data is saved in this browser only.</span>
   </div>
   <div id="banners"></div>
@@ -270,7 +346,9 @@ dialog .wide { grid-column: 1 / -1; }
           <label>Order by<select id="sortBy"><option value="order">Process step</option><option value="rpn">RPN, highest first</option><option value="ap">Action Priority, High first</option><option value="sev">Severity, highest first</option></select></label>
           <label><input type="checkbox" id="onlyNeed">Only rows that need action</label>
         </div>
-        <div class="scroll-x" tabindex="0" aria-label="FMEA worksheet, scrolls sideways"><table class="data fmea" id="tFmea"><caption class="skip">FMEA worksheet</caption></table></div>
+        <p class="ws-hint" id="wsHint">Edit and the process step stay in view; scroll the table sideways for the actions and the ratings after them.</p>
+        <div class="scroll-x" id="wsScroll" tabindex="0" aria-label="FMEA worksheet, scrolls sideways"><table class="data fmea" id="tFmea"><caption class="skip">FMEA worksheet</caption></table></div>
+        <ol class="fm-cards" id="fmCards" aria-label="FMEA worksheet"></ol>
       </section>
     </div>
 
@@ -579,7 +657,7 @@ function rpnChart(A) {
   var c = $("#cRpn"); c.textContent = "";
   var list = A.slice().sort(function (x, y) { return y.a.rpn - x.a.rpn; }).slice(0, 10);
   if (!list.length) { c.textContent = "No failure modes yet."; return; }
-  var W = Math.max(300, Math.round(c.clientWidth || 600)), rowH = 26, labW = Math.min(300, W * 0.42), valW = 96, H = list.length * rowH + 30;
+  var W = Math.max(240, Math.round(c.clientWidth || 600)), narrow = W < 560, rowH = narrow ? 44 : 26, labW = narrow ? 0 : Math.min(300, W * 0.42), valW = narrow ? 84 : 96, H = list.length * rowH + 30;
   var mx = Math.max(useAP() ? 0 : threshold() * 1.15, list[0].a.rpn) || 1;
   var x = function (v) { return labW + (W - labW - valW) * v / mx; };
   var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "The " + list.length + " highest RPNs" + (useAP() ? ", coloured by whether the Action Priority calls for action" : ", with the action threshold") + ". The same figures are in the table below." });
@@ -588,14 +666,22 @@ function rpnChart(A) {
   c.appendChild(svg);
   function fitText(t, w) { probe.textContent = t; if (probe.getComputedTextLength() <= w) return t; while (t.length > 1) { t = t.slice(0, -1); probe.textContent = t + "…"; if (probe.getComputedTextLength() <= w) return t + "…"; } return t; }
   list.forEach(function (it, i) {
-    var y0 = i * rowH + 4, bh = rowH - 10, a = it.a, w = Math.max(2, x(a.rpn) - labW);
-    var lab = sv("text", { x: labW - 8, y: y0 + bh / 2 + 4, "text-anchor": "end", style: "fill:var(--ink)" }, fitText(rowLabel(it.r), labW - 14));
+    var y0 = i * rowH + (narrow ? 22 : 4), bh = narrow ? 14 : rowH - 10, a = it.a, w = Math.max(2, x(a.rpn) - labW);
+    var lab = narrow ? sv("text", { x: 0, y: y0 - 6, style: "fill:var(--ink)" }, fitText(rowLabel(it.r), W - 4))
+      : sv("text", { x: labW - 8, y: y0 + bh / 2 + 4, "text-anchor": "end", style: "fill:var(--ink)" }, fitText(rowLabel(it.r), labW - 14));
     lab.appendChild(sv("title", {}, rowLabel(it.r)));
     svg.appendChild(lab);
     svg.appendChild(sv("rect", { class: "bar " + (a.need ? (a.level === "good" ? "fixed" : "risk") : "ok"), x: labW, y: y0, width: w, height: bh, rx: 3 }));
     if (it.r.act === "done" && a.revised) svg.appendChild(sv("rect", { class: "bar after", x: labW, y: y0 + bh / 2 - 3, width: Math.max(2, x(a.revised) - labW), height: 6, rx: 2 }));
-    svg.appendChild(sv("text", { x: labW + w + 6, y: y0 + bh / 2 + 4, style: "fill:var(--ink);font-weight:700" }, String(a.rpn) + (it.r.act === "done" && a.revised ? " → " + a.revised : "")));
-    var hit = sv("rect", { x: 0, y: y0 - 4, width: W, height: rowH, fill: "transparent", tabindex: 0, "aria-label": rowLabel(it.r) + ": RPN " + a.rpn + (a.revised && it.r.act === "done" ? ", " + a.revised + " after action" : "") + ". " + a.word });
+    var vx = labW + w + 6, vt = String(a.rpn) + (it.r.act === "done" && a.revised ? " → " + a.revised : "");
+    // keep the value clear of the threshold line
+    if (!useAP()) { var thx = x(threshold()); probe.textContent = vt; var vw = probe.getComputedTextLength(); if (vx < thx + 4 && vx + vw > thx - 4) vx = thx + 6; }
+    svg.appendChild(sv("text", { x: vx, y: y0 + bh / 2 + 4, style: "fill:var(--ink);font-weight:700" }, vt));
+    if (narrow) {
+      svg.appendChild(sv("line", { class: "baseline", x1: 0, x2: 0, y1: y0 - 3, y2: y0 + bh + 3 }));
+      if (!useAP()) svg.appendChild(sv("line", { class: "target", x1: x(threshold()), x2: x(threshold()), y1: y0 - 3, y2: y0 + bh + 3 }));
+    }
+    var hit = sv("rect", { x: 0, y: narrow ? y0 - 20 : y0 - 4, width: W, height: rowH, fill: "transparent", tabindex: 0, "aria-label": rowLabel(it.r) + ": RPN " + a.rpn + (a.revised && it.r.act === "done" ? ", " + a.revised + " after action" : "") + ". " + a.word });
     var tr = [{ head: rowLabel(it.r) }, { value: "RPN " + a.rpn, label: "S" + rating(it.r.s) + " × O" + rating(it.r.o) + " × D" + rating(it.r.d) }, { value: "AP " + (AP_NAME[a.ap] || "–"), label: "Action Priority" }];
     if (a.revised) tr.push({ value: "→ " + a.revised, label: "after action (S" + rating(it.r.rs) + " × O" + rating(it.r.ro) + " × D" + rating(it.r.rd) + ")" });
     tr.push({ value: a.word, label: "" });
@@ -603,12 +689,12 @@ function rpnChart(A) {
     hit.addEventListener("pointerleave", hideTip); hit.addEventListener("blur", hideTip);
     svg.appendChild(hit);
   });
-  var tx = x(threshold()), base = list.length * rowH + 4;
+  var tx = x(threshold()), base = list.length * rowH + (narrow ? 2 : 4);
   if (!useAP()) {
-    svg.appendChild(sv("line", { class: "target", x1: tx, x2: tx, y1: 0, y2: base }));
+    if (!narrow) svg.appendChild(sv("line", { class: "target", x1: tx, x2: tx, y1: 0, y2: base }));
     svg.appendChild(sv("text", { x: tx, y: base + 16, "text-anchor": "middle" }, "Threshold " + threshold()));
   }
-  svg.appendChild(sv("line", { class: "baseline", x1: labW, x2: labW, y1: 0, y2: base }));
+  if (!narrow) svg.appendChild(sv("line", { class: "baseline", x1: labW, x2: labW, y1: 0, y2: base }));
   probe.remove();
 }
 function cell(v, cls) { return el("td", { class: cls || "", text: v === undefined || v === null ? "" : String(v) }); }
@@ -622,30 +708,65 @@ function renderTable(A) {
   var t = $("#tFmea"); t.textContent = "";
   var h1 = el("tr"), h2 = el("tr");
   function th(text, span, title, cls) { var n = el("th", { scope: "col", class: cls || "", text: text, title: title || null }); if (span) n.setAttribute("colspan", span); return n; }
-  [["Process step"], ["Function / requirement"], ["Failure mode"], ["Effect"], ["S", 0, "Severity", "num"], ["Cause"], ["Prevention controls"], ["O", 0, "Occurrence", "num"], ["Detection controls"], ["D", 0, "Detection", "num"], ["RPN", 0, "Risk Priority Number = S × O × D", "num"], ["AP", 0, "Action Priority (AIAG and VDA): High, Medium or Low"], ["Status"], ["Recommended action"], ["Owner"], ["Due"], ["Action"], ["S", 0, "Severity after action", "num rev"], ["O", 0, "Occurrence after action", "num rev"], ["D", 0, "Detection after action", "num rev"], ["RPN", 0, "RPN after action", "num rev"], ["AP", 0, "Action Priority after action", "rev"], [""]].forEach(function (c) { h2.appendChild(th(c[0], 0, c[2] || null, c[3])); });
+  h2.appendChild(el("th", { scope: "col", class: "ed" }, [el("span", { class: "skip", text: "Edit" })]));
+  [["Process step", 0, null, "stp"], ["Function / requirement"], ["Failure mode"], ["Effect"], ["S", 0, "Severity", "num"], ["Cause"], ["Prevention controls"], ["O", 0, "Occurrence", "num"], ["Detection controls"], ["D", 0, "Detection", "num"], ["RPN", 0, "Risk Priority Number = S × O × D", "num"], ["AP", 0, "Action Priority (AIAG and VDA): High, Medium or Low"], ["Status"], ["Recommended action"], ["Owner"], ["Due"], ["Action"], ["S", 0, "Severity after action", "num rev"], ["O", 0, "Occurrence after action", "num rev"], ["D", 0, "Detection after action", "num rev"], ["RPN", 0, "RPN after action", "num rev"], ["AP", 0, "Action Priority after action", "rev"]].forEach(function (c) { h2.appendChild(th(c[0], 0, c[2] || null, c[3])); });
+  h1.appendChild(el("th", { class: "grp ed" }));
   h1.appendChild(el("th", { colspan: 12, class: "grp", text: "Failure, causes and controls now" }));
   h1.appendChild(el("th", { colspan: 1, class: "grp" }));
   h1.appendChild(el("th", { colspan: 4, class: "grp", text: "Actions" }));
   h1.appendChild(el("th", { colspan: 5, class: "grp rev", text: "After action" }));
-  h1.appendChild(el("th", { class: "grp" }));
   t.appendChild(el("thead", null, [h1, h2]));
   var tb = el("tbody");
   if (!list.length) tb.appendChild(el("tr", null, [el("td", { colspan: 23, text: onlyNeed ? "No failure modes need action." : "No failure modes yet. Select Add failure mode." })]));
   list.forEach(function (x) {
     var r = x.r, a = x.a;
     var tr = el("tr", { class: a.need && a.level !== "good" ? "hot" : "" }, [
-      el("th", { scope: "row", text: r.step || "–" }), cell(r.func), el("td", { class: "strong" }, [r.mode || "", r.src ? el("div", { class: "why", text: "From " + r.src }) : null]), cell(r.effect), rcell(r.s, true), cell(r.cause), cell(r.prev), rcell(r.o), cell(r.det), rcell(r.d),
+      el("td", { class: "ed" }, [el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit " + rowLabel(r), onclick: function () { editRow(x.i); } })]),
+      el("th", { scope: "row", class: "stp", text: r.step || "–" }), cell(r.func), el("td", { class: "strong" }, [r.mode || "", r.src ? el("div", { class: "why", text: "From " + r.src }) : null]), cell(r.effect), rcell(r.s, true), cell(r.cause), cell(r.prev), rcell(r.o), cell(r.det), rcell(r.d),
       el("td", { class: "num rpn" + (a.need && !useAP() ? " over" : "") }, [String(a.rpn || "–")]),
       el("td", null, [apEl(a.ap)]),
       el("td", null, [statusEl(a.level, a.word), a.why ? el("div", { class: "why", text: a.why }) : null]),
       cell(r.action), cell(r.owner), el("td", { class: "nowrap" }, a.late ? [statusEl("bad", fmtShort(r.due))] : [fmtShort(r.due)]),
       el("td", null, r.action || r.act !== "none" ? [el("span", { class: "chip " + (ACT_CHIP[r.act] || "new"), text: ACT[r.act] || r.act })] : []),
-      rcell(r.rs, true), rcell(r.ro), rcell(r.rd), el("td", { class: "num rpn", text: a.revised ? String(a.revised) : "–" }), el("td", null, [apEl(a.revisedAp)]),
-      el("td", null, [el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit " + rowLabel(r), onclick: function () { editRow(x.i); } })])
+      rcell(r.rs, true), rcell(r.ro), rcell(r.rd), el("td", { class: "num rpn", text: a.revised ? String(a.revised) : "–" }), el("td", null, [apEl(a.revisedAp)])
     ]);
     tb.appendChild(tr);
   });
   t.appendChild(tb);
+  renderCards(list);
+  scrollCue();
+}
+/* On phones the worksheet is a list of cards, one per failure mode, built from the same rows. */
+function renderCards(list) {
+  var ol = $("#fmCards"); ol.textContent = "";
+  if (!list.length) { ol.appendChild(el("li", { class: "fc", text: onlyNeed ? "No failure modes need action." : "No failure modes yet. Select Add failure mode." })); return; }
+  function rchip(k, name, v, hi) { var n = rating(v); return el("span", { class: "fc-r" + (hi && n >= 9 ? " hi" : ""), "aria-label": name + " " + (n || "not rated"), title: name, text: k + " " + (n || "–") }); }
+  function pairs(items) { var d = el("dl"); items.forEach(function (p) { if (p[1] === "" || p[1] === null || p[1] === undefined) return; d.appendChild(el("dt", { text: p[0] })); d.appendChild(el("dd", null, [p[1]])); }); return d.childNodes.length ? d : null; }
+  list.forEach(function (x) {
+    var r = x.r, a = x.a;
+    var rt = el("div", { class: "fc-rt" }, [rchip("S", "Severity", r.s, true), rchip("O", "Occurrence", r.o), rchip("D", "Detection", r.d),
+      el("span", { class: "fc-r" + (a.need && !useAP() ? " over" : ""), text: "RPN " + (a.rpn || "–") }), apEl(a.ap)]);
+    var hasAct = r.action || r.act !== "none";
+    var after = a.revised ? "S " + rating(r.rs) + " · O " + rating(r.ro) + " · D " + rating(r.rd) + ", RPN " + a.revised + (a.revisedAp ? ", AP " + AP_NAME[a.revisedAp] : "") : "";
+    var act = hasAct ? pairs([["Action", r.action || ""], ["Owner", r.owner || ""], ["Due", r.due ? (a.late ? statusEl("bad", fmtShort(r.due) + ", overdue") : fmtShort(r.due)) : ""],
+      ["Status", el("span", { class: "chip " + (ACT_CHIP[r.act] || "new"), text: ACT[r.act] || r.act })], ["After", after]]) : null;
+    var det = pairs([["Function", r.func || ""], ["Effect", r.effect || ""], ["Cause", r.cause || ""], ["Prevention", r.prev || ""], ["Detection", r.det || ""]]);
+    ol.appendChild(el("li", { class: "fc" + (a.need && a.level !== "good" ? " hot" : "") }, [
+      el("h3", null, [r.step ? el("span", { class: "st", text: r.step }) : null, r.mode || "Failure mode"]),
+      r.src ? el("p", { class: "src", text: "From " + r.src }) : null,
+      rt,
+      el("div", null, [statusEl(a.level, a.word), a.why ? el("div", { class: "why", text: a.why }) : null]),
+      act,
+      det ? el("details", null, [el("summary", { text: "Effect, cause and controls" }), det]) : null,
+      el("button", { class: "btn fc-edit", type: "button", text: "Edit", "aria-label": "Edit " + rowLabel(r), onclick: function () { editRow(x.i); } })
+    ]));
+  });
+}
+/* A fade on the right edge while there is more of the worksheet to scroll to. */
+function scrollCue() {
+  var w = $("#wsScroll"); if (!w) return;
+  var more = w.scrollWidth - w.clientWidth - w.scrollLeft > 2;
+  w.classList.toggle("more", more);
 }
 
 /* ---------- editors ---------- */
@@ -683,7 +804,7 @@ function editRow(index) {
   ["s", "o", "d"].forEach(function (k) { I[k].addEventListener("change", upd); }); upd();
   var extra = [];
   if (!isNew && (r.cause || r.mode)) extra.push(el("button", { class: "btn", type: "button", text: "Send to the fault tree", title: "Send this row's cause to the fault tree as a basic event", onclick: function () { dlg.close(); sendToFta(r); } }));
-  if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () { if (confirm("Delete the failure mode \"" + (r.mode || "untitled") + "\"?")) { S.rows.splice(index, 1); dlg.close(); commit(); } } }));
+  if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () { S.rows.splice(index, 1); dlg.close(); commit(); undoBar("Deleted the failure mode “" + (r.mode || "untitled") + "”."); } }));
   openDialog(isNew ? "Add failure mode" : "Edit failure mode", body, function () {
     if (!I.mode.value.trim()) { I.mode.focus(); I.mode.setCustomValidity("Add the failure mode."); I.mode.reportValidity(); I.mode.addEventListener("input", function () { I.mode.setCustomValidity(""); }, { once: true }); return false; }
     ["step", "func", "mode", "effect", "cause", "prev", "det", "action", "owner"].forEach(function (k) { r[k] = I[k].value.trim(); });
@@ -760,7 +881,7 @@ function sendToFta(r) {
   q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), to: "fta", from: "fmea", source: "FMEA: " + [r.step, r.mode].filter(Boolean).join(", "), sent: iso(new Date()),
     row: { label: r.cause || r.mode, src: "FMEA: " + (r.mode || "failure mode") + (o ? ", occurrence rated " + o : "") } });
   try { localStorage.setItem(HANDOFF, JSON.stringify(q)); }
-  catch (e) { alert("This browser blocked storage, so the cause could not be sent. Add it to the fault tree by hand."); return; }
+  catch (e) { banner("This browser blocked storage, so the cause could not be sent. Add it to the fault tree by hand.", [["Dismiss", function (bb) { bb.remove(); }]]); return; }
   var old = document.getElementById("sentNote"); if (old) old.remove();
   var b = banner("Sent to the fault tree: “" + (r.cause || r.mode) + "”. Open the fault tree page in this browser to add it as a basic event and give it a probability.", [["Open the fault tree", function () { location.href = "fta.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]);
   b.id = "sentNote";
@@ -782,7 +903,15 @@ function checkHandoff() {
       banner("Added " + (q.length === 1 ? "1 row" : q.length + " rows") + " at the end of the worksheet. Rate severity, occurrence and detection for " + (q.length === 1 ? "it" : "each") + " with Edit.", [["Dismiss", function (b2) { b2.remove(); }]]);
     }],
     ["Not now", function (bb) { bb.remove(); }],
-    ["Discard", function (bb) { if (!confirm("Discard " + (q.length === 1 ? "the row" : "the " + q.length + " rows") + " sent from other pages?")) return; dropHandoff(ids); bb.remove(); }]
+    ["Discard", function (bb) {
+      var p = bb.querySelector("p"), row = bb.querySelector("div");
+      p.textContent = "Discard " + (q.length === 1 ? "the row" : "the " + q.length + " rows") + " sent from other pages? They cannot be got back.";
+      row.textContent = "";
+      var yes = el("button", { class: "btn small", type: "button", text: "Discard " + (q.length === 1 ? "it" : "them"), onclick: function () { dropHandoff(ids); bb.remove(); } });
+      row.appendChild(yes);
+      row.appendChild(el("button", { class: "btn small", type: "button", text: "Keep", onclick: function () { checkHandoff(); } }));
+      yes.focus();
+    }]
   ]);
   b.id = "handoff";
 }
@@ -809,18 +938,58 @@ function csv() {
 /* ---------- toolbar ---------- */
 $("#btnMeta").addEventListener("click", editMeta);
 $("#btnAdd").addEventListener("click", function () { editRow(-1); });
-$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "fmea-" + (S.meta.date || "data") + ".json", "application/json"); });
+$("#btnExport").addEventListener("click", function () { backup(); fsay("Backup saved to your downloads."); });
 $("#btnCsv").addEventListener("click", function () { download(csv(), "fmea-" + (S.meta.date || "data") + ".csv", "text/csv"); });
 $("#fileImport").addEventListener("change", function () {
   var f = this.files[0]; if (!f) return; var input = this;
   f.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!d || !d.meta || !Array.isArray(d.rows)) throw new Error(); accept(d); }
-    catch (e) { banner("That file is not FMEA data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
+    var d = null;
+    try { d = JSON.parse(txt); if (!d || !d.meta || !Array.isArray(d.rows)) throw new Error(); } catch (e) { d = null; }
     input.value = "";
+    if (!d) { fsay("That file is not FMEA data exported from this page, so nothing was changed.", true); return; }
+    function go() {
+      try { accept(d); } catch (e2) { fsay("That file could not be shown, so nothing was changed.", true); return; }
+      $("#fileMenu").open = false; undoBar("Loaded “" + f.name + "”." + (mine ? " Your FMEA was saved as a backup first." : ""));
+    }
+    var mine = ownWork();
+    if (!mine) { go(); return; }
+    askInMenu("Replace this FMEA with “" + f.name + "”? Your current FMEA is saved as a backup first, and Undo puts it back.", "Replace", function () { backup(); go(); });
   });
 });
 $("#btnPrint").addEventListener("click", function () { window.print(); });
-$("#btnReset").addEventListener("click", function () { if (!confirm("Replace this FMEA with the example? Export first if you want to keep yours.")) return; S = example(); commit(); });
+$("#btnReset").addEventListener("click", function () {
+  if (!ownWork()) { fsay("This is already the example."); return; }
+  askInMenu("Replace this FMEA with the example? Your FMEA is saved as a backup first, and Undo puts it back.", "Replace with the example", function () {
+    backup(); S = example(); commit(); $("#fileMenu").open = false; undoBar("Replaced with the example. Your FMEA was saved as a backup first.");
+  }, $("#btnReset"));
+});
+/* File and data menu: messages and questions show inside the menu; Escape or a click outside closes it. */
+function ownWork() { return JSON.stringify(S) !== JSON.stringify(example()); }
+function backup() { download(JSON.stringify(S, null, 2), "fmea-" + (S.meta.date || iso(new Date())) + ".json", "application/json"); }
+function fsay(t, err) {
+  var m = $("#fMsg"); m.textContent = "";
+  var p = el("p", { class: err ? "err" : "", text: t }); if (err) p.setAttribute("role", "alert");
+  m.appendChild(p); $("#fileMenu").open = true;
+}
+function askInMenu(text, okLabel, fn, back) {
+  var m = $("#fMsg"); m.textContent = ""; $("#fileMenu").open = true;
+  var ok = el("button", { class: "btn primary", type: "button", text: okLabel, onclick: function () { m.textContent = ""; fn(); } });
+  var no = el("button", { class: "btn", type: "button", text: "Cancel", onclick: function () { m.textContent = ""; if (back) back.focus(); } });
+  m.appendChild(el("p", { text: text })); m.appendChild(el("div", { class: "btns" }, [ok, no])); ok.focus();
+}
+function undoBar(text) {
+  var old = document.getElementById("undoNote"); if (old) old.remove();
+  var b = banner(text, [["Undo", function (bb) { bb.remove(); undo(); }], ["Dismiss", function (bb) { bb.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+  var u = b.querySelector("button"); if (u) u.focus({ preventScroll: true });
+}
+(function () {
+  var fm = $("#fileMenu");
+  fm.addEventListener("toggle", function () { if (!fm.open) $("#fMsg").textContent = ""; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && fm.open) { fm.open = false; fm.querySelector("summary").focus(); } });
+  document.addEventListener("click", function (e) { if (e.isTrusted && fm.open && !fm.contains(e.target)) fm.open = false; }, true);
+  $("#wsScroll").addEventListener("scroll", scrollCue, { passive: true });
+})();
 $("#sortBy").addEventListener("change", function () { sortBy = this.value; render(); });
 $("#onlyNeed").addEventListener("change", function () { onlyNeed = this.checked; render(); });
 window.addEventListener("storage", function (e) {
@@ -832,7 +1001,7 @@ window.addEventListener("storage", function (e) { if (e.key === HANDOFF) checkHa
 
 /* ---------- start ---------- */
 S = load();
-if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
+if (!storageOK) { $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use File and data, Save a backup, to keep them."; $("#saveNote").classList.add("blocked"); }
 renderGuide();
 startUp();
 checkHandoff();

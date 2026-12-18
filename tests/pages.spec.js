@@ -401,8 +401,12 @@ test.describe('sending rows to the FMEA', () => {
     await open(page, 'fmea');
     await page.getByRole('button', { name: 'Not now' }).click();
     await page.reload();
-    page.once('dialog', (d) => d.accept());
+    // Discard asks in the banner first; Keep leaves the row waiting.
     await page.getByRole('button', { name: 'Discard' }).click();
+    await page.getByRole('button', { name: 'Keep' }).click();
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).not.toBeNull();
+    await page.getByRole('button', { name: 'Discard' }).click();
+    await page.getByRole('button', { name: 'Discard it' }).click();
     expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
   });
 
@@ -464,7 +468,8 @@ test.describe('imports and saved data that cannot be shown', () => {
       const file = info.outputPath('broken.json');
       require('fs').writeFileSync(file, JSON.stringify(BROKEN[name]));
       await page.locator('input[type=file]').setInputFiles(file);
-      await expect(page.locator('.banner').first()).toContainText('nothing was changed');
+      // The FMEA answers inside its File and data menu; the fault tree in a banner.
+      await expect(page.locator(name === 'fmea' ? '#fMsg' : '.banner').first()).toContainText('nothing was changed');
       expect(await page.evaluate((k) => localStorage.getItem(k), KEYS[name])).toBeNull();
       expect(errors).toEqual([]);
     });
@@ -523,9 +528,9 @@ test.describe('undo', () => {
     const rows = page.locator('table.fmea tbody tr');
     const n = await rows.count();
     await page.getByRole('button', { name: 'Edit 50 Pack: Short count' }).click();
-    page.once('dialog', (d) => d.accept());
     await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
     await expect(rows).toHaveCount(n - 1);
+    await expect(page.locator('#undoNote')).toContainText('Deleted the failure mode “Short count”');
     await undoBtn.click();
     await expect(rows).toHaveCount(n);
     await expect(page.locator('main')).toContainText('Short count');
