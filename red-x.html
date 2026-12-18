@@ -226,10 +226,89 @@ dialog .slot .btn { align-self: flex-start; }
 .chart .diag { stroke: var(--ink-2); stroke-width: 1; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 </style>
+<style id="rxHub">
+/* Red X page only: hub header, File and data menu, phone cards, 12px minimum text, 44px targets */
+.hubtop{position:relative;z-index:30;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:10px 20px;background:#0b0e24;border-bottom:1px solid #343a7a}
+.hubtop nav.hublinks{display:flex;flex-wrap:wrap;gap:8px}
+.hubtop .hub{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #454b92;border-radius:8px;color:#22d3ee;text-decoration:none;font-weight:600;font-size:14px}
+.hubtop .hub:hover{border-color:#22d3ee}
+header.board-head .meta.links a{display:inline-flex;align-items:center;min-height:44px}
+:focus-visible{outline:3px solid #ffd27a!important;outline-offset:2px}
+.skip:focus{min-height:44px;display:inline-flex;align-items:center}
+.btn,.btn.small{min-height:44px;min-width:44px}
+.toolbar{position:relative;z-index:20}
+.filemenu{position:relative}
+.filemenu>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;list-style:none}
+.filemenu>summary::-webkit-details-marker{display:none}
+.filemenu>summary::after{content:"\25BE";font-size:12px}
+.filemenu[open]>summary::after{content:"\25B4"}
+.filemenu>summary:hover{border-color:var(--brand)}
+.fm-pop{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:min(380px,calc(100vw - 32px));display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid #454b92;border-radius:12px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.fm-pop .fh{margin:0;color:var(--ink-2);font-size:13px;line-height:1.45}
+.fm-pop hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.fm-pop>.btn{text-align:left;width:100%;justify-content:flex-start}
+.fm-pop label.btn{display:flex;align-items:center;cursor:pointer}
+.fm-pop .btn.danger{color:var(--bad-ink)}
+.fm-pop .msg p{margin:4px 0 8px;color:var(--ink);line-height:1.45}
+.fm-pop .msg .err{color:var(--bad-ink);font-weight:600}
+.fm-pop .msg .btns{display:flex;gap:8px;flex-wrap:wrap}
+.fm-pop .msg:empty{display:none}
+.tile .name{font-size:12px}
+.gy-item .q,.step-note .q{font-size:12px}
+table.data .why{font-size:12px}
+.tm{font-size:12px}
+.chart text.specl{font-size:12px}
+details.tbl summary{padding:12px 0}
+.about summary{padding:11px 0}
+.related li a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:0}
+dialog input,dialog select{min-height:44px}
+/* Isoplot: the chart at its drawn size, so its text stays 12px and the card has no empty half */
+.isogrid{grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px}
+#cIso svg{max-width:420px;margin:0 auto}
+.dlg-err{color:var(--bad-ink);font-weight:600}
+/* Paired comparisons on phones: a card per parameter */
+.pc-cards{display:none;list-style:none;margin:0;padding:0}
+.pcc{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 10px;background:var(--surface-2)}
+.pcc.hot{border-color:color-mix(in srgb,var(--warn) 55%,var(--line));background:color-mix(in srgb,var(--warn) 6%,var(--surface-2))}
+.pcc-h{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.pcc h3{margin:0;font-size:15px;line-height:1.35}
+.pcc .sub{color:var(--ink-2);font-size:13px;margin:2px 0 0}
+.pcc-h .btn{flex:none;margin-top:-4px}
+.pcc-r{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0}
+.pcc-r .strip{display:block;flex:none;width:150px;height:auto}
+.pcc-r .res{display:flex;flex-direction:column;gap:2px}
+.pcc-r .ec{font-size:14px}
+.pcc-r .ec b{font-size:20px;font-weight:800;margin-left:4px}
+.pcc .why{color:var(--ink-2);font-size:12px}
+.pcc .note{color:var(--ink-2);font-size:14px;margin:6px 0 0}
+.ph-more{display:none}
+@media (max-width:700px){
+  #pcWrap{display:none}
+  .pc-cards{display:block}
+  .ph-more{display:block;width:100%;margin-top:4px}
+  .ph-more[hidden]{display:none}
+  .pc-cards:not(.all) .pcc.low{display:none}
+  #tFam td{display:inline-block;margin-right:16px}
+  .toolbar .note:not(.blocked){display:none}
+  #tFam{min-width:0}
+  #tFam thead{display:none}
+  #tFam,#tFam tbody,#tFam tr,#tFam th,#tFam td{display:block;width:auto}
+  #tFam tr{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:var(--surface-2)}
+  #tFam tr.hot{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
+  #tFam th,#tFam td{border:0;padding:3px 0;text-align:left}
+  #tFam td.num{text-align:left}
+  #tFam td[data-label]::before{content:attr(data-label) ": ";color:var(--ink-2)}
+  .filemenu{position:static}
+  .fm-pop{left:0;right:0;width:auto;max-width:380px}
+}
+@media (max-width:900px){.isogrid{grid-template-columns:1fr}}
+@media (max-width:430px){.hubtop{padding:10px 12px}.hubtop .lg{display:none}}
+@media print{.hubtop,.filemenu,.pc-cards,.ph-more{display:none!important}#pcWrap{display:block!important}}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the Red X search</a>
-<a class="hubbar no-print" href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
+<div class="hubtop no-print"><nav class="hublinks" aria-label="Portfolio"><a class="hub" href="board.html"><span>SQCDP <span class="lg">production </span>board</span></a><a class="hub" href="https://rmilburn1980.github.io/"><span>Back to <span class="lg">portfolio </span>hub</span></a></nav></div>
 <div class="stripe" aria-hidden="true"></div>
 <div class="wrap">
   <header class="board-head">
@@ -238,17 +317,24 @@ dialog .slot .btn { align-self: flex-start; }
       <h1>Red X search</h1>
       <div class="meta" id="meta"></div>
     </div>
-    <div class="meta"><a href="fta.html">Fault tree analysis</a><a href="fmea.html">Process FMEA</a><a href="board.html">SQCDP production board</a></div>
+    <div class="meta links no-print"><a href="fta.html">Fault tree analysis</a><a href="fmea.html">Process FMEA</a></div>
   </header>
 
   <div class="toolbar" role="toolbar" aria-label="Red X search tools">
     <button class="btn primary" type="button" id="btnMeta">Problem and Green Y</button>
     <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
-    <button class="btn" type="button" id="btnExport">Export data</button>
-    <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
-    <input type="file" id="fileImport" accept="application/json,.json" hidden>
-    <button class="btn" type="button" id="btnPrint">Print</button>
-    <button class="btn" type="button" id="btnReset">Reset to example</button>
+    <details class="filemenu" id="fileMenu"><summary>File and data</summary>
+      <div class="fm-pop">
+        <p class="fh">This Red X search is saved only in this browser on this device. Save a backup file to keep a copy you can move or restore.</p>
+        <button class="btn" type="button" id="btnExport">Save a backup (JSON)</button>
+        <label class="btn" for="fileImport">Load a backup</label>
+        <input type="file" id="fileImport" accept="application/json,.json" hidden>
+        <button class="btn" type="button" id="btnPrint">Print</button>
+        <hr>
+        <button class="btn danger" type="button" id="btnReset">Replace with the example</button>
+        <div class="msg" id="fMsg" role="status"></div>
+      </div>
+    </details>
     <span class="note" id="saveNote">Data is saved in this browser only.</span>
   </div>
   <div id="banners"></div>
@@ -289,7 +375,9 @@ dialog .slot .btn { align-self: flex-start; }
       <section class="card span-12" aria-labelledby="h-pc">
         <div class="head has-acts"><h2 id="h-pc"><span class="tag" aria-hidden="true">3</span>Paired comparisons</h2><div class="acts"><button class="btn small" type="button" id="btnFmea">Send to the FMEA</button><button class="btn small" type="button" id="btnPcAdd">Add parameter</button><button class="btn small" type="button" data-csv="tPc" data-name="red-x-paired-comparisons" aria-label="Download the paired comparisons as CSV">CSV</button></div></div>
         <p class="desc">Measure candidate causes on good and bad parts, then rank each with Tukey's end-count test: put all the readings in order and count how many at each end come from one group only before the groups mix. An end count of 6 gives 90% confidence of a real difference, 7 gives 95%, 10 gives 99% and 13 gives 99.9%. The highest is the Red X candidate.</p>
-        <div class="scroll-x"><table class="data" id="tPc"></table></div>
+        <div class="scroll-x" id="pcWrap"><table class="data" id="tPc"></table></div>
+        <ol class="pc-cards" id="pcCards" aria-label="Paired comparisons, highest end count first"></ol>
+        <button class="btn ph-more" type="button" id="pcMore" aria-controls="pcCards" aria-expanded="false" hidden></button>
       </section>
 
       <section class="card span-12" aria-labelledby="h-bc">
@@ -642,7 +730,7 @@ function renderIso() {
   if (S.iso.note) v.appendChild(el("span", { class: "note", text: S.iso.note + "." }));
   // chart
   var P = S.iso.pairs, all = [].concat.apply([], P), lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), padv = (hi - lo) * 0.12 || 0.01; lo -= padv; hi += padv;
-  var W = Math.max(260, Math.min(420, Math.round(c.clientWidth || 380))), H = W, m = { l: 64, r: 12, t: 12, b: 40 };
+  var W = Math.max(220, Math.min(420, Math.round(c.clientWidth || 380))), H = W, m = { l: 64, r: 12, t: 12, b: 40 };
   var sx = function (x) { return m.l + (x - lo) / (hi - lo) * (W - m.l - m.r); }, sy = function (y) { return H - m.b - (y - lo) / (hi - lo) * (H - m.t - m.b); };
   var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Isoplot of " + I.n + " parts: first reading against second. Delta P " + f(I.dP, d) + ", delta M " + f(I.dM, d) + ", ratio " + fmtN(I.ratio, 1) + "." });
   ticks(lo, hi, 4).forEach(function (tk) {
@@ -672,7 +760,7 @@ function drawMultiVari() {
   var all = []; slots.forEach(function (s) { s.parts.forEach(function (p) { all = all.concat(p); }); });
   [M.lsl, M.usl, M.target].forEach(function (v) { if (isFinite(+v) && v !== "" && v !== null) all.push(+v); });
   var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = (hi - lo) * 0.08 || 0.01; lo -= pad; hi += pad;
-  var W = Math.max(320, Math.round(c.clientWidth || 700)), H = 260, m = { l: 52, r: 14, t: 12, b: 34 };
+  var W = Math.max(240, Math.round(c.clientWidth || 700)), H = 260, m = { l: 52, r: 14, t: 12, b: 34 };
   var nP = slots.reduce(function (s, x) { return s + x.parts.length; }, 0), gapSlot = 28;
   var unitW = (W - m.l - m.r - gapSlot * (slots.length - 1)) / nP;
   var y = function (v) { return m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b); };
@@ -720,8 +808,8 @@ function renderFamilies() {
   var tb = el("tbody");
   R.mv.fam.forEach(function (x) {
     var top = R.mv.top && R.mv.top.key === x.key;
-    tb.appendChild(el("tr", { class: top ? "hot" : "" }, [el("th", { scope: "row", style: "font-weight:500" }, [x.name, el("div", { class: "why", text: x.what })]), el("td", { class: "num", text: isFinite(x.v) ? f(x.v) : "–" }),
-      el("td", null, [el("span", { class: "meter", "aria-hidden": "true" }, [el("i", { style: "width:" + Math.round(x.share * 100) + "%" })]), " " + Math.round(x.share * 100) + "%", top ? el("div", null, [statusEl("warn", "Largest: the Red X is here")]) : null])]));
+    tb.appendChild(el("tr", { class: top ? "hot" : "" }, [el("th", { scope: "row", style: "font-weight:500" }, [x.name, el("div", { class: "why", text: x.what })]), el("td", { class: "num", "data-label": "Average range", text: isFinite(x.v) ? f(x.v) : "–" }),
+      el("td", { "data-label": "Share" }, [el("span", { class: "meter", "aria-hidden": "true" }, [el("i", { style: "width:" + Math.round(x.share * 100) + "%" })]), " " + Math.round(x.share * 100) + "%", top ? el("div", null, [statusEl("warn", "Largest: the Red X is here")]) : null])]));
   });
   t.appendChild(tb);
   var hint = { within: "Look at what differs across one part: position, fixture, tooling wear across the part.", part: "Look at what differs from one part to the next: incoming parts, materials, cycle-to-cycle machine behaviour. Compare good and bad parts in step 3.", time: "Look at what changes over time: shifts, temperature, tool wear, set-ups, material batches." };
@@ -755,6 +843,30 @@ function renderPC() {
     ]));
   });
   t.appendChild(tb);
+  renderPcCards(list);
+}
+/* On phones each parameter is a card: the dot strip, the end count and its confidence together. */
+function renderPcCards(list) {
+  var ol = $("#pcCards"); ol.textContent = "";
+  var clues = list.filter(function (x) { return confidence(x.e.n) >= 90; }).length, low = list.length - clues;
+  if (!list.length) ol.appendChild(el("li", { class: "pcc", text: "No parameters yet. Select Add parameter." }));
+  list.forEach(function (x) {
+    var p = x.p, e = x.e, cf = confidence(e.n), sw = sizeWarn(p.good, p.bad);
+    ol.appendChild(el("li", { class: "pcc" + (cf >= 90 ? " hot" : clues ? " low" : "") }, [
+      el("div", { class: "pcc-h" }, [el("div", null, [el("h3", { text: p.name + (p.unit ? " (" + p.unit + ")" : "") }),
+        el("p", { class: "sub", text: nums(p.good).length + " good, " + nums(p.bad).length + " bad" + (e.dir ? " · " + e.dir : "") })]),
+        el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit " + p.name, onclick: function () { editParam(x.i); } })]),
+      el("div", { class: "pcc-r" }, [strip(p.good, p.bad), el("div", { class: "res" }, [el("span", { class: "ec" }, ["End count", el("b", { text: e.ok ? String(e.n) : "–" })]),
+        cf ? statusEl(cf >= 95 ? "good" : "warn", cf + "% confidence") : el("span", { class: "why", text: e.why || "Below 90% confidence" })])]),
+      sw ? el("div", { class: "why", text: sw }) : null,
+      p.note ? el("p", { class: "note", text: p.note }) : null
+    ]));
+  });
+  // Parameters below 90% wait behind a button on phones, once at least one clue reaches 90%.
+  var b = $("#pcMore"), all = ol.classList.contains("all");
+  b.hidden = !(clues && low);
+  b.textContent = all ? "Hide the parameters below 90%" : "Show the " + (low === 1 ? "parameter" : low + " parameters") + " below 90% confidence";
+  b.setAttribute("aria-expanded", String(all));
 }
 function renderBC() {
   var c = $("#cBc"); c.textContent = "";
@@ -762,7 +874,7 @@ function renderBC() {
   $("#bcB").textContent = S.bc.bLabel || "B (better)"; $("#bcC").textContent = S.bc.cLabel || "C (current)";
   if (!r.ok) { c.textContent = r.why || "Add B and C results with Edit."; return; }
   var all = r.B.map(function (v) { return { v: v, g: "B" }; }).concat(r.C.map(function (v) { return { v: v, g: "C" }; })).sort(function (a, b) { return r.score(b.v) - r.score(a.v); });
-  var W = Math.max(280, Math.round(c.clientWidth || 500)), rowH = 24, H = all.length * rowH + 8;
+  var W = Math.max(240, Math.round(c.clientWidth || 500)), rowH = 24, H = all.length * rowH + 8;
   var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "B and C results ranked from best to worst: " + all.map(function (a) { return a.g + " " + f(a.v); }).join(", ") });
   all.forEach(function (a, i) {
     var yy = i * rowH + 4;
@@ -825,7 +937,7 @@ function editParam(index) {
   function upd() { var e = endCount(parseList(I.good.value), parseList(I.bad.value)); live.textContent = e.ok ? "End count " + e.n + (confidence(e.n) ? ": " + confidence(e.n) + "% confidence that this parameter differs between good and bad parts." : ". An end count of 6 or more is needed for 90% confidence.") + (e.why ? " " + e.why + "." : "") : e.why + "."; }
   [I.good, I.bad].forEach(function (x) { x.addEventListener("input", upd); }); upd();
   var extra = [];
-  if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () { if (confirm("Delete the parameter \"" + p.name + "\"?")) { S.pc.splice(index, 1); dlg.close(); commit(); } } }));
+  if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () { S.pc.splice(index, 1); dlg.close(); commit(); undoBar("Deleted the parameter “" + p.name + "”."); } }));
   openDialog(isNew ? "Add parameter" : "Edit parameter", el("div", null, [el("p", { class: "hint", text: "Measure the same parameter on each good and each bad part, using the same parts for every parameter. Use the same number of each where you can (six and six is usual)." }), fl, live]), function () {
     if (!I.name.value.trim()) { I.name.focus(); I.name.setCustomValidity("Name the parameter."); I.name.reportValidity(); I.name.addEventListener("input", function () { I.name.setCustomValidity(""); }, { once: true }); return false; }
     var g = parseList(I.good.value), b = parseList(I.bad.value);
@@ -877,7 +989,7 @@ function sendToFmea(title, hint, pre, from, source, onSent) {
     var row = {}; Object.keys(I).forEach(function (k) { row[k] = I[k].value.trim(); });
     var q = handoffQueue(); q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), from: from, source: source, sent: iso(new Date()), row: row });
     try { localStorage.setItem(HANDOFF, JSON.stringify(q)); }
-    catch (e) { alert("This browser blocked storage, so the row could not be sent. Copy it into the FMEA by hand."); return false; }
+    catch (e) { dlgSay("This browser blocked storage, so the row could not be sent. Copy it into the FMEA by hand."); return false; }
     if (onSent) onSent();
     var b = banner("Sent to the process FMEA: “" + row.mode + "”. Open the FMEA page in this browser to add it to the worksheet.", [["Open the FMEA", function () { location.href = "fmea.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]);
     b.id = "sentNote";
@@ -899,7 +1011,7 @@ function sendToDmaic() {
   if (bc.ok && bc.allBetter) items.push({ phase: 3, text: "B vs C: " + (S.bc.bLabel || "B") + " better than " + (S.bc.cLabel || "C").charAt(0).toLowerCase() + (S.bc.cLabel || "C").slice(1) + ", " + fmtN(bc.conf, bc.conf >= 99.5 ? 1 : 0) + "% confidence" });
   var q = handoffQueue(); q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), to: "dmaic", from: "red-x", source: "Red X search: " + best.p.name, sent: iso(new Date()), row: { items: items } });
   try { localStorage.setItem(HANDOFF, JSON.stringify(q)); }
-  catch (e) { alert("This browser blocked storage, so the findings could not be sent. Add them to the DMAIC checklists by hand."); return; }
+  catch (e) { banner("This browser blocked storage, so the findings could not be sent. Add them to the DMAIC checklists by hand.", [["Dismiss", function (bb) { bb.remove(); }]]); return; }
   var old = document.getElementById("sentNote"); if (old) old.remove();
   var b = banner("Sent to DMAIC: " + items.length + " checklist item" + (items.length === 1 ? "" : "s") + (items.length > 1 ? ", for Analyse and Improve" : ", for Analyse") + ". Open the DMAIC page in this browser to add " + (items.length === 1 ? "it" : "them") + ".", [["Open DMAIC", function () { location.href = "dmaic.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]);
   b.id = "sentNote";
@@ -967,17 +1079,62 @@ $("#btnBc").addEventListener("click", editBc);
 $("#btnIso").addEventListener("click", editIso);
 $("#btnFmea").addEventListener("click", sendClueToFmea);
 $("#btnDmaic").addEventListener("click", sendToDmaic);
-$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "red-x-search-" + (S.meta && S.meta.date || iso(new Date())) + ".json", "application/json"); });
+$("#btnExport").addEventListener("click", function () { backup(); fsay("Backup saved to your downloads."); });
 $("#fileImport").addEventListener("change", function () {
   var fl = this.files[0]; if (!fl) return; var input = this;
   fl.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); d.iso = normIso(d.iso); accept(d); }
-    catch (e) { banner("That file is not data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
+    var d = null;
+    try { d = JSON.parse(txt); if (!valid(d)) throw new Error(); d.iso = normIso(d.iso); } catch (e) { d = null; }
     input.value = "";
+    if (!d) { fsay("That file is not data exported from this page, so nothing was changed.", true); return; }
+    function go() {
+      try { accept(d); } catch (e2) { fsay("That file could not be shown, so nothing was changed.", true); return; }
+      $("#fileMenu").open = false; undoBar("Loaded “" + fl.name + "”." + (mine ? " Your Red X search was saved as a backup first." : ""));
+    }
+    var mine = ownWork();
+    if (!mine) { go(); return; }
+    askInMenu("Replace this Red X search with “" + fl.name + "”? Your current search is saved as a backup first, and Undo puts it back.", "Replace", function () { backup(); go(); });
   });
 });
 $("#btnPrint").addEventListener("click", function () { window.print(); });
-$("#btnReset").addEventListener("click", function () { if (!confirm("Replace everything with the example? Export first if you want to keep yours.")) return; S = example(); commit(); });
+$("#btnReset").addEventListener("click", function () {
+  if (!ownWork()) { fsay("This is already the example."); return; }
+  askInMenu("Replace this Red X search with the example? Your search is saved as a backup first, and Undo puts it back.", "Replace with the example", function () {
+    backup(); S = example(); S.iso = normIso(S.iso); commit(); $("#fileMenu").open = false; undoBar("Replaced with the example. Your Red X search was saved as a backup first.");
+  }, $("#btnReset"));
+});
+/* File and data menu: messages and questions show inside the menu; Escape or a click outside closes it. */
+function ownWork() { var x = example(); x.iso = normIso(x.iso); return JSON.stringify(S) !== JSON.stringify(x); }
+function backup() { download(JSON.stringify(S, null, 2), "red-x-search-" + (S.meta && S.meta.date || iso(new Date())) + ".json", "application/json"); }
+function fsay(t, err) {
+  var m = $("#fMsg"); m.textContent = "";
+  var p = el("p", { class: err ? "err" : "", text: t }); if (err) p.setAttribute("role", "alert");
+  m.appendChild(p); $("#fileMenu").open = true;
+}
+function askInMenu(text, okLabel, fn, back) {
+  var m = $("#fMsg"); m.textContent = ""; $("#fileMenu").open = true;
+  var ok = el("button", { class: "btn primary", type: "button", text: okLabel, onclick: function () { m.textContent = ""; fn(); } });
+  var no = el("button", { class: "btn", type: "button", text: "Cancel", onclick: function () { m.textContent = ""; if (back) back.focus(); } });
+  m.appendChild(el("p", { text: text })); m.appendChild(el("div", { class: "btns" }, [ok, no])); ok.focus();
+}
+function undoBar(text) {
+  var old = document.getElementById("undoNote"); if (old) old.remove();
+  var b = banner(text, [["Undo", function (bb) { bb.remove(); undo(); }], ["Dismiss", function (bb) { bb.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+  var u = b.querySelector("button"); if (u) u.focus({ preventScroll: true });
+}
+/* A message inside the open dialog, where a banner behind it would not be seen. */
+function dlgSay(t) {
+  var old = document.getElementById("dlgErr"); if (old) old.remove();
+  var p = el("p", { class: "hint dlg-err", id: "dlgErr", role: "alert", text: t }); $("#dlgBody").appendChild(p); p.scrollIntoView({ block: "nearest" });
+}
+$("#pcMore").addEventListener("click", function () { var ol = $("#pcCards"), all = ol.classList.toggle("all"); renderPcCards(R.pc.slice().sort(function (a, b) { return b.e.n - a.e.n; })); if (!all) $("#h-pc").scrollIntoView({ block: "nearest" }); });
+(function () {
+  var fm = $("#fileMenu");
+  fm.addEventListener("toggle", function () { if (!fm.open) $("#fMsg").textContent = ""; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && fm.open) { fm.open = false; fm.querySelector("summary").focus(); } });
+  document.addEventListener("click", function (e) { if (e.isTrusted && fm.open && !fm.contains(e.target)) fm.open = false; }, true);
+})();
 window.addEventListener("storage", function (e) {
   if (e.key !== KEY || document.getElementById("tabWarn")) return;
   var b = banner("This page was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
@@ -987,7 +1144,7 @@ window.addEventListener("storage", function (e) {
 /* ---------- start ---------- */
 S = load();
 S.iso = normIso(S.iso);
-if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
+if (!storageOK) { $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Save a backup in File and data to keep them."; $("#saveNote").classList.add("blocked"); }
 startUp();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
