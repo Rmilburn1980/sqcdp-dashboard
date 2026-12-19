@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which problem-solving tool? Live demo</title>
+<meta name="description" content="A live demo of the Which tool should I use? guide: fourteen example problems from one production line, each matched to a problem-solving tool in two questions, with a sketch of each tool and a map of all eighteen answers.">
+<link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
+<meta property="og:title" content="Which problem-solving tool? A live demo">
+<meta property="og:description" content="Fourteen problems from one production line, each matched to a tool in two questions: Pareto, fishbone, 5 Whys, 8D, Red X, SPC, FMEA, fault tree, bowtie, SMED, DMAIC and more.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rmilburn1980.github.io/sqcdp-dashboard/tool-demo.html">
+<meta property="og:image" content="https://rmilburn1980.github.io/sqcdp-dashboard/docs/tool-demo-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="The live demo: a problem card, the two questions with the chosen answers highlighted, and the suggested tool with a small diagram">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{color-scheme:dark;--bg:#070a1a;--panel:#11192b;--deep:#0b1226;--line:#2a3a52;--ink:#f1f5f9;--ink2:#c9c8e6;--acc:#00d9c0;--accd:#082a2a;--bad:#ff6f59;--focus:#ffd27a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Special Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;overflow-x:clip}
+a{color:var(--acc)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.band{padding-block:clamp(22px,3.4vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:12px}
+.hubtop{position:relative;z-index:30;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:10px 20px;background:#0b0e24;border-bottom:1px solid #343a7a}
+.hubtop nav.hublinks{display:flex;flex-wrap:wrap;gap:8px}
+.hubtop .hub{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #454b92;border-radius:8px;color:#22d3ee;text-decoration:none;font-weight:600;font-size:14px;line-height:1.3}
+.hubtop .hub:hover{border-color:#22d3ee}
+.pagelinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 6px;font-size:14px}
+.pagelinks a{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:430px){.hubtop{padding:10px 12px}.hubtop .lg{display:none}}
+@media print{.hubtop,.ctl,.strip,.pagelinks{display:none!important}}
+h1{font-size:clamp(32px,4.6vw,48px);line-height:1.05;margin:0 0 10px;font-weight:700}
+.lede{color:var(--ink2);max-width:66ch;margin:0}
+h2{font-size:15px;font-weight:600;color:var(--ink2);margin:0 0 12px}
+button{font:inherit;color:inherit;cursor:pointer}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0 0}
+.b{min-height:44px;padding:9px 18px;border-radius:10px;border:2px solid var(--line);background:var(--deep);font-weight:600}
+.b:hover{border-color:var(--acc)}
+.b.main{background:var(--acc);border-color:var(--acc);color:#04201c;min-width:112px}
+.b[aria-pressed=true]{border-color:var(--acc);background:var(--accd)}
+.prog{flex:1 1 200px;display:flex;gap:6px;align-items:center}
+.prog span{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.prog span i{display:block;height:100%;width:0;background:var(--acc)}
+.prog span.done i{width:100%}
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px 0 4px;margin:0}
+.strip button{flex:none;scroll-snap-align:start;min-height:44px;max-width:220px;text-align:left;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--panel);font-size:14px;line-height:1.3}
+.strip button[aria-current=true]{border-color:var(--acc);background:var(--accd)}
+.strip button small{display:block;color:var(--ink2);font-size:13px}
+.note{font-size:13px;color:var(--ink2);margin:8px 0 0}
+.stage{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.2fr);align-items:stretch}
+@media(max-width:1000px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stage .tool{grid-column:1/-1}}
+@media(max-width:680px){.stage{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2vw,24px)}
+.place{color:var(--acc);font-weight:600;font-size:14px;margin:0 0 4px}
+.prob h3{font-size:clamp(22px,2.4vw,28px);line-height:1.15;margin:0 0 10px}
+.prob p.story{color:var(--ink2);margin:0 0 16px}
+.facts{display:flex;flex-wrap:wrap;gap:12px 28px;margin:0;padding:14px 0 0;border-top:1px solid var(--line)}
+.facts div{display:flex;flex-direction:column}
+.facts b{font-size:clamp(24px,2.6vw,30px);line-height:1.1}
+.facts span{font-size:13px;color:var(--ink2)}
+.q{margin:0 0 18px}
+.q:last-child{margin-bottom:0}
+.q h4{font-size:16px;margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--deep);font-size:14px;line-height:1.25;text-align:left;transition:border-color .25s,background .25s,opacity .25s}
+.chip:hover{border-color:var(--acc)}
+.chip[aria-pressed=true]{border-color:var(--acc);background:var(--accd);color:#fff}
+.chips.decided .chip[aria-pressed=false]{opacity:.45}
+.why{margin:8px 0 0;font-size:14px;color:var(--ink2);border-left:3px solid var(--acc);padding-left:10px}
+.why:empty{display:none}
+.q2off{color:var(--ink2);font-size:14px;margin:0}
+.tool{display:flex;flex-direction:column}
+.tool .name{font-size:clamp(26px,3vw,34px);line-height:1.08;font-weight:700;color:var(--acc);margin:0 0 12px}
+.tool .wait{color:var(--ink2);font-size:18px;margin:0 0 12px}
+.mini{width:100%;max-width:420px;height:auto;display:block;margin:0 0 14px;background:var(--deep);border-radius:10px;border:1px solid var(--line)}
+.mini text{font:15px 'Special Gothic',system-ui,sans-serif;fill:var(--ink2)}
+.mini .a{fill:var(--acc)}.mini .as{stroke:var(--acc)}.mini .r{fill:var(--bad)}.mini .rs{stroke:var(--bad)}
+.mini .g{fill:var(--line)}.mini .m{fill:#4b5d78}.mini .gs{stroke:#4b5d78}.mini .w{fill:var(--ink)}
+.tool dl{margin:0 0 14px}
+.tool dt{font-weight:700;font-size:15px;margin-top:8px}
+.tool dd{margin:2px 0 0;color:var(--ink2)}
+.tool .open{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:9px 18px;border-radius:10px;background:var(--acc);color:#04201c;font-weight:700;text-decoration:none}
+.reveal{animation:up .45s ease-out}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.map{border-top:1px solid var(--line)}
+.map h2{font-size:clamp(24px,2.6vw,30px);color:var(--ink);font-weight:700;margin:0 0 6px}
+.map .lede{margin-bottom:18px}
+.cols{display:grid;gap:14px;grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:1100px){.cols{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.cols{grid-template-columns:minmax(0,1fr)}}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.col.on{border-color:var(--acc)}
+.col h3{font-size:16px;line-height:1.25;margin:0 0 10px}
+.col ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.leaf{width:100%;min-height:44px;text-align:left;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--deep);font-size:14px;line-height:1.25}
+.leaf small{display:block;color:var(--ink2);font-size:13px}
+.leaf b{color:var(--ink);font-weight:600}
+.leaf:hover{border-color:var(--acc)}
+.leaf.on{border:2px solid var(--acc);background:var(--accd)}
+footer.band{color:var(--ink2);font-size:14px;padding-top:0}
+.fl{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+@media(prefers-reduced-motion:reduce){.reveal{animation:none}.chip{transition:none}}
+</style>
+</head>
+<body>
+<div class="hubtop"><nav class="hublinks" aria-label="Portfolio"><a class="hub" href="board.html"><span>SQCDP <span class="lg">production </span>board</span></a><a class="hub" href="https://rmilburn1980.github.io/"><span>Back to <span class="lg">portfolio </span>hub</span></a></nav></div>
+<header class="band">
+  <div class="wrap">
+    <h1>Which problem-solving tool?</h1>
+    <p class="pagelinks"><a href="tool-guide.html">The full guide</a><a href="./">SQCDP evidence dashboard</a></p>
+    <p class="lede">Fourteen problems from one production line, each matched to a tool in two questions. Watch it play, step through one case at a time, or answer the questions yourself.</p>
+    <div class="ctl">
+      <button class="b" type="button" id="prev">Previous</button>
+      <button class="b main" type="button" id="play" aria-pressed="false">Play</button>
+      <button class="b" type="button" id="step">Next step</button>
+      <button class="b" type="button" id="next">Next problem</button>
+      <button class="b" type="button" id="own" aria-pressed="false">Try your own</button>
+      <div class="prog" id="prog" aria-hidden="true"><span><i></i></span><span><i></i></span><span><i></i></span></div>
+    </div>
+    <div class="strip" id="strip" role="list" aria-label="Example problems"></div>
+    <p class="note">Example problems and figures, made up for this demo.</p>
+  </div>
+</header>
+
+<main class="band" style="padding-top:8px">
+  <div class="wrap stage">
+    <section class="card prob" id="prob" aria-labelledby="pt"></section>
+    <section class="card" aria-label="Two questions">
+      <div class="q"><h4 id="q1h">1. What do you need to do?</h4><div class="chips" id="q1"></div><p class="why" id="w1"></p></div>
+      <div class="q"><h4 id="q2h">2. Then</h4><div class="chips" id="q2"></div><p class="why" id="w2"></p></div>
+    </section>
+    <section class="card tool" id="tool" aria-live="polite"></section>
+  </div>
+</main>
+
+<section class="band map" aria-labelledby="mh">
+  <div class="wrap">
+    <h2 id="mh">All eighteen answers</h2>
+    <p class="lede">The first question picks a column; the second picks a tool in it. Select any tool to see its case.</p>
+    <div class="cols" id="cols"></div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <p><a class="fl" href="tool-guide.html">Open the full Which tool should I use? guide</a></p>
+    <p>Each "Open" link goes to the working tool in the portfolio. A guide, not a rule: the tools work best with experience and an understanding of where they are applied.</p>
+  </div>
+</footer>
+
+<script>
+{
+const P = 'https://rmilburn1980.github.io/', S = '';
+const Q1 = [
+  ['focus', 'Decide where to focus'],
+  ['oee', 'Find out why OEE has fallen'],
+  ['cause', 'Find the cause of a problem'],
+  ['prevent', 'Stop a problem before it happens'],
+  ['improve', 'Improve a process']
+];
+const Q2 = {
+  cause: ['2. What is the problem like?', [['simple', 'Simple, one clear chain'], ['many', 'Many possible causes'], ['serious', 'Serious or customer-facing'], ['stubborn', 'Stubborn variation'], ['incident', 'An accident or near miss'], ['shift', 'A measure has moved']]],
+  prevent: ['2. What do you want to protect against?', [['steps', 'Any step of a process failing'], ['combine', 'One failure, several routes'], ['hazard', 'One major hazard'], ['register', 'The risks of a task or area']]],
+  improve: ['2. What do you want to improve?', [['yield', 'Yield, scrap or quality'], ['changeover', 'Changeover time'], ['bottleneck', 'Output held back by one step'], ['balance', 'Uneven work between stations'], ['waste', 'Waste in one job'], ['flow', 'A whole process, end to end']]]
+};
+// tool: [name, q1, q2, url, why, works well with]
+const T = {
+  pareto: ['Pareto analysis', 'focus', '', S + 'board.html#pareto', 'Ranks the losses, so the few causes behind most of the downtime stand out.', 'Take the top bar to a fishbone and 5 Whys.'],
+  losstree: ['OEE loss tree', 'oee', '', S + 'board.html#loss', 'Splits the OEE gap into the six big losses, so the team works on the one that costs most.', 'Rank the reasons on the Pareto, then a fishbone for the top loss.'],
+  whys: ['5 Whys', 'cause', 'simple', S + 'board.html#rca', 'Asks why until it reaches a cause the team can act on, then sets a countermeasure with an owner and a date.', 'If the answers branch, add a fishbone first.'],
+  fishbone: ['Fishbone, then 5 Whys', 'cause', 'many', S + 'board.html#rca', 'Sorts the ideas under People, Machine, Method, Material, Measurement and Environment, so the likely ones can be checked.', 'If the cause stays hidden, try a Red X search.'],
+  d8: ['8D', 'cause', 'serious', S + 'board.html#d8', 'Contains the problem first, then finds and verifies the root cause and stops it coming back.', 'Step D7 sends the failure to the process FMEA.'],
+  redx: ['Red X search', 'cause', 'stubborn', S + 'red-x.html', 'Compares the best and worst parts to narrow the variation down to its main cause.', 'Send the strongest clue to the FMEA, and the result to DMAIC.'],
+  causal: ['Causal Tree Builder', 'cause', 'incident', P + 'causal-tree-builder.html', 'Traces the event back through immediate, underlying and root causes as a tree of facts, each with its evidence.', 'Log it in the incident log; send the actions to the Corrective Action Tracker.'],
+  spc: ['SPC control chart', 'cause', 'shift', P + 'spc-control-chart.html', 'Control limits show whether a change is a real signal or ordinary variation, so the team reacts to the right thing.', 'A real signal with no clear cause: a Red X search.'],
+  fmea: ['Process FMEA', 'prevent', 'steps', S + 'fmea.html', 'Rates how each step could fail by severity, occurrence and detection, so action goes on the highest risks first.', 'Send a serious cause to the fault tree.'],
+  fta: ['Fault tree analysis', 'prevent', 'combine', S + 'fta.html', 'Shows which combinations of causes lead to one serious failure, through AND and OR gates.', 'Put the barriers around the same event on a bowtie.'],
+  bowtie: ['Bowtie', 'prevent', 'hazard', S + 'bowtie.html', 'Puts every barrier on one picture: the ones that stop the hazard, and the ones that limit the harm.', 'A fault tree works out how the threats combine.'],
+  register: ['Risk Assessment Dashboard', 'prevent', 'register', P + 'risk-assessment-dashboard.html', 'A 5 x 5 register where a control only lowers the risk once it is verified working.', 'Follow the actions in the Corrective Action Tracker.'],
+  dmaic: ['DMAIC project', 'improve', 'yield', S + 'dmaic.html', 'Gives a bigger improvement a baseline, analysis, a tested fix and a control plan.', 'In Analyse, a fishbone, Red X or fault tree.'],
+  smed: ['SMED changeover', 'improve', 'changeover', P + 'smed-simulator.html', 'Moves the work that can be done while the machine runs out of the stop, so the changeover gets shorter without rushing.', 'Write the new method on a Standard Work Sheet.'],
+  toc: ['TOC bottleneck', 'improve', 'bottleneck', P + 'toc-simulator.html', 'Output is set by the slowest step, so the line is managed around it with the 5 Focusing Steps.', 'Balance the work around it with Line Balancing.'],
+  balance: ['Line balancing', 'improve', 'balance', P + 'line-balancing.html', 'A yamazumi chart shows each station against takt, so work can move from the overloaded stations to the ones that wait.', 'Time the work first with Cycle Time and Waste.'],
+  waste: ['Cycle time and waste', 'improve', 'waste', P + 'cycle-time-waste-tool.html', 'Times each step and splits value-added work from the eight wastes.', 'Set the better method as standard work.'],
+  flow: ['SIPOC and value stream map', 'improve', 'flow', P + 'sipoc-vsm-tool.html', 'Shows where lead time is lost across the whole process, mostly waiting between steps.', 'Take the slowest step to the TOC simulator.']
+};
+// case: [place, title, story, facts, tool, reason 1, reason 2]
+const C = [
+  ['Line 1, weekly review', 'OEE has dropped from 78% to 71%', 'The score is down seven points in four weeks. Maintenance blames materials, production blames breakdowns, and quality blames rework.', [['78% → 71%', 'OEE, four weeks'], ['3', 'functions, three stories']], 'losstree', 'The score itself has fallen, and nobody agrees which loss is behind it.', ''],
+  ['Line 1, breakdown log', 'Fourteen reasons for downtime', 'A month of the breakdown log has 14 reason codes. The improvement team has time to work on one or two of them.', [['14', 'reason codes'], ['612 min', 'lost this month']], 'pareto', 'Lots of losses, and the question is which few matter most.', ''],
+  ['Infeed conveyor', 'Two stops on one shift', 'Both stops followed a jammed pallet. The team leader walked the line and watched the same jam start.', [['2', 'stops, 38 min'], ['1', 'chain of events']], 'whys', 'Something has already gone wrong.', 'One chain the team can trace on the floor: the jam, the stop, and why the pallet jammed.'],
+  ['Station 4, fixings', 'Loose fasteners found at audit', 'Six vans in 200 had a loose fastener. Operators, quality and engineering each have a different theory.', [['6 in 200', 'vans affected'], ['5', 'theories in the room']], 'fishbone', 'Something keeps going wrong.', 'Many possible causes, so sort them first and check the likely ones.'],
+  ['Customer complaint', 'A window seal leaked on a delivered van', 'A dealer reported water getting in. The same seal batch is fitted to vans still in the yard.', [['1', 'complaint'], ['40', 'vans may be affected']], 'd8', 'Something has already gone wrong, outside the factory.', 'Customer-facing: contain the suspect vans, then a team finds and proves the root cause.'],
+  ['Station 20, bearing press', 'Some bearings press too shallow', 'Most bearings press to depth; a few sit 0.1 mm short. Settings, tooling and material all check out.', [['4%', 'under-pressed'], ['0', 'explanations yet']], 'redx', 'A defect that keeps coming back.', 'Good and bad parts from the same process, and nobody knows why: compare the best with the worst.'],
+  ['Station 20, bearing press', 'A hand came close to the ram', 'An operator reached in to clear a part during a stroke. Nobody was hurt, and the near miss was reported.', [['0', 'injuries'], ['1', 'near miss to investigate']], 'causal', 'It has already happened.', 'Someone could have been hurt, so trace it back to the management system, not just the person.'],
+  ['Station 20, bearing press', 'Average press depth moved 0.03 mm', 'This week\u2019s average depth is 0.03 mm deeper than last month\u2019s. The team wants to know before anyone adjusts the press.', [['+0.03 mm', 'weekly average'], ['Real or noise?', 'the question']], 'spc', 'Something may have changed.', 'A measure has moved: check it against control limits before reacting.'],
+  ['Rear-panel cell', 'A new bonding step starts next month', 'Engineering is adding a bonding step with seven operations. Nothing has failed yet.', [['7', 'new operations'], ['0', 'failures so far']], 'fmea', 'Nothing has gone wrong yet, but it could.', 'Protect every step of a new process, one at a time.'],
+  ['Station 20, bearing press', 'The press must never stroke with a hand inside', 'Two light curtains and a two-hand control guard the press. How could all of them fail at once?', [['3', 'safeguards'], ['1', 'top event']], 'fta', 'Prevent a failure that has not happened.', 'One serious failure that needs several causes together: AND and OR gates show how.'],
+  ['Station 20, bearing press', 'Working beside the ram every shift', 'The ram is the line\u2019s biggest hazard. The site wants the barriers that prevent a hand in the ram area, and those that limit the harm, on one page.', [['5', 'threats'], ['3', 'consequences']], 'bowtie', 'Protect people before anything happens.', 'One major hazard: barriers on both sides of it, on one picture.'],
+  ['Station 20, bearing press', 'Each die change takes 48 minutes', 'The press stops for 48 minutes at every changeover, and the schedule needs three a shift.', [['48 min', 'per changeover'], ['3', 'a shift']], 'smed', 'Nothing is broken; the process needs to get better.', 'The machine stands too long between jobs.'],
+  ['Line 1, stations 1 to 8', 'Station 6 works at 112% of takt', 'Station 6 always falls behind while station 3 waits for work. Takt is 9 minutes.', [['112%', 'station 6'], ['71%', 'station 3']], 'balance', 'The process needs to get better.', 'Uneven work: move some from the overloaded station to the one that waits.'],
+  ['End of line', 'First pass yield stuck at 81%', 'First pass yield has sat near 81% for three months against a 90% target, and the quick fixes have not held.', [['81%', 'first pass yield'], ['90%', 'target']], 'dmaic', 'The process needs to get better, over weeks.', 'A quality measure off target, with data to work from: a full DMAIC project.']
+];
+
+// small diagrams of each tool, viewBox 0 0 320 170
+const box = (x, y, w, h, c, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" class="${c}"/>` + (t ? `<text x="${x + w / 2}" y="${y + h / 2 + 5}" text-anchor="middle"${c === 'a' ? ' style="fill:#04201c"' : ''}>${t}</text>` : '');
+const ln = (x1, y1, x2, y2, c, d) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${c || 'gs'}" stroke-width="${d || 2}"/>`;
+const M = {
+  pareto: () => { const h = [118, 80, 52, 34, 22, 14]; let s = 0, pts = []; const tot = h.reduce((a, b) => a + b, 0);
+    return h.map((v, i) => { s += v; pts.push(`${46 + i * 42 + 15},${150 - s / tot * 130}`); return box(46 + i * 42, 150 - v, 30, v, i < 2 ? 'a' : 'g'); }).join('') + `<polyline points="${pts.join(' ')}" fill="none" class="rs" stroke-width="2.5"/>` + ln(30, 150, 300, 150) + '<text x="236" y="40">cumulative</text>'; },
+  losstree: () => box(125, 10, 70, 30, 'a', 'OEE') + ['A', 'P', 'Q'].map((t, i) => ln(160, 40, 55 + i * 105, 70) + box(30 + i * 105, 70, 50, 28, 'g', t) + ln(55 + i * 105, 98, 35 + i * 105, 122) + ln(55 + i * 105, 98, 75 + i * 105, 122) + box(18 + i * 105, 122, 34, 26, i === 0 ? 'r' : 'g') + box(58 + i * 105, 122, 34, 26, 'g')).join(''),
+  whys: () => [0, 1, 2, 3, 4].map(i => box(14 + i * 61, 62 - (i % 2) * 24 + 12, 50, 34, i === 4 ? 'a' : 'g', 'Why') + (i < 4 ? ln(64 + i * 61, 91 - (i % 2) * 24, 75 + i * 61, 91 - ((i + 1) % 2) * 24, 'as') : '')).join('') + '<text x="282" y="140" text-anchor="middle">root</text>',
+  fishbone: () => ln(20, 85, 250, 85, 'gs', 3) + box(250, 66, 62, 38, 'r', 'effect') + [60, 130, 200].map((x, i) => ln(x, 25, x + 34, 85, i === 1 ? 'as' : 'gs', i === 1 ? 3 : 2) + ln(x, 145, x + 34, 85)).join('') + '<text x="40" y="20">People</text><text x="118" y="20">Machine</text><text x="188" y="20">Method</text><text x="36" y="164">Material</text><text x="104" y="164">Measure</text><text x="184" y="164">Environ.</text>',
+  d8: () => [...Array(8)].map((_, i) => box(18 + (i % 4) * 74, 26 + Math.floor(i / 4) * 64, 64, 48, i < 5 ? 'a' : 'g', 'D' + (i + 1))).join(''),
+  redx: () => { const d = (cx, ys, c) => ys.map((y, k) => `<circle cx="${cx - 30 + k * 12}" cy="${y}" r="5" class="${c}"/>`).join('');
+    return d(90, [30, 36, 42, 34, 40, 38], 'a') + d(230, [118, 132, 124, 140, 112, 128], 'r') + '<text x="90" y="72" text-anchor="middle">best parts</text><text x="230" y="162" text-anchor="middle">worst parts</text>' + ln(130, 50, 190, 112, 'as') + '<text x="176" y="74" class="w">Red X?</text>'; },
+  causal: () => box(120, 8, 80, 28, 'r', 'event') + [[70, 60], [250, 60]].map(([x, y]) => ln(160, 36, x, y) + box(x - 40, y, 80, 26, 'g', 'immediate')).join('') + [[40, 112], [120, 112], [250, 112]].map(([x, y], i) => ln(i < 2 ? 70 : 250, 86, x, y) + box(x - 34, y, 68, 26, i === 1 ? 'a' : 'g', i === 1 ? 'root' : 'cause')).join(''),
+  spc: () => { const v = [80, 88, 76, 84, 92, 79, 86, 81, 74, 90, 83, 78, 87, 82, 30, 84]; const pts = v.map((y, i) => `${24 + i * 18},${y}`);
+    return ln(16, 40, 306, 40, 'rs', 1.5) + ln(16, 84, 306, 84, 'gs', 1.5) + ln(16, 128, 306, 128, 'rs', 1.5) + `<polyline points="${pts.join(' ')}" fill="none" class="as" stroke-width="2"/>` + v.map((y, i) => `<circle cx="${24 + i * 18}" cy="${y}" r="${i === 14 ? 6 : 3.5}" class="${i === 14 ? 'r' : 'a'}"/>`).join('') + '<text x="20" y="34">upper limit</text><text x="20" y="148">lower limit</text>'; },
+  fmea: () => [[230, 'r'], [150, 'g'], [110, 'g'], [70, 'g']].map(([w, c], i) => `<text x="14" y="${38 + i * 34}">Step ${i + 1}</text>` + box(70, 22 + i * 34, w, 22, c)).join('') + ln(250, 14, 250, 158, 'as', 2) + '<text x="256" y="164">act</text>',
+  fta: () => box(110, 6, 100, 28, 'r', 'top event') + ln(160, 34, 160, 52) + '<path d="M140 74 Q160 46 180 74 Q160 64 140 74Z" class="g"/><text x="160" y="92" text-anchor="middle">OR</text>' + [[80], [240]].map(([x]) => ln(160, 70, x, 108) + `<path d="M${x - 16} 126 L${x - 16} 112 Q${x - 16} 100 ${x} 100 Q${x + 16} 100 ${x + 16} 112 L${x + 16} 126Z" class="g"/><text x="${x}" y="122" text-anchor="middle" style="font-size:13px">&amp;</text>` + ln(x, 126, x - 22, 146) + ln(x, 126, x + 22, 146) + `<circle cx="${x - 22}" cy="152" r="9" class="a"/><circle cx="${x + 22}" cy="152" r="9" class="a"/>`).join(''),
+  bowtie: () => [30, 85, 140].map(y => ln(20, y, 150, 85) + ln(170, 85, 300, y)).join('') + `<circle cx="160" cy="85" r="18" class="r"/>` + [[70, 47], [70, 85], [70, 123], [250, 47], [250, 85], [250, 123]].map(([x, y], i) => box(x - 5, y - 14, 10, 28, i === 4 ? 'g' : 'a')).join('') + '<text x="20" y="20">threats</text><text x="300" y="20" text-anchor="end">consequences</text><text x="160" y="126" text-anchor="middle">hazard</text>',
+  register: () => [...Array(25)].map((_, i) => { const r = Math.floor(i / 5), c = i % 5, s = (5 - r) * (c + 1); return box(70 + c * 36, 8 + r * 30, 32, 26, s >= 15 ? 'r' : s >= 6 ? 'm' : 'g'); }).join('') + '<circle cx="230" cy="51" r="7" class="w"/><path d="M226 51 Q160 110 130 129" fill="none" class="as" stroke-width="2"/><circle cx="122" cy="141" r="7" class="a"/><text x="250" y="170" text-anchor="middle">verified control</text>',
+  dmaic: () => ['D', 'M', 'A', 'I', 'C'].map((t, i) => `<path d="M${10 + i * 61} 60 h48 l12 25 l-12 25 h-48 l12 -25z" class="${i < 4 ? 'a' : 'g'}"/><text x="${40 + i * 61}" y="90" text-anchor="middle"${i < 4 ? ' style="fill:#04201c"' : ''}>${t}</text>`).join('') + '<text x="160" y="150" text-anchor="middle">tollgate at each phase</text>',
+  smed: () => '<text x="14" y="40">before</text>' + box(80, 24, 220, 26, 'r') + '<text x="14" y="104">after</text>' + box(80, 88, 40, 26, 'a') + box(120, 88, 96, 26, 'r') + box(216, 88, 40, 26, 'a') + '<text x="168" y="140" text-anchor="middle">machine stopped</text><text x="168" y="162" text-anchor="middle" class="w">teal: done while it runs</text>',
+  toc: () => [100, 120, 52, 110, 96].map((v, i) => box(30 + i * 56, 150 - v, 40, v, i === 2 ? 'r' : 'g')).join('') + ln(20, 150 - 90, 300, 150 - 90, 'as', 2) + '<text x="228" y="52">demand</text><text x="100" y="166">constraint</text>',
+  balance: () => [[60, 30], [80, 20], [40, 30], [70, 24], [96, 44]].map(([a, b], i) => box(30 + i * 56, 150 - a - b, 40, a, i === 4 ? 'r' : 'g') + box(30 + i * 56, 150 - b, 40, b, 'a')).join('') + ln(20, 150 - 118, 300, 150 - 118, 'as', 2) + '<text x="24" y="26">takt</text>',
+  waste: () => [[60, 'a'], [44, 'g'], [30, 'r'], [52, 'g'], [26, 'r'], [40, 'a'], [28, 'g']].reduce((o, [w, c]) => { o.s += box(o.x, 60, w - 2, 40, c); o.x += w; return o; }, { x: 20, s: '' }).s + '<text x="24" y="50">value added</text><text x="110" y="124">waiting, walking, rework</text>',
+  flow: () => [0, 1, 2, 3].map(i => box(14 + i * 80, 30, 56, 34, 'g', 'step') + (i < 3 ? `<path d="M${76 + i * 80} 70 l9 -16 l9 16z" class="r"/>` : '')).join('') + '<polyline points="14,120 70,120 70,140 94,140 94,120 150,120 150,140 174,140 174,120 230,120 230,140 254,140 254,120 310,120" fill="none" class="as" stroke-width="2"/><text x="160" y="164" text-anchor="middle">waiting between steps</text>'
+};
+
+const $ = id => document.getElementById(id);
+const st = { i: 0, step: 3, own: false, q1: '', q2: '', playing: false };
+let timer = null;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const toolFor = (q1, q2) => Object.keys(T).find(k => T[k][1] === q1 && T[k][2] === (Q2[q1] ? q2 : ''));
+const label = (q1, q2) => Q2[q1] ? Q2[q1][1].find(x => x[0] === q2)?.[1] : '';
+
+function current() {
+  if (st.own) return { q1: st.q1, q2: st.q2, key: st.q1 && (!Q2[st.q1] || st.q2) ? toolFor(st.q1, st.q2) : '', step: 3 };
+  const c = C[st.i], t = T[c[4]];
+  return { q1: t[1], q2: t[2], key: c[4], step: st.step, c };
+}
+
+function render(animate) {
+  const v = current(), direct = v.q1 && !Q2[v.q1];
+  const s1 = v.step >= 1 || st.own, s2 = st.own ? !!v.q2 : v.step >= 2 && !direct, s3 = st.own ? !!v.key : v.step >= 3;
+  // problem card
+  $('prob').innerHTML = st.own
+    ? '<p class="place">Your problem</p><h3 id="pt">Answer the two questions</h3><p class="story">Pick the answer that fits your problem in each question. The tool appears as soon as both are answered.</p><p class="note">Select Try your own again, or any example above, to go back to the demo.</p>'
+    : `<p class="place">${v.c[0]}</p><h3 id="pt">${v.c[1]}</h3><p class="story">${v.c[2]}</p><div class="facts">${v.c[3].map(f => `<div><b>${f[0]}</b><span>${f[1]}</span></div>`).join('')}</div>`;
+  // question 1
+  const a1 = s1 ? v.q1 : '';
+  $('q1').className = 'chips' + (a1 ? ' decided' : '');
+  $('q1').innerHTML = Q1.map(([k, t]) => `<button type="button" class="chip" data-q1="${k}" aria-pressed="${k === a1}">${t}</button>`).join('');
+  $('w1').textContent = !st.own && s1 ? v.c[5] : '';
+  // question 2
+  const q2 = Q2[a1];
+  $('q2h').textContent = q2 ? q2[0] : '2. Then';
+  if (!a1) { $('q2').innerHTML = '<p class="q2off">Follows from the first answer.</p>'; $('w2').textContent = ''; }
+  else if (!q2) { $('q2').innerHTML = '<p class="q2off">Not needed: this answer goes straight to a tool.</p>'; $('w2').textContent = ''; }
+  else {
+    const a2 = s2 ? v.q2 : '';
+    $('q2').className = 'chips' + (a2 ? ' decided' : '');
+    $('q2').innerHTML = q2[1].map(([k, t]) => `<button type="button" class="chip" data-q2="${k}" aria-pressed="${k === a2}">${t}</button>`).join('');
+    $('w2').textContent = !st.own && s2 ? v.c[6] : '';
+  }
+  // tool
+  if (s3 && v.key) {
+    const t = T[v.key];
+    $('tool').innerHTML = `<p class="place">Suggested tool</p><p class="name">${t[0]}</p><svg class="mini" viewBox="0 0 320 170" role="img" aria-label="Sketch of a ${t[0]}">${M[v.key]()}</svg><dl><dt>Why this tool</dt><dd>${t[4]}</dd><dt>Works well with</dt><dd>${t[5]}</dd></dl><a class="open" href="${t[3]}">Open ${t[0]}</a>`;
+    const el = $('tool'); el.classList.remove('reveal'); if (animate && !still) { void el.offsetWidth; el.classList.add('reveal'); }
+  } else {
+    $('tool').classList.remove('reveal');
+    $('tool').innerHTML = `<p class="place">Suggested tool</p><p class="wait">${st.own ? (a1 && q2 ? 'One more answer.' : 'Answer the first question.') : (v.step === 0 ? 'Two questions to go.' : 'One more answer.')}</p>`;
+  }
+  // progress, strip, map
+  [...$('prog').children].forEach((sp, i) => sp.className = !st.own && v.step > i ? 'done' : '');
+  [...$('strip').children].forEach((b, i) => b.setAttribute('aria-current', !st.own && i === st.i));
+  $('own').setAttribute('aria-pressed', st.own);
+  document.querySelectorAll('.leaf').forEach(b => b.classList.toggle('on', s3 && b.dataset.t === v.key));
+  document.querySelectorAll('.col').forEach(c => c.classList.toggle('on', !!a1 && c.dataset.q1 === a1));
+}
+
+function stepOnce() {
+  if (st.own) return;
+  const direct = !Q2[T[C[st.i][4]][1]];
+  if (st.step >= 3) { st.i = (st.i + 1) % C.length; st.step = 0; }
+  else st.step = direct && st.step === 1 ? 3 : st.step + 1;
+  render(st.step === 3);
+}
+function tick() { stepOnce(); timer = setTimeout(tick, st.step === 3 ? 4200 : st.step === 0 ? 2200 : 1700); }
+function play(on) {
+  st.playing = on; clearTimeout(timer);
+  $('play').textContent = on ? 'Pause' : 'Play'; $('play').setAttribute('aria-pressed', on);
+  if (on) { if (st.own) { st.own = false; render(); } timer = setTimeout(tick, 900); }
+}
+function go(i, step) { st.own = false; st.i = (i + C.length) % C.length; st.step = step; render(step === 3); }
+
+$('strip').innerHTML = C.map((c, i) => `<button type="button" role="listitem" data-i="${i}">${c[1]}<small>${T[c[4]][0]}</small></button>`).join('');
+$('cols').innerHTML = Q1.map(([k, t]) => `<div class="col" data-q1="${k}"><h3>${t}</h3><ul>${(Q2[k] ? Q2[k][1] : [['', '']]).map(([q, ql]) => { const key = toolFor(k, q); return `<li><button type="button" class="leaf" data-t="${key}">${ql ? `<small>${ql}</small>` : ''}<b>${T[key][0]}</b></button></li>`; }).join('')}</ul></div>`).join('');
+
+$('play').addEventListener('click', () => play(!st.playing));
+$('step').addEventListener('click', () => { play(false); if (st.own) go(st.i, 0); else stepOnce(); });
+$('next').addEventListener('click', () => { play(false); go(st.i + 1, 0); });
+$('prev').addEventListener('click', () => { play(false); go(st.i - 1, 0); });
+$('own').addEventListener('click', () => { play(false); st.own = !st.own; st.q1 = ''; st.q2 = ''; render(); });
+$('strip').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; play(false); go(+b.dataset.i, 0); });
+document.addEventListener('click', e => {
+  const c = e.target.closest('.chip');
+  if (c) {
+    play(false);
+    if (!st.own) { st.own = true; st.q1 = ''; st.q2 = ''; }
+    if (c.dataset.q1) { st.q1 = c.dataset.q1; st.q2 = ''; } else st.q2 = c.dataset.q2;
+    render(true); return;
+  }
+  const l = e.target.closest('.leaf');
+  if (l) {
+    play(false);
+    const i = C.findIndex(x => x[4] === l.dataset.t);
+    if (i >= 0) go(i, 3); else { const t = T[l.dataset.t]; st.own = true; st.q1 = t[1]; st.q2 = t[2]; render(true); }
+    document.querySelector('.stage').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea')) return;
+  if (e.key === 'ArrowRight') { play(false); go(st.i + 1, 0); }
+  if (e.key === 'ArrowLeft') { play(false); go(st.i - 1, 0); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) play(false); });
+
+render();
+if (!still) { st.step = 0; render(); play(true); }
+}
+</script>
+</body>
+</html>
