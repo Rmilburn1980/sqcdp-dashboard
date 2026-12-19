@@ -1001,7 +1001,7 @@ test.describe('tool-guide.html', () => {
     const answer = page.locator('#answer');
     await page.getByRole('button', { name: /^Decide where to focus/ }).click();
     await expect(answer.locator('.tool')).toHaveText('Pareto analysis');
-    await expect(answer.getByRole('link')).toHaveAttribute('href', 'board.html#h-dt');
+    await expect(answer.getByRole('link')).toHaveAttribute('href', 'board.html#pareto');
 
     await page.getByRole('button', { name: /^Find out why OEE has fallen/ }).click();
     await expect(answer.locator('.tool')).toHaveText('OEE loss tree');
