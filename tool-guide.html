@@ -11,11 +11,16 @@
   html, body { margin:0; background:var(--bg); color:var(--text);
     font:16px/1.6 'Special Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; }
   a { color:var(--accent); }
-  .top { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; padding:10px 20px;
-    background:var(--panel); border-bottom:1px solid var(--line); font-size:14px; font-weight:600; }
-  .top a { text-decoration:none; }
+  .hubtop { position:relative; z-index:30; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 12px;
+    padding:10px 20px; background:#0b0e24; border-bottom:1px solid #343a7a; }
+  .hubtop nav.hublinks { display:flex; flex-wrap:wrap; gap:8px; }
+  .hubtop .hub { display:inline-flex; align-items:center; min-height:44px; padding:8px 14px; border:1px solid #454b92; border-radius:8px;
+    color:#22d3ee; text-decoration:none; font-weight:600; font-size:14px; line-height:1.3; }
+  .hubtop .hub:hover { border-color:#22d3ee; }
+  .pagelinks { display:flex; flex-wrap:wrap; gap:4px 18px; margin:0; font-size:14px; }
+  .pagelinks a { display:inline-flex; align-items:center; min-height:44px; }
   main { max-width:960px; margin:0 auto; padding:24px 20px 60px; }
-  h1 { font-size:clamp(28px,5vw,40px); line-height:1.15; margin:24px 0 12px; }
+  h1 { font-size:clamp(28px,5vw,40px); line-height:1.15; margin:24px 0 4px; }
   h2 { font-size:24px; margin:48px 0 12px; }
   h3 { font-size:19px; margin:0 0 6px; }
   .lede { font-size:18px; color:var(--muted); max-width:720px; }
@@ -29,7 +34,7 @@
     border-radius:10px; padding:12px 14px; cursor:pointer; }
   .opt small { display:block; color:var(--muted); font-size:14px; margin-top:2px; }
   .opt:hover { border-color:var(--accent); }
-  .opt:focus-visible, .btn:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  :focus-visible { outline:3px solid #ffd27a !important; outline-offset:2px; }
   .opt[aria-pressed="true"] { border-color:var(--accent); background:#082a2a; }
   .result { border-color:var(--accent); }
   .result .tool { font-size:24px; font-weight:700; color:var(--accent); margin:0 0 6px; }
@@ -43,27 +48,27 @@
   .chain li { padding:10px 0; border-top:1px solid var(--line); color:var(--muted); }
   .chain li:first-child { border-top:0; }
   .chain strong { color:var(--text); }
-  .glance h3 a { text-decoration:none; }
+  .glance h3 { margin:-10px 0 -4px; }
+  .glance h3 a { display:inline-flex; align-items:center; min-height:44px; min-width:44px; text-decoration:none; }
   .glance p { margin:0; color:var(--muted); }
   .glance .when { margin-top:8px; font-size:14px; }
   footer { color:var(--muted); font-size:14px; border-top:1px solid var(--line); margin-top:48px; padding-top:16px; }
   [hidden] { display:none !important; }
+  @media (max-width:430px) { .hubtop { padding:10px 12px; } .hubtop .lg { display:none; } }
   @media print {
     html, body { background:#fff; color:#000; }
-    .top, #picker { display:none; }
+    .hubtop, .pagelinks, #picker { display:none; }
     .card { border-color:#999; background:#fff; }
     a, .muted, .glance p, .chain li { color:#000; }
   }
 </style>
 </head>
 <body>
-<nav class="top" aria-label="Portfolio">
-  <a href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
-  <a href="./">SQCDP evidence dashboard</a>
-</nav>
+<div class="hubtop no-print"><nav class="hublinks" aria-label="Portfolio"><a class="hub" href="board.html"><span>SQCDP <span class="lg">production </span>board</span></a><a class="hub" href="https://rmilburn1980.github.io/"><span>Back to <span class="lg">portfolio </span>hub</span></a></nav></div>
 <main>
 
 <h1>Which problem-solving tool should I use?</h1>
+<p class="pagelinks"><a href="./">SQCDP evidence dashboard</a><a href="#h-all">Every tool at a glance</a></p>
 <p class="lede">Having the tools is not the same as picking the right one. Answer two quick questions and this page
 points you to the page in this project that fits the problem, and the tools it works well with.</p>
 
@@ -124,7 +129,7 @@ points you to the page in this project that fits the problem, and the tools it w
   <h2 id="h-all">Every tool at a glance</h2>
   <div class="grid glance" id="glance">
     <div class="card"><h3><a href="board.html#loss">OEE loss tree</a></h3><p>Splits availability, performance and quality into the six big losses, with minutes and stops for each.</p><p class="when"><strong>Use when:</strong> OEE has fallen and you need to know which loss is behind it.</p></div>
-    <div class="card"><h3><a href="board.html#h-dt">Pareto analysis</a></h3><p>Ranks losses so the few that matter most stand out.</p><p class="when"><strong>Use when:</strong> you need to decide where to focus.</p></div>
+    <div class="card"><h3><a href="board.html#pareto">Pareto analysis</a></h3><p>Ranks losses so the few that matter most stand out.</p><p class="when"><strong>Use when:</strong> you need to decide where to focus.</p></div>
     <div class="card"><h3><a href="board.html#rca">5 Whys</a></h3><p>Asks why repeatedly to get from the symptom to the underlying cause.</p><p class="when"><strong>Use when:</strong> the problem has one clear chain of events.</p></div>
     <div class="card"><h3><a href="board.html#rca">Fishbone diagram</a></h3><p>Sorts possible causes under People, Machine, Method, Material, Measurement and Environment.</p><p class="when"><strong>Use when:</strong> there are many possible causes to sort out.</p></div>
     <div class="card"><h3><a href="board.html#d8">8D</a></h3><p>Eight disciplines from team and containment to root cause, corrective action and prevention.</p><p class="when"><strong>Use when:</strong> the problem is serious or came from a customer.</p></div>
@@ -145,7 +150,7 @@ points you to the page in this project that fits the problem, and the tools it w
 (function () {
   'use strict';
   var TOOLS = {
-    pareto: { name: 'Pareto analysis', href: 'board.html#h-dt', page: 'the production board',
+    pareto: { name: 'Pareto analysis', href: 'board.html#pareto', page: 'the production board',
       why: 'It ranks the losses, so the few causes behind most of the downtime stand out.',
       how: 'Open the Breakdown Pareto on the board and select Edit to enter your own stoppages.',
       next: 'Take the top bar to the fishbone and 5 Whys in the board\'s problem-solving panel.' },
@@ -204,6 +209,16 @@ points you to the page in this project that fits the problem, and the tools it w
     return e;
   }
 
+  // Bring a new answer or question into view without moving focus;
+  // a smooth scroll only when the reader has not asked for reduced motion.
+  function reveal(node) {
+    var r = node.getBoundingClientRect(), vh = window.innerHeight || document.documentElement.clientHeight;
+    if (r.top >= 0 && r.bottom <= vh) return;
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { node.scrollIntoView({ block: r.height > vh ? 'start' : 'nearest', behavior: still ? 'auto' : 'smooth' }); }
+    catch (e) { node.scrollIntoView(r.height > vh); }
+  }
+
   function show(key) {
     var t = TOOLS[key];
     result.textContent = '';
@@ -227,6 +242,7 @@ points you to the page in this project that fits the problem, and the tools it w
     again.addEventListener('click', reset);
     card.appendChild(again);
     result.appendChild(card);
+    reveal(card);
   }
 
   function reset() {
@@ -250,7 +266,11 @@ points you to the page in this project that fits the problem, and the tools it w
       document.getElementById('q2-prevent').hidden = a !== 'prevent';
       result.textContent = '';
       if (DIRECT[a]) show(DIRECT[a]);
-      else document.querySelector('#' + SECOND[a] + ' .opt').focus();
+      else {
+        var fs = document.getElementById(SECOND[a]);
+        try { fs.querySelector('.opt').focus({ preventScroll: true }); } catch (e) { fs.querySelector('.opt').focus(); }
+        reveal(fs);
+      }
     } else {
       show(ANSWER[a]);
     }
