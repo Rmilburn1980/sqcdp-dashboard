@@ -250,10 +250,90 @@ dialog .itemrow .btn { justify-self: start; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .head .acts { display: flex; gap: 8px; flex-wrap: wrap; }
 </style>
+<style id="dmHub">
+/* DMAIC page only: hub header, File and data menu, phone cards, 12px minimum text, 44px targets */
+.hubtop{position:relative;z-index:30;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:10px 20px;background:#0b0e24;border-bottom:1px solid #343a7a}
+.hubtop nav.hublinks{display:flex;flex-wrap:wrap;gap:8px}
+.hubtop .hub{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #454b92;border-radius:8px;color:#22d3ee;text-decoration:none;font-weight:600;font-size:14px}
+.hubtop .hub:hover{border-color:#22d3ee}
+header.board-head .meta.links a{display:inline-flex;align-items:center;min-height:44px}
+:focus-visible{outline:3px solid #ffd27a!important;outline-offset:2px}
+.skip:focus{min-height:44px;display:inline-flex;align-items:center}
+.btn,.btn.small{min-height:44px;min-width:44px}
+.toolbar{position:relative;z-index:20}
+.filemenu{position:relative}
+.filemenu>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;list-style:none}
+.filemenu>summary::-webkit-details-marker{display:none}
+.filemenu>summary::after{content:"\25BE";font-size:12px}
+.filemenu[open]>summary::after{content:"\25B4"}
+.filemenu>summary:hover{border-color:var(--brand)}
+.fm-pop{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:min(380px,calc(100vw - 32px));display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid #454b92;border-radius:12px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.fm-pop .fh{margin:0;color:var(--ink-2);font-size:13px;line-height:1.45}
+.fm-pop hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.fm-pop>.btn{text-align:left;width:100%;justify-content:flex-start}
+.fm-pop label.btn{display:flex;align-items:center;cursor:pointer}
+.fm-pop .btn.danger{color:var(--bad-ink)}
+.fm-pop .msg p{margin:4px 0 8px;color:var(--ink);line-height:1.45}
+.fm-pop .msg .err{color:var(--bad-ink);font-weight:600}
+.fm-pop .msg .btns{display:flex;gap:8px;flex-wrap:wrap}
+.fm-pop .msg:empty{display:none}
+.tile .name{font-size:12px}
+.step .st{font-size:12px}
+.gy-item .q,.phase .q{font-size:12px}
+table.data .why{font-size:12px}
+.about summary{padding:11px 0}
+details.tbl summary{padding:12px 0}
+.related li a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:0}
+dialog input,dialog select{min-height:44px}
+dialog .itemrow input[type=checkbox]{width:22px;min-height:22px;height:22px}
+/* Checklist: the whole row ticks the item, and the tool links are full-size targets */
+.checklist li{align-items:center;padding:0}
+.checklist input{width:22px;height:22px;margin:0}
+.checklist label{padding:12px 0;cursor:pointer}
+.checklist .tool{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
+.chart text.ml,.chart text.goal{font-size:12px}
+@media (max-width:700px){
+  .toolbar .note:not(.blocked){display:none}
+  .filemenu{position:static}
+  .fm-pop{left:0;right:0;width:auto;max-width:380px}
+  /* Tollgates as one list, so the current phase is never left alone on a row */
+  .steps{grid-template-columns:1fr;gap:6px}
+  .step{grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:7px 12px;min-height:52px}
+  .step .ltr{grid-row:span 2;width:32px;height:32px;font-size:15px}
+  .step .st{text-align:right}
+  .step .bar{grid-column:2/-1;margin-top:2px}
+  .checklist li{flex-wrap:wrap;column-gap:10px}
+  .checklist label{flex:1 1 calc(100% - 40px)}
+  .checklist .tool{margin-left:32px;margin-top:-10px}
+  /* Is the change real? and capability: they fit without scrolling */
+  #tStats{min-width:0}
+  #tStats td.num{white-space:normal}
+  #tCap thead,#tCap tbody,#tCap{display:block;width:auto}
+  #tCap tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}
+  #tCap thead th:first-child{display:none}
+  #tCap th,#tCap td{border:0}
+  #tCap tbody th{grid-column:1/-1;padding:8px 6px 0;color:var(--ink-2)}
+  #tCap td.num{white-space:normal;padding-top:2px}
+  /* Control plan: a card per row */
+  #tCp{min-width:0}
+  #tCp thead{display:none}
+  #tCp,#tCp tbody{display:block;width:auto}
+  #tCp tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:var(--surface-2)}
+  #tCp th,#tCp td{display:block;border:0;padding:0;text-align:left}
+  #tCp tbody th{flex:1 1 0;min-width:0;font-size:15px;color:var(--ink)}
+  #tCp td{order:2}
+  #tCp td.act{flex:none;order:1}
+  #tCp td.how,#tCp td.react{flex:1 1 100%;font-size:14px;max-width:none}
+  #tCp td[data-label]::before{content:attr(data-label) ": ";color:var(--ink-2)}
+  #tCp td.spec{white-space:normal!important}
+}
+@media (max-width:430px){.hubtop{padding:10px 12px}.hubtop .lg{display:none}}
+@media print{.hubtop,.filemenu{display:none!important}}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the DMAIC project</a>
-<a class="hubbar no-print" href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
+<div class="hubtop no-print"><nav class="hublinks" aria-label="Portfolio"><a class="hub" href="board.html"><span>SQCDP <span class="lg">production </span>board</span></a><a class="hub" href="https://rmilburn1980.github.io/"><span>Back to <span class="lg">portfolio </span>hub</span></a></nav></div>
 <div class="stripe" aria-hidden="true"></div>
 <div class="wrap">
   <header class="board-head">
@@ -262,17 +342,24 @@ dialog .itemrow .btn { justify-self: start; }
       <h1>DMAIC project</h1>
       <div class="meta" id="meta"></div>
     </div>
-    <div class="meta"><a href="red-x.html">Red X search</a><a href="fmea.html">Process FMEA</a><a href="board.html">SQCDP production board</a></div>
+    <div class="meta links no-print"><a href="red-x.html">Red X search</a><a href="fmea.html">Process FMEA</a></div>
   </header>
 
   <div class="toolbar" role="toolbar" aria-label="DMAIC project tools">
     <button class="btn primary" type="button" id="btnCharter">Project charter</button>
     <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
-    <button class="btn" type="button" id="btnExport">Export data</button>
-    <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
-    <input type="file" id="fileImport" accept="application/json,.json" hidden>
-    <button class="btn" type="button" id="btnPrint">Print</button>
-    <button class="btn" type="button" id="btnReset">Reset to example</button>
+    <details class="filemenu" id="fileMenu"><summary>File and data</summary>
+      <div class="fm-pop">
+        <p class="fh">This project is saved only in this browser on this device. Save a backup file to keep a copy you can move or restore.</p>
+        <button class="btn" type="button" id="btnExport">Save a backup (JSON)</button>
+        <label class="btn" for="fileImport">Load a backup</label>
+        <input type="file" id="fileImport" accept="application/json,.json" hidden>
+        <button class="btn" type="button" id="btnPrint">Print</button>
+        <hr>
+        <button class="btn danger" type="button" id="btnReset">Replace with the example</button>
+        <div class="msg" id="fMsg" role="status"></div>
+      </div>
+    </details>
     <span class="note" id="saveNote">Data is saved in this browser only.</span>
   </div>
   <div id="banners"></div>
@@ -767,7 +854,7 @@ function drawRun() {
   var vals = pts.map(function (x) { return x.value; }); if (isFinite(R.goal)) vals.push(R.goal);
   var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = (hi - lo) * 0.1 || 1; lo = Math.max(lo - pad, Math.min(0, lo)); hi += pad;
   if (Math.min.apply(null, vals) >= 0 && lo < hi * 0.4) lo = 0;
-  var W = Math.max(320, Math.round(c.clientWidth || 640)), H = 250, m = { l: 48, r: 58, t: 22, b: 40 };
+  var W = Math.max(240, Math.round(c.clientWidth || 640)), H = 250, m = { l: 48, r: 64, t: 22, b: 40 };
   var step = (W - m.l - m.r) / pts.length, x = function (i) { return m.l + step * (i + 0.5); }, y = function (v) { return m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b); };
   var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Run chart of " + (M.metric || "the CTQ") + ". Baseline mean " + u(R.mb) + ", mean after the change " + u(R.ma) + ". The results are in the table below." });
   ticks(lo, hi, 5).forEach(function (t) {
@@ -790,7 +877,7 @@ function drawRun() {
     var lastSeg = s[0] === "after" || nb === pts.length;
     labels.push(sv("text", { class: "ml " + s[0], x: lastSeg ? W - m.r + 4 : x1 + 2, y: y(s[3]) + (lastSeg ? 4 : 15), "text-anchor": "start" }, "Mean " + fmtN(s[3], decs() + 1)));
   });
-  var every = Math.ceil(pts.length / Math.max(2, Math.floor((W - m.l - m.r) / 46)));
+  var every = Math.ceil(pts.length / Math.max(2, Math.floor((W - m.l - m.r) / 48)));
   pts.forEach(function (p, i) {
     var d = sv("circle", { class: "pt " + p.period, cx: x(i), cy: y(p.value), r: 4.5, tabindex: 0, "aria-label": (p.label || "Result " + (i + 1)) + ": " + u(p.value, decs()) + (p.period === "after" ? ", after the change" : ", baseline") });
     var tr = [{ head: (p.label || "Result " + (i + 1)) + " · " + (p.period === "after" ? "after the change" : "baseline") }, { value: u(p.value, decs()), label: "" }];
@@ -875,7 +962,7 @@ function drawCap(B, A) {
   var xs = []; sets.forEach(function (x) { xs.push(x[1].mean - 4 * x[1].so, x[1].mean + 4 * x[1].so); });
   if (C.lsl !== null) xs.push(C.lsl); if (C.usl !== null) xs.push(C.usl);
   var lo = Math.min.apply(null, xs), hi = Math.max.apply(null, xs), padX = (hi - lo) * 0.05; lo -= padX; hi += padX;
-  var W = Math.max(300, Math.round(c.clientWidth || 460)), H = 220, m = { l: 12, r: 12, t: 26, b: 34 };
+  var W = Math.max(240, Math.round(c.clientWidth || 460)), H = 220, m = { l: 12, r: 12, t: 26, b: 34 };
   var x = function (v) { return m.l + (v - lo) / (hi - lo) * (W - m.l - m.r); };
   var peak = Math.max.apply(null, sets.map(function (s) { return 1 / (s[1].so * Math.sqrt(2 * Math.PI)); }));
   var y = function (d) { return H - m.b - d / peak * (H - m.t - m.b); };
@@ -902,8 +989,8 @@ function renderCP() {
   var tb = el("tbody");
   if (!S.control.length) tb.appendChild(el("tr", null, [el("td", { colspan: 7, class: "note", text: "No rows yet. Select Add row." })]));
   S.control.forEach(function (r, i) {
-    tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:600", text: r.what }), el("td", { class: "note", text: r.how }), el("td", { style: "white-space:nowrap", text: r.spec }), el("td", { text: r.freq }), el("td", { text: r.owner }), el("td", { class: "note", text: r.react }),
-      el("td", null, [el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit " + r.what, onclick: function () { editCP(i); } })])]));
+    tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:600", text: r.what }), el("td", { class: "note how", text: r.how }), el("td", { class: "spec", style: "white-space:nowrap", "data-label": "Limit", text: r.spec }), el("td", { "data-label": "How often", text: r.freq }), el("td", { "data-label": "Owner", text: r.owner }), el("td", { class: "note react", "data-label": "If it goes wrong", text: r.react }),
+      el("td", { class: "act" }, [el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit " + r.what, onclick: function () { editCP(i); } })])]));
   });
   t.appendChild(tb);
 }
@@ -1013,7 +1100,7 @@ function editCP(i) {
     I[x[0]] = inp("text", r[x[0]]); fl.appendChild(el("label", { class: "f" + (x[2] ? " wide" : "") }, [x[1], I[x[0]]]));
   });
   var extra = [];
-  if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () { if (confirm("Delete the row \"" + r.what + "\"?")) { S.control.splice(i, 1); dlg.close(); commit(); } } }));
+  if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () { S.control.splice(i, 1); dlg.close(); commit(); undoBar("Deleted the control plan row “" + r.what + "”."); } }));
   openDialog(isNew ? "Add control plan row" : "Edit control plan row", el("div", null, [el("p", { class: "hint", text: "Control the key inputs found in Analyse as well as the output." }), fl]), function () {
     if (!I.what.value.trim()) return bad(I.what, "Say what is controlled.");
     var nr = { id: r.id || uid("k") }; Object.keys(I).forEach(function (k) { nr[k] = I[k].value.trim(); });
@@ -1041,7 +1128,15 @@ function checkHandoff() {
       banner("Added " + (items.length === 1 ? "1 item" : items.length + " items") + " to the checklists. Tick " + (items.length === 1 ? "it" : "each") + " once the team agrees.", [["Dismiss", function (b2) { b2.remove(); }]]);
     }],
     ["Not now", function (bb) { bb.remove(); }],
-    ["Discard", function (bb) { if (!confirm("Discard the findings sent from the Red X search?")) return; dropHandoff(ids); bb.remove(); }]
+    ["Discard", function (bb) {
+      var p = bb.querySelector("p"), row = bb.querySelector("div");
+      p.textContent = "Discard the findings sent from the Red X search? They cannot be got back.";
+      row.textContent = "";
+      var yes = el("button", { class: "btn small", type: "button", text: "Discard them", onclick: function () { dropHandoff(ids); bb.remove(); } });
+      row.appendChild(yes);
+      row.appendChild(el("button", { class: "btn small", type: "button", text: "Keep", onclick: function () { checkHandoff(); } }));
+      yes.focus();
+    }]
   ]);
   b.id = "handoff";
 }
@@ -1104,17 +1199,57 @@ $("#btnCharter2").addEventListener("click", editCharter);
 $("#btnData").addEventListener("click", editData);
 $("#btnCpAdd").addEventListener("click", function () { editCP(-1); });
 $("#btnCap").addEventListener("click", editCap);
-$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "dmaic-project.json", "application/json"); });
+$("#btnExport").addEventListener("click", function () { backup(); fsay("Backup saved to your downloads."); });
 $("#fileImport").addEventListener("change", function () {
   var fl = this.files[0]; if (!fl) return; var input = this;
   fl.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); selPhase = null; accept(normalise(d)); }
-    catch (e) { banner("That file is not data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
+    var d = null;
+    try { d = JSON.parse(txt); if (!valid(d)) throw new Error(); d = normalise(d); } catch (e) { d = null; }
     input.value = "";
+    if (!d) { fsay("That file is not data exported from this page, so nothing was changed.", true); return; }
+    function go() {
+      var keep = selPhase; selPhase = null;
+      try { accept(d); } catch (e2) { selPhase = keep; fsay("That file could not be shown, so nothing was changed.", true); return; }
+      $("#fileMenu").open = false; undoBar("Loaded “" + fl.name + "”." + (mine ? " Your project was saved as a backup first." : ""));
+    }
+    var mine = ownWork();
+    if (!mine) { go(); return; }
+    askInMenu("Replace this project with “" + fl.name + "”? Your current project is saved as a backup first, and Undo puts it back.", "Replace", function () { backup(); go(); });
   });
 });
 $("#btnPrint").addEventListener("click", function () { window.print(); });
-$("#btnReset").addEventListener("click", function () { if (!confirm("Replace everything with the example? Export first if you want to keep yours.")) return; S = example(); selPhase = null; commit(); });
+$("#btnReset").addEventListener("click", function () {
+  if (!ownWork()) { fsay("This is already the example."); return; }
+  askInMenu("Replace this project with the example? Your project is saved as a backup first, and Undo puts it back.", "Replace with the example", function () {
+    backup(); S = example(); selPhase = null; commit(); $("#fileMenu").open = false; undoBar("Replaced with the example. Your project was saved as a backup first.");
+  }, $("#btnReset"));
+});
+/* File and data menu: messages and questions show inside the menu; Escape or a click outside closes it. */
+function ownWork() { var x = JSON.stringify(S); return x !== JSON.stringify(example()) && x !== JSON.stringify(normalise(example())); }
+function backup() { download(JSON.stringify(S, null, 2), "dmaic-project.json", "application/json"); }
+function fsay(t, err) {
+  var m = $("#fMsg"); m.textContent = "";
+  var p = el("p", { class: err ? "err" : "", text: t }); if (err) p.setAttribute("role", "alert");
+  m.appendChild(p); $("#fileMenu").open = true;
+}
+function askInMenu(text, okLabel, fn, back) {
+  var m = $("#fMsg"); m.textContent = ""; $("#fileMenu").open = true;
+  var ok = el("button", { class: "btn primary", type: "button", text: okLabel, onclick: function () { m.textContent = ""; fn(); } });
+  var no = el("button", { class: "btn", type: "button", text: "Cancel", onclick: function () { m.textContent = ""; if (back) back.focus(); } });
+  m.appendChild(el("p", { text: text })); m.appendChild(el("div", { class: "btns" }, [ok, no])); ok.focus();
+}
+function undoBar(text) {
+  var old = document.getElementById("undoNote"); if (old) old.remove();
+  var b = banner(text, [["Undo", function (bb) { bb.remove(); undo(); }], ["Dismiss", function (bb) { bb.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+  var u = b.querySelector("button"); if (u) u.focus({ preventScroll: true });
+}
+(function () {
+  var fm = $("#fileMenu");
+  fm.addEventListener("toggle", function () { if (!fm.open) $("#fMsg").textContent = ""; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && fm.open) { fm.open = false; fm.querySelector("summary").focus(); } });
+  document.addEventListener("click", function (e) { if (e.isTrusted && fm.open && !fm.contains(e.target)) fm.open = false; }, true);
+})();
 window.addEventListener("storage", function (e) {
   if (e.key !== KEY || document.getElementById("tabWarn")) return;
   var b = banner("This page was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
@@ -1123,7 +1258,7 @@ window.addEventListener("storage", function (e) {
 
 /* ---------- start ---------- */
 S = load();
-if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
+if (!storageOK) { $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Save a backup in File and data to keep them."; $("#saveNote").classList.add("blocked"); }
 startUp();
 checkHandoff();
 window.addEventListener("storage", function (e) { if (e.key === HANDOFF) checkHandoff(); });
