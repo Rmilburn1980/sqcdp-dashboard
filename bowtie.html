@@ -266,10 +266,126 @@ table.rmx .ax { font-size: 11px; color: var(--label); text-transform: uppercase;
 @media (max-width: 640px) { table.rmx thead .why { display: none; } table.rmx th[scope=row] { width: 74px; } }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 </style>
+<style id="btHub">
+/* Bowtie page only: hub header, File and data menu, diagram or list view, phone cards, 12px minimum text, 44px targets */
+.hubtop{position:relative;z-index:30;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:10px 20px;background:#0b0e24;border-bottom:1px solid #343a7a}
+.hubtop nav.hublinks{display:flex;flex-wrap:wrap;gap:8px}
+.hubtop .hub{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #454b92;border-radius:8px;color:#22d3ee;text-decoration:none;font-weight:600;font-size:14px}
+.hubtop .hub:hover{border-color:#22d3ee}
+header.board-head .meta.links a{display:inline-flex;align-items:center;min-height:44px}
+:focus-visible{outline:3px solid #ffd27a!important;outline-offset:2px}
+.skip:focus{min-height:44px;display:inline-flex;align-items:center}
+.btn,.btn.small{min-height:44px;min-width:44px}
+.toolbar{position:relative;z-index:20}
+.filemenu{position:relative}
+.filemenu>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;list-style:none}
+.filemenu>summary::-webkit-details-marker{display:none}
+.filemenu>summary::after{content:"\25BE";font-size:12px}
+.filemenu[open]>summary::after{content:"\25B4"}
+.filemenu>summary:hover{border-color:var(--brand)}
+.fm-pop{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:min(380px,calc(100vw - 32px));display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid #454b92;border-radius:12px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.fm-pop .fh{margin:0;color:var(--ink-2);font-size:13px;line-height:1.45}
+.fm-pop hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.fm-pop>.btn{text-align:left;width:100%;justify-content:flex-start}
+.fm-pop label.btn{display:flex;align-items:center;cursor:pointer}
+.fm-pop .btn.danger{color:var(--bad-ink)}
+.fm-pop .msg p{margin:4px 0 8px;color:var(--ink);line-height:1.45}
+.fm-pop .msg .err{color:var(--bad-ink);font-weight:600}
+.fm-pop .msg .btns{display:flex;gap:8px;flex-wrap:wrap}
+.fm-pop .msg:empty{display:none}
+.tv-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 8px}
+.tv-switch{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tv-switch .btn{border:0;border-radius:0;background:var(--surface-2);color:var(--ink-2);font-weight:600;padding:8px 16px}
+.tv-switch .btn+.btn{border-left:1px solid var(--line)}
+.tv-switch .btn[aria-pressed="true"]{background:color-mix(in srgb,var(--brand) 22%,var(--surface));color:var(--ink)}
+.tv-hint{color:var(--ink-2);font-size:13px;margin:0}
+.tile .name{font-size:12px}
+.gy{font-size:14px}
+.gy-item .q{font-size:12px}
+.inspect .kind,.inspect dt{font-size:12px}
+table.data .why{font-size:12px}
+table.data tr.grp th{font-size:12px}
+.side-k{font-size:12px;color:var(--label)}
+table.rmx{font-size:12px}
+table.rmx th,table.rmx .ax{font-size:12px}
+.rk{font-size:12px;line-height:18px}
+.band{font-size:12px}
+.filter{min-height:44px;font-size:14px;cursor:pointer}
+.filter input{width:20px;height:20px;margin:0}
+.about summary{padding:11px 0}
+.related li a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:0}
+dialog input,dialog select{min-height:44px}
+/* Diagram: 12px text, an amber ring for the keyboard, a fade while there is more to scroll to */
+.bt text,.bt text.small,.bt text.side,.bt .ctagt,.bt .ict{font-size:12px}
+.bt .node:focus-visible{outline:none!important}
+.bt .node:focus-visible .box,.bt .node:focus-visible .knot{stroke:#ffd27a;stroke-width:3.5;stroke-dasharray:none}
+.bt.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
+/* List: each path, then its barriers in the order they act */
+.bl-h{margin:10px 0 2px;font-size:13px;font-weight:700;color:var(--label);text-transform:uppercase;letter-spacing:.06em}
+.bl-lead{margin:0 0 8px;color:var(--ink-2);font-size:13px}
+ol.bl{list-style:none;margin:0;padding:0}
+.bl-path{border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:10px;background:var(--surface-2);margin:0 0 10px;padding:4px 10px 8px}
+#blMit .bl-path{border-left-color:var(--p)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bl-item{display:flex;align-items:flex-start;gap:10px;width:100%;min-height:44px;padding:6px;margin:0;background:none;border:0;border-radius:6px;text-align:left;color:var(--ink);line-height:1.35}
+.bl-item:hover{background:color-mix(in srgb,var(--brand) 8%,transparent)}
+.bl-item.sel{background:color-mix(in srgb,var(--brand) 16%,transparent)}
+.bl-p{flex-direction:column;gap:3px}
+.bl-k{font-size:12px;font-weight:700;color:var(--label);text-transform:uppercase;letter-spacing:.06em}
+.bl-t{font-size:15px;font-weight:700}
+.bl-s{display:block;font-size:13px;color:var(--ink-2)}
+ol.bl-bars{list-style:none;margin:2px 0 0 6px;padding:0 0 0 10px;border-left:2px solid var(--line)}
+.bl-b .ic{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;margin-top:1px;border-radius:5px;font-size:12px;font-weight:800}
+.bl-b.effective .ic{background:var(--good);color:#fff}
+.bl-b.degraded .ic{background:var(--warn);color:#0b0b0b}
+.bl-b.failed .ic{background:var(--bad);color:#fff}
+.bl-n{display:block;font-size:14px}
+.bl-none{color:var(--ink-2);font-size:14px;padding:8px 6px}
+.bl-top{border:2px solid var(--c);border-radius:10px;background:color-mix(in srgb,var(--c) 10%,var(--surface-2));padding:4px 10px;margin:4px 0 10px}
+#btList .inspect{margin:4px 0 8px}
+.bt-list-on #inspect.idle{display:none}
+.ph-more{display:none}
+@media (max-width:700px){
+  .toolbar .note:not(.blocked){display:none}
+  .filemenu{position:static}
+  .fm-pop{left:0;right:0;width:auto;max-width:380px}
+  .ph-more{display:block;width:100%;margin-top:4px}
+  .ph-more[hidden]{display:none}
+  /* The three tables as cards */
+  #tPaths,#tRisk,#tReg{min-width:0}
+  #tPaths thead,#tRisk thead,#tReg thead{display:none}
+  #tPaths,#tPaths tbody,#tRisk,#tRisk tbody,#tReg,#tReg tbody{display:block;width:auto}
+  #tPaths tbody tr,#tRisk tbody tr,#tReg tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:var(--surface-2)}
+  #tPaths tbody tr.grp{display:block;border:0;padding:6px 0 0;margin:0 0 6px;background:none}
+  #tPaths th,#tPaths td,#tRisk th,#tRisk td,#tReg th,#tReg td{display:block;border:0;padding:0;text-align:left}
+  #tPaths td.num{text-align:left}
+  #tPaths tbody th[scope=row],#tRisk td:last-child{flex:1 1 100%}
+  #tPaths td:last-child{flex:0 1 auto}
+  #tPaths td[data-label]::before,#tRisk td[data-label]::before,#tReg td[data-label]::before{content:attr(data-label) ": ";color:var(--ink-2);font-weight:400}
+  #tPaths td[data-label="Barriers"]::before{content:none}
+  #tPaths td.num{font-weight:400!important}
+  #tPaths td[data-label="Effective"]::before{content:"Effective: "}
+  #tPaths td[data-label="Effective"]{font-weight:800}
+  #tRisk tbody th{flex:1 1 calc(100% - 60px);min-width:0;font-size:15px;color:var(--ink)}
+  #tPaths tbody th[scope=row]{font-size:14px;color:var(--ink)}
+  #tRisk tbody td:first-child{flex:none}
+  #tRisk td[data-label]{flex:1 1 40%}
+  #tRisk td[data-label]::before{display:block}
+  #tReg th{flex:1 1 0;min-width:0;font-size:15px;color:var(--ink);order:0}
+  #tReg td.act{flex:none;order:1}
+  #tReg td.st{flex:1 1 100%;order:2}
+  #tReg td.note{flex:1 1 100%;order:3;max-width:none;font-size:14px}
+  #tReg td.own{order:4}#tReg td.chk{order:5}#tReg td.esc{order:6}
+  #tReg td.esc>div{display:inline;margin-left:6px}
+  #tReg:not(.all) tbody tr:nth-child(n+6){display:none}
+}
+@media (max-width:430px){.hubtop{padding:10px 12px}.hubtop .lg{display:none}}
+@media print{.hubtop,.filemenu,.tv-bar,.ph-more,#btList{display:none!important}#btDiagram{display:block!important}.bt.more{-webkit-mask-image:none;mask-image:none}#tReg tbody tr{display:table-row!important}}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the bowtie</a>
-<a class="hubbar no-print" href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
+<div class="hubtop no-print"><nav class="hublinks" aria-label="Portfolio"><a class="hub" href="board.html"><span>SQCDP <span class="lg">production </span>board</span></a><a class="hub" href="https://rmilburn1980.github.io/"><span>Back to <span class="lg">portfolio </span>hub</span></a></nav></div>
 <div class="stripe" aria-hidden="true"></div>
 <div class="wrap">
   <header class="board-head">
@@ -278,17 +394,24 @@ table.rmx .ax { font-size: 11px; color: var(--label); text-transform: uppercase;
       <h1>Bowtie</h1>
       <div class="meta" id="meta"></div>
     </div>
-    <div class="meta"><a href="fta.html">Fault tree analysis</a><a href="fmea.html">Process FMEA</a><a href="board.html">SQCDP production board</a></div>
+    <div class="meta links no-print"><a href="fta.html">Fault tree analysis</a><a href="fmea.html">Process FMEA</a></div>
   </header>
 
   <div class="toolbar" role="toolbar" aria-label="Bowtie tools">
     <button class="btn primary" type="button" id="btnMeta">Hazard and top event</button>
     <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
-    <button class="btn" type="button" id="btnExport">Export data</button>
-    <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
-    <input type="file" id="fileImport" accept="application/json,.json" hidden>
-    <button class="btn" type="button" id="btnPrint">Print</button>
-    <button class="btn" type="button" id="btnReset">Reset to example</button>
+    <details class="filemenu" id="fileMenu"><summary>File and data</summary>
+      <div class="fm-pop">
+        <p class="fh">This bowtie is saved only in this browser on this device. Save a backup file to keep a copy you can move or restore.</p>
+        <button class="btn" type="button" id="btnExport">Save a backup (JSON)</button>
+        <label class="btn" for="fileImport">Load a backup</label>
+        <input type="file" id="fileImport" accept="application/json,.json" hidden>
+        <button class="btn" type="button" id="btnPrint">Print</button>
+        <hr>
+        <button class="btn danger" type="button" id="btnReset">Replace with the example</button>
+        <div class="msg" id="fMsg" role="status"></div>
+      </div>
+    </details>
     <span class="note" id="saveNote">Data is saved in this browser only.</span>
   </div>
   <div id="banners"></div>
@@ -303,12 +426,22 @@ table.rmx .ax { font-size: 11px; color: var(--label); text-transform: uppercase;
         <div class="gy" id="def"></div>
       </section>
 
-      <section class="card span-12" aria-labelledby="h-bt">
+      <section class="card span-12" aria-labelledby="h-bt" id="btCard">
         <div class="head"><h2 id="h-bt"><span class="tag" aria-hidden="true">2</span>Bowtie diagram</h2><div class="acts"><button class="btn small" type="button" id="btnAddT">Add threat</button><button class="btn small" type="button" id="btnAddC">Add consequence</button></div></div>
         <p class="desc">Threats on the left lead to the top event in the middle, and the top event leads to consequences on the right. Prevention barriers sit on the left-hand paths and mitigation barriers on the right. Select any box to see its details and edit it.</p>
+        <div class="tv-bar">
+          <div class="tv-switch" role="group" aria-label="Show the bowtie as">
+            <button class="btn" type="button" id="viewDiagram" aria-pressed="true">Diagram</button>
+            <button class="btn" type="button" id="viewList" aria-pressed="false">List</button>
+          </div>
+          <p class="tv-hint" id="btHint" hidden>The diagram is wider than this screen: scroll it sideways, or choose List.</p>
+        </div>
+        <div id="btDiagram">
         <div class="bt" id="bt"></div>
         <div class="legend"><span><i class="sw" style="background:var(--brand)"></i>Threat</span><span><i class="sw" style="background:var(--c)"></i>Top event</span><span><i class="sw" style="background:var(--p)"></i>Consequence</span><span><span class="chips"><i class="effective"></i></span> Effective barrier</span><span><span class="chips"><i class="degraded"></i></span> Degraded</span><span><span class="chips"><i class="failed"></i></span> Failed or not in place</span><span><i class="sw" style="background:var(--warn)"></i>Escalation factor with no effective control</span></div>
-        <div class="inspect" id="inspect" aria-live="polite"></div>
+        </div>
+        <div id="btList" hidden></div>
+        <div id="inspectHome"><div class="inspect" id="inspect" aria-live="polite"></div></div>
       </section>
 
       <section class="card span-12" aria-labelledby="h-paths">
@@ -318,7 +451,7 @@ table.rmx .ax { font-size: 11px; color: var(--label); text-transform: uppercase;
       </section>
 
       <section class="card span-12" aria-labelledby="h-risk">
-        <div class="head"><h2 id="h-risk"><span class="tag" aria-hidden="true">3</span>Risk by consequence</h2></div>
+        <div class="head"><h2 id="h-risk"><span class="tag" aria-hidden="true">4</span>Risk by consequence</h2></div>
         <p class="desc">Each consequence rated for severity and likelihood on a 1 to 5 scale, before any barrier and as the barriers stand today. Risk is severity times likelihood: Low 1 to 4, Medium 5 to 9, High 10 to 16, Very high 20 to 25. Select a consequence in the diagram and choose Edit to rate it.</p>
         <div class="rgrid">
           <div><div id="cRisk"></div></div>
@@ -327,9 +460,10 @@ table.rmx .ax { font-size: 11px; color: var(--label); text-transform: uppercase;
       </section>
 
       <section class="card span-12" aria-labelledby="h-reg">
-        <div class="head"><h2 id="h-reg"><span class="tag" aria-hidden="true">4</span>Barrier register</h2><div class="acts"><label class="filter"><input type="checkbox" id="onlyAttn"> Only barriers needing attention</label><button class="btn small" type="button" data-csv="tReg" data-name="bowtie-barrier-register" aria-label="Download the barrier register as CSV">CSV</button></div></div>
+        <div class="head"><h2 id="h-reg"><span class="tag" aria-hidden="true">5</span>Barrier register</h2><div class="acts"><label class="filter"><input type="checkbox" id="onlyAttn"> Only barriers needing attention</label><button class="btn small" type="button" data-csv="tReg" data-name="bowtie-barrier-register" aria-label="Download the barrier register as CSV">CSV</button></div></div>
         <p class="desc">Every barrier with its owner and last check, worst first. Escalation factors are conditions that make a barrier fail, such as a bypass or wear; each needs its own control.</p>
         <div class="scroll-x"><table class="data" id="tReg"></table></div>
+        <button class="btn ph-more" type="button" id="regMore" hidden></button>
       </section>
     </div>
 
@@ -629,7 +763,7 @@ function render() {
   var meta = $("#meta"); meta.textContent = "";
   [["Hazard", M.hazard], ["Reviewed", fmtDate(M.date)], ["Owner", M.owner]].forEach(function (p) { if (p[1]) meta.appendChild(el("span", null, [p[0] + ": ", el("b", { text: p[1] })])); });
   if (sel && !find(sel)) sel = null;
-  renderSummary(); renderDef(); drawBowtie(); renderInspect(); renderPaths(); renderRisk(); renderReg();
+  renderSummary(); renderDef(); drawBowtie(); renderInspect(); renderBtList(); renderPaths(); renderRisk(); renderReg();
 }
 function sideTile(name, list, noun, nouns) {
   var info = list.map(pathInfo), ok = info.filter(function (x) { return x.lvl === "good"; }).length;
@@ -695,22 +829,28 @@ function nodeG(cls, id, label) {
 }
 function select(id, refocus) {
   sel = id; render();
-  if (refocus) { var n = document.querySelector('#bt [data-id="' + id + '"]'); if (n) n.focus(); }
+  if (refocus) { var n = nodeEl(id); if (n) n.focus(); }
 }
 
 function drawBowtie() {
   var host = $("#bt"); host.textContent = "";
-  var T = S.threats, C = S.cons, M = S.meta;
-  var BW = 96, BH = 54, BG = 8, NW = 120, NH = 64, CW = 270, R = 56, ROW = 96, HZW = 150, HZH = 70, TOP = 26;
+  var T = S.threats, C = S.cons, M = S.meta, FS = 12;
+  var BH = 66, BG = 8, NW = 124, NH = 72, CW = 214, R = 58, ROW = 108, HZW = 160, HZH = 86, TOP = 26;
   var maxL = Math.max(1, Math.max.apply(null, [0].concat(T.map(function (p) { return p.barriers.length; })))),
       maxR = Math.max(1, Math.max.apply(null, [0].concat(C.map(function (p) { return p.barriers.length; }))));
+  // Barrier boxes narrow to fit the space, but never below the longest word in a barrier's name.
+  var longest = 0;
+  T.concat(C).forEach(function (p) { p.barriers.forEach(function (x) { String(x.name || "").split(/\s+/).forEach(function (w) { if (w) longest = Math.max(longest, textW(w, FS)); }); }); });
+  var avail = Math.floor(host.clientWidth || 0), fixed = 2 * (NW + 16 + 12) + CW;
+  var BW = avail ? Math.floor((avail - fixed) / (maxL + maxR) - BG) : 108;
+  BW = Math.max(Math.max(84, Math.ceil(longest) + 16), Math.min(124, BW));
   var sideL = NW + 16 + maxL * (BW + BG) + 12, sideR = NW + 16 + maxR * (BW + BG) + 12;
-  var minW = sideL + CW + sideR, W = Math.max(minW, Math.floor(host.clientWidth || minW));
+  var minW = sideL + CW + sideR, W = Math.max(minW, avail || minW);
   sideL += (W - minW) / 2; sideR += (W - minW) / 2;
   var cx = sideL + CW / 2, n = Math.max(T.length, C.length, 1);
   var cy = Math.max(TOP + n * ROW / 2, TOP + HZH + 30 + R), H = Math.max(cy + n * ROW / 2, cy + R) + 8;
   var leftEnd = cx - CW / 2, rightStart = cx + CW / 2;
-  var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "Bowtie diagram. The same information is in the tables below." });
+  var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "Bowtie diagram. The same information is in the List view and the tables below." });
   var defs = sv("defs", {}), pat = sv("pattern", { id: "hzp", width: 12, height: 12, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
   pat.appendChild(sv("rect", { width: 6, height: 12, fill: "#FFB800" })); pat.appendChild(sv("rect", { x: 6, width: 6, height: 12, fill: "#16161a" }));
   defs.appendChild(pat); svg.appendChild(defs);
@@ -731,22 +871,22 @@ function drawBowtie() {
       var info = pathInfo(p), noun = left ? "Threat" : "Consequence";
       var g = nodeG(left ? "threat" : "cons", p.id, noun + (left ? "" : " C" + (i + 1)) + ": " + p.text + ". " + info.why + ", " + info.n.effective + " effective barrier" + (info.n.effective === 1 ? "" : "s") + ".");
       g.appendChild(sv("rect", { class: "box", x: nx, y: y - NH / 2, width: NW, height: NH, rx: 8 }));
-      textBlock(g, wrap(p.text, NW - 14, 11.5, 4, 600), nx + NW / 2, y, 11.5, 600);
-      if (!left) { g.appendChild(sv("rect", { class: "ctag", x: nx + 6, y: y - NH / 2 - 9, width: 26, height: 17, rx: 8.5 })); g.appendChild(sv("text", { class: "ctagt", x: nx + 19, y: y - NH / 2 + 3.5, "text-anchor": "middle" }, "C" + (i + 1))); }
-      g.appendChild(sv("text", { x: nx + NW / 2, y: y + NH / 2 + 14, "text-anchor": "middle", class: "small pst " + info.lvl }, (info.lvl === "good" ? "✓ " : info.lvl === "warn" ? "! " : "✕ ") + info.n.effective + " effective of " + info.min));
+      textBlock(g, wrap(p.text, NW - 14, FS, 4, 600), nx + NW / 2, y, FS, 600);
+      if (!left) { g.appendChild(sv("rect", { class: "ctag", x: nx + 6, y: y - NH / 2 - 11, width: 32, height: 20, rx: 10 })); g.appendChild(sv("text", { class: "ctagt", x: nx + 22, y: y - NH / 2 + 3.3, "text-anchor": "middle" }, "C" + (i + 1))); }
+      g.appendChild(sv("text", { x: nx + NW / 2, y: y + NH / 2 + 16, "text-anchor": "middle", class: "small pst " + info.lvl }, (info.lvl === "good" ? "✓ " : info.lvl === "warn" ? "! " : "✕ ") + info.n.effective + " effective of " + info.min));
       svg.appendChild(g);
       p.barriers.forEach(function (b, k) {
         var bx = left ? NW + 16 + lStep * (k + 0.5) : rightStart + 12 + rStep * (k + 0.5), x0 = bx - BW / 2, y0 = y - BH / 2;
         var open = b.esc.filter(efOpen).length;
         var bg = nodeG("bar " + b.status, b.id, (left ? "Prevention" : "Mitigation") + " barrier: " + b.name + ". " + lab(STATES, b.status) + ". " + lab(TYPES, b.type) + "." + (b.esc.length ? " " + plural(b.esc.length, "escalation factor") + (open ? ", " + open + " open." : ".") : ""));
         bg.appendChild(sv("rect", { class: "box", x: x0, y: y0, width: BW, height: BH, rx: 6 }));
-        textBlock(bg, wrap(b.name, BW - 14, 11, 3), bx, y, 11);
-        bg.appendChild(sv("circle", { class: "ic " + b.status, cx: x0 + BW - 2, cy: y0 + 2, r: 7 }));
-        bg.appendChild(sv("text", { class: "ict " + b.status, x: x0 + BW - 2, y: y0 + 5.2, "text-anchor": "middle" }, SYM[b.status]));
+        textBlock(bg, wrap(b.name, BW - 12, FS, 4), bx, y, FS);
+        bg.appendChild(sv("circle", { class: "ic " + b.status, cx: x0 + BW - 2, cy: y0 + 2, r: 9 }));
+        bg.appendChild(sv("text", { class: "ict " + b.status, x: x0 + BW - 2, y: y0 + 6.2, "text-anchor": "middle" }, SYM[b.status]));
         if (b.esc.length) {
-          var t = plural(b.esc.length, "escalation factor"), tw = textW(t, 10) + 12;
-          bg.appendChild(sv("rect", { class: "ef" + (open ? " open" : ""), x: bx - tw / 2, y: y0 + BH + 5, width: tw, height: 15, rx: 7.5 }));
-          bg.appendChild(sv("text", { class: "small", x: bx, y: y0 + BH + 16, "text-anchor": "middle" }, t));
+          var t = plural(b.esc.length, "escalation factor"), tw = textW(t, FS) + 14;
+          bg.appendChild(sv("rect", { class: "ef" + (open ? " open" : ""), x: bx - tw / 2, y: y0 + BH + 4, width: tw, height: 19, rx: 9.5 }));
+          bg.appendChild(sv("text", { class: "small", x: bx, y: y0 + BH + 17.8, "text-anchor": "middle" }, t));
         }
         bg.appendChild(sv("title", {}, b.name));
         svg.appendChild(bg);
@@ -759,13 +899,76 @@ function drawBowtie() {
   var tg = nodeG("top", "top", "Top event: " + (M.topEvent || "not set") + ". Hazard: " + (M.hazard || "not set") + ".");
   tg.appendChild(sv("rect", { class: "box", x: cx - HZW / 2, y: TOP, width: HZW, height: HZH, rx: 4, fill: "url(#hzp)", stroke: "none" }));
   tg.appendChild(sv("rect", { class: "inner", x: cx - HZW / 2 + 6, y: TOP + 6, width: HZW - 12, height: HZH - 12, rx: 2 }));
-  tg.appendChild(sv("text", { x: cx, y: TOP + 19, "text-anchor": "middle", class: "side", style: "font-size:9.5px" }, "Hazard"));
-  textBlock(tg, wrap(M.hazard, HZW - 24, 10.5, 3), cx, TOP + 19 + (HZH - 25) / 2 + 2, 10.5);
+  tg.appendChild(sv("text", { x: cx, y: TOP + 22, "text-anchor": "middle", class: "side" }, "Hazard"));
+  textBlock(tg, wrap(M.hazard, HZW - 24, FS, 3), cx, TOP + 22 + (HZH - 28) / 2 + 2, FS);
   tg.appendChild(sv("circle", { class: "knot", cx: cx, cy: cy, r: R }));
-  textBlock(tg, wrap(M.topEvent, 2 * R - 18, 11.5, 5, 700), cx, cy, 11.5, 700);
+  textBlock(tg, wrap(M.topEvent, 2 * R - 20, FS, 5, 700), cx, cy, FS, 700);
   svg.appendChild(tg);
-  if (minW > (host.clientWidth || minW) + 1) host.appendChild(el("p", { class: "scrollnote", text: "The diagram is wider than the screen: scroll sideways to see all of it." }));
   host.appendChild(svg);
+  btCue();
+}
+/* A fade on the right edge and a note while there is more of the diagram to scroll to. */
+function btCue() {
+  var t = $("#bt"); if (!t) return;
+  var wide = t.scrollWidth - t.clientWidth > 2;
+  t.classList.toggle("more", wide && t.scrollWidth - t.clientWidth - t.scrollLeft > 2);
+  $("#btHint").hidden = !wide || VIEW === "list";
+}
+/* Diagram or List. Phones start on the list; the choice lasts until the page is reloaded. */
+var VIEW = "diagram";
+function setView(v) {
+  VIEW = v === "list" ? "list" : "diagram";
+  var list = VIEW === "list";
+  $("#btDiagram").hidden = list; $("#btList").hidden = !list;
+  $("#btCard").classList.toggle("bt-list-on", list);
+  $("#viewDiagram").setAttribute("aria-pressed", String(!list)); $("#viewList").setAttribute("aria-pressed", String(list));
+  if (!list) drawBowtie();
+  renderBtList(); btCue();
+}
+function nodeEl(id) { return document.querySelector((VIEW === "list" ? "#btList" : "#bt") + ' [data-id="' + id + '"]'); }
+function listPick(id) { sel = sel === id ? null : id; render(); var n = nodeEl(id); if (n) n.focus(); }
+/* The same bowtie as a list, path by path, with the details of the item selected opening under it. */
+function renderBtList() {
+  var ins = $("#inspect"), box = $("#btList");
+  $("#inspectHome").appendChild(ins);
+  if (VIEW !== "list") return;
+  box.textContent = "";
+  function item(id, cls, kids) {
+    return el("button", { class: "bl-item " + cls + (sel === id ? " sel" : ""), type: "button", "data-id": id, "aria-expanded": sel === id ? "true" : "false", onclick: function () { listPick(id); } }, kids);
+  }
+  function pathLi(p, i, isT) {
+    var info = pathInfo(p), li = el("li", { class: "bl-path" });
+    li.appendChild(item(p.id, "bl-p", [el("span", { class: "bl-k", text: isT ? "Threat " + (i + 1) : "Consequence C" + (i + 1) }), el("span", { class: "bl-t", text: p.text }),
+      statusEl(info.lvl, info.lvl === "good" ? info.why + " · " + info.n.effective + " effective" : info.why + " · " + info.n.effective + " effective, " + info.min + " needed")]));
+    var ol = el("ol", { class: "bl-bars", "aria-label": isT ? "Prevention barriers, from the threat to the top event" : "Mitigation barriers, from the top event to the consequence" });
+    p.barriers.forEach(function (b) {
+      var open = b.esc.filter(efOpen).length;
+      // A working barrier with nothing to watch needs no second line: its tick says so, and screen readers hear "Effective".
+      var esc = b.esc.length ? plural(b.esc.length, "escalation factor") + (open ? ", " + open + " open" : "") : "";
+      var sub = b.status === "effective" ? (esc ? el("span", { class: "bl-s" }, [el("span", { class: "vh", text: "Effective · " }), esc]) : el("span", { class: "vh", text: " · Effective" }))
+        : el("span", { class: "bl-s", text: lab(STATES, b.status) + (esc ? " · " + esc : "") });
+      ol.appendChild(el("li", null, [item(b.id, "bl-b " + b.status, [el("span", { class: "ic", "aria-hidden": "true", text: SYM[b.status] }), el("span", null, [el("span", { class: "bl-n", text: b.name }), sub])])]));
+    });
+    if (!p.barriers.length) ol.appendChild(el("li", { class: "bl-none", text: "No barriers yet. Select the " + (isT ? "threat" : "consequence") + ", then Add barrier." }));
+    li.appendChild(ol);
+    return li;
+  }
+  [["Threats and prevention barriers", "Each threat, then its barriers in the order they act, from the threat to the top event.", S.threats, true, "blPrev", "No threats yet. Select Add threat."],
+   null,
+   ["Consequences and mitigation barriers", "Each consequence, then its barriers in the order they act, from the top event to the consequence.", S.cons, false, "blMit", "No consequences yet. Select Add consequence."]].forEach(function (g) {
+    if (!g) {
+      var M = S.meta;
+      box.appendChild(el("div", { class: "bl-top" }, [item("top", "bl-p", [el("span", { class: "bl-k", text: "Top event" }), el("span", { class: "bl-t", text: M.topEvent || "Not set" }), M.hazard ? el("span", { class: "bl-s", text: "Hazard: " + M.hazard }) : null])]));
+      return;
+    }
+    box.appendChild(el("h3", { class: "bl-h", text: g[0] }));
+    box.appendChild(el("p", { class: "bl-lead", text: g[1] }));
+    var ol = el("ol", { class: "bl", id: g[4] });
+    g[2].forEach(function (p, i) { ol.appendChild(pathLi(p, i, g[3])); });
+    if (!g[2].length) ol.appendChild(el("li", { class: "bl-none", text: g[5] }));
+    box.appendChild(ol);
+  });
+  if (sel) { var b = box.querySelector('[data-id="' + sel + '"]'); if (b) b.after(ins); }
 }
 
 function dl(rows) {
@@ -777,6 +980,7 @@ function btn(text, fn, cls) { return el("button", { class: "btn small" + (cls ? 
 function renderInspect() {
   var box = $("#inspect"); box.textContent = "";
   var f = sel ? find(sel) : null, M = S.meta;
+  box.classList.toggle("idle", !f);
   if (!f) { box.appendChild(el("p", { style: "margin:0;color:var(--ink-2);font-size:13px", text: "Select a threat, barrier, consequence or the top event in the diagram to see its details and edit it." })); return; }
   if (f.kind === "top") {
     box.appendChild(el("div", { class: "kind", text: "Top event" }));
@@ -823,7 +1027,7 @@ function renderInspect() {
 }
 function move(f, dir) {
   var L = f.list, i = f.bi, j = i + dir, t = L[i]; L[i] = L[j]; L[j] = t;
-  commit(); var n = document.querySelector('#bt [data-id="' + f.obj.id + '"]'); if (n) n.focus();
+  commit(); var n = nodeEl(f.obj.id); if (n) n.focus();
 }
 function chips(p) { var c = el("span", { class: "chips", "aria-hidden": "true" }); p.barriers.forEach(function (b) { c.appendChild(el("i", { class: b.status })); }); return c; }
 function renderPaths() {
@@ -836,8 +1040,8 @@ function renderPaths() {
     if (!g[1].length) tb.appendChild(el("tr", null, [el("td", { colspan: 4, class: "note", text: "None yet." })]));
     g[1].forEach(function (p) {
       var info = pathInfo(p);
-      tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:500" }, [p.text]), el("td", { style: "white-space:nowrap" }, [chips(p), el("span", { class: "why", text: " " + p.barriers.length })]),
-        el("td", { class: "num", style: "font-weight:800", text: String(info.n.effective) }), el("td", null, [statusEl(info.lvl, info.why)])]));
+      tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:500" }, [p.text]), el("td", { style: "white-space:nowrap", "data-label": "Barriers" }, [chips(p), el("span", { class: "why", text: " " + p.barriers.length })]),
+        el("td", { class: "num", style: "font-weight:800", "data-label": "Effective", text: String(info.n.effective) }), el("td", null, [statusEl(info.lvl, info.why)])]));
     });
   });
   t.appendChild(tb);
@@ -884,8 +1088,8 @@ function renderRisk() {
     else if (a && b.s < a.s) st = statusEl("good", "Barriers bring it down from " + a.s + " to " + b.s);
     else st = statusEl("good", "Acceptable");
     if (b && (!worst || b.s > worst.r.s)) worst = { r: b, p: p, i: i };
-    function cell(r, sev, lik) { return el("td", null, [bandEl(r), r ? el("div", { class: "why", text: SEV[sev - 1] + " × " + LIK[lik - 1].toLowerCase() }) : null]); }
-    body.appendChild(el("tr", null, [el("td", { style: "font-weight:800", text: "C" + (i + 1) }), el("th", { scope: "row", style: "font-weight:500" }, [p.text]), cell(a, p.sev, p.lik), cell(b, p.rsev, p.rlik), el("td", null, [st])]));
+    function cell(r, sev, lik, name) { return el("td", { "data-label": name }, [bandEl(r), r ? el("div", { class: "why", text: SEV[sev - 1] + " × " + LIK[lik - 1].toLowerCase() }) : null]); }
+    body.appendChild(el("tr", null, [el("td", { style: "font-weight:800", text: "C" + (i + 1) }), el("th", { scope: "row", style: "font-weight:500" }, [p.text]), cell(a, p.sev, p.lik, "Before barriers"), cell(b, p.rsev, p.rlik, "Today"), el("td", null, [st])]));
   });
   T.appendChild(body);
   $("#riskNote").textContent = worst ? "Highest risk today: C" + (worst.i + 1) + ", " + worst.p.text.charAt(0).toLowerCase() + worst.p.text.slice(1) + " (" + worst.r.band[1] + ", " + worst.r.s + ")." : "No consequence is rated for today yet.";
@@ -901,15 +1105,19 @@ function renderReg() {
     var b = x.b, open = b.esc.filter(efOpen).length;
     tb.appendChild(el("tr", null, [
       el("th", { scope: "row", style: "font-weight:600" }, [b.name, el("div", { class: "why", text: lab(TYPES, b.type) })]),
-      el("td", { class: "note" }, [el("div", { style: "font-size:11px;color:var(--label)", text: x.side === "prev" ? "Prevention" : "Mitigation" }), x.path.text]),
-      el("td", null, [statusEl(LVL[b.status], lab(STATES, b.status))]),
-      el("td", { text: b.owner || "–" }),
-      el("td", { text: b.checked ? fmtDate(b.checked) : "–" }),
-      el("td", null, b.esc.length ? [String(b.esc.length), open ? el("div", null, [statusEl("warn", open + " open")]) : null] : [el("span", { class: "why", text: "None" })]),
-      el("td", null, [el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit " + b.name, onclick: function () { editBarrier(x.side === "prev" ? "threat" : "cons", x.pi, x.bi); } })])
+      el("td", { class: "note" }, [el("div", { class: "side-k", text: x.side === "prev" ? "Prevention" : "Mitigation" }), x.path.text]),
+      el("td", { class: "st" }, [statusEl(LVL[b.status], lab(STATES, b.status))]),
+      el("td", { class: "own", "data-label": "Owner", text: b.owner || "–" }),
+      el("td", { class: "chk", "data-label": "Last checked", text: b.checked ? fmtDate(b.checked) : "–" }),
+      el("td", { class: "esc", "data-label": "Escalation factors" }, b.esc.length ? [String(b.esc.length), open ? el("div", null, [statusEl("warn", open + " open")]) : null] : [el("span", { class: "why", text: "None" })]),
+      el("td", { class: "act" }, [el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit " + b.name, onclick: function () { editBarrier(x.side === "prev" ? "threat" : "cons", x.pi, x.bi); } })])
     ]));
   });
   t.appendChild(tb);
+  // On phones the register shows its five worst barriers first, with a button for the rest.
+  var more = $("#regMore");
+  more.hidden = list.length <= 5;
+  more.textContent = t.classList.contains("all") ? "Show the first 5 only" : "Show all " + list.length + " barriers";
 }
 
 /* ---------- editors ---------- */
@@ -944,8 +1152,8 @@ function editPath(kind, index) {
     });
   }
   if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () {
-    if (!confirm("Delete this " + (isT ? "threat" : "consequence") + (p.barriers.length ? " and its " + plural(p.barriers.length, "barrier") : "") + "?")) return;
     L.splice(index, 1); sel = null; dlg.close(); commit();
+    undoBar("Deleted the " + (isT ? "threat" : "consequence") + " “" + p.text + "”" + (p.barriers.length ? " and its " + plural(p.barriers.length, "barrier") : "") + ".");
   } }));
   openDialog((isNew ? "Add " : "Edit ") + (isT ? "threat" : "consequence"), el("div", null, [
     el("p", { class: "hint", text: isT ? "Something that could cause the top event on its own, such as an action, a failure or a condition." : "An outcome that could follow the top event. Keep each one separate." }),
@@ -984,8 +1192,8 @@ function editBarrier(kind, pi, bi) {
   b.esc.forEach(addEF);
   var extra = [];
   if (!isNew) extra.push(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () {
-    if (!confirm("Delete the barrier \"" + b.name + "\"?")) return;
     L.splice(bi, 1); if (sel === b.id) sel = null; dlg.close(); commit();
+    undoBar("Deleted the barrier “" + b.name + "”.");
   } }));
   openDialog(isNew ? "Add barrier" : "Edit barrier", el("div", null, [
     el("p", { class: "hint", text: "A barrier must be able to stop the sequence on its own. Training and procedures usually support a barrier rather than being one." }),
@@ -1062,17 +1270,65 @@ $("#btnDef").addEventListener("click", editMeta);
 $("#btnAddT").addEventListener("click", function () { editPath("threat", -1); });
 $("#btnAddC").addEventListener("click", function () { editPath("cons", -1); });
 $("#onlyAttn").addEventListener("change", renderReg);
-$("#btnExport").addEventListener("click", function () { download(JSON.stringify(S, null, 2), "bowtie-" + (S.meta && S.meta.date || iso(new Date())) + ".json", "application/json"); });
+$("#btnExport").addEventListener("click", function () { backup(); fsay("Backup saved to your downloads."); });
 $("#fileImport").addEventListener("change", function () {
   var fl = this.files[0]; if (!fl) return; var input = this;
   fl.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!valid(d)) throw new Error(); sel = null; accept(normalise(d)); }
-    catch (e) { banner("That file is not data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
+    var d = null;
+    try { d = JSON.parse(txt); if (!valid(d)) throw new Error(); d = normalise(d); } catch (e) { d = null; }
     input.value = "";
+    if (!d) { fsay("That file is not data exported from this page, so nothing was changed.", true); return; }
+    function go() {
+      var keep = sel; sel = null;
+      try { accept(d); } catch (e2) { sel = keep; fsay("That file could not be shown, so nothing was changed.", true); return; }
+      $("#fileMenu").open = false; undoBar("Loaded “" + fl.name + "”." + (mine ? " Your bowtie was saved as a backup first." : ""));
+    }
+    var mine = ownWork();
+    if (!mine) { go(); return; }
+    askInMenu("Replace this bowtie with “" + fl.name + "”? Your current bowtie is saved as a backup first, and Undo puts it back.", "Replace", function () { backup(); go(); });
   });
 });
 $("#btnPrint").addEventListener("click", function () { window.print(); });
-$("#btnReset").addEventListener("click", function () { if (!confirm("Replace everything with the example? Export first if you want to keep yours.")) return; S = example(); sel = null; commit(); });
+$("#btnReset").addEventListener("click", function () {
+  if (!ownWork()) { fsay("This is already the example."); return; }
+  askInMenu("Replace this bowtie with the example? Your bowtie is saved as a backup first, and Undo puts it back.", "Replace with the example", function () {
+    backup(); S = example(); sel = null; commit(); $("#fileMenu").open = false; undoBar("Replaced with the example. Your bowtie was saved as a backup first.");
+  }, $("#btnReset"));
+});
+/* File and data menu: messages and questions show inside the menu; Escape or a click outside closes it. */
+function ownWork() { return JSON.stringify(S) !== JSON.stringify(normalise(example())); }
+function backup() { download(JSON.stringify(S, null, 2), "bowtie-" + (S.meta && S.meta.date || iso(new Date())) + ".json", "application/json"); }
+function fsay(t, err) {
+  var m = $("#fMsg"); m.textContent = "";
+  var p = el("p", { class: err ? "err" : "", text: t }); if (err) p.setAttribute("role", "alert");
+  m.appendChild(p); $("#fileMenu").open = true;
+}
+function askInMenu(text, okLabel, fn, back) {
+  var m = $("#fMsg"); m.textContent = ""; $("#fileMenu").open = true;
+  var ok = el("button", { class: "btn primary", type: "button", text: okLabel, onclick: function () { m.textContent = ""; fn(); } });
+  var no = el("button", { class: "btn", type: "button", text: "Cancel", onclick: function () { m.textContent = ""; if (back) back.focus(); } });
+  m.appendChild(el("p", { text: text })); m.appendChild(el("div", { class: "btns" }, [ok, no])); ok.focus();
+}
+function undoBar(text) {
+  var old = document.getElementById("undoNote"); if (old) old.remove();
+  var b = banner(text, [["Undo", function (bb) { bb.remove(); undo(); }], ["Dismiss", function (bb) { bb.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+  var u = b.querySelector("button"); if (u) u.focus({ preventScroll: true });
+}
+(function () {
+  var fm = $("#fileMenu");
+  fm.addEventListener("toggle", function () { if (!fm.open) $("#fMsg").textContent = ""; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && fm.open) { fm.open = false; fm.querySelector("summary").focus(); } });
+  document.addEventListener("click", function (e) { if (e.isTrusted && fm.open && !fm.contains(e.target)) fm.open = false; }, true);
+  $("#bt").addEventListener("scroll", btCue, { passive: true });
+  $("#viewDiagram").addEventListener("click", function () { setView("diagram"); });
+  $("#viewList").addEventListener("click", function () { setView("list"); });
+  $("#regMore").addEventListener("click", function () {
+    var t = $("#tReg"), all = t.classList.toggle("all");
+    this.textContent = all ? "Show the first 5 only" : "Show all " + t.tBodies[0].rows.length + " barriers";
+    if (!all) t.scrollIntoView({ block: "nearest" });
+  });
+})();
 window.addEventListener("storage", function (e) {
   if (e.key !== KEY || document.getElementById("tabWarn")) return;
   var b = banner("This page was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
@@ -1081,8 +1337,9 @@ window.addEventListener("storage", function (e) {
 
 /* ---------- start ---------- */
 S = load();
-if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
+if (!storageOK) { $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Save a backup in File and data to keep them."; $("#saveNote").classList.add("blocked"); }
 startUp();
+if (window.matchMedia && window.matchMedia("(max-width: 700px)").matches) setView("list");
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt, lastW = window.innerWidth; window.addEventListener("resize", function () { if (window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(render, 120); });
 
