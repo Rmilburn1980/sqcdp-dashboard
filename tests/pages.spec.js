@@ -10,7 +10,7 @@ const { pathToFileURL } = require('url');
 const ROOT = path.resolve(__dirname, '..');
 const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic'];
 const EDITABLE = ['board', ...TOOLS];
-const PAGES = ['index', ...EDITABLE, 'tool-guide'];
+const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo'];
 // The example data is dated around late 2026; freeze the clock there so
 // "overdue" and "days safe" figures do not drift as real time passes.
 const NOW = new Date('2026-12-01T09:00:00Z');
@@ -1148,5 +1148,31 @@ test.describe('board.html status summary', () => {
     await more.locator('summary').click();
     await expect(page.locator('#trendNearRecord')).toBeVisible();
     await expect(page.locator('#kAcc')).toContainText('Accident target met in 5 of 12 months');
+  });
+});
+
+test.describe('tool-demo.html', () => {
+  test('steps each example to its tool, and the map covers the guide\'s eighteen answers', async ({ page }) => {
+    const errors = await open(page, 'tool-demo');
+    await page.locator('#play').click();
+    await expect(page.locator('#play')).toHaveText('Play');
+    await expect(page.locator('#strip button')).toHaveCount(14);
+    await page.locator('#strip button').nth(5).click();
+    await expect(page.locator('#tool .name')).toHaveCount(0);
+    for (let i = 0; i < 3; i++) await page.locator('#step').click();
+    await expect(page.locator('#tool .name')).toHaveText('Red X search');
+    await expect(page.locator('#q2 [aria-pressed=true]')).toHaveText('Stubborn variation');
+    await expect(page.locator('#tool a.open')).toHaveAttribute('href', 'red-x.html');
+    await expect(page.locator('.leaf')).toHaveCount(18);
+    await page.locator('#own').click();
+    await page.locator('.chip[data-q1="improve"]').click();
+    await page.locator('.chip[data-q2="flow"]').click();
+    await expect(page.locator('#tool .name')).toHaveText('SIPOC and value stream map');
+    expect(errors).toEqual([]);
+  });
+
+  test('the guide links to the demo', async ({ page }) => {
+    await open(page, 'tool-guide');
+    await expect(page.locator('main a[href="tool-demo.html"]')).toHaveCount(1);
   });
 });
