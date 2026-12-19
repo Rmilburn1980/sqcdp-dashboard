@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Which problem-solving tool should I use?</title>
-<meta name="description" content="Answer two quick questions to choose between the Pareto, fishbone, 5 Whys, 8D, Red X, DMAIC, FMEA, fault tree and bowtie pages, and see which tools work together.">
+<meta name="description" content="Answer two quick questions to choose between the problem-solving, risk and flow tools in my portfolio, from the Pareto, fishbone and 8D to SPC, the causal tree, SMED and value stream mapping, and see which tools work together.">
 <link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
 <style>
   :root { --bg:#070a1a; --panel:#11192B; --line:#2A3A52; --text:#f1f5f9; --muted:#c9c8e6; --accent:#00D9C0; }
@@ -44,12 +44,16 @@
   .btn { display:inline-block; margin:16px 12px 0 0; padding:10px 18px; border-radius:10px; font:inherit; font-weight:700;
     text-decoration:none; background:var(--accent); color:#04201c; border:2px solid var(--accent); cursor:pointer; }
   .btn.ghost { background:transparent; color:var(--accent); }
+  .result ul.also { list-style:none; margin:2px 0 0; padding:0; }
+  .result ul.also li { margin:0 0 6px; }
+  .result ul.also a { display:inline-block; padding:12px 0; min-width:44px; font-weight:600; line-height:1.3; }
+  .result ul.also span { display:block; margin-top:-10px; }
   .chain { list-style:none; padding:0; margin:0; }
   .chain li { padding:10px 0; border-top:1px solid var(--line); color:var(--muted); }
   .chain li:first-child { border-top:0; }
   .chain strong { color:var(--text); }
-  .glance h3 { margin:-10px 0 -4px; }
-  .glance h3 a { display:inline-flex; align-items:center; min-height:44px; min-width:44px; text-decoration:none; }
+  .glance h3 { margin:-7px 0 -1px; line-height:1.6; }
+  .glance h3 a { display:inline-block; padding:7px 0; min-width:44px; text-decoration:none; }
   .glance p { margin:0; color:var(--muted); }
   .glance .when { margin-top:8px; font-size:14px; }
   footer { color:var(--muted); font-size:14px; border-top:1px solid var(--line); margin-top:48px; padding-top:16px; }
@@ -68,9 +72,9 @@
 <main>
 
 <h1>Which problem-solving tool should I use?</h1>
-<p class="pagelinks"><a href="./">SQCDP evidence dashboard</a><a href="#h-all">Every tool at a glance</a></p>
+<p class="pagelinks"><a href="./">SQCDP evidence dashboard</a><a href="#h-all">Every tool at a glance</a><a href="#h-more">More tools in the portfolio</a></p>
 <p class="lede">Having the tools is not the same as picking the right one. Answer two quick questions and this page
-points you to the page in this project that fits the problem, and the tools it works well with.</p>
+points you to the tool in my portfolio that fits the problem, and the tools it works well with.</p>
 
 <section id="picker" aria-labelledby="h-pick">
   <h2 id="h-pick">Choose a tool</h2>
@@ -82,7 +86,7 @@ points you to the page in this project that fits the problem, and the tools it w
         <button type="button" class="opt" data-q="1" data-a="oee">Find out why OEE has fallen<small>The score is down and you need to know which loss is behind it</small></button>
         <button type="button" class="opt" data-q="1" data-a="cause">Find the cause of a problem<small>Something has already gone wrong, or keeps going wrong</small></button>
         <button type="button" class="opt" data-q="1" data-a="prevent">Stop a problem before it happens<small>Nothing has gone wrong yet, but it could</small></button>
-        <button type="button" class="opt" data-q="1" data-a="improve">Improve a process measure<small>Scrap, yield or cycle time is off target over weeks or months</small></button>
+        <button type="button" class="opt" data-q="1" data-a="improve">Improve a process<small>Yield, changeover, output or the flow of work is not where it should be</small></button>
       </div>
     </fieldset>
 
@@ -93,6 +97,8 @@ points you to the page in this project that fits the problem, and the tools it w
         <button type="button" class="opt" data-q="2" data-a="many">Many possible causes<small>The team has different ideas about why it happens</small></button>
         <button type="button" class="opt" data-q="2" data-a="serious">Serious or customer-facing<small>A complaint or escape that needs containment and a team</small></button>
         <button type="button" class="opt" data-q="2" data-a="stubborn">Stubborn variation<small>Some parts are good and some bad, and nobody knows why</small></button>
+        <button type="button" class="opt" data-q="2" data-a="incident">An accident, injury or near miss<small>Someone was hurt, or could have been, and you need to know why</small></button>
+        <button type="button" class="opt" data-q="2" data-a="shift">A measure has moved<small>It may be a real change in the process, or ordinary variation</small></button>
       </div>
     </fieldset>
 
@@ -102,6 +108,19 @@ points you to the page in this project that fits the problem, and the tools it w
         <button type="button" class="opt" data-q="2" data-a="steps">Any step of a process failing<small>A line, a product or a new process, step by step</small></button>
         <button type="button" class="opt" data-q="2" data-a="combine">One serious failure with several routes<small>Causes that only matter in combination, such as two sensors failing</small></button>
         <button type="button" class="opt" data-q="2" data-a="hazard">One major hazard<small>Show the barriers that stop it and the ones that limit the harm</small></button>
+        <button type="button" class="opt" data-q="2" data-a="register">The risks of a task or area<small>Score each hazard and track the controls that bring it down</small></button>
+      </div>
+    </fieldset>
+
+    <fieldset id="q2-improve" hidden>
+      <legend>2. What do you want to improve?</legend>
+      <div class="opts">
+        <button type="button" class="opt" data-q="2" data-a="yield">Yield, scrap or a quality measure<small>Off target over weeks or months, with data to work from</small></button>
+        <button type="button" class="opt" data-q="2" data-a="changeover">Changeover time<small>The machine stands too long between one job and the next</small></button>
+        <button type="button" class="opt" data-q="2" data-a="bottleneck">Output held back by one step<small>The line cannot meet demand, and work piles up in one place</small></button>
+        <button type="button" class="opt" data-q="2" data-a="balance">Uneven work between stations<small>Some stations are overloaded against takt while others wait</small></button>
+        <button type="button" class="opt" data-q="2" data-a="waste">Waste in one job<small>Walking, waiting or rework inside one operator's cycle</small></button>
+        <button type="button" class="opt" data-q="2" data-a="flow">A whole process, end to end<small>Long lead time, and nobody can see where the time goes</small></button>
       </div>
     </fieldset>
 
@@ -121,6 +140,8 @@ points you to the page in this project that fits the problem, and the tools it w
       <li><strong>Red X, then the FMEA and DMAIC.</strong> The strongest clue from a Red X search goes to the FMEA as a new row, and the search and its B vs C result go to the DMAIC checklists.</li>
       <li><strong>FMEA, then the fault tree.</strong> A failure mode's cause can be sent to the fault tree as a basic event, to see how it combines with other causes.</li>
       <li><strong>Fault tree and bowtie.</strong> The fault tree shows how causes combine into one top event; the bowtie shows the barriers on both sides of it.</li>
+      <li><strong>5 Whys tool, A3, incident log and causal tree, then the Corrective Action Tracker.</strong> Each sends its actions to the tracker, where an action only closes once someone other than its owner has checked that it works. The A3 sheet can also copy in an analysis from the 5 Whys tool.</li>
+      <li><strong>Causal tree and Bow-tie Builder, with the risk register.</strong> The causal tree sends its root causes to the Risk Assessment Dashboard's register, and a bow-tie can be linked to a risk there so the two severities can be compared.</li>
     </ul>
   </div>
 </section>
@@ -141,6 +162,32 @@ points you to the page in this project that fits the problem, and the tools it w
   </div>
 </section>
 
+<section aria-labelledby="h-more">
+  <h2 id="h-more">More tools in the portfolio</h2>
+  <p class="muted">These pages are on the portfolio hub rather than in this project. They open in the same browser, so the hand-offs above work between them.</p>
+  <p class="pagelinks"><a href="https://rmilburn1980.github.io/week-on-line-1.html">A Week on Line 1: several of these tools used in order on one problem</a></p>
+  <div class="grid glance" id="glance-hub">
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/5-whys-tool.html">5 Whys Root Cause Tool</a></h3><p>A fuller 5 Whys: evidence at each why, a test of the logic in reverse, then actions and a check that they worked.</p><p class="when"><strong>Use when:</strong> one problem needs a written-up root cause, apart from the board.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/a3-problem-solving.html">A3 Problem Solving Sheet</a></h3><p>The whole problem on one page, from background to follow-up; it only closes once the result is measured, standardised and signed off by someone else.</p><p class="when"><strong>Use when:</strong> a problem needs telling as one story to managers.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/causal-tree-builder.html">Causal Tree Builder</a></h3><p>Traces an incident back through immediate, underlying and root causes as a tree of facts, each with its evidence.</p><p class="when"><strong>Use when:</strong> an accident or near miss needs investigating.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/incident-log.html">Incident and Near-Miss Log</a></h3><p>Logs each event, works out whether it is reportable under RIDDOR and by when, and shows what is not yet investigated or checked.</p><p class="when"><strong>Use when:</strong> something has happened and needs recording first.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/spc-control-chart.html">SPC Control Chart</a></h3><p>Draws control charts from limits worked out on a baseline you choose, and marks each signal with the rule that fired.</p><p class="when"><strong>Use when:</strong> you need to know whether a change is real or ordinary variation.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/ncr-register.html">Nonconforming Output Register</a></h3><p>Records product that fails its requirement, contains it, and records the decision on it and the re-inspection of rework.</p><p class="when"><strong>Use when:</strong> bad product has to be stopped before it is used.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/corrective-action-tracker.html">Corrective Action Tracker</a></h3><p>Follows every action to closure; it only closes once someone other than its owner has checked it works.</p><p class="when"><strong>Use when:</strong> actions from several tools need following up in one place.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/risk-assessment-dashboard.html">Risk Assessment Dashboard</a></h3><p>A 5 x 5 risk register where a control only lowers the score once it is verified working.</p><p class="when"><strong>Use when:</strong> the risks of a task or area need scoring and controlling.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/bowtie-builder.html">Bow-tie Builder</a></h3><p>Keeps several bow-ties, counts a barrier only once it is verified working, and links each to a risk in the register.</p><p class="when"><strong>Use when:</strong> you keep bow-ties for several hazards and need the barriers checked.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/swiss-cheese-dashboard.html">Swiss Cheese Model Dashboard</a></h3><p>Works out each layer of defence's failure chance, and the chance that harm gets through all of them, from your own check counts.</p><p class="when"><strong>Use when:</strong> you want to know how well several layers of defence hold together.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/oee-downtime-log.html">OEE and Downtime Log</a></h3><p>Works out OEE from each shift's stops and counts, and ranks the reasons time was lost.</p><p class="when"><strong>Use when:</strong> you need to record your own shifts before ranking the losses.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/dmaic-fpy-dashboard.html">DMAIC project: first pass yield</a></h3><p>My own Lean Six Sigma Green Belt project, with its real monthly first pass yield figures.</p><p class="when"><strong>Use when:</strong> you want to see a DMAIC project done for real.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/smed-simulator.html">SMED Changeover Simulator</a></h3><p>Steps through the same die change before and after a SMED kaizen, and shows the time saved.</p><p class="when"><strong>Use when:</strong> changeovers take too long.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/toc-simulator.html">TOC Bottleneck Simulator</a></h3><p>Finds the station that limits output and manages the line around it with the 5 Focusing Steps.</p><p class="when"><strong>Use when:</strong> one step holds back the whole line.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/line-balancing.html">Line Balancing</a></h3><p>A yamazumi chart of each station's load against takt, with balance efficiency and the slowest station.</p><p class="when"><strong>Use when:</strong> work is uneven between stations.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/cycle-time-waste-tool.html">Cycle Time and Waste Analysis</a></h3><p>A time observation split into value-added and waste, against takt, with a TIMWOODS breakdown.</p><p class="when"><strong>Use when:</strong> you need to see where an operator's time goes.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/standard-work-sheet.html">Standard Work Sheet</a></h3><p>Puts walking, manual work and machine time on one timeline against takt.</p><p class="when"><strong>Use when:</strong> an improved method needs writing down as the standard.</p></div>
+    <div class="card"><h3><a href="https://rmilburn1980.github.io/sipoc-vsm-tool.html">SIPOC and Value Stream Map</a></h3><p>Scopes a process with a SIPOC, then maps lead time, queues and process cycle efficiency.</p><p class="when"><strong>Use when:</strong> you need to see where time goes across a whole process.</p></div>
+  </div>
+</section>
+
 <footer>
   <p>A guide, not a rule. The tools are most useful with experience, critical thinking and an understanding of where they are applied. Before choosing how to solve a problem, consider what you need to understand about it.</p>
 </footer>
@@ -149,27 +196,33 @@ points you to the page in this project that fits the problem, and the tools it w
 <script>
 (function () {
   'use strict';
+  var HUB = 'https://rmilburn1980.github.io/';
   var TOOLS = {
     pareto: { name: 'Pareto analysis', href: 'board.html#pareto', page: 'the production board',
       why: 'It ranks the losses, so the few causes behind most of the downtime stand out.',
       how: 'Open the Breakdown Pareto on the board and select Edit to enter your own stoppages.',
-      next: 'Take the top bar to the fishbone and 5 Whys in the board\'s problem-solving panel.' },
+      next: 'Take the top bar to the fishbone and 5 Whys in the board\'s problem-solving panel.',
+      also: [['OEE and Downtime Log', HUB + 'oee-downtime-log.html', 'to record your own shifts and stops, and rank the reasons from them']] },
     losstree: { name: 'OEE loss tree', href: 'board.html#loss', page: 'the production board',
       why: 'A falling OEE is a signal, not a root cause. The tree splits the gap into the six big losses, so the team works on the one that costs most rather than each function chasing its own symptom.',
       how: 'Open the OEE loss tree on the board, check every shift defines planned time and counts the same way, then select Edit losses to give each stoppage its minutes, stops and loss.',
-      next: 'Rank the reasons on the Pareto by minutes and by stops, then start a fishbone and 5 Whys for the top loss.' },
+      next: 'Rank the reasons on the Pareto by minutes and by stops, then start a fishbone and 5 Whys for the top loss.',
+      also: [['OEE and Downtime Log', HUB + 'oee-downtime-log.html', 'to work out OEE from your own shift records']] },
     whys: { name: '5 Whys', href: 'board.html#rca', page: 'the production board',
       why: 'Asking why repeatedly follows one chain of events from the symptom to its underlying cause.',
       how: 'Use the problem-solving panel on the board; it ends in a countermeasure with an owner and due date.',
-      next: 'If the answers branch into several causes, add a fishbone in the same panel first.' },
+      next: 'If the answers branch into several causes, add a fishbone in the same panel first.',
+      also: [['5 Whys Root Cause Tool', HUB + '5-whys-tool.html', 'for a written-up analysis with evidence at each why and a reverse logic test'], ['A3 Problem Solving Sheet', HUB + 'a3-problem-solving.html', 'to tell the whole problem on one page']] },
     fishbone: { name: 'Fishbone diagram, then 5 Whys', href: 'board.html#rca', page: 'the production board',
       why: 'The fishbone sorts the team\'s ideas under People, Machine, Method, Material, Measurement and Environment, so the likely causes can be marked and checked.',
       how: 'Use the problem-solving panel on the board, then run the 5 Whys on the likely cause.',
-      next: 'If the cause stays hidden after checking, try a Red X search.' },
+      next: 'If the cause stays hidden after checking, try a Red X search.',
+      also: [['A3 Problem Solving Sheet', HUB + 'a3-problem-solving.html', 'to tell the whole problem on one page']] },
     d8: { name: '8D', href: 'board.html#d8', page: 'the production board',
       why: 'The eight disciplines contain the problem first, then find and verify the root cause and stop it coming back.',
       how: 'Open the 8D tracker on the board and select New 8D.',
-      next: 'Step D4 links to a fishbone and 5 Whys record; step D7 sends a row to the process FMEA.' },
+      next: 'Step D4 links to a fishbone and 5 Whys record; step D7 sends a row to the process FMEA.',
+      also: [['Nonconforming Output Register', HUB + 'ncr-register.html', 'to contain the product and record what happens to it'], ['Corrective Action Tracker', HUB + 'corrective-action-tracker.html', 'to follow the actions until someone else has checked they work']] },
     redx: { name: 'Red X search', href: 'red-x.html', page: 'the Red X page',
       why: 'Comparing the best and worst parts narrows the variation down to its main cause, even when nobody can explain it.',
       how: 'Check the measurement with an Isoplot, then use the multi-vari chart and paired comparisons.',
@@ -177,7 +230,8 @@ points you to the page in this project that fits the problem, and the tools it w
     dmaic: { name: 'DMAIC project', href: 'dmaic.html', page: 'the DMAIC page',
       why: 'It gives a bigger improvement a structure: a baseline, analysis, a tested fix and a control plan.',
       how: 'Work through Define, Measure, Analyse, Improve and Control, with a tollgate at each.',
-      next: 'In Analyse, use a fishbone, Red X or fault tree to find the cause.' },
+      next: 'In Analyse, use a fishbone, Red X or fault tree to find the cause.',
+      also: [['DMAIC project: first pass yield', HUB + 'dmaic-fpy-dashboard.html', 'my own Green Belt project, to see one done for real'], ['SPC Control Chart', HUB + 'spc-control-chart.html', 'to show the process is stable before and after the change']] },
     fmea: { name: 'Process FMEA', href: 'fmea.html', page: 'the FMEA page',
       why: 'It rates how each step could fail by severity, occurrence and detection, so action goes on the highest risks first.',
       how: 'Add a failure mode for each step and rate it; the page flags the rows that need action.',
@@ -189,11 +243,49 @@ points you to the page in this project that fits the problem, and the tools it w
     bowtie: { name: 'Bowtie', href: 'bowtie.html', page: 'the bowtie page',
       why: 'It puts every barrier on one picture: the ones that stop the hazard, and the ones that limit the harm.',
       how: 'List the threats and consequences, then the barriers on each path; weak paths are flagged.',
-      next: 'Use a fault tree to work out how the threats combine.' }
+      next: 'Use a fault tree to work out how the threats combine.',
+      also: [['Bow-tie Builder', HUB + 'bowtie-builder.html', 'to keep bow-ties for several hazards, with each barrier verified'], ['Swiss Cheese Model Dashboard', HUB + 'swiss-cheese-dashboard.html', 'to put a figure on how well the layers of defence hold']] },
+    causal: { name: 'Causal Tree Builder', href: HUB + 'causal-tree-builder.html', page: 'the Causal Tree Builder',
+      why: 'It traces the event back through immediate, underlying and root causes as a tree of facts, so the actions reach the management system and not only the person nearest the event.',
+      how: 'Start from what happened and give each cause its evidence; the checks flag branches that stop early and causes with no evidence.',
+      next: 'Send the actions to the Corrective Action Tracker and the root causes to the risk register.',
+      also: [['Incident and Near-Miss Log', HUB + 'incident-log.html', 'to record the event first and check whether it is reportable under RIDDOR'], ['Corrective Action Tracker', HUB + 'corrective-action-tracker.html', 'to follow the actions until someone else has checked they work']] },
+    spc: { name: 'SPC Control Chart', href: HUB + 'spc-control-chart.html', page: 'the SPC Control Chart',
+      why: 'Control limits show whether a change is a real signal or ordinary variation, so the team reacts to the right thing and leaves a stable process alone.',
+      how: 'Paste the measurements in the order they were taken and choose a baseline; each signal is marked with the rule that fired.',
+      next: 'A real signal with no clear cause: try a Red X search. A stable process that still misses its target: start a DMAIC project.' },
+    register: { name: 'Risk Assessment Dashboard', href: HUB + 'risk-assessment-dashboard.html', page: 'the Risk Assessment Dashboard',
+      why: 'Every score needs a basis, a control only lowers the risk once it is verified working, and severity 4 and 5 risks are escalated whatever the likelihood.',
+      how: 'Add each hazard, score its likelihood and severity with the basis for each, then record its controls and when each was verified.',
+      next: 'Put one major hazard on a bowtie, and follow the actions in the Corrective Action Tracker.',
+      also: [['Corrective Action Tracker', HUB + 'corrective-action-tracker.html', 'actions there can link to a risk in the register']] },
+    smed: { name: 'SMED Changeover Simulator', href: HUB + 'smed-simulator.html', page: 'the SMED simulator',
+      why: 'It separates the work that has to happen while the machine is stopped from the work that can be done while it runs, so the changeover gets shorter without rushing it.',
+      how: 'Step through the same die change before and after the kaizen, then edit the task sheet with your own times.',
+      next: 'Write the new method down on a Standard Work Sheet.' },
+    toc: { name: 'TOC Bottleneck Simulator', href: HUB + 'toc-simulator.html', page: 'the TOC simulator',
+      why: 'Output is set by the slowest step, so time saved anywhere else does not raise it.',
+      how: 'Enter the working minutes, the demand and each station in process order; the simulator finds the constraint and works through the 5 Focusing Steps.',
+      next: 'Balance the work around the constraint with Line Balancing.' },
+    balance: { name: 'Line Balancing', href: HUB + 'line-balancing.html', page: 'the Line Balancing tool',
+      why: 'A yamazumi chart shows each station\'s load against takt, so work can move from the overloaded stations to the ones that wait.',
+      how: 'Enter the timed work elements and put each at a station; it shows balance efficiency and the slowest station. It does not check the order the work has to be done in.',
+      next: 'Time the elements first with the Cycle Time and Waste tool.' },
+    waste: { name: 'Cycle Time and Waste Analysis', href: HUB + 'cycle-time-waste-tool.html', page: 'the Cycle Time and Waste tool',
+      why: 'Timing each step and splitting value-added work from waste shows where an operator\'s time goes, using the eight wastes (TIMWOODS).',
+      how: 'Run a time observation, mark each step value-added, necessary or waste, and compare the cycle with takt.',
+      next: 'Write the improved method down as a Standard Work Sheet.',
+      also: [['Standard Work Sheet', HUB + 'standard-work-sheet.html', 'to set the new method against takt']] },
+    flow: { name: 'SIPOC and Value Stream Map', href: HUB + 'sipoc-vsm-tool.html', page: 'the SIPOC and value stream map',
+      why: 'Most lead time is spent waiting between steps, not working at them; the map shows where it is lost across the whole process.',
+      how: 'Scope the process with a SIPOC, then enter each step\'s cycle time and queue; the results show lead time and process cycle efficiency.',
+      next: 'Take the slowest step to the TOC Bottleneck Simulator.' }
   };
-  var DIRECT = { focus: 'pareto', oee: 'losstree', improve: 'dmaic' };
-  var SECOND = { cause: 'q2-cause', prevent: 'q2-prevent' };
-  var ANSWER = { simple: 'whys', many: 'fishbone', serious: 'd8', stubborn: 'redx', steps: 'fmea', combine: 'fta', hazard: 'bowtie' };
+  var DIRECT = { focus: 'pareto', oee: 'losstree' };
+  var SECOND = { cause: 'q2-cause', prevent: 'q2-prevent', improve: 'q2-improve' };
+  var ANSWER = { simple: 'whys', many: 'fishbone', serious: 'd8', stubborn: 'redx', incident: 'causal', shift: 'spc',
+    steps: 'fmea', combine: 'fta', hazard: 'bowtie', register: 'register',
+    yield: 'dmaic', changeover: 'smed', bottleneck: 'toc', balance: 'balance', waste: 'waste', flow: 'flow' };
 
   var result = document.getElementById('result');
 
@@ -233,6 +325,19 @@ points you to the page in this project that fits the problem, and the tools it w
       dl.appendChild(el('dt', p[0]));
       dl.appendChild(el('dd', p[1]));
     });
+    if (t.also) {
+      dl.appendChild(el('dt', 'Also in the portfolio'));
+      var dd = el('dd'), ul = el('ul', '', 'also');
+      t.also.forEach(function (x) {
+        var li = el('li'), link = el('a', x[0]);
+        link.href = x[1];
+        li.appendChild(link);
+        li.appendChild(el('span', x[2].charAt(0).toUpperCase() + x[2].slice(1) + '.'));
+        ul.appendChild(li);
+      });
+      dd.appendChild(ul);
+      dl.appendChild(dd);
+    }
     card.appendChild(dl);
     var a = el('a', 'Open ' + t.page, 'btn');
     a.href = t.href;
@@ -248,8 +353,7 @@ points you to the page in this project that fits the problem, and the tools it w
   function reset() {
     var opts = document.querySelectorAll('.opt');
     for (var i = 0; i < opts.length; i++) opts[i].setAttribute('aria-pressed', 'false');
-    document.getElementById('q2-cause').hidden = true;
-    document.getElementById('q2-prevent').hidden = true;
+    Object.keys(SECOND).forEach(function (k) { document.getElementById(SECOND[k]).hidden = true; });
     result.textContent = '';
     document.querySelector('#q1 .opt').focus();
   }
@@ -262,8 +366,7 @@ points you to the page in this project that fits the problem, and the tools it w
     if (btn.getAttribute('data-q') === '1') {
       var q2 = document.querySelectorAll('.opt[data-q="2"]');
       for (var i = 0; i < q2.length; i++) q2[i].setAttribute('aria-pressed', 'false');
-      document.getElementById('q2-cause').hidden = a !== 'cause';
-      document.getElementById('q2-prevent').hidden = a !== 'prevent';
+      Object.keys(SECOND).forEach(function (k) { document.getElementById(SECOND[k]).hidden = a !== k; });
       result.textContent = '';
       if (DIRECT[a]) show(DIRECT[a]);
       else {

@@ -1001,11 +1001,11 @@ test.describe('tool-guide.html', () => {
     const answer = page.locator('#answer');
     await page.getByRole('button', { name: /^Decide where to focus/ }).click();
     await expect(answer.locator('.tool')).toHaveText('Pareto analysis');
-    await expect(answer.getByRole('link')).toHaveAttribute('href', 'board.html#pareto');
+    await expect(answer.locator('a.btn')).toHaveAttribute('href', 'board.html#pareto');
 
     await page.getByRole('button', { name: /^Find out why OEE has fallen/ }).click();
     await expect(answer.locator('.tool')).toHaveText('OEE loss tree');
-    await expect(answer.getByRole('link')).toHaveAttribute('href', 'board.html#loss');
+    await expect(answer.locator('a.btn')).toHaveAttribute('href', 'board.html#loss');
 
     await page.getByRole('button', { name: /^Find the cause of a problem/ }).click();
     await expect(answer).toHaveCount(0);
@@ -1018,7 +1018,7 @@ test.describe('tool-guide.html', () => {
 
     await page.getByRole('button', { name: /^Stop a problem before it happens/ }).click();
     await page.getByRole('button', { name: /^One serious failure with several routes/ }).click();
-    await expect(answer.getByRole('link')).toHaveAttribute('href', 'fta.html');
+    await expect(answer.locator('a.btn')).toHaveAttribute('href', 'fta.html');
 
     await page.getByRole('button', { name: 'Start again' }).click();
     await expect(answer).toHaveCount(0);
@@ -1030,7 +1030,7 @@ test.describe('tool-guide.html', () => {
     await open(page, 'tool-guide');
     const hrefs = await page.$$eval('#glance a[href]', (as) => as.map((a) => a.getAttribute('href').split('#')[0]));
     for (const t of ['board', ...TOOLS]) expect(hrefs).toContain(`${t}.html`);
-    for (const [q1, q2s] of [['Find the cause', 4], ['Stop a problem', 3], ['Improve a process', 0]]) {
+    for (const [q1, q2s] of [['Find the cause', 6], ['Stop a problem', 4], ['Improve a process', 6]]) {
       await page.getByRole('button', { name: new RegExp('^' + q1) }).click();
       const opts = page.locator('fieldset:not([hidden]) .opt[data-q="2"]');
       await expect(opts).toHaveCount(q2s);
@@ -1038,12 +1038,37 @@ test.describe('tool-guide.html', () => {
         await opts.nth(i).click();
         await expect(page.locator('#answer .tool')).not.toBeEmpty();
       }
-      if (!q2s) await expect(page.locator('#answer .tool')).toHaveText('DMAIC project');
     }
     for (const [q1, tool] of [['Decide where to focus', 'Pareto analysis'], ['Find out why OEE has fallen', 'OEE loss tree']]) {
       await page.getByRole('button', { name: new RegExp('^' + q1) }).click();
       await expect(page.locator('#answer .tool')).toHaveText(tool);
     }
+  });
+
+  test('new answers reach the portfolio hub tools, and the hub list covers them', async ({ page }) => {
+    const errors = await open(page, 'tool-guide');
+    const HUB = 'https://rmilburn1980.github.io/';
+    const answer = page.locator('#answer');
+    for (const [q1, q2, tool, href] of [
+      ['Find the cause', 'An accident, injury or near miss', 'Causal Tree Builder', 'causal-tree-builder.html'],
+      ['Find the cause', 'A measure has moved', 'SPC Control Chart', 'spc-control-chart.html'],
+      ['Stop a problem', 'The risks of a task or area', 'Risk Assessment Dashboard', 'risk-assessment-dashboard.html'],
+      ['Improve a process', 'Changeover time', 'SMED Changeover Simulator', 'smed-simulator.html'],
+      ['Improve a process', 'A whole process, end to end', 'SIPOC and Value Stream Map', 'sipoc-vsm-tool.html'],
+    ]) {
+      await page.getByRole('button', { name: new RegExp('^' + q1) }).click();
+      await page.getByRole('button', { name: new RegExp('^' + q2) }).click();
+      await expect(answer.locator('.tool')).toHaveText(tool);
+      await expect(answer.locator('a.btn')).toHaveAttribute('href', HUB + href);
+    }
+    await page.getByRole('button', { name: /^Improve a process/ }).click();
+    await page.getByRole('button', { name: /^Yield, scrap or a quality measure/ }).click();
+    await expect(answer.locator('.tool')).toHaveText('DMAIC project');
+    await expect(answer.locator('ul.also a').first()).toHaveAttribute('href', HUB + 'dmaic-fpy-dashboard.html');
+    const hub = await page.$$eval('#glance-hub a[href]', (as) => as.map((a) => a.getAttribute('href')));
+    expect(hub).toHaveLength(18);
+    for (const h of hub) expect(h.startsWith(HUB)).toBe(true);
+    expect(errors).toEqual([]);
   });
 });
 
