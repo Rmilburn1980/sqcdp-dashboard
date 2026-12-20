@@ -10,7 +10,7 @@ const { pathToFileURL } = require('url');
 const ROOT = path.resolve(__dirname, '..');
 const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic'];
 const EDITABLE = ['board', ...TOOLS];
-const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo'];
+const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me'];
 // The example data is dated around late 2026; freeze the clock there so
 // "overdue" and "days safe" figures do not drift as real time passes.
 const NOW = new Date('2026-12-01T09:00:00Z');
@@ -75,7 +75,7 @@ for (const name of PAGES) {
     test('local links point at pages and anchors that exist', async ({ page }) => {
       await open(page, name);
       const hrefs = await page.$$eval('a[href]', (as) => as.map((a) => a.getAttribute('href')));
-      const local = [...new Set(hrefs.filter((h) => !/^(https?:|mailto:|javascript:)/.test(h) && h !== '#'))];
+      const local = [...new Set(hrefs.filter((h) => !/^(https?:|mailto:|tel:|javascript:)/.test(h) && h !== '#'))];
       for (const href of local) {
         const [file, hash] = href.split('#');
         const target = file || `${name}.html`;
@@ -1174,5 +1174,21 @@ test.describe('tool-demo.html', () => {
   test('the guide links to the demo', async ({ page }) => {
     await open(page, 'tool-guide');
     await expect(page.locator('main a[href="tool-demo.html"]')).toHaveCount(1);
+  });
+});
+
+test.describe('work-with-me.html', () => {
+  test('lists the guide, the demo and the tools, and every link is easy to tap', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = await open(page, 'work-with-me');
+    const tools = page.locator('ul.tools a');
+    await expect(tools).toHaveCount(8);
+    await expect(tools.nth(0)).toHaveAttribute('href', 'tool-guide.html');
+    await expect(tools.nth(1)).toHaveAttribute('href', 'tool-demo.html');
+    await expect(page.locator('.hubtop a.hub').first()).toHaveAttribute('href', 'board.html');
+    const small = await page.evaluate(() => [...document.querySelectorAll('a, summary')]
+      .filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim()));
+    expect(small).toEqual([]);
+    expect(errors).toEqual([]);
   });
 });

@@ -5,26 +5,42 @@
 <title>Work with me: SQCDP boards and problem-solving for manufacturers</title>
 <meta name="description" content="Fixed-price SQCDP board set-up, 8D and DMAIC problem-solving and PFMEA workshops for small and mid-sized manufacturers in the North East.">
 <link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
+<meta property="og:title" content="Work with me: SQCDP boards and problem-solving for manufacturers">
+<meta property="og:description" content="Fixed-price SQCDP board set-up, 8D and DMAIC problem-solving and PFMEA workshops for small and mid-sized manufacturers in the North East.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rmilburn1980.github.io/sqcdp-dashboard/work-with-me.html">
+<meta property="og:image" content="https://rmilburn1980.github.io/og-image.png">
+<meta property="og:image:alt" content="Richard Milburn: 21 years on the line. Every result shown. Operations, Lean and EHS evidence portfolio.">
+<meta name="twitter:card" content="summary_large_image">
 <style>
-  :root { --bg:#070a1a; --panel:#11192B; --line:#2A3A52; --text:#f1f5f9; --muted:#c9c8e6; --accent:#00D9C0; --warn:#ffd27a; }
+  :root { --bg:#070a1a; --panel:#11192B; --line:#2A3A52; --text:#f1f5f9; --muted:#c9c8e6; --accent:#00D9C0; --focus:#ffd27a; }
   * { box-sizing:border-box; }
   html, body { margin:0; background:var(--bg); color:var(--text);
     font:16px/1.6 'Special Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; }
   a { color:var(--accent); }
-  nav { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; padding:10px 20px;
-    background:var(--panel); border-bottom:1px solid var(--line); font-size:14px; font-weight:600; }
-  nav a { text-decoration:none; }
+  :focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+  .hubtop { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 12px; padding:10px 20px;
+    background:#0b0e24; border-bottom:1px solid #343a7a; }
+  .hubtop nav.hublinks { display:flex; flex-wrap:wrap; gap:8px; }
+  .hubtop .hub { display:inline-flex; align-items:center; min-height:44px; padding:8px 14px; border:1px solid #454b92; border-radius:8px;
+    color:#22d3ee; text-decoration:none; font-weight:600; font-size:14px; line-height:1.3; }
+  .hubtop .hub:hover { border-color:#22d3ee; }
+  @media (max-width:430px) { .hubtop { padding:10px 12px; } .hubtop .lg { display:none; } }
+  .muted { color:var(--muted); }
+  .pagelinks { display:flex; flex-wrap:wrap; gap:0 22px; margin:6px 0 0; }
+  .pagelinks a { display:inline-flex; align-items:center; min-height:44px; }
   main { max-width:960px; margin:0 auto; padding:24px 20px 60px; }
   h1 { font-size:clamp(28px,5vw,42px); line-height:1.15; margin:24px 0 12px; }
   h2 { font-size:24px; margin:48px 0 12px; }
   h3 { font-size:19px; margin:0 0 6px; }
   .lede { font-size:19px; color:var(--muted); max-width:720px; }
   .cta { display:inline-block; margin:18px 12px 0 0; padding:12px 20px; border-radius:10px; font-weight:700;
-    text-decoration:none; background:var(--accent); color:#04201c; }
+    text-decoration:none; background:var(--accent); color:#04201c; border:2px solid var(--accent); }
   .cta.ghost { background:transparent; color:var(--accent); border:2px solid var(--accent); }
   .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px; }
-  .price { font-size:22px; font-weight:700; color:var(--accent); margin:4px 0 10px; }
+  .price { font-size:19px; font-weight:700; color:var(--accent); margin:4px 0 10px; }
+  .card p { color:var(--muted); margin:0; }
   .card ul { margin:8px 0 0; padding-left:20px; color:var(--muted); }
   .steps { counter-reset:s; list-style:none; padding:0; }
   .steps li { counter-increment:s; position:relative; padding:0 0 16px 48px; color:var(--muted); }
@@ -32,17 +48,19 @@
     background:var(--accent); color:#04201c; font-weight:700; display:flex; align-items:center; justify-content:center; }
   .steps strong { color:var(--text); }
   .stat { font-size:30px; font-weight:700; color:var(--accent); }
-  details { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:8px 0; }
-  summary { cursor:pointer; font-weight:600; }
-  details p { color:var(--muted); margin:8px 0 0; }
+  details { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:0 16px; margin:8px 0; }
+  summary { cursor:pointer; font-weight:600; padding:10px 0; min-height:44px; }
+  details p { color:var(--muted); margin:0 0 12px; }
+  .tools { list-style:none; padding:0; margin:12px 0 0; display:grid; gap:6px 28px; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
+  .tools li { color:var(--muted); }
+  .tools a { display:inline-flex; align-items:center; min-height:44px; font-weight:600; }
+  .tools span { display:block; margin-top:-8px; }
+  @media print { .hubtop { display:none; } }
   footer { color:var(--muted); font-size:14px; border-top:1px solid var(--line); margin-top:48px; padding-top:16px; }
 </style>
 </head>
 <body>
-<nav aria-label="Portfolio">
-  <a href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
-  <a href="#contact">Book a free health check &rarr;</a>
-</nav>
+<div class="hubtop"><nav class="hublinks" aria-label="Portfolio"><a class="hub" href="board.html"><span>SQCDP <span class="lg">production </span>board</span></a><a class="hub" href="https://rmilburn1980.github.io/"><span>Back to <span class="lg">portfolio </span>hub</span></a></nav></div>
 <main>
 
 <h1>Daily meetings that fix problems, not just report them</h1>
@@ -53,9 +71,9 @@ problem-solving behind them (8D, DMAIC, PFMEA). I spent 21 years on the shop flo
 
 <h2>Is this for you?</h2>
 <div class="grid">
-  <div class="card"><h3>You have 20 to 250 people</h3><p style="color:var(--muted);margin:0">You are big enough to feel the pain, but too small for a full-time CI manager.</p></div>
-  <div class="card"><h3>The same problems keep coming back</h3><p style="color:var(--muted);margin:0">Scrap, late orders or customer complaints get "fixed", then return a month later.</p></div>
-  <div class="card"><h3>Meetings drift</h3><p style="color:var(--muted);margin:0">Daily meetings run long, the board is out of date, and actions have no owner or date.</p></div>
+  <div class="card"><h3>You have 20 to 250 people</h3><p>You are big enough to feel the pain, but too small for a full-time CI manager.</p></div>
+  <div class="card"><h3>The same problems keep coming back</h3><p>Scrap, late orders or customer complaints get "fixed", then return a month later.</p></div>
+  <div class="card"><h3>Meetings drift</h3><p>Daily meetings run long, the board is out of date, and actions have no owner or date.</p></div>
 </div>
 
 <h2 id="offers">Services</h2>
@@ -90,7 +108,7 @@ problem-solving behind them (8D, DMAIC, PFMEA). I spent 21 years on the shop flo
     </ul>
   </div>
 </div>
-<p style="color:var(--muted)">I also give ad hoc support at a day rate of £400. Prices exclude travel outside the North East.</p>
+<p class="muted">I also give ad hoc support at a day rate of £400. Prices exclude travel outside the North East.</p>
 
 <h2>How it works</h2>
 <ol class="steps">
@@ -102,18 +120,24 @@ problem-solving behind them (8D, DMAIC, PFMEA). I spent 21 years on the shop flo
 
 <h2>What I have done</h2>
 <div class="grid">
-  <div class="card"><div class="stat">21 years</div><p style="color:var(--muted);margin:0">on the shop floor, rising to Cell Leader</p></div>
-  <div class="card"><div class="stat">36% &rarr; 86.6%</div><p style="color:var(--muted);margin:0">skills coverage across 260 critical processes over two years, an initiative I started myself</p></div>
-  <div class="card"><div class="stat">85 of 86</div><p style="color:var(--muted);margin:0">critical-to-quality SOPs covered by 3x3 cross-training</p></div>
+  <div class="card"><div class="stat">21 years</div><p>on the shop floor, rising to Cell Leader</p></div>
+  <div class="card"><div class="stat">36% &rarr; 86.6%</div><p>skills coverage across 260 critical processes over two years, an initiative I started myself</p></div>
+  <div class="card"><div class="stat">85 of 86</div><p>critical-to-quality SOPs covered by 3x3 cross-training</p></div>
 </div>
-<p style="color:var(--muted)">These figures come from my own records. The full evidence is in my <a href="https://rmilburn1980.github.io/sqcdp-dashboard/">SQCDP evidence dashboard</a>.</p>
+<p class="muted">These figures come from my own records.</p>
+<p class="pagelinks"><a href="./">See the full evidence on my SQCDP evidence dashboard</a></p>
 
 <h2>Tools you keep</h2>
-<p style="color:var(--muted)">I built my own tools for this work, and each engagement can use them. They run in an ordinary web browser, with nothing to install and no IT approval needed. Your data stays on your own computers.</p>
-<ul style="color:var(--muted)">
-  <li><a href="https://rmilburn1980.github.io/sqcdp-dashboard/board.html">SQCDP production board</a> with fishbone, 5 Whys and an 8D tracker</li>
-  <li><a href="https://rmilburn1980.github.io/sqcdp-dashboard/fmea.html">Process FMEA</a>, <a href="https://rmilburn1980.github.io/sqcdp-dashboard/fta.html">fault tree</a> and <a href="https://rmilburn1980.github.io/sqcdp-dashboard/bowtie.html">bowtie</a> risk tools</li>
-  <li><a href="https://rmilburn1980.github.io/sqcdp-dashboard/dmaic.html">DMAIC project</a> and <a href="https://rmilburn1980.github.io/sqcdp-dashboard/red-x.html">Red X search</a></li>
+<p class="muted">I built my own tools for this work, and each engagement can use them. They run in an ordinary web browser, with nothing to install and no IT approval needed. Your data stays on your own computers.</p>
+<ul class="tools">
+  <li><a href="tool-guide.html">Which problem-solving tool?</a><span>two questions that point to the right method</span></li>
+  <li><a href="tool-demo.html">Live demo of the guide</a><span>fourteen example problems worked through, one step at a time</span></li>
+  <li><a href="board.html">SQCDP production board</a><span>with fishbone, 5 Whys and an 8D tracker</span></li>
+  <li><a href="fmea.html">Process FMEA</a><span>rank process risks and agree actions</span></li>
+  <li><a href="fta.html">Fault tree analysis</a><span>every route to one failure, on one tree</span></li>
+  <li><a href="bowtie.html">Bowtie</a><span>the barriers before and after a hazard</span></li>
+  <li><a href="dmaic.html">DMAIC project</a><span>phases, tollgates and a capability check</span></li>
+  <li><a href="red-x.html">Red X search</a><span>find the dominant cause of variation</span></li>
 </ul>
 
 <h2>Questions</h2>
@@ -125,7 +149,7 @@ problem-solving behind them (8D, DMAIC, PFMEA). I spent 21 years on the shop flo
 <p class="lede">Tell me in two lines what keeps going wrong, and I will suggest a time to come and look.</p>
 <a class="cta" href="mailto:richardm1980@hotmail.co.uk?subject=Free%20SQCDP%20health%20check">Email me</a>
 <a class="cta ghost" href="https://linkedin.com/in/richard-milburn-manufacturing">Message me on LinkedIn</a>
-<p style="color:var(--muted)">Or call or text <a href="tel:+447519253432">07519 253432</a>, or email <a href="mailto:richardm1980@hotmail.co.uk">richardm1980@hotmail.co.uk</a>.</p>
+<p class="pagelinks"><a href="tel:+447519253432">Call or text 07519 253432</a><a href="mailto:richardm1980@hotmail.co.uk">richardm1980@hotmail.co.uk</a></p>
 
 <footer>Richard Milburn · Continuous improvement and problem-solving for manufacturers · Consett, County Durham, working across the North East</footer>
 </main>
