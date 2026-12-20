@@ -1015,7 +1015,7 @@ const DEFAULTS = {
     }, {
       label: "Matrix End",
       val: "86.6%",
-      sub: "260 processes, 2 years",
+      sub: "260 critical processes, 2 years",
       color: "#E8A838"
     }, {
       label: "3x3 Start",
@@ -1035,12 +1035,12 @@ const DEFAULTS = {
     }, {
       label: "Cross-Functionality",
       val: "44.6%",
-      sub: "116 of all 260 processes, 3+ trained",
+      sub: "116 of 260 critical processes, 3+ trained",
       color: "#10B981"
     }, {
-      label: "Processes Mapped",
+      label: "Critical Processes",
       val: "260",
-      sub: "Full assembly line",
+      sub: "Mapped, full assembly line",
       color: "#64748B"
     }],
     skills: [{
@@ -1072,7 +1072,7 @@ const DEFAULTS = {
       before: 33,
       after: 86
     }],
-    narrative: "Skills matrix built on own initiative, from 36% to 86.6% across 260 processes over two years. 3x3 cross-training: 85 of 86 critical-to-quality SOPs have three or more trained operators (98.8%), up from 70% in September 2025, and all 36 in Bays 5 to 8. Used for job rotation design, training investment and absence cover planning."
+    narrative: "Skills matrix built on own initiative, from 36% to 86.6% across 260 critical processes over two years. 3x3 cross-training: 85 of 86 critical-to-quality SOPs have three or more trained operators (98.8%), up from 70% in September 2025, and all 36 in Bays 5 to 8. Used for job rotation design, training investment and absence cover planning."
   }
 };
 
@@ -2281,7 +2281,7 @@ const OVERVIEW_STATS = [{
   ba: [36, 86.6],
   label: "Skills Matrix",
   val: "36%→86.6%",
-  sub: "260 processes, 2 years",
+  sub: "260 critical processes, 2 years",
   color: "#E8A838"
 }, {
   ba: [70, 98.8],
@@ -2307,7 +2307,7 @@ const OVERVIEW_STATS = [{
 }, {
   label: "Cross-Functionality",
   val: "44.6%",
-  sub: "116 of all 260 processes, 3+ trained",
+  sub: "116 of 260 critical processes, 3+ trained",
   color: "#E8A838"
 }];
 function OverviewTab({
@@ -3701,7 +3701,7 @@ const SCORECARD = [{
     val: "36 of 36",
     label: "Bays 5 to 8"
   }],
-  note: "260 processes mapped; built on own initiative over 2 years."
+  note: "260 critical processes mapped; built on own initiative over 2 years."
 }];
 function ScorecardTab({
   onNavigate

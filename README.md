@@ -26,6 +26,12 @@ It is a single HTML page with no build step and no server. Data stays in your br
 
 The board and every tool page share the same working parts. Undo (or Ctrl+Z) steps back through the last 20 changes made since the page was opened, including an import or a reset to the example. A file that a page cannot show is refused without saving anything, and data saved in the browser that cannot be shown is kept aside while the example opens instead. Each results table on the tool pages (the fault tree's cut sets and basic events, the bowtie barrier register, the DMAIC control plan and the Red X paired comparisons) has a CSV button that downloads it as shown, for a spreadsheet; the FMEA exports its whole worksheet as CSV.
 
+## Work with me
+
+[![Work with me page: the headline Daily meetings that fix problems, not just report them, a booking button, and cards for who the service is for](docs/work-with-me-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/work-with-me.html)
+
+[`work-with-me.html`](work-with-me.html) is the services page: fixed-price SQCDP board set-up, problem-solving sprints and PFMEA workshops for small and mid-sized manufacturers, how an engagement runs, and how to book a free health check. It links the guide, the live demo and the tools a client keeps, uses the same header and focus ring as the other pages, keeps every link and question at least 44px tall, and has a link preview card for sharing.
+
 ## About the figures
 
 The figures in this project are my own. They come from my CV, an export of the SafetyQube incident log (April 2025 to March 2026) and my line performance tracker (August 2023 to July 2025). Where a figure rests on my own records and has not been independently checked, the page says so. Person-level skills detail is illustrative and names are anonymised. Nothing here is a statement that any process, site or person is safe or compliant.
