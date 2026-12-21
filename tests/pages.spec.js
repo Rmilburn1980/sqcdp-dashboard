@@ -8,8 +8,8 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 
 const ROOT = path.resolve(__dirname, '..');
-const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic'];
-const EDITABLE = ['board', ...TOOLS, 'moc'];
+const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc'];
+const EDITABLE = ['board', ...TOOLS];
 const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me'];
 // The example data is dated around late 2026; freeze the clock there so
 // "overdue" and "days safe" figures do not drift as real time passes.
@@ -1326,6 +1326,9 @@ test.describe('tool-guide.html', () => {
     await page.getByRole('button', { name: /^One serious failure with several routes/ }).click();
     await expect(answer.locator('a.btn')).toHaveAttribute('href', 'fta.html');
 
+    await page.getByRole('button', { name: /^Make a change safely/ }).click();
+    await expect(answer.locator('a.btn')).toHaveAttribute('href', 'moc.html');
+
     await page.getByRole('button', { name: 'Start again' }).click();
     await expect(answer).toHaveCount(0);
     await expect(page.locator('#q2-prevent')).toBeHidden();
@@ -1345,7 +1348,7 @@ test.describe('tool-guide.html', () => {
         await expect(page.locator('#answer .tool')).not.toBeEmpty();
       }
     }
-    for (const [q1, tool] of [['Decide where to focus', 'Pareto analysis'], ['Find out why OEE has fallen', 'OEE loss tree']]) {
+    for (const [q1, tool] of [['Decide where to focus', 'Pareto analysis'], ['Find out why OEE has fallen', 'OEE loss tree'], ['Make a change safely', 'Management of Change']]) {
       await page.getByRole('button', { name: new RegExp('^' + q1) }).click();
       await expect(page.locator('#answer .tool')).toHaveText(tool);
     }
@@ -1458,7 +1461,7 @@ test.describe('board.html status summary', () => {
 });
 
 test.describe('tool-demo.html', () => {
-  test('steps each example to its tool, and the map covers the guide\'s eighteen answers', async ({ page }) => {
+  test('steps each example to its tool, and the map covers the guide\'s nineteen answers', async ({ page }) => {
     const errors = await open(page, 'tool-demo');
     await page.locator('#play').click();
     await expect(page.locator('#play')).toHaveText('Play');
@@ -1469,7 +1472,7 @@ test.describe('tool-demo.html', () => {
     await expect(page.locator('#tool .name')).toHaveText('Red X search');
     await expect(page.locator('#q2 [aria-pressed=true]')).toHaveText('Stubborn variation');
     await expect(page.locator('#tool a.open')).toHaveAttribute('href', 'red-x.html');
-    await expect(page.locator('.leaf')).toHaveCount(18);
+    await expect(page.locator('.leaf')).toHaveCount(19);
     await page.locator('#own').click();
     await page.locator('.chip[data-q1="improve"]').click();
     await page.locator('.chip[data-q2="flow"]').click();
