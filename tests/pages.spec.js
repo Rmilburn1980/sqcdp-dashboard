@@ -370,6 +370,47 @@ test.describe('moc.html', () => {
     await page.waitForTimeout(300);
     await expect(page.locator('#reg .moc-cards')).toHaveCount(1);
   });
+
+  test('Print this change fills the print area with the whole record', async ({ page }) => {
+    await open(page, 'moc');
+    await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; window.__html = document.getElementById('printArea').innerText; window.__cls = document.body.className; }; });
+    await page.getByRole('button', { name: /^Open MOC-005/ }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Print this change' }).click();
+    expect(await page.evaluate(() => window.__printed)).toBe(1);
+    const txt = await page.evaluate(() => window.__html);
+    expect(await page.evaluate(() => window.__cls)).toContain('print-one');
+    for (const w of ['MOC-005', 'Press 2 die change to the new tool design', 'Printed 1 Dec 2026', 'Impact', 'Approvals', 'Engineering/Maintenance', 'Actions', 'Prove the press depth', 'Pre-start check', 'Close-out']) expect(txt).toContain(w);
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
+  });
+
+  test('the blank change request prints every Raise field', async ({ page }) => {
+    await open(page, 'moc');
+    await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; window.__html = document.getElementById('printArea').innerText; }; });
+    await page.locator('#fileMenu summary').click();
+    await page.locator('#btnBlank').click();
+    expect(await page.evaluate(() => window.__printed)).toBe(1);
+    const txt = await page.evaluate(() => window.__html);
+    for (const w of ['Change request', 'Title', 'What is changing', 'Reason for the change', 'Process', 'Facility', 'Permanent', 'Temporary', 'Emergency', 'End date', 'Raised by', 'Date', 'Owner', 'Wanted live by', 'Received by the MOC keeper on']) expect(txt).toContain(w);
+  });
+
+  test('Enter in a text field does not close the dialog or lose the edit', async ({ page }) => {
+    await open(page, 'moc');
+    await page.getByRole('button', { name: /^Open MOC-005/ }).click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Edit raise' }).click();
+    const t = dlg.getByLabel('Title', { exact: true });
+    await t.fill('Typed title');
+    await t.press('Enter');
+    await expect(dlg).toHaveCount(1);
+    await expect(t).toHaveValue('Typed title');
+    await expect(dlg.getByText('Emergency: goes live first; approvals are recorded after the fact, within 7 days.')).toBeVisible();
+    await dlg.getByRole('button', { name: 'Cancel' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit actions' }).click();
+    const a = page.locator('dialog[open]').getByLabel(/^Action, action 1/);
+    await a.fill('Typed action'); await a.press('Enter');
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
+    await expect(a).toHaveValue('Typed action');
+  });
 });
 
 test.describe('Related tools', () => {
@@ -635,6 +676,28 @@ test.describe('sending rows to the FMEA', () => {
     await settle(page, 'sqcdp_handoff_v1');
     await page.reload();
     await expect(page.locator('#handoff')).toHaveCount(0);
+  });
+
+  test('a change request goes from the MOC register to the FMEA worksheet', async ({ page }) => {
+    await open(page, 'moc');
+    await page.getByRole('button', { name: /^Open MOC-005/ }).click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Send to the FMEA' }).click();
+    await expect(page.locator('#sentNote')).toContainText('Open the FMEA');
+    await expect(dlg).toContainText('Sent 1 Dec 2026');
+    await settle(page, 'sqcdp_handoff_v1');
+    const q = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_handoff_v1')));
+    expect(q[0].from).toBe('moc');
+    expect(q[0].source).toBe('MOC: MOC-005 Press 2 die change to the new tool design');
+    expect(q[0].row.step).toBe('Press line');
+    expect(q[0].row.cause).toContain('wears and jams the strip');
+    expect(q[0].row.mode).toBe('Change: Press 2 die change to the new tool design');
+    expect(q[0].row.effect).toContain('New guard fitted around the die; ');
+    await settle(page, 'sqcdp_moc_v1');
+    await open(page, 'fmea');
+    await expect(page.locator('#handoff')).toContainText('from a change request');
+    await page.getByRole('button', { name: 'Add to the worksheet' }).click();
+    await expect(page.locator('main')).toContainText('Change: Press 2 die change to the new tool design');
   });
 
   test('the FMEA can leave or discard rows sent to it', async ({ page }) => {

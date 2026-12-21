@@ -240,6 +240,21 @@ dialog .wide { grid-column: 1 / -1; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
+#printArea { display: none; }
+@media print {
+  body.print-one > *:not(#printArea) { display: none !important; }
+  body.print-one #printArea { display: block; color: #000; background: #fff; font: 13px/1.45 Arial, Helvetica, sans-serif; }
+  #printArea h1 { font-size: 22px; margin: 0 0 4px; }
+  #printArea h2 { font-size: 15px; margin: 16px 0 6px; border-bottom: 1px solid #000; padding-bottom: 2px; }
+  #printArea p { margin: 0 0 6px; font-size: 13px; }
+  #printArea table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  #printArea th, #printArea td { border: 1px solid #000; padding: 4px 6px; text-align: left; vertical-align: top; }
+  #printArea dl { margin: 0; } #printArea dt { font-weight: 700; margin-top: 4px; } #printArea dd { margin: 0; }
+  #printArea .pa-line { border-bottom: 1px solid #000; min-height: 30px; margin-bottom: 10px; }
+  #printArea .pa-lab { font-weight: 700; font-size: 13px; }
+  #printArea .pa-ticks { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 4px 0 12px; font-size: 14px; }
+  #printArea tr, #printArea li { break-inside: avoid; }
+}
 </style>
 <style id="mocHub">
 /* Hub header, File and data menu, 12px minimum text and 44px targets (as on the FMEA page) */
@@ -373,6 +388,7 @@ dialog input,dialog select{min-height:44px}
 </div>
 
 <div id="tip" role="status" aria-live="polite"></div>
+<div id="printArea" aria-hidden="true"></div>
 <dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" id="dlgForm">
   <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" formnovalidate aria-label="Close">Close</button></div>
   <div class="d-body" id="dlgBody"></div>
@@ -825,6 +841,7 @@ function changeForm(c) {
   I.area = inp("text", c.area); f.appendChild(field("Area or line", I.area));
   I.kind = el("select", null, KINDS.map(function (k) { return el("option", { value: k[0], text: k[1] }); }));
   I.kind.value = c.kind || "permanent"; f.appendChild(field("Kind of change", I.kind));
+  f.appendChild(el("p", { class: "hint wide", text: "Emergency: goes live first; approvals are recorded after the fact, within 7 days." }));
   I.end = inp("date", c.end); f.appendChild(field("End date (temporary changes)", I.end));
   I.raisedBy = inp("text", c.raisedBy); f.appendChild(field("Raised by", I.raisedBy));
   I.owner = inp("text", c.owner, { required: "required" }); f.appendChild(field("Owner", I.owner));
@@ -878,8 +895,14 @@ dlg.addEventListener("close", function () {
   if (dlg.open) return;
   var f = AFTER; AFTER = null;
   if (f) { f(); return; }
-  if (OPENER) { var n = document.querySelector('[data-key="open-' + OPENER + '"]'); OPENER = ""; if (n) n.focus({ preventScroll: true }); }
+  if (OPENER) {
+    var want = "open-" + OPENER, btns = document.querySelectorAll("[data-key]"), n = null;
+    for (var i = 0; i < btns.length && !n; i++) if (btns[i].getAttribute("data-key") === want) n = btns[i];
+    OPENER = ""; if (n) n.focus({ preventScroll: true });
+  }
 });
+/* Enter in a text box must not submit the shared form (its first submit button is Cancel, which would throw the edits away). */
+dlg.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") e.preventDefault(); });
 var DECISIONS = [["", "Not yet"], ["approved", "Approved"], ["conditions", "Approved with conditions"], ["rejected", "Rejected"]];
 var ANSWERS = [["", "Not answered"], ["yes", "Yes"], ["no", "No"], ["unsure", "Unsure"]];
 var QUICK = ["Update work instruction or SOP", "Train operators", "Update PFMEA and control plan", "Update drawing or BOM", "Update maintenance plan", "Risk assessment"];
@@ -948,7 +971,12 @@ function openChange(id) {
   as.appendChild(el("p", { text: "Customer approval needed: " + (c.customer ? "Yes" : "No") + (c.customerNote ? ". " + c.customerNote : "") }));
   var rec = el("div", { class: "moc-rec" });
   if (c.risk === "H" || c.impacts.safety.a === "yes" || c.impacts.customer.a === "yes") rec.appendChild(el("p", { class: "moc-recline", text: "Recommended: review in the FMEA or a bowtie" }));
-  rec.appendChild(el("div", { class: "moc-fmea-slot" }));
+  var slot = el("div", { class: "moc-fmea-slot" });
+  if (c.risk === "H" || c.impacts.safety.a === "yes" || c.impacts.customer.a === "yes") {
+    if (c.fmeaSent) slot.appendChild(el("p", null, [el("b", { text: "Sent " + fmtDate(c.fmeaSent) }), " to the FMEA. "]));
+    slot.appendChild(el("button", { type: "button", class: "btn small", text: c.fmeaSent ? "Send again" : "Send to the FMEA", onclick: function () { sendToFmea(id); } }));
+  }
+  rec.appendChild(slot);
   as.appendChild(rec);
   body.appendChild(as);
 
@@ -1012,7 +1040,9 @@ function openChange(id) {
     if (c.kind === "temporary") rows.push(["Reversed on", c.reversed ? fmtDate(c.reversed) : "Not reversed"]);
     co.appendChild(kv(rows));
     if (c.kind === "temporary") {
-      if (c.madePermanent) {
+      if (c.madePermanent && !findChange(c.madePermanent)) {
+        co.appendChild(el("p", { text: "The linked change " + c.madePermanent + " is no longer in the register." }));
+      } else if (c.madePermanent) {
         var ob = el("button", { type: "button", class: "btn small", text: "Open " + c.madePermanent, onclick: function () { openChange(c.madePermanent); } });
         co.appendChild(el("p", null, ["Made permanent as " + c.madePermanent + ". ", ob]));
       } else if (st !== "withdrawn" && st !== "rejected") co.appendChild(el("p", null, [el("button", { type: "button", class: "btn", text: "Make permanent", onclick: function () { makePermanent(id); } })]));
@@ -1020,7 +1050,8 @@ function openChange(id) {
   }
   body.appendChild(co);
 
-  var foot = [el("button", { type: "button", class: "btn moc-del", text: "Delete", onclick: function () { deleteChange(id); } })];
+  var foot = [el("button", { type: "button", class: "btn moc-del", text: "Delete", onclick: function () { deleteChange(id); } }),
+    el("button", { type: "button", class: "btn", text: "Print this change", onclick: function () { printChange(id); } })];
   if (st !== "withdrawn" && st !== "rejected" && st !== "closed") foot.push(el("button", { type: "button", class: "btn", text: "Withdraw", onclick: function () { withdraw(id); } }));
   openDialog(c.id + ": " + c.title, body, function () {}, foot);
   var f = $("#dlgFoot"), sv_ = f.querySelector("button.primary"); if (sv_) sv_.remove();
@@ -1129,9 +1160,108 @@ function editSection(id, section) {
   openDialog(title, body, save);
 }
 
+/* ---------- send to the FMEA ---------- */
+var HANDOFF = "sqcdp_handoff_v1";
+function sendToFmea(id) {
+  var c = findChange(id); if (!c) return;
+  var notes = [];
+  IMPACTS.forEach(function (p) { var v = c.impacts[p[0]]; if (v.a === "yes") notes.push(v.note || p[1]); });
+  var act = null;
+  c.actions.forEach(function (a) { if (!act && !a.done && /fmea/i.test(a.text)) act = a; });
+  var row = { step: c.area, func: "", mode: "Change: " + c.title, effect: notes.join("; "), cause: c.reason, prev: "", det: "",
+    action: act ? act.text : "", owner: c.owner, due: act ? act.due : "" };
+  var q = [];
+  try { q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); if (!Array.isArray(q)) q = []; } catch (e) { q = []; }
+  q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), from: "moc", source: "MOC: " + c.id + " " + c.title, sent: today(), row: row });
+  try { localStorage.setItem(HANDOFF, JSON.stringify(q)); }
+  catch (e2) { banner("This browser blocked storage, so the row could not be sent. Copy it into the FMEA by hand.", [["Dismiss", function (b) { b.remove(); }]]); return; }
+  c.fmeaSent = today(); commit();
+  var b = banner("Sent to the process FMEA: \u201c" + row.mode + "\u201d. Open the FMEA page in this browser to add it to the worksheet.", [["Open the FMEA", function () { location.href = "fmea.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]);
+  b.id = "sentNote";
+  if (dlg.open) openChange(id);
+}
+
+/* ---------- printing: #printArea is shown alone while body has print-one ---------- */
+function runPrint(node) {
+  var pa = $("#printArea"); pa.textContent = ""; pa.appendChild(node);
+  document.body.classList.add("print-one");
+  var done = false;
+  function clear() { if (done) return; done = true; document.body.classList.remove("print-one"); pa.textContent = ""; window.removeEventListener("afterprint", clear); }
+  window.addEventListener("afterprint", clear);
+  try { window.print(); } finally { clear(); }
+}
+function ptable(head, rows) {
+  var t = el("table"), tr = el("tr");
+  head.forEach(function (h) { tr.appendChild(el("th", { scope: "col", text: h })); });
+  t.appendChild(el("thead", null, [tr]));
+  var tb = el("tbody");
+  rows.forEach(function (r) { tb.appendChild(el("tr", null, r.map(function (v) { return el("td", { text: v }); }))); });
+  t.appendChild(tb); return t;
+}
+function printChange(id) {
+  var c = findChange(id); if (!c) return;
+  var st = stageOf(c), n = nextStep(c, new Date()), r = el("div");
+  r.appendChild(el("h1", { text: c.id + ": " + c.title }));
+  r.appendChild(el("p", { text: "Stage: " + STAGE[st] + " \u00b7 " + kindLabel(c.kind) + (c.kind === "temporary" && c.end ? ", ends " + fmtDate(c.end) : "") + " \u00b7 Printed " + fmtDate(today()) }));
+  r.appendChild(el("p", { text: "Next step: " + n.text }));
+  r.appendChild(el("h2", { text: "Raise" }));
+  r.appendChild(kv([["Title", c.title], ["What is changing", c.desc], ["Reason", c.reason], ["Type", c.type], ["Area or line", c.area], ["Raised by", c.raisedBy],
+    ["Raised", dateText(c.raised)], ["Owner", c.owner], ["Wanted live by", dateText(c.wanted)]]));
+  r.appendChild(el("h2", { text: "Impact assessment" }));
+  r.appendChild(ptable(["Impact", "Answer", "Note"], IMPACTS.map(function (p) { var v = c.impacts[p[0]]; return [p[1], v.a ? labelOf(ANSWERS, v.a) : "Not answered", v.note]; })));
+  r.appendChild(el("p", { text: "Overall risk: " + (c.risk ? RISK[c.risk] : "Not rated") + ". Customer approval needed: " + (c.customer ? "Yes" : "No") + (c.customerNote ? ". " + c.customerNote : "") }));
+  r.appendChild(el("h2", { text: "Approvals" }));
+  if (!c.approvals.length) r.appendChild(el("p", { text: "Nobody has been chosen to approve this change yet." }));
+  else r.appendChild(ptable(["Role", "Decision", "Name", "Date", "Conditions"], c.approvals.map(function (a) { return [a.role, labelOf(DECISIONS, a.decision), a.name, a.date ? fmtDate(a.date) : "", a.conditions]; })));
+  r.appendChild(el("h2", { text: "Actions" }));
+  if (!c.actions.length) r.appendChild(el("p", { text: "No actions." }));
+  else r.appendChild(ptable(["Action", "When", "Owner", "Due", "Done"], c.actions.map(function (a) { return [a.text, a.pre ? "Before go-live" : "After go-live", a.owner, a.due ? fmtDate(a.due) : "No date", a.done ? fmtDate(a.done) : "Open"]; })));
+  r.appendChild(el("h2", { text: "Pre-start check" }));
+  if (c.live) r.appendChild(el("p", { text: "Live since " + fmtDate(c.live) + ". Checked by " + (c.check.by || "no name given") + (c.check.date ? " on " + fmtDate(c.check.date) : "") + "." }));
+  else if (st === "withdrawn" || st === "rejected") r.appendChild(el("p", { text: "This change is " + STAGE[st].toLowerCase() + ", so it cannot go live." }));
+  else {
+    var miss = liveBlockers(c);
+    r.appendChild(el("p", { text: miss.length ? "Not ready to go live. Still to do: " + miss.join("; ") + "." : "Everything needed is done. Not yet marked Live." }));
+  }
+  r.appendChild(el("h2", { text: "Close-out" }));
+  if (!c.live) r.appendChild(el("p", { text: "Close-out starts once the change is live." }));
+  else {
+    var rows = [["Review due", dateText(c.review.due || addDays(c.live, 30))], ["Did it work?", c.review.worked ? { yes: "Yes", partly: "Partly", no: "No" }[c.review.worked] : "Not reviewed yet"], ["Lessons", c.review.lessons], ["Reviewed on", dateText(c.review.date)]];
+    if (c.kind === "temporary") rows.push(["Reversed on", c.reversed ? fmtDate(c.reversed) : "Not reversed"]);
+    if (c.madePermanent) rows.push(["Made permanent as", c.madePermanent]);
+    r.appendChild(kv(rows));
+  }
+  runPrint(r);
+}
+function printBlank() {
+  var r = el("div");
+  function line(label) { return el("div", null, [el("div", { class: "pa-lab", text: label }), el("div", { class: "pa-line" })]); }
+  function ticks(label, list, extra) {
+    return el("div", null, [el("div", { class: "pa-lab", text: label }), el("div", { class: "pa-ticks" }, list.map(function (t) { return el("span", { text: "\u2610 " + t }); })), extra || null]);
+  }
+  r.appendChild(el("h1", { text: "Change request" }));
+  r.appendChild(el("p", { text: (S.meta.site ? S.meta.site + ". " : "") + "Fill in and hand to the MOC keeper." }));
+  r.appendChild(line("Title"));
+  r.appendChild(line("What is changing"));
+  r.appendChild(el("div", { class: "pa-line" }));
+  r.appendChild(line("Reason for the change"));
+  r.appendChild(el("div", { class: "pa-line" }));
+  r.appendChild(ticks("Type", TYPES));
+  r.appendChild(line("Area or line"));
+  r.appendChild(ticks("Kind of change", KINDS.map(function (k) { return k[1]; }), line("End date (temporary changes only)")));
+  r.appendChild(line("Raised by"));
+  r.appendChild(line("Date"));
+  r.appendChild(line("Owner"));
+  r.appendChild(line("Wanted live by"));
+  r.appendChild(el("p", { text: "Received by the MOC keeper on ____________________" }));
+  runPrint(r);
+}
+
 /* ---------- go live, withdraw, delete, make permanent ---------- */
 function markLive(id, by) {
   var c = findChange(id); if (!c) return;
+  var miss = liveBlockers(c);
+  if (miss.length) { banner("Can't mark " + c.id + " Live yet. Still to do: " + miss.join("; ") + ".", [["Dismiss", function (b) { b.remove(); }]]); return; }
   c.check = { by: by || c.check.by, date: today() }; c.live = today();
   if (!c.review.due) c.review.due = addDays(c.live, 30);
   commit(); undoBar("Marked " + c.id + " Live");
@@ -1244,8 +1374,7 @@ $("#fileImport").addEventListener("change", function () {
   });
 });
 $("#btnPrint").addEventListener("click", function () { window.print(); });
-/* Stub: Task 5 adds the blank change request form. */
-$("#btnBlank").addEventListener("click", function () { fsay("The blank change request is not available yet."); });
+$("#btnBlank").addEventListener("click", function () { $("#fileMenu").open = false; printBlank(); });
 $("#btnReset").addEventListener("click", function () {
   if (!ownWork()) { fsay("This is already the example."); return; }
   askInMenu("Replace this register with the example? Your register is saved as a backup first, and Undo puts it back.", "Replace with the example", function () {

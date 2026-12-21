@@ -870,7 +870,7 @@ function startUp() {
    One queue in this browser's storage holds items for every page; "to" says which page an item is
    for (none means the FMEA). This page adds rows sent from the board's 8D and the Red X search,
    and sends causes on to the fault tree. */
-var HANDOFF = "sqcdp_handoff_v1", FROM = { board: "the board's 8D", "red-x": "the Red X search" };
+var HANDOFF = "sqcdp_handoff_v1", FROM = { board: "the board's 8D", "red-x": "the Red X search", moc: "a change request" };
 function allHandoffs() { try { var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); return Array.isArray(q) ? q.filter(function (x) { return x && x.row && typeof x.row === "object"; }) : []; } catch (e) { return []; } }
 function handoffQueue() { return allHandoffs().filter(function (x) { return (x.to || "fmea") === "fmea"; }); }
 function dropHandoff(ids) {
