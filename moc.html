@@ -206,6 +206,24 @@ table.moc-reg { min-width: 640px; font-size: 14px; }
 table.moc-reg th, table.moc-reg td { vertical-align: top; }
 table.moc-reg thead th { position: sticky; top: 0; background: var(--surface); }
 .moc-risk { font-weight: 800; }
+.moc-next { font-size: 15px; margin: 0 0 8px; }
+.moc-steps { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; margin: 0 0 8px; padding: 0; }
+.moc-step { width: 100%; min-height: 44px; text-align: left; display: grid; gap: 1px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.moc-step:hover { border-color: var(--brand); }
+.moc-step span { color: var(--ink-2); font-size: 14px; }
+.moc-sh { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 0 6px; flex-wrap: wrap; }
+.moc-sh h4, dialog .moc-sh h4:first-child { margin: 0; }
+.moc-kv { display: grid; grid-template-columns: minmax(110px, max-content) minmax(0, 1fr); gap: 4px 12px; font-size: 14px; margin: 0; }
+.moc-kv dt { color: var(--ink-2); }
+.moc-kv dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.moc-list { margin: 0 0 8px; padding-left: 20px; font-size: 14px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.moc-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; align-items: end; border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin-bottom: 8px; }
+.moc-chk { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
+dialog .moc-chk input { width: 20px; min-height: 0; height: 20px; accent-color: var(--brand); }
+.moc-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.moc-err { margin: 6px 0; color: var(--bad-ink); font-size: 14px; }
+.moc-recline { margin: 4px 0; font-weight: 600; font-size: 14px; }
+.moc-view p { margin: 0 0 8px; font-size: 14px; }
 dialog h4 { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); }
 dialog h4:first-child { margin-top: 0; }
 dialog .wide { grid-column: 1 / -1; }
@@ -614,7 +632,6 @@ function stageOf(c) {
   return "approved";
 }
 function given(a) { return a.decision === "approved" || a.decision === "conditions"; }
-function dueText(d) { return d ? fmtShort(d) : "no date"; }
 function listJoin(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
 function openPre(c) { return c.actions.filter(function (a) { return a.pre && !a.done; }); }
 /* The first open action (pre-start only, or any) whose due date has passed. No due date is never overdue. */
@@ -655,12 +672,12 @@ function nextStep(c, today) {
     r = c.review.due || addDays(c.live, 30);
     return { text: "Close-out review due " + fmtShort(r), late: r < t, due: r };
   }
-  if (st === "closed") return ok("Closed " + fmtShort(c.review.date) + ": " + { yes: "worked", partly: "partly worked", no: "did not work" }[c.review.worked]);
+  if (st === "closed") return ok("Closed" + (c.review.date ? " " + fmtShort(c.review.date) : ", no date") + ": " + { yes: "worked", partly: "partly worked", no: "did not work" }[c.review.worked]);
   if (st === "rejected") {
     r = c.approvals.filter(function (a) { return a.decision === "rejected"; })[0];
-    return ok("Rejected by " + r.role + " on " + fmtShort(r.date));
+    return ok("Rejected by " + r.role + (r.date ? " on " + fmtShort(r.date) : ", no date"));
   }
-  return ok("Withdrawn " + fmtShort(c.withdrawn));
+  return ok("Withdrawn" + (c.withdrawn ? " " + fmtShort(c.withdrawn) : ", no date"));
 }
 /* What stops the change going live: approvals not given (not for emergency changes) and open pre-start actions. */
 function goLiveMissing(c) {
@@ -699,7 +716,7 @@ function registerOrder(list) {
   });
 }
 function visibleChanges() {
-  var t = FILTER.tile ? tileDef(FILTER.tile)[3] : null, now = new Date();
+  var t = FILTER.tile ? tileDef(FILTER.tile)[3] : null;
   return registerOrder(S.changes).filter(function (r) {
     return (!t || t(r.c)) && (!FILTER.type || r.c.type === FILTER.type) && (!FILTER.flagged || r.n.late);
   });
@@ -774,7 +791,11 @@ function renderRegister() {
       el("label", null, ["Type", keyed(sel, "fType")]), el("label", null, [keyed(late, "fLate"), "Only overdue"]), tog]));
     if (FILTER.tile) {
       var show = el("button", { type: "button", class: "btn small", text: "Show all" });
-      show.addEventListener("click", function () { setFilter(function () { FILTER.tile = ""; FILTER.type = ""; FILTER.flagged = false; }); });
+      show.addEventListener("click", function () {
+        var k = FILTER.tile;
+        setFilter(function () { FILTER.tile = ""; FILTER.type = ""; FILTER.flagged = false; });
+        var t = document.querySelector('[data-key="tile-' + k + '"]'); if (t) t.focus({ preventScroll: true });
+      });
       box.appendChild(el("p", { class: "moc-showing", role: "status" }, ["Showing: " + tileDef(FILTER.tile)[1] + " \u00b7 ", show]));
     }
     if (!rows.length) { box.appendChild(el("p", { class: "desc", text: "No changes match these filters." })); return; }
@@ -788,32 +809,52 @@ function renderRegister() {
   });
 }
 
-/* ---------- raise a change ---------- */
+/* ---------- raise a change, and the shared form for its Raise section ---------- */
 function textarea(value) { var t = el("textarea", { rows: "3" }); t.value = value || ""; return t; }
-function raiseChange() {
+function findChange(id) { for (var i = 0; i < S.changes.length; i++) if (S.changes[i].id === id) return S.changes[i]; return null; }
+/* One builder for the raise fields: used to raise a change and to edit its Raise section. */
+function changeForm(c) {
+  c = c || {};
   var I = {}, f = el("div", { class: "fields" });
-  I.title = inp("text", "", { required: "required", maxlength: "120" });
+  I.title = inp("text", c.title, { required: "required", maxlength: "120" });
   f.appendChild(el("label", { class: "f wide" }, ["Title", I.title]));
-  I.desc = textarea(""); f.appendChild(el("label", { class: "f wide" }, ["What is changing", I.desc]));
-  I.reason = textarea(""); I.reason.required = true; f.appendChild(el("label", { class: "f wide" }, ["Reason for the change", I.reason]));
+  I.desc = textarea(c.desc); f.appendChild(el("label", { class: "f wide" }, ["What is changing", I.desc]));
+  I.reason = textarea(c.reason); I.reason.required = true; f.appendChild(el("label", { class: "f wide" }, ["Reason for the change", I.reason]));
   I.type = el("select", { required: "required" }, [el("option", { value: "", text: "Choose a type" })].concat(TYPES.map(function (t) { return el("option", { value: t, text: t }); })));
-  f.appendChild(field("Type", I.type));
-  I.area = inp("text", ""); f.appendChild(field("Area or line", I.area));
+  I.type.value = c.type || ""; f.appendChild(field("Type", I.type));
+  I.area = inp("text", c.area); f.appendChild(field("Area or line", I.area));
   I.kind = el("select", null, KINDS.map(function (k) { return el("option", { value: k[0], text: k[1] }); }));
-  f.appendChild(field("Kind of change", I.kind));
-  I.end = inp("date", ""); f.appendChild(field("End date (temporary changes)", I.end));
-  I.raisedBy = inp("text", ""); f.appendChild(field("Raised by", I.raisedBy));
-  I.owner = inp("text", "", { required: "required" }); f.appendChild(field("Owner", I.owner));
-  I.wanted = inp("date", "", { required: "required" }); f.appendChild(field("Wanted live by", I.wanted));
-  var body = el("div", null, [el("p", { class: "hint", text: "Say what is changing and why. The impact and risk are assessed after the change is raised." }), f]);
+  I.kind.value = c.kind || "permanent"; f.appendChild(field("Kind of change", I.kind));
+  I.end = inp("date", c.end); f.appendChild(field("End date (temporary changes)", I.end));
+  I.raisedBy = inp("text", c.raisedBy); f.appendChild(field("Raised by", I.raisedBy));
+  I.owner = inp("text", c.owner, { required: "required" }); f.appendChild(field("Owner", I.owner));
+  I.wanted = inp("date", c.wanted, { required: "required" }); f.appendChild(field("Wanted live by", I.wanted));
+  return { I: I, node: f };
+}
+/* Required text fields are checked after trimming, so spaces alone do not count. */
+function validateChange(I) {
+  var blank = { title: "Give the title of the change.", reason: "Give the reason for the change.", owner: "Give the owner of the change." };
+  Object.keys(blank).forEach(function (k) { I[k].setCustomValidity(I[k].value.trim() ? "" : blank[k]); });
+  I.end.setCustomValidity(I.kind.value === "temporary" && !I.end.value ? "Give the end date of the temporary change." : "");
+  var order = ["title", "type", "reason", "owner", "wanted", "end"];
+  for (var i = 0; i < order.length; i++) { var x = I[order[i]]; if (!x.checkValidity()) { x.reportValidity(); return false; } }
+  return true;
+}
+function applyChangeForm(c, I) {
+  c.title = I.title.value.trim(); c.desc = I.desc.value.trim(); c.reason = I.reason.value.trim(); c.type = I.type.value; c.area = I.area.value.trim();
+  c.kind = I.kind.value; c.end = I.kind.value === "temporary" ? I.end.value : ""; c.raisedBy = I.raisedBy.value.trim(); c.owner = I.owner.value.trim(); c.wanted = I.wanted.value;
+}
+function newId() { return "MOC-" + String(S.meta.nextId).padStart(3, "0"); }
+function raiseChange() {
+  var F = changeForm(null);
+  var body = el("div", null, [el("p", { class: "hint", text: "Say what is changing and why. The impact and risk are assessed after the change is raised." }), F.node]);
   openDialog("Raise a change", body, function () {
-    I.end.setCustomValidity(I.kind.value === "temporary" && !I.end.value ? "Give the end date of the temporary change." : "");
-    var order = ["title", "type", "reason", "owner", "wanted", "end"];
-    for (var i = 0; i < order.length; i++) { var x = I[order[i]]; if (!x.checkValidity()) { x.reportValidity(); return false; } }
-    var c = { id: "MOC-" + String(S.meta.nextId).padStart(3, "0"), title: I.title.value.trim(), desc: I.desc.value.trim(), reason: I.reason.value.trim(), type: I.type.value, area: I.area.value.trim(),
-      kind: I.kind.value, end: I.kind.value === "temporary" ? I.end.value : "", raisedBy: I.raisedBy.value.trim(), raised: today(), owner: I.owner.value.trim(), wanted: I.wanted.value };
+    if (!validateChange(F.I)) return false;
+    var c = normalise({ id: newId(), raised: today() });
+    applyChangeForm(c, F.I);
     S.meta.nextId++;
-    S.changes.push(normalise(c));
+    S.changes.push(c);
+    undoBar("Raised " + c.id + ": " + c.title);
   });
 }
 function editMeta() {
@@ -830,6 +871,302 @@ function editMeta() {
 }
 
 function commit() { remember(); save(); render(); }
+/* ---------- change detail: a read-only view with an Edit button for each section ---------- */
+var AFTER = null, OPENER = "";
+/* When a dialog closes, go back to the view of the change being edited, or give focus back to the Open button. */
+dlg.addEventListener("close", function () {
+  if (dlg.open) return;
+  var f = AFTER; AFTER = null;
+  if (f) { f(); return; }
+  if (OPENER) { var n = document.querySelector('[data-key="open-' + OPENER + '"]'); OPENER = ""; if (n) n.focus({ preventScroll: true }); }
+});
+var DECISIONS = [["", "Not yet"], ["approved", "Approved"], ["conditions", "Approved with conditions"], ["rejected", "Rejected"]];
+var ANSWERS = [["", "Not answered"], ["yes", "Yes"], ["no", "No"], ["unsure", "Unsure"]];
+var QUICK = ["Update work instruction or SOP", "Train operators", "Update PFMEA and control plan", "Update drawing or BOM", "Update maintenance plan", "Risk assessment"];
+function labelOf(list, v) { for (var i = 0; i < list.length; i++) if (list[i][0] === v) return list[i][1]; return v; }
+function dateText(s) { return s ? fmtDate(s) : "Not given"; }
+function kv(rows) {
+  var dl = el("dl", { class: "moc-kv" });
+  rows.forEach(function (r) { dl.appendChild(el("dt", { text: r[0] })); dl.appendChild(el("dd", { text: r[1] || "Not given" })); });
+  return dl;
+}
+function assessed(c) { return !!c.risk && IMPACTS.every(function (p) { return !!c.impacts[p[0]].a; }); }
+/* What stops a change going live. An unassessed change, or one with nobody chosen to approve it, can never be marked Live. */
+function liveBlockers(c) {
+  var out = goLiveMissing(c);
+  if (c.kind !== "emergency" && !c.approvals.length) out.unshift("Choose who must approve");
+  if (!assessed(c)) out.unshift("Assess the impact and risk");
+  return out;
+}
+function stepList(c, st) {
+  var given_ = c.approvals.filter(given).length, done = c.actions.filter(function (a) { return a.done; }).length;
+  return [
+    ["raise", "Raise", c.raised ? "Raised " + fmtShort(c.raised) : "Raised"],
+    ["assess", "Assess", assessed(c) ? "Risk: " + RISK[c.risk] : "To do"],
+    ["approve", "Approve", c.approvals.some(function (a) { return a.decision === "rejected"; }) ? "Rejected" : !c.approvals.length ? "To do" : given_ + " of " + c.approvals.length + " given"],
+    ["actions", "Actions", c.actions.length ? done + " of " + c.actions.length + " done" : "None yet"],
+    ["check", "Pre-start check", c.live ? "Live " + fmtShort(c.live) : (st === "withdrawn" || st === "rejected" ? "Stopped" : liveBlockers(c).length ? "Not ready" : "Ready")],
+    ["close", "Close-out", st === "closed" ? "Done" : c.live ? "Open" : "Not yet"]
+  ];
+}
+function secHead(key, title, onEdit) {
+  var kids = [el("h4", { text: title })];
+  if (onEdit) kids.push(el("button", { type: "button", class: "btn small", text: "Edit", "aria-label": "Edit " + title.toLowerCase(), onclick: onEdit }));
+  return el("div", { class: "moc-sh" }, kids);
+}
+function openChange(id) {
+  var c = findChange(id); if (!c) return;
+  if (dlg.open) dlg.close();
+  var st = stageOf(c), n = nextStep(c, new Date()), body = el("div", { class: "moc-view" });
+  function edit(sec) { return function () { editSection(id, sec); }; }
+  body.appendChild(el("p", { class: "moc-next" }, [el("b", { text: "Next step: " }), nextEl(n)]));
+  var info = STAGE[st] + " \u00b7 " + kindLabel(c.kind) + (c.kind === "temporary" && c.end ? ", ends " + fmtShort(c.end) : "") + (c.type ? " \u00b7 " + c.type : "");
+  body.appendChild(el("p", { class: "hint", text: info }));
+  if (c.withdrawn) body.appendChild(el("p", { class: "hint", text: "Withdrawn " + (c.withdrawn ? fmtDate(c.withdrawn) : "") + (c.withdrawnWhy ? ": " + c.withdrawnWhy : "") }));
+  var strip = el("ol", { class: "moc-steps", "aria-label": "Steps" });
+  stepList(c, st).forEach(function (s) {
+    strip.appendChild(el("li", null, [el("button", { type: "button", class: "moc-step", onclick: function () { var t = document.getElementById("moc-sec-" + s[0]); if (t) t.scrollIntoView({ block: "start" }); } },
+      [el("b", { text: s[1] }), el("span", { text: s[2] })])]));
+  });
+  body.appendChild(strip);
+
+  /* Raise */
+  var raise = el("section", { id: "moc-sec-raise" }, [secHead("raise", "Raise", edit("raise")), kv([
+    ["Title", c.title], ["What is changing", c.desc], ["Reason", c.reason], ["Area or line", c.area], ["Raised by", c.raisedBy],
+    ["Raised", dateText(c.raised)], ["Owner", c.owner], ["Wanted live by", dateText(c.wanted)]])]);
+  body.appendChild(raise);
+
+  /* Assess */
+  var as = el("section", { id: "moc-sec-assess" }, [secHead("assess", "Assess", edit("assess"))]);
+  var ul = el("ul", { class: "moc-list" });
+  IMPACTS.forEach(function (p) {
+    var v = c.impacts[p[0]];
+    ul.appendChild(el("li", null, [el("b", { text: p[1] + ": " }), (v.a ? labelOf(ANSWERS, v.a) : "Not answered") + (v.note ? ". " + v.note : "")]));
+  });
+  as.appendChild(ul);
+  as.appendChild(el("p", null, [el("b", { text: "Overall risk: " }), c.risk ? el("b", { class: "moc-risk", text: RISK[c.risk] }) : "Not rated"]));
+  as.appendChild(el("p", { text: "Customer approval needed: " + (c.customer ? "Yes" : "No") + (c.customerNote ? ". " + c.customerNote : "") }));
+  var rec = el("div", { class: "moc-rec" });
+  if (c.risk === "H" || c.impacts.safety.a === "yes" || c.impacts.customer.a === "yes") rec.appendChild(el("p", { class: "moc-recline", text: "Recommended: review in the FMEA or a bowtie" }));
+  rec.appendChild(el("div", { class: "moc-fmea-slot" }));
+  as.appendChild(rec);
+  body.appendChild(as);
+
+  /* Approve */
+  var ap = el("section", { id: "moc-sec-approve" }, [secHead("approve", "Approve", edit("approve"))]);
+  if (!c.approvals.length) ap.appendChild(el("p", { class: "hint", text: "Nobody has been chosen to approve this change yet." }));
+  else {
+    var al = el("ul", { class: "moc-list" });
+    c.approvals.forEach(function (a) {
+      al.appendChild(el("li", null, [el("b", { text: a.role + ": " }), labelOf(DECISIONS, a.decision) + (a.name ? ", " + a.name : "") + (a.date ? ", " + fmtShort(a.date) : "") + (a.decision === "conditions" && a.conditions ? ". Conditions: " + a.conditions : (a.decision === "rejected" && a.conditions ? ". " + a.conditions : ""))]));
+    });
+    ap.appendChild(al);
+  }
+  body.appendChild(ap);
+
+  /* Actions */
+  var ac = el("section", { id: "moc-sec-actions" }, [secHead("actions", "Actions", edit("actions"))]);
+  if (!c.actions.length) ac.appendChild(el("p", { class: "hint", text: "No actions yet." }));
+  else {
+    var cl = el("ul", { class: "moc-list" }), t = today();
+    c.actions.forEach(function (a) {
+      var late = !a.done && a.due && a.due < t;
+      cl.appendChild(el("li", null, [el("b", { text: a.text }), " \u00b7 " + (a.pre ? "before go-live" : "after go-live") + (a.owner ? " \u00b7 " + a.owner : "") + " \u00b7 " + (a.done ? "done " + fmtShort(a.done) : a.due ? "due " + fmtShort(a.due) : "no date") + " ",
+        late ? statusEl("bad", "overdue since " + fmtShort(a.due)) : null]));
+    });
+    ac.appendChild(cl);
+  }
+  body.appendChild(ac);
+
+  /* Pre-start check */
+  var pc = el("section", { id: "moc-sec-check" }, [secHead("check", "Pre-start check")]);
+  if (st === "withdrawn" || st === "rejected") pc.appendChild(el("p", { text: "This change is " + STAGE[st].toLowerCase() + ", so it cannot go live." }));
+  else if (c.live) pc.appendChild(el("p", { text: "Live since " + fmtDate(c.live) + ". Checked by " + (c.check.by || "no name given") + (c.check.date ? " on " + fmtDate(c.check.date) : "") + "." }));
+  else {
+    var miss = liveBlockers(c);
+    if (miss.length) {
+      pc.appendChild(el("p", { text: "Can't go live yet. Still to do:" }));
+      var ml = el("ul", { class: "moc-list" }); miss.forEach(function (m) { ml.appendChild(el("li", { text: m })); }); pc.appendChild(ml);
+      pc.appendChild(el("button", { type: "button", class: "btn", text: "Mark Live", disabled: "disabled" }));
+    } else {
+      var by = inp("text", c.check.by, { maxlength: "80" }), err = el("p", { class: "moc-err", role: "alert" });
+      function go() {
+        var who = by.value.trim();
+        if (!who) { err.textContent = "Give the name of who checked the change before it goes live."; by.focus(); return; }
+        dlg.close(); markLive(id, who); openChange(id);
+      }
+      by.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go(); } });
+      pc.appendChild(el("p", { class: "hint", text: "Everything needed is done. Say who checked the change is ready, then mark it live." }));
+      pc.appendChild(el("div", { class: "fields" }, [field("Checked by", by)]));
+      pc.appendChild(err);
+      pc.appendChild(el("button", { type: "button", class: "btn primary", text: "Mark Live", onclick: go }));
+    }
+  }
+  body.appendChild(pc);
+
+  /* Close-out */
+  var co = el("section", { id: "moc-sec-close" }, [secHead("close", "Close-out", c.live ? edit("close") : null)]);
+  if (!c.live) co.appendChild(el("p", { class: "hint", text: "Close-out starts once the change is live." }));
+  else {
+    var rows = [["Review due", dateText(c.review.due || addDays(c.live, 30))], ["Did it work?", c.review.worked ? { yes: "Yes", partly: "Partly", no: "No" }[c.review.worked] : "Not reviewed yet"], ["Lessons", c.review.lessons], ["Reviewed on", dateText(c.review.date)]];
+    if (c.kind === "temporary") rows.push(["Reversed on", c.reversed ? fmtDate(c.reversed) : "Not reversed"]);
+    co.appendChild(kv(rows));
+    if (c.kind === "temporary") {
+      if (c.madePermanent) {
+        var ob = el("button", { type: "button", class: "btn small", text: "Open " + c.madePermanent, onclick: function () { openChange(c.madePermanent); } });
+        co.appendChild(el("p", null, ["Made permanent as " + c.madePermanent + ". ", ob]));
+      } else if (st !== "withdrawn" && st !== "rejected") co.appendChild(el("p", null, [el("button", { type: "button", class: "btn", text: "Make permanent", onclick: function () { makePermanent(id); } })]));
+    }
+  }
+  body.appendChild(co);
+
+  var foot = [el("button", { type: "button", class: "btn moc-del", text: "Delete", onclick: function () { deleteChange(id); } })];
+  if (st !== "withdrawn" && st !== "rejected" && st !== "closed") foot.push(el("button", { type: "button", class: "btn", text: "Withdraw", onclick: function () { withdraw(id); } }));
+  openDialog(c.id + ": " + c.title, body, function () {}, foot);
+  var f = $("#dlgFoot"), sv_ = f.querySelector("button.primary"); if (sv_) sv_.remove();
+  var cl2 = f.querySelector("button[type=submit]"); if (cl2) cl2.textContent = "Close";
+}
+
+/* ---------- section editors ---------- */
+function editSection(id, section) {
+  var c = findChange(id); if (!c) return;
+  if (dlg.open) dlg.close();
+  AFTER = function () { openChange(id); };
+  var body = el("div"), title = id + ": ", save;
+  function renumber(box, prefix) {
+    Array.prototype.forEach.call(box.children, function (row, i) {
+      row.querySelectorAll("[data-n]").forEach(function (x) { x.setAttribute("aria-label", x.getAttribute("data-n") + ", " + prefix + " " + (i + 1)); });
+    });
+  }
+  if (section === "raise") {
+    var F = changeForm(c); body.appendChild(F.node); title += "Raise";
+    save = function () { if (!validateChange(F.I)) return false; applyChangeForm(c, F.I); };
+  } else if (section === "assess") {
+    title += "Assess";
+    body.appendChild(el("p", { class: "hint", text: "Answer each impact and choose the overall risk. A change counts as assessed once all eight are answered and a risk is chosen." }));
+    var rows = {}, box = el("div");
+    IMPACTS.forEach(function (p) {
+      var v = c.impacts[p[0]];
+      var sel = el("select", null, ANSWERS.map(function (a) { return el("option", { value: a[0], text: a[1] }); })); sel.value = v.a;
+      var note = inp("text", v.note, { "aria-label": p[1] + " note" });
+      rows[p[0]] = { sel: sel, note: note };
+      box.appendChild(el("div", { class: "moc-row" }, [field(p[1], sel), field("Note", note)]));
+    });
+    body.appendChild(box);
+    var rk = el("select", null, [["", "Not rated"], ["L", "Low"], ["M", "Medium"], ["H", "High"]].map(function (a) { return el("option", { value: a[0], text: a[1] }); })); rk.value = c.risk;
+    var cust = el("input", { type: "checkbox" }); cust.checked = c.customer;
+    var cnote = inp("text", c.customerNote, { "aria-label": "Customer approval note" });
+    body.appendChild(el("div", { class: "fields" }, [field("Overall risk", rk), el("label", { class: "moc-chk" }, [cust, "Customer approval needed"]), el("label", { class: "f wide" }, ["Customer approval note", cnote])]));
+    save = function () {
+      IMPACTS.forEach(function (p) { c.impacts[p[0]] = { a: rows[p[0]].sel.value, note: rows[p[0]].note.value.trim() }; });
+      c.risk = rk.value; c.customer = cust.checked; c.customerNote = cnote.value.trim();
+    };
+  } else if (section === "approve") {
+    title += "Approve";
+    body.appendChild(el("p", { class: "hint", text: "One row for each role that must approve. A change is Approved once every row is approved." }));
+    var list = c.approvals.length ? c.approvals.map(clone) : S.meta.approvers.map(function (r) { return { role: r, name: "", decision: "", conditions: "", date: "" }; });
+    if (!c.approvals.length && c.customer) list.push({ role: "Customer", name: "", decision: "", conditions: "", date: "" });
+    var abox = el("div"), arows = [];
+    function addApproval(a) {
+      var o = {};
+      o.role = inp("text", a.role); o.name = inp("text", a.name);
+      o.dec = el("select", null, DECISIONS.map(function (d) { return el("option", { value: d[0], text: d[1] }); })); o.dec.value = a.decision;
+      o.cond = inp("text", a.conditions); o.date = inp("date", a.date);
+      var cl = field("Conditions", o.cond);
+      function sync() { cl.style.display = o.dec.value === "conditions" || o.dec.value === "rejected" ? "" : "none"; if (o.dec.value && !o.date.value) o.date.value = today(); }
+      o.dec.addEventListener("change", function () { if (o.dec.value && !o.date.value) o.date.value = today(); sync(); });
+      cl.style.display = a.decision === "conditions" || a.decision === "rejected" ? "" : "none";
+      var rm = el("button", { type: "button", class: "btn small", text: "Remove" });
+      var row = el("div", { class: "moc-row" }, [field("Role", o.role), field("Name", o.name), field("Decision", o.dec), cl, field("Date", o.date), rm]);
+      rm.addEventListener("click", function () { row.remove(); arows.splice(arows.indexOf(o), 1); });
+      o.node = row; arows.push(o); abox.appendChild(row);
+    }
+    list.forEach(addApproval);
+    body.appendChild(abox);
+    body.appendChild(el("button", { type: "button", class: "btn", text: "Add an approver", onclick: function () { addApproval({ role: "", name: "", decision: "", conditions: "", date: "" }); } }));
+    save = function () {
+      c.approvals = arows.filter(function (o) { return o.role.value.trim(); }).map(function (o) {
+        return { role: o.role.value.trim(), name: o.name.value.trim(), decision: o.dec.value, conditions: o.cond.value.trim(), date: o.date.value };
+      });
+    };
+  } else if (section === "actions") {
+    title += "Actions";
+    body.appendChild(el("p", { class: "hint", text: "Tick \u201cBefore go-live\u201d for the jobs that must be finished before the change is marked Live. An action with no due date is never overdue." }));
+    var xbox = el("div"), xrows = [];
+    function addAction(a) {
+      var o = { done0: a.done };
+      o.text = inp("text", a.text, { "data-n": "Action" }); o.owner = inp("text", a.owner, { "data-n": "Owner" }); o.due = inp("date", a.due, { "data-n": "Due date" });
+      o.pre = el("input", { type: "checkbox", "data-n": "Before go-live" }); o.pre.checked = a.pre;
+      o.done = el("input", { type: "checkbox", "data-n": "Done" }); o.done.checked = !!a.done;
+      var rm = el("button", { type: "button", class: "btn small", text: "Remove", "data-n": "Remove" });
+      var row = el("div", { class: "moc-row" }, [field("Action", o.text), field("Owner", o.owner), field("Due", o.due),
+        el("label", { class: "moc-chk" }, [o.pre, "Before go-live"]), el("label", { class: "moc-chk" }, [o.done, "Done"]), rm]);
+      rm.addEventListener("click", function () { row.remove(); xrows.splice(xrows.indexOf(o), 1); renumber(xbox, "action"); });
+      o.node = row; xrows.push(o); xbox.appendChild(row); renumber(xbox, "action");
+    }
+    c.actions.forEach(addAction);
+    var quick = el("div", { class: "moc-quick", role: "group", "aria-label": "Quick add" });
+    QUICK.forEach(function (q) { quick.appendChild(el("button", { type: "button", class: "btn small", text: q, onclick: function () { addAction({ text: q, owner: c.owner, due: "", pre: true, done: "" }); } })); });
+    quick.appendChild(el("button", { type: "button", class: "btn small", text: "Another action", onclick: function () { addAction({ text: "", owner: "", due: "", pre: true, done: "" }); } }));
+    body.appendChild(quick); body.appendChild(xbox);
+    save = function () {
+      c.actions = xrows.filter(function (o) { return o.text.value.trim(); }).map(function (o) {
+        return { text: o.text.value.trim(), owner: o.owner.value.trim(), due: o.due.value, pre: o.pre.checked, done: o.done.checked ? (o.done0 || today()) : "" };
+      });
+    };
+  } else {
+    title += "Close-out";
+    var rd = inp("date", c.review.due), rw = el("select", null, [["", "Not reviewed yet"], ["yes", "Yes"], ["partly", "Partly"], ["no", "No"]].map(function (a) { return el("option", { value: a[0], text: a[1] }); })); rw.value = c.review.worked;
+    var rl = textarea(c.review.lessons), rdate = inp("date", c.review.date), rev = inp("date", c.reversed);
+    var fl = [field("Review due", rd), field("Did it work?", rw), el("label", { class: "f wide" }, ["Lessons learned", rl]), field("Reviewed on", rdate)];
+    if (c.kind === "temporary") fl.push(field("Reversed on", rev));
+    body.appendChild(el("div", { class: "fields" }, fl));
+    save = function () {
+      c.review = { due: rd.value, worked: rw.value, lessons: rl.value.trim(), date: rdate.value || (rw.value ? today() : "") };
+      if (c.kind === "temporary") c.reversed = rev.value;
+    };
+  }
+  openDialog(title, body, save);
+}
+
+/* ---------- go live, withdraw, delete, make permanent ---------- */
+function markLive(id, by) {
+  var c = findChange(id); if (!c) return;
+  c.check = { by: by || c.check.by, date: today() }; c.live = today();
+  if (!c.review.due) c.review.due = addDays(c.live, 30);
+  commit(); undoBar("Marked " + c.id + " Live");
+}
+function withdraw(id) {
+  var c = findChange(id); if (!c) return;
+  if (dlg.open) dlg.close();
+  AFTER = function () { openChange(id); };
+  var why = textarea(c.withdrawnWhy), body = el("div", null, [el("p", { class: "hint", text: "A withdrawn change stays in the register. Say why it was withdrawn." }), el("label", { class: "f wide" }, ["Reason for withdrawing", why])]);
+  openDialog("Withdraw " + c.id, body, function () {
+    why.setCustomValidity(why.value.trim() ? "" : "Give the reason for withdrawing the change.");
+    if (!why.checkValidity()) { why.reportValidity(); return false; }
+    c.withdrawn = today(); c.withdrawnWhy = why.value.trim();
+    undoBar("Withdrew the change \u201c" + c.title + "\u201d");
+  });
+  var sb = $("#dlgFoot button.primary"); if (sb) sb.textContent = "Withdraw the change";
+}
+function deleteChange(id) {
+  var c = findChange(id); if (!c) return;
+  if (!confirm("Delete " + c.id + ", \u201c" + c.title + "\u201d, from the register? Undo brings it back.")) return;
+  S.changes.splice(S.changes.indexOf(c), 1);
+  if (dlg.open) dlg.close();
+  commit(); undoBar("Deleted the change \u201c" + c.title + "\u201d");
+}
+/* A temporary change that is kept becomes a new permanent change, linked both ways. */
+function makePermanent(id) {
+  var old = findChange(id); if (!old || old.madePermanent) return;
+  var c = normalise({ id: newId(), title: old.title, desc: (old.desc ? old.desc + "\n\n" : "") + "Follows " + old.id, reason: old.reason, type: old.type, area: old.area,
+    kind: "permanent", raisedBy: old.raisedBy, raised: today(), owner: old.owner });
+  S.meta.nextId++; S.changes.push(c); old.madePermanent = c.id;
+  if (dlg.open) dlg.close();
+  commit(); undoBar("Made " + old.id + " permanent as " + c.id);
+  openChange(c.id);
+}
+
 /* Undo: the last 20 saved states, in memory only. A change that only moves a selection is not counted. */
 var UNDO = [], LAST = null;
 function snapshot() { return { full: JSON.stringify(S), key: JSON.stringify(S, function (k, v) { return k === "sel" ? undefined : v; }) }; }
@@ -882,6 +1219,10 @@ function csv() {
 /* ---------- toolbar ---------- */
 $("#btnMeta").addEventListener("click", editMeta);
 $("#btnAdd").addEventListener("click", raiseChange);
+$("#reg").addEventListener("click", function (e) {
+  var b = e.target.closest ? e.target.closest("[data-open]") : null;
+  if (b) { OPENER = b.getAttribute("data-open"); openChange(OPENER); }
+});
 $("#btnExport").addEventListener("click", function () { backup(); fsay("Backup saved to your downloads."); });
 function saveCsv() { download(csv(), "moc-register-" + iso(new Date()) + ".csv", "text/csv"); }
 $("#btnCsv").addEventListener("click", saveCsv);
@@ -948,7 +1289,9 @@ S = load();
 if (!storageOK) { $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use File and data, Save a backup, to keep them."; $("#saveNote").classList.add("blocked"); }
 startUp();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
-var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
+/* Only the phone breakpoint changes the layout, so re-render only when it is crossed (the on-screen keyboard fires resize too). */
+var rt, wasPhone = isPhone();
+window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { var p = isPhone(); if (p !== wasPhone) { wasPhone = p; render(); } }, 120); });
 
 })();
 </script>

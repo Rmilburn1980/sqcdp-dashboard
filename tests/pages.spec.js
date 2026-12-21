@@ -187,14 +187,188 @@ test.describe('moc.html', () => {
     await expect(page.locator('.moc-grp h3')).toHaveText([/Raised/, /Assessed/, /Awaiting approval/, /Approved/, /Live/, /Closed/, /Rejected/]);
   });
 
-  // Task 4 completes this through Withdraw.
-  test.fixme('withdrawing a live emergency change takes it off Awaiting approval', async ({ page }) => {
+  test('withdrawing a live emergency change takes it off Awaiting approval', async ({ page }) => {
     await open(page, 'moc');
+    const tile = page.locator('.summary .tile', { hasText: 'Awaiting approval' });
+    await expect(tile.locator('.val')).toHaveText('2');
+    await page.getByRole('button', { name: /^Open MOC-004/ }).click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Withdraw' }).click();
+    await page.locator('dialog[open] textarea').fill('The supplier patch was replaced by a hardware fix');
+    await page.locator('dialog[open]').getByRole('button', { name: 'Withdraw the change' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
+    await expect(tile.locator('.val')).toHaveText('1');
+    const row = page.locator('#regTable tr', { hasText: 'MOC-004' });
+    await expect(row).toContainText('Withdrawn');
+    await expect(row).not.toContainText('Approve after the fact');
+    await expect(page.locator('#undoNote')).toContainText('Withdrew');
+    await page.locator('#undoNote').getByRole('button', { name: 'Undo' }).click();
+    await expect(tile.locator('.val')).toHaveText('2');
   });
 
-  // Task 4 completes this through Actions.
-  test.fixme('an action with no due date is never overdue', async ({ page }) => {
+  test('an action with no due date is never overdue', async ({ page }) => {
+    const errors = await open(page, 'moc');
+    await page.getByRole('button', { name: /^Open MOC-006/ }).click();
+    let dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Edit actions' }).click();
+    dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Due date, action 1').fill('');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    dlg = page.locator('dialog[open]');
+    await expect(dlg).toContainText('Train operators on all 3 shifts (no date)');
+    await dlg.getByRole('button', { name: 'Close' }).first().click();
+    const row = page.locator('#regTable tr', { hasText: 'MOC-006' });
+    await expect(row).not.toContainText('overdue');
+    await expect(row.locator('.status.bad')).toHaveCount(0);
+    await expect(row).toContainText('2 pre-start actions open');
+    await expect(page.locator('body')).not.toContainText('undefined');
+    expect(errors).toEqual([]);
+  });
+
+  test('a change cannot go live until approvals and pre-start actions are done', async ({ page }) => {
     await open(page, 'moc');
+    await page.getByRole('button', { name: /^Open MOC-006/ }).click();
+    let dlg = page.locator('dialog[open]');
+    await expect(dlg).toContainText('Next step:');
+    await expect(dlg).toContainText("Can't go live yet");
+    await expect(dlg).toContainText('Train operators on all 3 shifts (overdue since 25 Nov)');
+    await expect(dlg.getByRole('button', { name: 'Mark Live' })).toBeDisabled();
+    await dlg.getByRole('button', { name: 'Edit actions' }).click();
+    dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Done, action 1').check();
+    await dlg.getByLabel('Done, action 2').check();
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    dlg = page.locator('dialog[open]');
+    await expect(dlg.getByRole('button', { name: 'Mark Live' })).toBeEnabled();
+    await dlg.getByRole('button', { name: 'Mark Live' }).click();   // Checked by is required
+    await expect(dlg).toContainText('Give the name of who checked');
+    await dlg.getByLabel('Checked by').fill('S. Whitfield');
+    await dlg.getByRole('button', { name: 'Mark Live' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
+    await expect(page.locator('#regTable tr', { hasText: 'MOC-006' })).toContainText('Live');
+    await expect(page.locator('#undoNote')).toContainText('Marked MOC-006 Live');
+  });
+
+  test('a change with no approvals cannot be marked Live', async ({ page }) => {
+    await open(page, 'moc');
+    await page.getByRole('button', { name: /^Open MOC-003/ }).click();
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg).toContainText("Can't go live yet");
+    await expect(dlg.getByRole('button', { name: 'Mark Live' })).toBeDisabled();
+  });
+
+  test('raising a temporary change needs its end date; Undo removes the new change', async ({ page }) => {
+    await open(page, 'moc');
+    await page.locator('#btnAdd').click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Title').fill('Run line 3 on a temporary jig');
+    await dlg.getByLabel('Type').selectOption('Equipment');
+    await dlg.getByLabel('Reason for the change').fill('The fixture is at the toolroom');
+    await dlg.getByLabel('Owner').fill('A. Brennan');
+    await dlg.getByLabel('Wanted live by').fill('2026-12-10');
+    await dlg.getByLabel('Kind of change').selectOption('temporary');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    expect(await dlg.getByLabel('End date (temporary changes)').evaluate((i) => i.validationMessage)).toBe('Give the end date of the temporary change.');
+    await expect(dlg).toBeVisible();
+    await dlg.getByLabel('End date (temporary changes)').fill('2026-12-20');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(9);
+    const row = page.locator('#regTable tr', { hasText: 'MOC-009' });
+    await expect(row).toContainText('Assess the impact and risk');
+    await expect(page.locator('#undoNote')).toContainText('Raised MOC-009');
+    await page.locator('#btnUndo').click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(8);
+  });
+
+  test('a whitespace-only title is not accepted when raising a change', async ({ page }) => {
+    await open(page, 'moc');
+    await page.locator('#btnAdd').click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Title').fill('   ');
+    await dlg.getByLabel('Type').selectOption('Process');
+    await dlg.getByLabel('Reason for the change').fill('A reason');
+    await dlg.getByLabel('Owner').fill('A. Brennan');
+    await dlg.getByLabel('Wanted live by').fill('2026-12-10');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toBeVisible();
+    await dlg.getByLabel('Title').fill('A real title');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(9);
+  });
+
+  test('a blank review or approval date says "no date" instead of leaving a gap', async ({ page }) => {
+    await open(page, 'moc');
+    const impacts = {};
+    for (const k of ['safety', 'quality', 'delivery', 'cost', 'people', 'environment', 'customer', 'compliance']) impacts[k] = { a: 'no', note: '' };
+    const data = { version: 1, meta: {}, changes: [
+      { id: 'MOC-001', title: 'Closed no date', kind: 'permanent', impacts, risk: 'L', live: '2026-10-01', review: { worked: 'yes', date: '' } },
+      { id: 'MOC-002', title: 'Rejected no date', kind: 'permanent', impacts, risk: 'L', approvals: [{ role: 'Quality', decision: 'rejected', date: '' }] },
+      { id: 'MOC-003', title: 'Withdrawn no date', kind: 'permanent', withdrawn: '' }] };
+    await page.locator('#fileImport').setInputFiles({ name: 'd.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+    await expect(page.locator('#regTable tr', { hasText: 'Closed no date' })).toContainText('Closed, no date: worked');
+    await expect(page.locator('#regTable tr', { hasText: 'Rejected no date' })).toContainText('Rejected by Quality, no date');
+    await expect(page.locator('#regTable')).not.toContainText(/on\s*$|Closed :/m);
+  });
+
+  test('a temporary change can be made permanent, linking a new change', async ({ page }) => {
+    await open(page, 'moc');
+    await page.getByRole('button', { name: /^Open MOC-007/ }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Make permanent' }).click();
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg).toContainText('MOC-009:');
+    await expect(dlg).toContainText('Follows MOC-007');
+    await dlg.getByRole('button', { name: 'Close' }).first().click();
+    await expect(page.locator('#regTable tr', { hasText: 'MOC-009' })).toContainText('Permanent');
+    await page.getByRole('button', { name: /^Open MOC-007/ }).click();
+    await expect(page.locator('dialog[open]')).toContainText('Made permanent as MOC-009');
+  });
+
+  test('deleting a change asks first and Undo brings it back', async ({ page }) => {
+    await open(page, 'moc');
+    page.once('dialog', (d) => d.dismiss());
+    await page.getByRole('button', { name: /^Open MOC-008/ }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(8);
+    page.once('dialog', (d) => d.accept());
+    await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(7);
+    await expect(page.locator('#undoNote')).toContainText('Deleted the change');
+    await page.locator('#undoNote').getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(8);
+  });
+
+  test('the change dialog fits a phone screen', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await open(page, 'moc');
+    await page.getByRole('button', { name: /^Open MOC-006/ }).click();
+    const w = await page.locator('dialog[open] .d-body').evaluate((n) => [n.scrollWidth, n.clientWidth]);
+    expect(w[0]).toBeLessThanOrEqual(w[1]);
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit actions' }).click();
+    const w2 = await page.locator('dialog[open] .d-body').evaluate((n) => [n.scrollWidth, n.clientWidth]);
+    expect(w2[0]).toBeLessThanOrEqual(w2[1]);
+  });
+
+  test('editing the register details keeps at least one approver', async ({ page }) => {
+    await open(page, 'moc');
+    await page.locator('#btnMeta').click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Who must approve (one per line)').fill('Plant manager\n\nQuality');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await page.locator('#btnMeta').click();
+    await expect(page.locator('dialog[open]').getByLabel('Who must approve (one per line)')).toHaveValue('Plant manager\nQuality');
+  });
+
+  test('the page only re-renders when the phone breakpoint is crossed', async ({ page }) => {
+    await open(page, 'moc');
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await page.evaluate(() => { document.querySelector('#reg').dataset.mark = '1'; });
+    await page.locator('#reg .filters').evaluate((n) => { n.dataset.mark = '1'; });
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await page.waitForTimeout(300);
+    await expect(page.locator('#reg .filters')).toHaveAttribute('data-mark', '1');
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.waitForTimeout(300);
+    await expect(page.locator('#reg .moc-cards')).toHaveCount(1);
   });
 });
 
