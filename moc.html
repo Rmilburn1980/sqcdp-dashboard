@@ -188,6 +188,7 @@ dialog .hint { color: var(--ink-2); font-size: 14px; margin: 0 0 10px; }
 .summary .tile span { display: block; }
 .viewtog { display: inline-flex; gap: 8px; margin-left: auto; }
 .viewtog .btn[aria-pressed="true"] { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 20%, var(--surface)); font-weight: 700; }
+.moc-printfilter { display: none; }
 .moc-showing { margin: 0 0 8px; color: var(--ink); font-size: 14px; }
 .moc-grp { margin-bottom: 14px; }
 .moc-grp h3 { margin: 10px 0 6px; font-size: 14px; color: var(--ink-2); }
@@ -221,6 +222,7 @@ table.moc-reg thead th { position: sticky; top: 0; background: var(--surface); }
 .moc-chk { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
 dialog .moc-chk input { width: 20px; min-height: 0; height: 20px; accent-color: var(--brand); }
 .moc-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.moc-note { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--brand); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .moc-err { margin: 6px 0; color: var(--bad-ink); font-size: 14px; }
 .moc-recline { margin: 4px 0; font-weight: 600; font-size: 14px; }
 .moc-view p { margin: 0 0 8px; font-size: 14px; }
@@ -235,7 +237,8 @@ dialog .wide { grid-column: 1 / -1; }
   .hubbar, .stripe, .toolbar, .filters, .btn, .no-print { display: none !important; }
   .wrap { max-width: none; padding: 0; }
   table.moc-reg { min-width: 0; font-size: 10px; }
-  .viewtog, .moc-showing { display: none !important; }
+  .viewtog, .moc-showing, .moc-opencol { display: none !important; }
+  .moc-printfilter { display: block; margin: 0 0 6px; font-size: 12px; }
   .scroll-x { overflow: visible; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
@@ -540,10 +543,16 @@ function normaliseState(d) {
   if (!d || typeof d !== "object" || !d.meta || typeof d.meta !== "object" || !Array.isArray(d.changes)) return null;
   var m = d.meta, list = d.changes.filter(function (c) { return c && typeof c === "object"; }).map(normalise);
   var top = list.reduce(function (n, c) { return Math.max(n, idNumber(c.id)); }, 0);
+  var next = Math.max(Math.floor(num(m.nextId, 0)), top + 1), seen = {};
+  /* Each change needs its own ID to be opened: a later duplicate (or a blank ID) gets a new one. */
+  list.forEach(function (c) {
+    if (!c.id || seen[c.id]) { do { c.id = "MOC-" + String(next++).padStart(3, "0"); } while (seen[c.id]); }
+    seen[c.id] = true;
+  });
   var approvers = Array.isArray(m.approvers) ? m.approvers.map(str).map(function (s) { return s.trim(); }).filter(Boolean) : [];
   return {
     version: 1,
-    meta: { site: str(m.site) || "Example plant", keeper: str(m.keeper) || "Quality lead", nextId: Math.max(Math.floor(num(m.nextId, 0)), top + 1), approvers: approvers.length ? approvers : ROLES.slice() },
+    meta: { site: str(m.site) || "Example plant", keeper: str(m.keeper) || "Quality lead", nextId: next, approvers: approvers.length ? approvers : ROLES.slice() },
     changes: list
   };
 }
@@ -681,10 +690,16 @@ function nextStep(c, today) {
     return ok("Ready for the pre-start check");
   }
   if (st === "live") {
-    if (c.kind === "emergency" && !(c.approvals.length && c.approvals.every(given))) {
-      var by = addDays(c.live, 7);
-      return { text: "Approve after the fact by " + fmtShort(by), late: by < t, due: by };
+    if (liveUnapproved(c)) {
+      if (c.kind === "emergency") {
+        var by = addDays(c.live, 7);
+        return { text: "Approve after the fact by " + fmtShort(by), late: by < t, due: by };
+      }
+      var who = c.approvals.filter(function (a) { return !given(a); }).map(function (a) { return a.role; });
+      return late("Approvals missing since going live: " + (who.length ? "waiting on " + listJoin(who) : "nobody chosen to approve"), c.live);
     }
+    if (c.kind === "temporary" && !c.reversed && !c.madePermanent && c.review.worked)
+      return { text: "Reverse it or make it permanent" + (c.end ? " by " + fmtShort(c.end) : ""), late: !!c.end && c.end < t, due: c.end };
     if (c.kind === "temporary" && !c.reversed && !c.madePermanent && c.end && c.end < t)
       return late("Past its end date (" + fmtShort(c.end) + "): reverse it or make it permanent", c.end);
     od = firstOverdue(c, t, false);
@@ -712,34 +727,52 @@ function goLiveMissing(c) {
 /* ---------- summary tiles, register, filters ---------- */
 /* View and filters are screen state only: they are never saved and never counted as an Undo step. */
 var VIEW = "list";
-var FILTER = { tile: "", type: "", flagged: false };
+var FILTER = { tile: "", stage: "", type: "", flagged: false, sort: "due" };
 var RISK = { H: "High", M: "Medium", L: "Low" };
-function liveEmergencyUnapproved(c) { return stageOf(c) === "live" && c.kind === "emergency" && !(c.approvals.length && c.approvals.every(given)); }
+function liveUnapproved(c) { return stageOf(c) === "live" && !(c.approvals.length && c.approvals.every(given)); }
 var TILES = [
   ["open", "Open changes", "raised up to live", function (c) { return ["raised", "assessed", "await", "approved", "live"].indexOf(stageOf(c)) >= 0; }],
-  ["await", "Awaiting approval", "approvals not all given", function (c) { return stageOf(c) === "await" || liveEmergencyUnapproved(c); }],
+  ["await", "Awaiting approval", "approvals not all given", function (c) { return stageOf(c) === "await" || liveUnapproved(c); }],
   ["overdue", "Overdue", "next step is past its date", function (c) { return nextStep(c, new Date()).late; }],
-  ["temp", "Temporary ending soon", "ending within 14 days", function (c) {
-    return c.kind === "temporary" && stageOf(c) === "live" && !c.reversed && !c.madePermanent && !!c.end && c.end <= addDays(today(), 14);
+  ["temp", "Temporary ending soon", "ending in the next 14 days", function (c) {
+    return c.kind === "temporary" && stageOf(c) === "live" && !c.reversed && !c.madePermanent && !!c.end && c.end >= today() && c.end <= addDays(today(), 14);
   }],
   ["closed", "Closed in 90 days", "reviewed in the last 90 days", function (c) { return stageOf(c) === "closed" && c.review.date >= addDays(today(), -90); }]
 ];
 function tileDef(k) { for (var i = 0; i < TILES.length; i++) if (TILES[i][0] === k) return TILES[i]; return null; }
 /* Late first, then by the date the next step is due, then by ID. */
-function registerOrder(list) {
+var RISK_RANK = { H: 0, M: 1, L: 2, "": 3 };
+function registerOrder(list, sort) {
   var now = new Date();
   return list.map(function (c) { return { c: c, n: nextStep(c, now) }; }).sort(function (x, y) {
+    if (sort === "id") return x.c.id < y.c.id ? -1 : x.c.id > y.c.id ? 1 : 0;
+    if (sort === "risk" && x.c.risk !== y.c.risk) return RISK_RANK[x.c.risk] - RISK_RANK[y.c.risk];
     if (x.n.late !== y.n.late) return x.n.late ? -1 : 1;
     var dx = x.n.due || "9999-99-99", dy = y.n.due || "9999-99-99";
     if (dx !== dy) return dx < dy ? -1 : 1;
     return x.c.id < y.c.id ? -1 : x.c.id > y.c.id ? 1 : 0;
   });
 }
+/* Blocked: approved but not able to go live, or live with approvals not all given. */
+function blocked(c) {
+  var st = stageOf(c);
+  return (st === "approved" && liveBlockers(c).length > 0) || liveUnapproved(c);
+}
 function visibleChanges() {
   var t = FILTER.tile ? tileDef(FILTER.tile)[3] : null;
-  return registerOrder(S.changes).filter(function (r) {
-    return (!t || t(r.c)) && (!FILTER.type || r.c.type === FILTER.type) && (!FILTER.flagged || r.n.late);
+  return registerOrder(S.changes, FILTER.sort).filter(function (r) {
+    return (!t || t(r.c)) && (!FILTER.stage || stageOf(r.c) === FILTER.stage) && (!FILTER.type || r.c.type === FILTER.type) && (!FILTER.flagged || r.n.late || blocked(r.c));
   });
+}
+var SORTS = [["due", "Next due"], ["id", "ID"], ["risk", "Risk"]];
+/* The filters and sort in plain words, or "" when none is on. Used on screen and in print. */
+function describeFilters() {
+  var out = [];
+  if (FILTER.tile) out.push(tileDef(FILTER.tile)[1]);
+  if (FILTER.stage) out.push("Stage: " + STAGE[FILTER.stage]);
+  if (FILTER.type) out.push("Type: " + FILTER.type);
+  if (FILTER.flagged) out.push("only overdue or blocked");
+  return out.join("; ");
 }
 function setFilter(fn) { fn(); render(); }
 function isPhone() { return window.matchMedia && window.matchMedia("(max-width: 700px)").matches; }
@@ -747,7 +780,11 @@ function keyed(node, key) { node.setAttribute("data-key", key); return node; }
 function withFocus(fn) {
   var a = document.activeElement, k = a && a.getAttribute && a.getAttribute("data-key");
   fn();
-  if (k) { var n = document.querySelector('[data-key="' + k + '"]'); if (n) n.focus({ preventScroll: true }); }
+  if (k) {
+    var all = document.querySelectorAll("[data-key]"), n = null;
+    for (var i = 0; i < all.length && !n; i++) if (all[i].getAttribute("data-key") === k) n = all[i];
+    if (n) n.focus({ preventScroll: true });
+  }
 }
 function renderSummary() {
   var box = $("#summary"); box.textContent = "";
@@ -769,12 +806,12 @@ var REG_COLS = ["ID", "Change", "Type", "Kind", "Risk", "Stage", "Owner", "What\
 function regRow(r) {
   var c = r.c;
   return el("tr", null, [el("td", { text: c.id }), el("td", { text: c.title }), el("td", { text: c.type }), el("td", { text: kindLabel(c.kind) }),
-    el("td", null, [riskEl(c)]), el("td", { text: STAGE[stageOf(c)] }), el("td", { text: c.owner }), el("td", null, [nextEl(r.n)]), el("td", null, [openBtn(c)])]);
+    el("td", null, [riskEl(c)]), el("td", { text: STAGE[stageOf(c)] }), el("td", { text: c.owner }), el("td", null, [nextEl(r.n)]), el("td", { class: "moc-opencol" }, [openBtn(c)])]);
 }
 function kindLabel(k) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i][0] === k) return KINDS[i][1]; return k; }
 function regTable(rows, id) {
   var t = el("table", { class: "data moc-reg" }, [el("caption", { class: "skip", text: "Change register" }),
-    el("thead", null, [el("tr", null, REG_COLS.map(function (h) { return el("th", { scope: "col", text: h }); }))])]);
+    el("thead", null, [el("tr", null, REG_COLS.map(function (h) { return el("th", { scope: "col", class: h === "Open" ? "moc-opencol" : null, text: h }); }))])]);
   if (id) t.id = id;
   var tb = el("tbody"); rows.forEach(function (r) { tb.appendChild(regRow(r)); }); t.appendChild(tb);
   return el("div", { class: "scroll-x", tabindex: "0", "aria-label": "Change register, scrolls sideways" }, [t]);
@@ -807,17 +844,27 @@ function renderRegister() {
     sel.addEventListener("change", function () { setFilter(function () { FILTER.type = sel.value; }); });
     var late = el("input", { type: "checkbox", id: "fLate" }); late.checked = FILTER.flagged;
     late.addEventListener("change", function () { setFilter(function () { FILTER.flagged = late.checked; }); });
+    var stSel = el("select", { id: "fStage" }, [el("option", { value: "", text: "All stages" })].concat(Object.keys(STAGE).map(function (k) { return el("option", { value: k, text: STAGE[k] }); })));
+    stSel.value = FILTER.stage;
+    stSel.addEventListener("change", function () { setFilter(function () { FILTER.stage = stSel.value; }); });
+    var soSel = el("select", { id: "fSort" }, SORTS.map(function (o) { return el("option", { value: o[0], text: o[1] }); }));
+    soSel.value = FILTER.sort;
+    soSel.addEventListener("change", function () { setFilter(function () { FILTER.sort = soSel.value; }); });
     box.appendChild(el("div", { class: "filters" }, [
-      el("label", null, ["Type", keyed(sel, "fType")]), el("label", null, [keyed(late, "fLate"), "Only overdue"]), tog]));
-    if (FILTER.tile) {
+      el("label", null, ["Stage", keyed(stSel, "fStage")]), el("label", null, ["Type", keyed(sel, "fType")]),
+      el("label", null, [keyed(late, "fLate"), "Only overdue or blocked"]), el("label", null, ["Sort by", keyed(soSel, "fSort")]), tog]));
+    var desc = describeFilters();
+    if (desc) {
       var show = el("button", { type: "button", class: "btn small", text: "Show all" });
       show.addEventListener("click", function () {
         var k = FILTER.tile;
-        setFilter(function () { FILTER.tile = ""; FILTER.type = ""; FILTER.flagged = false; });
-        var t = document.querySelector('[data-key="tile-' + k + '"]'); if (t) t.focus({ preventScroll: true });
+        setFilter(function () { FILTER.tile = ""; FILTER.stage = ""; FILTER.type = ""; FILTER.flagged = false; FILTER.sort = "due"; });
+        var t = k && document.querySelector("[data-key=tile-" + k + "]"); if (t) t.focus({ preventScroll: true });
       });
-      box.appendChild(el("p", { class: "moc-showing", role: "status" }, ["Showing: " + tileDef(FILTER.tile)[1] + " \u00b7 ", show]));
+      box.appendChild(el("p", { class: "moc-showing", role: "status" }, ["Showing: " + desc + " \u00b7 ", show]));
     }
+    var sortName = labelOf(SORTS, FILTER.sort);
+    if (desc || FILTER.sort !== "due") box.appendChild(el("p", { class: "moc-printfilter", text: "Printed with filters: " + (desc || "none") + (FILTER.sort !== "due" ? "; sorted by " + sortName : "") }));
     if (!rows.length) { box.appendChild(el("p", { class: "desc", text: "No changes match these filters." })); return; }
     if (VIEW === "stage") {
       ["raised", "assessed", "await", "approved", "live", "closed", "rejected", "withdrawn"].forEach(function (st) {
@@ -843,9 +890,15 @@ function changeForm(c) {
   I.type = el("select", { required: "required" }, [el("option", { value: "", text: "Choose a type" })].concat(TYPES.map(function (t) { return el("option", { value: t, text: t }); })));
   I.type.value = c.type || ""; f.appendChild(field("Type", I.type));
   I.area = inp("text", c.area); f.appendChild(field("Area or line", I.area));
-  I.kind = el("select", null, KINDS.map(function (k) { return el("option", { value: k[0], text: k[1] }); }));
-  I.kind.value = c.kind || "permanent"; f.appendChild(field("Kind of change", I.kind));
-  f.appendChild(el("p", { class: "hint wide", text: "Emergency: goes live first; approvals are recorded after the fact, within 7 days." }));
+  if (c.live) {
+    /* Once live, the kind is fixed: changing it could hide an approval that was never given. */
+    I.kind = { value: c.kind };
+    f.appendChild(el("p", { class: "hint wide", text: "Went live as " + kindLabel(c.kind) + ". The kind of a live change cannot be changed." }));
+  } else {
+    I.kind = el("select", null, KINDS.map(function (k) { return el("option", { value: k[0], text: k[1] }); }));
+    I.kind.value = c.kind || "permanent"; f.appendChild(field("Kind of change", I.kind));
+    f.appendChild(el("p", { class: "hint wide", text: "Emergency: goes live first; approvals are recorded after the fact, within 7 days." }));
+  }
   I.end = inp("date", c.end); f.appendChild(field("End date (temporary changes)", I.end));
   I.raisedBy = inp("text", c.raisedBy); f.appendChild(field("Raised by", I.raisedBy));
   I.owner = inp("text", c.owner, { required: "required" }); f.appendChild(field("Owner", I.owner));
@@ -925,6 +978,14 @@ function liveBlockers(c) {
   if (!assessed(c)) out.unshift("Assess the impact and risk");
   return out;
 }
+/* What must be recorded before a live change is closed: every approval, and every pre-start action. */
+function closeMissing(c) {
+  var out = [];
+  if (!c.approvals.length) out.push("who approved the change");
+  c.approvals.forEach(function (a) { if (!given(a)) out.push(a.role + " approval"); });
+  openPre(c).forEach(function (a) { out.push(a.text + " (not done)"); });
+  return out;
+}
 function stepList(c, st) {
   var given_ = c.approvals.filter(given).length, done = c.actions.filter(function (a) { return a.done; }).length;
   return [
@@ -941,11 +1002,17 @@ function secHead(key, title, onEdit) {
   if (onEdit) kids.push(el("button", { type: "button", class: "btn small", text: "Edit", "aria-label": "Edit " + title.toLowerCase(), onclick: onEdit }));
   return el("div", { class: "moc-sh" }, kids);
 }
-function openChange(id) {
+/* note: a line shown at the top of the reopened view, since a page banner would sit behind the dialog's backdrop. */
+function openChange(id, note, canUndo) {
   var c = findChange(id); if (!c) return;
   if (dlg.open) dlg.close();
   var st = stageOf(c), n = nextStep(c, new Date()), body = el("div", { class: "moc-view" });
   function edit(sec) { return function () { editSection(id, sec); }; }
+  if (note) {
+    var nl = el("p", { class: "moc-note", role: "status" }, [el("b", { text: note + " " })]);
+    if (canUndo) nl.appendChild(el("button", { type: "button", class: "btn small", text: "Undo", onclick: function () { dlg.close(); undo(); } }));
+    body.appendChild(nl);
+  }
   body.appendChild(el("p", { class: "moc-next" }, [el("b", { text: "Next step: " }), nextEl(n)]));
   var info = STAGE[st] + " \u00b7 " + kindLabel(c.kind) + (c.kind === "temporary" && c.end ? ", ends " + fmtShort(c.end) : "") + (c.type ? " \u00b7 " + c.type : "");
   body.appendChild(el("p", { class: "hint", text: info }));
@@ -1025,7 +1092,7 @@ function openChange(id) {
       function go() {
         var who = by.value.trim();
         if (!who) { err.textContent = "Give the name of who checked the change before it goes live."; by.focus(); return; }
-        dlg.close(); markLive(id, who); openChange(id);
+        dlg.close(); var refused = markLive(id, who); openChange(id, refused || "Marked " + id + " Live.", !refused);
       }
       by.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go(); } });
       pc.appendChild(el("p", { class: "hint", text: "Everything needed is done. Say who checked the change is ready, then mark it live." }));
@@ -1108,18 +1175,22 @@ function editSection(id, section) {
       o.dec = el("select", null, DECISIONS.map(function (d) { return el("option", { value: d[0], text: d[1] }); })); o.dec.value = a.decision;
       o.cond = inp("text", a.conditions); o.date = inp("date", a.date);
       var cl = field("Conditions", o.cond);
-      function sync() { cl.style.display = o.dec.value === "conditions" || o.dec.value === "rejected" ? "" : "none"; if (o.dec.value && !o.date.value) o.date.value = today(); }
+      function sync() { cl.style.display = o.dec.value === "conditions" || o.dec.value === "rejected" ? "" : "none"; }
       o.dec.addEventListener("change", function () { if (o.dec.value && !o.date.value) o.date.value = today(); sync(); });
+      o.role.setAttribute("data-n", "Role"); o.name.setAttribute("data-n", "Name"); o.dec.setAttribute("data-n", "Decision"); o.cond.setAttribute("data-n", "Conditions"); o.date.setAttribute("data-n", "Date");
       cl.style.display = a.decision === "conditions" || a.decision === "rejected" ? "" : "none";
-      var rm = el("button", { type: "button", class: "btn small", text: "Remove" });
+      var rm = el("button", { type: "button", class: "btn small", text: "Remove", "data-n": "Remove" });
       var row = el("div", { class: "moc-row" }, [field("Role", o.role), field("Name", o.name), field("Decision", o.dec), cl, field("Date", o.date), rm]);
-      rm.addEventListener("click", function () { row.remove(); arows.splice(arows.indexOf(o), 1); });
-      o.node = row; arows.push(o); abox.appendChild(row);
+      rm.addEventListener("click", function () { row.remove(); arows.splice(arows.indexOf(o), 1); renumber(abox, "row"); });
+      o.node = row; arows.push(o); abox.appendChild(row); renumber(abox, "row");
     }
     list.forEach(addApproval);
     body.appendChild(abox);
     body.appendChild(el("button", { type: "button", class: "btn", text: "Add an approver", onclick: function () { addApproval({ role: "", name: "", decision: "", conditions: "", date: "" }); } }));
+    var aerr = el("p", { class: "moc-err", role: "alert" }); body.appendChild(aerr);
     save = function () {
+      var bad = arows.filter(function (o) { return !o.role.value.trim() && (o.name.value.trim() || o.dec.value || o.cond.value.trim()); })[0];
+      if (bad) { aerr.textContent = "Give the role for each approver, or remove the row."; bad.role.focus(); return false; }
       c.approvals = arows.filter(function (o) { return o.role.value.trim(); }).map(function (o) {
         return { role: o.role.value.trim(), name: o.name.value.trim(), decision: o.dec.value, conditions: o.cond.value.trim(), date: o.date.value };
       });
@@ -1156,7 +1227,12 @@ function editSection(id, section) {
     var fl = [field("Review due", rd), field("Did it work?", rw), el("label", { class: "f wide" }, ["Lessons learned", rl]), field("Reviewed on", rdate)];
     if (c.kind === "temporary") fl.push(field("Reversed on", rev));
     body.appendChild(el("div", { class: "fields" }, fl));
+    var cerr = el("p", { class: "moc-err", role: "alert" }); body.appendChild(cerr);
     save = function () {
+      if (rw.value) {
+        var need = closeMissing(c);
+        if (need.length) { cerr.textContent = "Record these before closing: " + need.join("; ") + "."; return false; }
+      }
       c.review = { due: rd.value, worked: rw.value, lessons: rl.value.trim(), date: rdate.value || (rw.value ? today() : "") };
       if (c.kind === "temporary") c.reversed = rev.value;
     };
@@ -1174,15 +1250,31 @@ function sendToFmea(id) {
   c.actions.forEach(function (a) { if (!act && !a.done && /fmea/i.test(a.text)) act = a; });
   var row = { step: c.area, func: "", mode: "Change: " + c.title, effect: notes.join("; "), cause: c.reason, prev: "", det: "",
     action: act ? act.text : "", owner: c.owner, due: act ? act.due : "" };
-  var q = [];
+  var q = [], source = "MOC: " + c.id + " " + c.title;
   try { q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); if (!Array.isArray(q)) q = []; } catch (e) { q = []; }
-  q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), from: "moc", source: "MOC: " + c.id + " " + c.title, sent: today(), row: row });
-  try { localStorage.setItem(HANDOFF, JSON.stringify(q)); }
-  catch (e2) { banner("This browser blocked storage, so the row could not be sent. Copy it into the FMEA by hand.", [["Dismiss", function (b) { b.remove(); }]]); return; }
+  /* Sending again replaces the row queued earlier for this change. */
+  q = q.filter(function (x) { return !(x && x.from === "moc" && typeof x.source === "string" && x.source.indexOf("MOC: " + c.id + " ") === 0); });
+  q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), from: "moc", source: source, sent: today(), row: row });
+  var fail = false;
+  try { localStorage.setItem(HANDOFF, JSON.stringify(q)); } catch (e2) { fail = true; }
+  /* The change is open in the dialog, so the result is shown inside it, not in a page banner behind the backdrop. */
+  var old = document.getElementById("sentNote"); if (old) old.remove();
+  if (fail) {
+    var sl = document.querySelector("dialog .moc-fmea-slot");
+    if (sl) { var prev = sl.querySelector(".moc-err"); if (prev) prev.remove(); sl.appendChild(el("p", { class: "moc-err", role: "alert", text: "This browser blocked storage, so the row could not be sent. Copy it into the FMEA by hand." })); }
+    else banner("This browser blocked storage, so the row could not be sent. Copy it into the FMEA by hand.", [["Dismiss", function (b) { b.remove(); }]]);
+    return;
+  }
   c.fmeaSent = today(); commit();
-  var b = banner("Sent to the process FMEA: \u201c" + row.mode + "\u201d. Open the FMEA page in this browser to add it to the worksheet.", [["Open the FMEA", function () { location.href = "fmea.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]);
-  b.id = "sentNote";
-  if (dlg.open) openChange(id);
+  if (dlg.open) {
+    openChange(id);
+    var slot = document.querySelector("dialog .moc-fmea-slot");
+    if (slot) slot.appendChild(el("p", { role: "status" }, ["Sent to the process FMEA: \u201c" + row.mode + "\u201d. Open the FMEA page in this browser to add it to the worksheet. ",
+      el("a", { class: "btn small", href: "fmea.html", text: "Open the FMEA" })]));
+  } else {
+    var nb = banner("Sent to the process FMEA: \u201c" + row.mode + "\u201d. Open the FMEA page in this browser to add it to the worksheet.", [["Open the FMEA", function () { location.href = "fmea.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]);
+    nb.id = "sentNote";
+  }
 }
 
 /* ---------- printing: #printArea is shown alone while body has print-one ---------- */
@@ -1262,13 +1354,15 @@ function printBlank() {
 }
 
 /* ---------- go live, withdraw, delete, make permanent ---------- */
+/* Returns "" when the change went live, or the reason it could not. */
 function markLive(id, by) {
-  var c = findChange(id); if (!c) return;
+  var c = findChange(id); if (!c) return "That change is no longer in the register.";
   var miss = liveBlockers(c);
-  if (miss.length) { banner("Can't mark " + c.id + " Live yet. Still to do: " + miss.join("; ") + ".", [["Dismiss", function (b) { b.remove(); }]]); return; }
+  if (miss.length) return "Can't mark " + c.id + " Live yet. Still to do: " + miss.join("; ") + ".";
   c.check = { by: by || c.check.by, date: today() }; c.live = today();
   if (!c.review.due) c.review.due = addDays(c.live, 30);
   commit(); undoBar("Marked " + c.id + " Live");
+  return "";
 }
 function withdraw(id) {
   var c = findChange(id); if (!c) return;
@@ -1298,7 +1392,7 @@ function makePermanent(id) {
   S.meta.nextId++; S.changes.push(c); old.madePermanent = c.id;
   if (dlg.open) dlg.close();
   commit(); undoBar("Made " + old.id + " permanent as " + c.id);
-  openChange(c.id);
+  openChange(c.id, "Made " + old.id + " permanent as " + c.id + ".", true);
 }
 
 /* Undo: the last 20 saved states, in memory only. A change that only moves a selection is not counted. */

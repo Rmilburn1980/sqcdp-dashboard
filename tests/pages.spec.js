@@ -173,7 +173,7 @@ test.describe('moc.html', () => {
     await expect(tile('Open changes').locator('.val')).toHaveText('6');
     await expect(tile('Awaiting approval').locator('.val')).toHaveText('2');
     await expect(tile('Overdue').locator('.val')).toHaveText('2');
-    await expect(tile('Temporary ending soon').locator('.val')).toHaveText('1');
+    await expect(tile('Temporary ending soon').locator('.val')).toHaveText('0');   // MOC-007 is past its end, so it is Overdue instead
     await expect(tile('Closed in 90 days').locator('.val')).toHaveText('1');
     await tile('Overdue').click();
     await expect(page.locator('#regTable tbody tr')).toHaveCount(2);
@@ -410,6 +410,204 @@ test.describe('moc.html', () => {
     await a.fill('Typed action'); await a.press('Enter');
     await expect(page.locator('dialog[open]')).toHaveCount(1);
     await expect(a).toHaveValue('Typed action');
+  });
+});
+
+test.describe('moc.html final review fixes', () => {
+  const KEYS = ['safety', 'quality', 'delivery', 'cost', 'people', 'environment', 'customer', 'compliance'];
+  const impacts = () => { const o = {}; for (const k of KEYS) o[k] = { a: 'no', note: '' }; return o; };
+  const ap = (role, decision) => ({ role, name: '', decision, conditions: '', date: '' });
+  async function load(page, changes) {
+    const data = { version: 1, meta: {}, changes };
+    await page.locator('#fileImport').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+  }
+  const openBtn = (page, id) => page.getByRole('button', { name: new RegExp('^Open ' + id) });
+  const live = (o) => Object.assign({ kind: 'permanent', impacts: impacts(), risk: 'L', live: '2026-11-20', approvals: [ap('Production', 'approved'), ap('Quality', '')] }, o);
+
+  test('a live change with approvals not given says so and counts as awaiting approval', async ({ page }) => {
+    await open(page, 'moc');
+    await load(page, [live({ id: 'MOC-001', title: 'Live without approval' })]);
+    const row = page.locator('#regTable tr', { hasText: 'MOC-001' });
+    await expect(row).toContainText('Approvals missing since going live: waiting on Quality');
+    await expect(row.locator('.status.bad')).toHaveCount(1);
+    await expect(page.locator('.summary .tile', { hasText: 'Awaiting approval' }).locator('.val')).toHaveText('1');
+  });
+
+  test('the kind of a live change cannot be changed, so Permanent cannot hide a missing approval', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-004').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit raise' }).click();
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg).toContainText('Went live as Emergency');
+    await expect(dlg.getByLabel('Kind of change')).toHaveCount(0);
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
+    await expect(page.locator('#regTable tr', { hasText: 'MOC-004' })).toContainText('Approve after the fact by 4 Dec');
+    await expect(page.locator('.summary .tile', { hasText: 'Awaiting approval' }).locator('.val')).toHaveText('2');
+  });
+
+  test('a change cannot be closed while an approval is missing', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-004').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit close-out' }).click();
+    let dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Did it work?').selectOption('yes');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toBeVisible();
+    await expect(dlg).toContainText('Record these before closing: Health and safety approval');
+    await dlg.getByRole('button', { name: 'Cancel' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
+    await expect(page.locator('#regTable tr', { hasText: 'MOC-004' })).not.toContainText('Closed');
+  });
+
+  test('adding an undecided approver to a live change shows in What\'s next', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-007').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit approve' }).click();
+    let dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Add an approver' }).click();
+    await dlg.getByLabel('Role, row 5').fill('Customer');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
+    await expect(page.locator('#regTable tr', { hasText: 'MOC-007' })).toContainText('Approvals missing since going live: waiting on Customer');
+    await expect(page.locator('.summary .tile', { hasText: 'Awaiting approval' }).locator('.val')).toHaveText('3');
+  });
+
+  test('the register can be filtered by stage and sorted by risk or ID', async ({ page }) => {
+    await open(page, 'moc');
+    const ids = () => page.locator('#regTable tbody tr td:first-child').allTextContents();
+    await page.locator('#fStage').selectOption({ label: 'Awaiting approval' });
+    expect(await ids()).toEqual(['MOC-005']);
+    await page.locator('#fStage').selectOption('');
+    await page.getByLabel('Sort by').selectOption({ label: 'ID' });
+    expect(await ids()).toEqual(['MOC-001', 'MOC-002', 'MOC-003', 'MOC-004', 'MOC-005', 'MOC-006', 'MOC-007', 'MOC-008']);
+    await page.getByLabel('Sort by').selectOption({ label: 'Risk' });
+    const order = await ids();
+    expect(order.slice(0, 3).sort()).toEqual(['MOC-004', 'MOC-005', 'MOC-006']);
+    expect(order[7]).toBe('MOC-008');
+    expect(order.indexOf('MOC-002')).toBe(6);
+  });
+
+  test('"Only overdue or blocked" includes a blocked approved change and a live change missing an approval', async ({ page }) => {
+    await open(page, 'moc');
+    await page.getByLabel('Only overdue or blocked').check();
+    const ids = await page.locator('#regTable tbody tr td:first-child').allTextContents();
+    expect(ids.sort()).toEqual(['MOC-004', 'MOC-006', 'MOC-007']);
+    await page.getByLabel('Sort by').selectOption({ label: 'ID' });
+    await page.locator('.summary .tile', { hasText: 'Overdue' }).click();
+    await page.getByRole('button', { name: 'Show all' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(8);
+    await expect(page.getByLabel('Only overdue or blocked')).not.toBeChecked();
+    await expect(page.getByLabel('Sort by')).toHaveValue('due');
+  });
+
+  test('the tool guide lists the MOC hand-offs from DMAIC and 8D', async ({ page }) => {
+    await open(page, 'tool-guide');
+    const t = await page.locator('#h-pairs ~ .card').innerText();
+    expect(t).toContain('DMAIC Control');
+    expect(t).toContain('8D step D7');
+    expect(t).toContain('Management of Change');
+    expect(t).toContain('a high-risk change is sent to the FMEA to be rated');
+    expect(t).not.toContain('before it goes live');
+  });
+
+  test('sending to the FMEA reports inside the dialog, and sending again replaces the queued row', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-005').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Send to the FMEA' }).click();
+    let dlg = page.locator('dialog[open]');
+    await expect(dlg.locator('.moc-fmea-slot')).toContainText('Open the FMEA');
+    await expect(dlg.locator('.moc-fmea-slot a')).toHaveAttribute('href', 'fmea.html');
+    await dlg.getByRole('button', { name: 'Send again' }).click();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_handoff_v1')).length)).toBe(1);
+    await page.evaluate(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'sqcdp_handoff_v1') throw new Error('blocked'); return o.call(this, k, v); }; });
+    dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Send again' }).click();
+    await expect(page.locator('dialog[open] .moc-fmea-slot')).toContainText('This browser blocked storage, so the row could not be sent');
+  });
+
+  test('marking live and making permanent confirm inside the reopened view', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-007').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Make permanent' }).click();
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg.locator('.moc-note')).toContainText('Made MOC-007 permanent as MOC-009');
+    await dlg.locator('.moc-note').getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(8);
+    await openBtn(page, 'MOC-006').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit actions' }).click();
+    let d = page.locator('dialog[open]');
+    await d.getByLabel('Done, action 1').check();
+    await d.getByLabel('Done, action 2').check();
+    await d.getByRole('button', { name: 'Save' }).click();
+    d = page.locator('dialog[open]');
+    await d.getByLabel('Checked by').fill('S. Whitfield');
+    await d.getByRole('button', { name: 'Mark Live' }).click();
+    await expect(page.locator('dialog[open] .moc-note')).toContainText('Marked MOC-006 Live');
+  });
+
+  test('printing the register says which filters are on, and leaves out the Open column', async ({ page }) => {
+    await open(page, 'moc');
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.moc-printfilter')).toBeHidden();
+    await page.emulateMedia({ media: 'screen' });
+    await page.locator('#fType').selectOption('Equipment');
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.moc-printfilter')).toContainText('Printed with filters: Type: Equipment');
+    await expect(page.locator('#regTable th.moc-opencol')).toBeHidden();
+    await expect(page.locator('#regTable td.moc-opencol').first()).toBeHidden();
+  });
+
+  test('duplicate or odd IDs on import are renumbered or safe, so every change opens', async ({ page }) => {
+    const errors = await open(page, 'moc');
+    await load(page, [{ id: 'MOC-001', title: 'First' }, { id: 'MOC-001', title: 'Second' }, { id: 'A"B', title: 'Quoted' }, { id: '', title: 'Blank' }]);
+    const ids = await page.locator('#regTable tbody tr td:first-child').allTextContents();
+    expect(new Set(ids).size).toBe(4);
+    expect(ids).toContain('MOC-001');
+    for (const t of ['First', 'Second', 'Quoted', 'Blank']) {
+      await page.locator('#regTable tr', { hasText: t }).getByRole('button', { name: /^Open/ }).click();
+      await expect(page.locator('dialog[open]')).toContainText(t);
+      await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('a temporary change that was reviewed but not reversed still needs reversing or making permanent', async ({ page }) => {
+    await open(page, 'moc');
+    const t = (id, end) => live({ id, title: 'Temp ' + id, kind: 'temporary', end, approvals: [ap('Production', 'approved')], review: { worked: 'yes', date: '2026-11-25' } });
+    await load(page, [t('MOC-001', '2026-12-20'), t('MOC-002', '2026-11-28')]);
+    const a = page.locator('#regTable tr', { hasText: 'MOC-001' });
+    await expect(a).toContainText('Reverse it or make it permanent by 20 Dec');
+    await expect(a.locator('.status.bad')).toHaveCount(0);
+    const b = page.locator('#regTable tr', { hasText: 'MOC-002' });
+    await expect(b).toContainText('Reverse it or make it permanent by 28 Nov');
+    await expect(b.locator('.status.bad')).toHaveCount(1);
+  });
+
+  test('Temporary ending soon counts only changes ending from today to 14 days ahead', async ({ page }) => {
+    await open(page, 'moc');
+    const t = (id, end) => live({ id, title: 'Temp ' + id, kind: 'temporary', end, approvals: [ap('Production', 'approved')] });
+    await load(page, [t('MOC-001', '2026-12-01'), t('MOC-002', '2026-12-15'), t('MOC-003', '2026-12-16'), t('MOC-004', '2026-11-30')]);
+    const tile = page.locator('.summary .tile', { hasText: 'Temporary ending soon' });
+    await expect(tile.locator('.val')).toHaveText('2');
+    await expect(tile).toContainText('ending in the next 14 days');
+  });
+
+  test('each approver row has its own labels, and a row with a name but no role is refused', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-005').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit approve' }).click();
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg.getByLabel('Role, row 2')).toHaveValue('Quality');
+    await expect(dlg.getByLabel('Decision, row 4')).toBeVisible();
+    await dlg.getByRole('button', { name: 'Add an approver' }).click();
+    await dlg.getByLabel('Name, row 5').fill('J. Smith');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toBeVisible();
+    await expect(dlg).toContainText('Give the role for each approver');
+    await dlg.getByLabel('Role, row 5').fill('Customer');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('dialog[open]')).toContainText('Customer: Not yet, J. Smith');
   });
 });
 
@@ -683,7 +881,7 @@ test.describe('sending rows to the FMEA', () => {
     await page.getByRole('button', { name: /^Open MOC-005/ }).click();
     const dlg = page.locator('dialog[open]');
     await dlg.getByRole('button', { name: 'Send to the FMEA' }).click();
-    await expect(page.locator('#sentNote')).toContainText('Open the FMEA');
+    await expect(page.locator('dialog[open] .moc-fmea-slot')).toContainText('Open the FMEA');
     await expect(dlg).toContainText('Sent 1 Dec 2026');
     await settle(page, 'sqcdp_handoff_v1');
     const q = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_handoff_v1')));
