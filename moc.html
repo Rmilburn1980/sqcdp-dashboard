@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Management of Change</title>
+<meta name="description" content="A management of change register: raise a change, assess its impact and risk, collect approvals, track pre-start actions and review it after go-live, kept in the browser.">
+<meta property="og:title" content="Management of Change">
+<meta property="og:description" content="A management of change register: raise a change, assess its impact and risk, collect approvals, track pre-start actions and review it after go-live, kept in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rmilburn1980.github.io/sqcdp-dashboard/moc.html">
+<meta property="og:image" content="https://rmilburn1980.github.io/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
+<style>
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:500;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:600;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-700-normal.woff2') format('woff2')}
+/* Same palette as the SQCDP interview evidence dashboard and the portfolio hub */
+:root {
+  color-scheme: dark;
+  --page: #070a1a;
+  --surface: #12143a;
+  --surface-2: #090b24;
+  --ink: #f2f1ff;
+  --ink-2: #bcbbdc;
+  --line: #343a7a;
+  --axis: #4a4f80;
+  --grid: #23285e;
+  --brand: #22d3ee;
+  --violet: #8b5cf6;
+  --label: #7EB8F7;
+  --pc: #22d3ee;             /* pillar colour, set per card */
+  --s: #00E68A; --q: #00D9C0; --c: #FFB800; --d: #B57AF9; --p: #FF3D9A;
+  --miss: #FF8066;
+  --target: #bcbbdc;
+  --good: #10B981;  --good-ink: #34d399;
+  --warn: #F59E0B;  --warn-ink: #fbbf24;
+  --bad:  #EF4444;  --bad-ink: #f87171;
+  --obs:  #7EB8F7;
+  --empty: #1c2050;
+  --focus: #22d3ee;
+  --shadow: 0 12px 32px -20px rgba(124,58,237,.65);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background-color: var(--page); background-image: radial-gradient(900px 520px at 88% -6%, rgba(124,58,237,.34), transparent 70%), radial-gradient(800px 500px at -10% 8%, rgba(34,211,238,.14), transparent 70%); background-repeat: no-repeat; color: var(--ink); font: 14px/1.45 "Special Gothic", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.hubbar { display: block; padding: 10px 20px; background: #11192B; border-bottom: 1px solid #2A3A52; color: #00D9C0; font-size: 14px; font-weight: 600; text-decoration: none; }
+.hubbar:hover { text-decoration: underline; }
+.stripe { height: 4px; background: linear-gradient(90deg, var(--s) 0 20%, var(--q) 20% 40%, var(--c) 40% 60%, var(--d) 60% 80%, var(--p) 80% 100%); }
+.kicker { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin-bottom: 4px; }
+.p-s { --pc: var(--s); } .p-q { --pc: var(--q); } .p-c { --pc: var(--c); } .p-d { --pc: var(--d); } .p-p { --pc: var(--p); }
+a { color: var(--brand); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 16px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 8px 12px; z-index: 10; }
+
+/* Header */
+header.board-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid var(--brand); padding-bottom: 12px; margin-bottom: 16px; }
+header h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: .01em; color: var(--ink); }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); font-size: 14px; }
+.meta b { color: var(--ink); font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; align-items: center; }
+.btn { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--brand); }
+.btn.primary { background-image: linear-gradient(90deg, var(--violet), var(--brand)); border-color: transparent; color: #06061a; font-weight: 700; }
+.btn.small { min-height: 30px; padding: 3px 9px; font-size: 14px; }
+.toolbar .note { color: var(--ink-2); font-size: 14px; margin-left: auto; }
+.banner { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+
+/* Summary letters */
+.letters { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.letter { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, transparent); border-left: 3px solid var(--pc); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; box-shadow: var(--shadow); }
+.letter .L { grid-row: span 2; font-size: 28px; font-weight: 900; line-height: 1; color: var(--pc); background: color-mix(in srgb, var(--pc) 13%, transparent); border-radius: 8px; width: 46px; height: 46px; display: grid; place-items: center; }
+.letter .name { font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; color: var(--ink-2); }
+.letter .val { font-size: 20px; font-weight: 700; }
+.letter .sub { grid-column: 1 / -1; color: var(--ink-2); font-size: 14px; }
+
+/* Pillars */
+.pillars { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, var(--line)); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); min-width: 0; display: flex; flex-direction: column; }
+.card h2 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.card h2 .tag { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: color-mix(in srgb, var(--pc) 13%, transparent); color: var(--pc); font-size: 14px; font-weight: 900; flex: none; }
+.card .head { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.card .desc { color: var(--ink-2); font-size: 14px; margin: 0 0 8px; }
+.span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+.chart-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
+.kpi { text-align: right; min-width: 92px; }
+.kpi .k-label { font-size: 12px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; }
+.kpi .k-val { font-size: 28px; font-weight: 900; color: var(--pc); line-height: 1.1; }
+.kpi .k-sub { font-size: 14px; color: var(--ink-2); }
+.chart { width: 100%; min-height: 170px; position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .baseline { stroke: var(--axis); stroke-width: 1; }
+.chart .target { stroke: var(--target); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+.chart .series { stroke: var(--pc); stroke-width: 2; fill: none; }
+.chart .dot { fill: var(--pc); stroke: var(--surface); stroke-width: 2; }
+.chart .bar { fill: var(--pc); }
+.chart .bar.miss { fill: var(--miss); }
+.chart .hit { fill: transparent; }
+.chart .hit:hover + .bar, .chart .bar.on { opacity: .8; }
+.chart .xhair { stroke: var(--axis); stroke-width: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--ink-2); margin-top: 6px; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.legend i.sw { width: 12px; height: 12px; border-radius: 3px; }
+.legend i.ln { width: 16px; height: 0; border-top: 2px solid var(--pc); }
+.legend i.ln.dash { border-top: 2px dashed var(--target); }
+details.tbl { margin-top: 8px; font-size: 14px; }
+details.tbl summary { color: var(--ink-2); cursor: pointer; }
+.status { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 14px; }
+.status .ic { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 800; }
+.status.good { color: var(--good-ink); } .status.good .ic { background: var(--good); }
+.status.warn { color: var(--warn-ink); } .status.warn .ic { background: var(--warn); color: #0b0b0b; }
+.status.bad { color: var(--bad-ink); } .status.bad .ic { background: var(--bad); }
+
+table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.data th, table.data td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+table.data th { color: var(--ink-2); font-weight: 600; font-size: 12px; }
+table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data tfoot td { font-weight: 700; border-bottom: 0; }
+.scroll-x { overflow-x: auto; }
+
+/* Suggestions */
+.chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
+.chip.new { color: var(--ink-2); } .chip.review { color: var(--label); } .chip.progress { color: var(--warn-ink); }
+.chip.implemented { color: var(--good-ink); } .chip.closed { color: var(--ink-2); background: var(--surface-2); } .chip.rejected { color: var(--bad-ink); }
+
+.about { margin-top: 16px; }
+.about summary { cursor: pointer; font-weight: 700; font-size: 16px; color: var(--brand); padding: 2px 0; }
+.about .cols { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 28px; margin-top: 10px; font-size: 14px; }
+.about h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--label); margin: 6px 0 6px; }
+.about ul, .about ol { margin: 0; padding-left: 20px; }
+.about li { margin-bottom: 6px; }
+.about p { margin: 0 0 8px; }
+@media (max-width: 760px) { .about .cols { grid-template-columns: 1fr; } }
+@media print { .about { display: none; } }
+.related { margin-top: 16px; }
+.related h2 { margin: 0 0 4px; font-size: 16px; }
+.related ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 24px; }
+.related li { font-size: 14px; color: var(--ink-2); }
+.related li a { font-weight: 700; display: inline-block; margin-bottom: 1px; }
+@media print { .related { display: none; } }
+footer { text-align: center; color: var(--ink-2); font-size: 14px; margin: 20px 0 8px; letter-spacing: .06em; }
+footer .motto { font-weight: 700; color: var(--brand); letter-spacing: .14em; text-transform: uppercase; font-size: 12px; }
+
+/* Tooltip */
+#tip { position: fixed; pointer-events: none; background: #191c4d; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 50; display: none; max-width: 240px; }
+#tip .tv { font-weight: 700; font-size: 14px; }
+#tip .tr { display: flex; align-items: center; gap: 6px; }
+#tip .tr i { width: 12px; border-top: 2px solid var(--brand); }
+#tip .tr i.dash { border-top: 2px dashed var(--target); }
+#tip .tl { color: var(--ink-2); }
+
+/* Dialog editor */
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); padding: 0; width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(5,8,20,.7); }
+dialog form { display: flex; flex-direction: column; max-height: calc(100vh - 34px); }
+dialog .d-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+dialog .d-head h3 { margin: 0; font-size: 16px; }
+dialog .d-body { padding: 12px 16px; overflow: auto; }
+dialog .d-foot { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+dialog input, dialog select, dialog textarea { width: 100%; min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
+dialog table.edit { border-collapse: collapse; width: 100%; font-size: 14px; }
+dialog table.edit th { text-align: left; font-size: 14px; color: var(--ink-2); padding: 4px; font-weight: 600; }
+dialog table.edit td { padding: 3px 4px; }
+dialog .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+dialog label.f { display: flex; flex-direction: column; gap: 3px; font-size: 14px; color: var(--ink-2); }
+dialog label.f > * { color: var(--ink); }
+dialog .hint { color: var(--ink-2); font-size: 14px; margin: 0 0 10px; }
+
+
+
+/* Management of change */
+.summary { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); }
+.tile .name { font-weight: 700; text-transform: uppercase; font-size: 11.5px; letter-spacing: .06em; color: var(--ink-2); }
+.tile .val { font-size: 24px; font-weight: 800; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.tile .sub { color: var(--ink-2); font-size: 12px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 12.5px; color: var(--ink-2); margin-bottom: 8px; }
+.filters select { min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); margin-left: 6px; }
+.filters input { accent-color: var(--brand); width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
+table.moc-reg { min-width: 640px; font-size: 14px; }
+table.moc-reg th, table.moc-reg td { vertical-align: top; }
+table.moc-reg thead th { position: sticky; top: 0; background: var(--surface); }
+.moc-risk { font-weight: 800; }
+dialog h4 { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); }
+dialog h4:first-child { margin-top: 0; }
+dialog .wide { grid-column: 1 / -1; }
+@media (max-width: 1100px) { .summary { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (max-width: 640px) { .summary { grid-template-columns: repeat(2, minmax(0,1fr)); } .wrap { padding: 12px 16px; } .toolbar .note { margin-left: 0; } }
+@media print {
+  :root { color-scheme: light; --page:#fff; --surface:#fff; --surface-2:#f6f7fb; --ink:#191919; --ink-2:#555; --line:#ccc; --grid:#e5e5e5; --axis:#999; --label:#1f4f8a; --brand:#0e7490; --target:#555; --empty:#eee; --shadow:none; --good-ink:#006c10; --warn-ink:#8a5a00; --bad-ink:#b3261e; }
+  body { background-image: none; }
+  .hubbar, .stripe, .toolbar, .filters, .btn, .no-print { display: none !important; }
+  .wrap { max-width: none; padding: 0; }
+  table.moc-reg { min-width: 0; font-size: 10px; }
+  .scroll-x { overflow: visible; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+</style>
+<style id="mocHub">
+/* Hub header, File and data menu, 12px minimum text and 44px targets (as on the FMEA page) */
+.hubtop{position:relative;z-index:30;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:10px 20px;background:#0b0e24;border-bottom:1px solid #343a7a}
+.hubtop nav.hublinks{display:flex;flex-wrap:wrap;gap:8px}
+.hubtop .hub{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #454b92;border-radius:8px;color:#22d3ee;text-decoration:none;font-weight:600;font-size:14px}
+.hubtop .hub:hover{border-color:#22d3ee}
+header.board-head .meta.links a{display:inline-flex;align-items:center;min-height:44px}
+:focus-visible{outline:3px solid #ffd27a!important;outline-offset:2px}
+.skip:focus{min-height:44px;display:inline-flex;align-items:center}
+.btn,.btn.small{min-height:44px;min-width:44px}
+.toolbar{position:relative;z-index:20}
+.filemenu{position:relative}
+.filemenu>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;list-style:none}
+.filemenu>summary::-webkit-details-marker{display:none}
+.filemenu>summary::after{content:"\25BE";font-size:12px}
+.filemenu[open]>summary::after{content:"\25B4"}
+.filemenu>summary:hover{border-color:var(--brand)}
+.fm-pop{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:min(380px,calc(100vw - 32px));display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid #454b92;border-radius:12px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.fm-pop .fh{margin:0;color:var(--ink-2);font-size:13px;line-height:1.45}
+.fm-pop hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.fm-pop>.btn{text-align:left;width:100%;justify-content:flex-start}
+.fm-pop label.btn{display:flex;align-items:center;cursor:pointer}
+.fm-pop .btn.danger{color:var(--bad-ink)}
+.fm-pop .msg p{margin:4px 0 8px;color:var(--ink);line-height:1.45}
+.fm-pop .msg .err{color:var(--bad-ink);font-weight:600}
+.fm-pop .msg .btns{display:flex;gap:8px;flex-wrap:wrap}
+.fm-pop .msg:empty{display:none}
+.tile .name{font-size:12px}
+.filters{font-size:14px}
+.filters select{min-height:44px}
+.filters label{display:inline-flex;align-items:center;min-height:44px}
+.about summary{padding:11px 0}
+.related li a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:0}
+dialog input,dialog select{min-height:44px}
+.scroll-x.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+@media (max-width:700px){
+  .filemenu{position:static}
+  .fm-pop{left:0;right:0;width:auto;max-width:380px}
+  .toolbar .note:not(.blocked){display:none}
+}
+@media (max-width:430px){.hubtop{padding:10px 12px}.hubtop .lg{display:none}}
+@media print{.hubtop,.filemenu{display:none!important}.scroll-x.more{-webkit-mask-image:none;mask-image:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the register</a>
+<div class="hubtop no-print"><nav class="hublinks" aria-label="Portfolio"><a class="hub" href="board.html"><span>SQCDP <span class="lg">production </span>board</span></a><a class="hub" href="https://rmilburn1980.github.io/"><span>Back to <span class="lg">portfolio </span>hub</span></a></nav></div>
+<div class="stripe" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="board-head">
+    <div>
+      <div class="kicker">Change control · Example line</div>
+      <h1>Management of Change</h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="meta links no-print"><a href="./">SQCDP interview evidence dashboard</a></div>
+  </header>
+
+  <div class="toolbar" role="toolbar" aria-label="Change register tools">
+    <button class="btn primary" type="button" id="btnAdd">Raise a change</button>
+    <button class="btn" type="button" id="btnMeta">Register details and approvers</button>
+    <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
+    <details class="filemenu" id="fileMenu"><summary>File and data</summary>
+      <div class="fm-pop">
+        <p class="fh">This register is saved only in this browser on this device. Save a backup file to keep a copy you can move or restore.</p>
+        <button class="btn" type="button" id="btnExport">Save a backup (JSON)</button>
+        <label class="btn" for="fileImport">Load a backup</label>
+        <input type="file" id="fileImport" accept="application/json,.json" hidden>
+        <button class="btn" type="button" id="btnCsv">Download the register (CSV)</button>
+        <button class="btn" type="button" id="btnPrint">Print the register</button>
+        <button class="btn" type="button" id="btnBlank">Print a blank change request</button>
+        <hr>
+        <button class="btn danger" type="button" id="btnReset">Replace with the example</button>
+        <div class="msg" id="fMsg" role="status"></div>
+      </div>
+    </details>
+    <span class="note" id="saveNote">Data is saved in this browser only.</span>
+  </div>
+  <div id="banners"></div>
+
+  <main id="main">
+    <section class="summary" aria-label="Register summary" id="summary"></section>
+
+    <div class="pillars">
+      <section class="card span-12" aria-labelledby="h-reg">
+        <div class="head"><h2 id="h-reg"><span class="tag" aria-hidden="true">≡</span>Change register</h2></div>
+        <p class="desc">One row per change. Each change moves through the stages from Raised to Closed, and the register says what the next step is.</p>
+        <div id="reg"></div>
+      </section>
+    </div>
+
+    <details class="card about">
+      <summary>About this page</summary>
+      <div class="cols">
+        <div>
+          <h3>What this is</h3>
+          <p>A management of change (MOC) register for one site, as a single HTML page with no install and no server. A change to a process, machine, material, software or the organisation is raised, assessed for its impact and risk, approved by the people it affects, prepared for, put live and then reviewed to see whether it worked.</p>
+          <ul>
+            <li><b>Stages.</b> Raised, Assessed, Awaiting approval, Approved, Live and Closed. A change that is rejected or withdrawn stops where it is.</li>
+            <li><b>A change moves on when its step is done.</b> It is Assessed once every impact is answered and a risk is chosen, Approved once everyone who must approve has, and Live once the pre-start actions are finished and someone marks it live.</li>
+            <li><b>What's next.</b> Each change shows the one thing holding it up, so the register can be read as a list of jobs.</li>
+            <li><b>Temporary and emergency changes.</b> A temporary change has an end date and must be reversed or made permanent. An emergency change goes live first and is approved after the fact.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Limits</h3>
+          <ul>
+            <li><b>One keeper, browser only.</b> One person keeps the register. It is saved in this browser, with no sign-in, no shared access and no change history.</li>
+            <li><b>Supports your procedure, does not replace it.</b> This page supports the site's own MOC procedure and does not replace it. Keep the controlled records in your quality system and follow its approval rules.</li>
+            <li><b>Illustrative example.</b> The changes it opens with match the example line on the production board. The names, dates and ratings are illustrative.</li>
+          </ul>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <nav class="card related" aria-labelledby="h-related">
+    <h2 id="h-related">Related tools</h2>
+    <p class="desc" style="margin:0">Separate pages. This register works on its own.</p>
+    <ul>
+      <li><a href="fmea.html" style="color:var(--brand)">Process FMEA</a><br>Where the risk of a change to a process is rated and the controls are updated.</li>
+      <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>The daily board for the example line.</li>
+      <li><a href="tool-guide.html" style="color:var(--brand)">Which tool should I use?</a><br>Not sure this is the right tool? Two quick questions point to the page that fits the problem.</li>
+    </ul>
+  </nav>
+
+  <footer>
+    <p>The example data is illustrative. Replace it with your own changes using Raise a change.</p>
+  </footer>
+</div>
+
+<div id="tip" role="status" aria-live="polite"></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" id="dlgForm">
+  <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" formnovalidate aria-label="Close">Close</button></div>
+  <div class="d-body" id="dlgBody"></div>
+  <div class="d-foot" id="dlgFoot"></div>
+</form></dialog>
+
+<script>
+(function () {
+"use strict";
+/* ---------- helpers ---------- */
+function $(s, r) { return (r || document).querySelector(s); }
+function el(tag, attrs, kids) {
+  var n = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    if (k === "text") n.textContent = attrs[k];
+    else if (k === "class") n.className = attrs[k];
+    else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), attrs[k]);
+    else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) n.setAttribute(k, attrs[k]);
+  }
+  (kids || []).forEach(function (c) { if (c !== null && c !== undefined) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return n;
+}
+var SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, text) {
+  var n = document.createElementNS(SVGNS, tag);
+  for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function num(v, d) { var x = parseFloat(v); return isFinite(x) ? x : (d === undefined ? 0 : d); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function parseISO(s) { var p = String(s || "").split("-"); return new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1); }
+function fmtDay(s) { return parseISO(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }); }
+function fmtDate(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""; }
+function fmtShort(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""; }
+function fmtN(n, dp) { return Number(n).toLocaleString("en-GB", { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+
+function banner(text, buttons) {
+  var b = el("div", { class: "banner", role: "alert" }, [el("p", { style: "margin:0 0 6px", text: text })]);
+  var row = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" });
+  (buttons || []).forEach(function (x) { row.appendChild(el("button", { class: "btn small", type: "button", text: x[0], onclick: function () { x[1](b); } })); });
+  b.appendChild(row); $("#banners").appendChild(b); return b;
+}
+function download(text, name, type) {
+  var a = el("a", { href: URL.createObjectURL(new Blob([text], { type: type })), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+
+/* ---------- tooltip ---------- */
+var tip = $("#tip");
+function showTip(evt, rows) {
+  tip.textContent = "";
+  var src = evt.target && evt.target.closest ? evt.target.closest(".card") : null, pc = src ? getComputedStyle(src).getPropertyValue("--pc").trim() : "";
+  rows.forEach(function (r, i) {
+    var line = el("div", { class: i === 0 && r.head ? "tl" : "tr" });
+    if (r.head) line.textContent = r.head;
+    else {
+      if (r.key) line.appendChild(el("i", { class: r.key === "dash" ? "dash" : "", style: (r.color || (r.key === "line" && pc)) ? "border-top-color:" + (r.color || pc) : null }));
+      line.appendChild(el("span", { class: "tv", text: r.value }));
+      line.appendChild(el("span", { class: "tl", text: r.label }));
+    }
+    tip.appendChild(line);
+  });
+  tip.style.display = "block";
+  var x, y;
+  if (evt.clientX !== undefined && evt.type !== "focus") { x = evt.clientX; y = evt.clientY; }
+  else { var r = evt.target.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; }
+  var w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x + 12)) + "px";
+  tip.style.top = Math.max(8, y - h - 12) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+/* ---------- status ---------- */
+function statusEl(level, text) {
+  var sym = level === "good" ? "✓" : level === "warn" ? "!" : "✕";
+  return el("span", { class: "status " + level }, [el("span", { class: "ic", "aria-hidden": "true", text: sym }), text]);
+}
+function vsTarget(actual, target, cautionGap) {
+  if (actual >= target) return "good";
+  return (target - actual) <= (cautionGap || 0) ? "warn" : "bad";
+}
+
+
+var dlg = $("#dlg");
+function openDialog(title, body, onSave, extraFoot) {
+  $("#dlgTitle").textContent = title;
+  var b = $("#dlgBody"); b.textContent = ""; b.appendChild(body);
+  var f = $("#dlgFoot"); f.textContent = "";
+  (extraFoot || []).forEach(function (x) { f.appendChild(x); });
+  f.appendChild(el("button", { class: "btn", type: "submit", value: "cancel", formnovalidate: "formnovalidate", text: "Cancel" }));
+  var sb = el("button", { class: "btn primary", type: "button", text: "Save" });
+  sb.addEventListener("click", function () { if (onSave() !== false) { dlg.close(); commit(); } });
+  f.appendChild(sb);
+  dlg.showModal();
+}
+function field(label, input) { return el("label", { class: "f" }, [label, input]); }
+function inp(type, value, extra) { var a = Object.assign({ type: type, value: value === undefined || value === null ? "" : value }, extra || {}); return el("input", a); }
+
+
+var KEY = "sqcdp_moc_v1";
+
+/* ---------- vocabulary ---------- */
+var TYPES = ["Process", "Equipment", "Material/supplier", "Product/design", "Software/controls", "People/organisation", "Facility"];
+var IMPACTS = [["safety", "Safety"], ["quality", "Quality"], ["delivery", "Delivery"], ["cost", "Cost"], ["people", "People"], ["environment", "Environment"], ["customer", "Customer"], ["compliance", "Compliance"]];
+var STAGE = { raised: "Raised", assessed: "Assessed", await: "Awaiting approval", approved: "Approved", live: "Live", closed: "Closed", rejected: "Rejected", withdrawn: "Withdrawn" };
+var KINDS = [["permanent", "Permanent"], ["temporary", "Temporary"], ["emergency", "Emergency"]];
+var ROLES = ["Production", "Quality", "Engineering/Maintenance", "Health and safety"];
+
+/* ---------- filling in defaults ---------- */
+function str(v) { return v === undefined || v === null ? "" : String(v); }
+function pick(v, list) { return list.indexOf(v) >= 0 ? v : ""; }
+/* Gives a change every field, so an older or partial backup still renders. */
+function normalise(c) {
+  c = c && typeof c === "object" ? c : {};
+  var o = {
+    id: str(c.id), title: str(c.title), desc: str(c.desc), reason: str(c.reason), type: str(c.type), area: str(c.area),
+    kind: pick(c.kind, ["permanent", "temporary", "emergency"]) || "permanent", end: str(c.end),
+    raisedBy: str(c.raisedBy), raised: str(c.raised), owner: str(c.owner), wanted: str(c.wanted),
+    impacts: {}, risk: pick(c.risk, ["H", "M", "L"]), customer: c.customer === true, customerNote: str(c.customerNote), fmeaSent: str(c.fmeaSent),
+    approvals: [], actions: [], check: { by: "", date: "" }, live: str(c.live), withdrawn: str(c.withdrawn), withdrawnWhy: str(c.withdrawnWhy),
+    review: { due: "", worked: "", lessons: "", date: "" }, reversed: str(c.reversed), madePermanent: str(c.madePermanent)
+  };
+  var im = c.impacts && typeof c.impacts === "object" ? c.impacts : {};
+  IMPACTS.forEach(function (p) { var v = im[p[0]] && typeof im[p[0]] === "object" ? im[p[0]] : {}; o.impacts[p[0]] = { a: pick(v.a, ["yes", "no", "unsure"]), note: str(v.note) }; });
+  (Array.isArray(c.approvals) ? c.approvals : []).forEach(function (a) {
+    if (!a || typeof a !== "object") return;
+    o.approvals.push({ role: str(a.role), name: str(a.name), decision: pick(a.decision, ["approved", "conditions", "rejected"]), conditions: str(a.conditions), date: str(a.date) });
+  });
+  (Array.isArray(c.actions) ? c.actions : []).forEach(function (a) {
+    if (!a || typeof a !== "object") return;
+    o.actions.push({ text: str(a.text), owner: str(a.owner), due: str(a.due), pre: a.pre === true, done: str(a.done) });
+  });
+  if (c.check && typeof c.check === "object") o.check = { by: str(c.check.by), date: str(c.check.date) };
+  if (c.review && typeof c.review === "object") o.review = { due: str(c.review.due), worked: pick(c.review.worked, ["yes", "partly", "no"]), lessons: str(c.review.lessons), date: str(c.review.date) };
+  return o;
+}
+function idNumber(id) { var m = /(\d+)\s*$/.exec(str(id)); return m ? parseInt(m[1], 10) : 0; }
+/* Gives the whole register its parts. Returns null if the data is not register data. */
+function normaliseState(d) {
+  if (!d || typeof d !== "object" || !d.meta || typeof d.meta !== "object" || !Array.isArray(d.changes)) return null;
+  var m = d.meta, list = d.changes.filter(function (c) { return c && typeof c === "object"; }).map(normalise);
+  var top = list.reduce(function (n, c) { return Math.max(n, idNumber(c.id)); }, 0);
+  var approvers = Array.isArray(m.approvers) ? m.approvers.map(str).map(function (s) { return s.trim(); }).filter(Boolean) : [];
+  return {
+    version: 1,
+    meta: { site: str(m.site) || "Example plant", keeper: str(m.keeper) || "Quality lead", nextId: Math.max(Math.floor(num(m.nextId, 0)), top + 1), approvers: approvers.length ? approvers : ROLES.slice() },
+    changes: list
+  };
+}
+
+/* ---------- example (the example line from the FMEA page: assembly, press, torque, packing) ---------- */
+function example() {
+  function imp(note, over) {
+    var o = {};
+    IMPACTS.forEach(function (p) { o[p[0]] = { a: "no", note: "" }; });
+    Object.keys(note || {}).forEach(function (k) { o[k] = { a: note[k][0], note: note[k][1] }; });
+    return o;
+  }
+  function ap(role, name, decision, date, conditions) { return { role: role, name: name, decision: decision || "", conditions: conditions || "", date: date || "" }; }
+  function act(text, owner, due, pre, done) { return { text: text, owner: owner, due: due, pre: pre, done: done || "" }; }
+  var changes = [
+    { id: "MOC-001", title: "Remove the second visual check at packing", desc: "Stop the second operator checking the label and count by eye at packing, as the in-line scan and check-weigher already cover both.",
+      reason: "Save one operator per shift and remove a check that adds little", type: "Process", area: "Packing", kind: "permanent", raisedBy: "A. Brennan", raised: "2026-09-21", owner: "A. Brennan", wanted: "2026-10-12",
+      impacts: imp({ quality: ["unsure", "The scan does not catch a damaged carton"], cost: ["yes", "One operator per shift saved"], people: ["yes", "One role moves to the press line"] }), risk: "M",
+      approvals: [ap("Production", "D. Okafor", "approved", "2026-09-29"), ap("Quality", "S. Whitfield", "rejected", "2026-10-02", "The final audit found two damaged cartons in the last month that only the visual check caught. Keep it until the damage is designed out.")] },
+    { id: "MOC-002", title: "Change the gauge supplier for final inspection", desc: "Buy the final inspection depth gauges and masters from a new supplier with calibration included.",
+      reason: "The current supplier's lead time for calibration has reached 5 weeks", type: "Material/supplier", area: "Final inspection", kind: "permanent", raisedBy: "S. Whitfield", raised: "2026-08-17", owner: "S. Whitfield", wanted: "2026-09-14",
+      impacts: imp({ quality: ["yes", "Gauge repeatability to be proved on the new gauges"], delivery: ["yes", "Calibration turn-round improves"], cost: ["yes", "Unit price 8% lower"] }), risk: "L",
+      approvals: [ap("Production", "D. Okafor", "approved", "2026-08-28"), ap("Quality", "S. Whitfield", "approved", "2026-08-28"), ap("Engineering/Maintenance", "M. Lindqvist", "approved", "2026-08-31"), ap("Health and safety", "R. Adeyemi", "approved", "2026-09-01")],
+      actions: [act("Run a gauge R&R on the new gauges", "S. Whitfield", "2026-09-10", true, "2026-09-09"), act("Add the new gauges to the calibration plan", "M. Lindqvist", "2026-09-11", true, "2026-09-11")],
+      check: { by: "S. Whitfield", date: "2026-09-14" }, live: "2026-09-15", review: { due: "2026-10-15", worked: "yes", lessons: "Gauge R&R was 9% of tolerance. Calibration now comes back in 6 days.", date: "2026-10-20" } },
+    { id: "MOC-003", title: "Move from 3 shifts to 2 long shifts on line 2", desc: "Replace the 3 eight-hour shifts on line 2 with 2 twelve-hour shifts, with the same weekly hours.",
+      reason: "Cut the number of handovers and the cost of the night shift premium", type: "People/organisation", area: "Line 2", kind: "permanent", raisedBy: "D. Okafor", raised: "2026-11-02", owner: "D. Okafor", wanted: "2027-01-18",
+      impacts: imp({ safety: ["unsure", "Fatigue on the last two hours of a long shift"], quality: ["unsure", "Torque and press checks must still be done late in the shift"], delivery: ["no", "Same weekly output"], cost: ["yes", "Night premium reduced"], people: ["yes", "Changes everyone's pattern; needs consultation"], compliance: ["yes", "Working-time rules and rest breaks"] }), risk: "M" },
+    { id: "MOC-004", title: "PLC software update on the press line guarding", desc: "Load the supplier's patch to the press line safety PLC to stop nuisance trips of the light curtain.",
+      reason: "The press stopped 14 times last week on false trips, and operators have started to bypass the curtain", type: "Software/controls", area: "Press line", kind: "emergency", raisedBy: "M. Lindqvist", raised: "2026-11-26", owner: "M. Lindqvist", wanted: "2026-11-27",
+      impacts: imp({ safety: ["yes", "Guarding logic changed; function test needed"], quality: ["no", ""], delivery: ["yes", "Fewer stoppages"], compliance: ["yes", "Safety function must be re-validated"] }), risk: "H",
+      approvals: [ap("Production", "D. Okafor", "approved", "2026-11-27"), ap("Health and safety", "R. Adeyemi", "")],
+      actions: [act("Function test the light curtain with the test piece", "M. Lindqvist", "2026-11-27", false, "2026-11-27")], check: { by: "M. Lindqvist", date: "2026-11-27" }, live: "2026-11-27" },
+    { id: "MOC-005", title: "Press 2 die change to the new tool design", desc: "Fit the new die with a wider strip guide to the number 2 press for the bearing-seating operation.",
+      reason: "The old guide wears and jams the strip, which caused the under-pressed bearings", type: "Equipment", area: "Press line", kind: "permanent", raisedBy: "M. Lindqvist", raised: "2026-11-09", owner: "M. Lindqvist", wanted: "2026-12-14",
+      impacts: imp({ safety: ["yes", "New guard fitted around the die"], quality: ["yes", "Press depth must be re-proved on the first parts"], delivery: ["yes", "4 hours of downtime to change"], cost: ["yes", "Tool cost approved in the budget"] }), risk: "H",
+      approvals: [ap("Production", "D. Okafor", "approved", "2026-11-18"), ap("Quality", "S. Whitfield", "approved", "2026-11-20"), ap("Engineering/Maintenance", "M. Lindqvist", ""), ap("Health and safety", "R. Adeyemi", "")],
+      actions: [act("Update the press PM checklist for the new guide", "M. Lindqvist", "2026-12-10", true), act("Prove the press depth on the first 50 parts", "S. Whitfield", "2026-12-14", true)] },
+    { id: "MOC-006", title: "New torque tool supplier for the assembly line", desc: "Change the four electric torque drivers at station 3 to a new supplier's model, with the same torque range.",
+      reason: "The current drivers' clutches drift, which caused the under-torqued joints", type: "Equipment", area: "Assembly line", kind: "permanent", raisedBy: "S. Whitfield", raised: "2026-10-26", owner: "S. Whitfield", wanted: "2026-12-07",
+      impacts: imp({ safety: ["no", "Lighter tool; less strain"], quality: ["yes", "Joint torque proved to 9.0 ± 0.5 Nm"], delivery: ["no", ""], cost: ["yes", "Higher unit price, lower rework"], people: ["yes", "Training on all 3 shifts"], customer: ["yes", "A tool change at a customer-approved station"], compliance: ["no", ""] }), risk: "H",
+      customer: true, customerNote: "The customer needs a PPAP resubmission for the torque process before the first shipment from the new tools.",
+      approvals: [ap("Production", "D. Okafor", "approved", "2026-11-12"), ap("Quality", "S. Whitfield", "conditions", "2026-11-13", "PPAP resubmitted and torque capability proved before the first shipment."), ap("Engineering/Maintenance", "M. Lindqvist", "approved", "2026-11-13"), ap("Health and safety", "R. Adeyemi", "approved", "2026-11-16"), ap("Customer", "Customer quality engineer", "approved", "2026-11-24")],
+      actions: [act("Train operators on all 3 shifts", "D. Okafor", "2026-11-25", true), act("Add the new tools to the calibration plan", "M. Lindqvist", "2026-12-04", true), act("Update work instructions WI-31 to WI-33", "S. Whitfield", "2026-11-20", true, "2026-11-19"), act("Update PFMEA and control plan", "S. Whitfield", "2026-11-23", true, "2026-11-23"), act("Tell the customer the shipment date", "S. Whitfield", "2026-12-10", false)] },
+    { id: "MOC-007", title: "Temporary manual torque check while the station 4 sensor is replaced", desc: "Check the torque of every joint by hand with a click wrench at station 4 until the new angle sensor is fitted.",
+      reason: "The angle sensor failed and the replacement is on a 3-week lead time", type: "Process", area: "Assembly line", kind: "temporary", end: "2026-11-28", raisedBy: "S. Whitfield", raised: "2026-11-05", owner: "S. Whitfield", wanted: "2026-11-10",
+      impacts: imp({ quality: ["yes", "Every joint is checked"], delivery: ["yes", "Adds 6 seconds a part"], people: ["yes", "One operator moves to checking"] }), risk: "M",
+      approvals: [ap("Production", "D. Okafor", "approved", "2026-11-07"), ap("Quality", "S. Whitfield", "approved", "2026-11-07"), ap("Engineering/Maintenance", "M. Lindqvist", "approved", "2026-11-07"), ap("Health and safety", "R. Adeyemi", "approved", "2026-11-08")],
+      actions: [act("Brief all shifts on the manual check", "D. Okafor", "2026-11-09", true, "2026-11-09")], check: { by: "S. Whitfield", date: "2026-11-10" }, live: "2026-11-10" },
+    { id: "MOC-008", title: "Add a second label printer at packing", desc: "", reason: "A single printer is a single point of failure for shipping labels", type: "Equipment", area: "", kind: "permanent", raisedBy: "", raised: "2026-11-30", owner: "A. Brennan", wanted: "2027-01-11" }
+  ];
+  return {
+    version: 1,
+    meta: { site: "Example plant", keeper: "Quality lead", nextId: 9, approvers: ROLES.slice() },
+    changes: changes.map(normalise)
+  };
+}
+
+/* ---------- storage ---------- */
+var S, storageOK = true;
+function load() {
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
+  if (raw === null) return example();
+  try {
+    var d = normaliseState(JSON.parse(raw));
+    if (d) return d;
+    throw new Error("bad shape");
+  } catch (e) {
+    try { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } catch (e2) {}
+    setTimeout(function () {
+      banner("The change register saved in this browser could not be read, so the example is shown instead. A copy of the unreadable data has been kept and nothing has been saved over it.", [
+        ["Download the unreadable copy", function () { download(raw, "moc-unreadable.txt", "text/plain"); }],
+        ["Dismiss", function (b) { b.remove(); }]]);
+    });
+    return example();
+  }
+}
+
+function save() {
+  if (!storageOK) return;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); $("#saveNote").textContent = "Saved in this browser at " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + "."; }
+  catch (e) { $("#saveNote").textContent = "Could not save in this browser (storage full or blocked). Export your data to keep it."; }
+}
+
+/* ---------- render ---------- */
+function today() { return iso(new Date()); }
+function render() {
+  var M = S.meta;
+  document.title = "Management of Change – " + (M.site || "");
+  var meta = $("#meta"); meta.textContent = "";
+  [["Site", M.site], ["Keeper", M.keeper]].forEach(function (p) { if (p[1]) meta.appendChild(el("span", null, [p[0] + ": ", el("b", { text: p[1] })])); });
+  renderSummary();
+  renderRegister();
+}
+/* Stub: Task 3 fills in the summary tiles. */
+function renderSummary() { $("#summary").textContent = ""; }
+/* Stub: Task 3 replaces this with the full register, filters and detail. It lists the changes so the page is not empty. */
+function renderRegister() {
+  var box = $("#reg"); box.textContent = "";
+  var t = el("table", { class: "data moc-reg", id: "regTable" }, [el("caption", { class: "skip", text: "Change register" }),
+    el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "ID" }), el("th", { scope: "col", text: "Change" })])])]);
+  var tb = el("tbody");
+  S.changes.forEach(function (c) { tb.appendChild(el("tr", null, [el("td", { text: c.id }), el("td", { text: c.title })])); });
+  t.appendChild(tb);
+  box.appendChild(el("div", { class: "scroll-x", tabindex: "0", "aria-label": "Change register, scrolls sideways" }, [t]));
+}
+
+/* ---------- raise a change ---------- */
+function textarea(value) { var t = el("textarea", { rows: "3" }); t.value = value || ""; return t; }
+function raiseChange() {
+  var I = {}, f = el("div", { class: "fields" });
+  I.title = inp("text", "", { required: "required", maxlength: "120" });
+  f.appendChild(el("label", { class: "f wide" }, ["Title", I.title]));
+  I.desc = textarea(""); f.appendChild(el("label", { class: "f wide" }, ["What is changing", I.desc]));
+  I.reason = textarea(""); I.reason.required = true; f.appendChild(el("label", { class: "f wide" }, ["Reason for the change", I.reason]));
+  I.type = el("select", { required: "required" }, [el("option", { value: "", text: "Choose a type" })].concat(TYPES.map(function (t) { return el("option", { value: t, text: t }); })));
+  f.appendChild(field("Type", I.type));
+  I.area = inp("text", ""); f.appendChild(field("Area or line", I.area));
+  I.kind = el("select", null, KINDS.map(function (k) { return el("option", { value: k[0], text: k[1] }); }));
+  f.appendChild(field("Kind of change", I.kind));
+  I.end = inp("date", ""); f.appendChild(field("End date (temporary changes)", I.end));
+  I.raisedBy = inp("text", ""); f.appendChild(field("Raised by", I.raisedBy));
+  I.owner = inp("text", "", { required: "required" }); f.appendChild(field("Owner", I.owner));
+  I.wanted = inp("date", "", { required: "required" }); f.appendChild(field("Wanted live by", I.wanted));
+  var body = el("div", null, [el("p", { class: "hint", text: "Say what is changing and why. The impact and risk are assessed after the change is raised." }), f]);
+  openDialog("Raise a change", body, function () {
+    I.end.setCustomValidity(I.kind.value === "temporary" && !I.end.value ? "Give the end date of the temporary change." : "");
+    var order = ["title", "type", "reason", "owner", "wanted", "end"];
+    for (var i = 0; i < order.length; i++) { var x = I[order[i]]; if (!x.checkValidity()) { x.reportValidity(); return false; } }
+    var c = { id: "MOC-" + String(S.meta.nextId).padStart(3, "0"), title: I.title.value.trim(), desc: I.desc.value.trim(), reason: I.reason.value.trim(), type: I.type.value, area: I.area.value.trim(),
+      kind: I.kind.value, end: I.kind.value === "temporary" ? I.end.value : "", raisedBy: I.raisedBy.value.trim(), raised: today(), owner: I.owner.value.trim(), wanted: I.wanted.value };
+    S.meta.nextId++;
+    S.changes.push(normalise(c));
+  });
+}
+function editMeta() {
+  var M = S.meta, I = {}, f = el("div", { class: "fields" });
+  I.site = inp("text", M.site); f.appendChild(field("Site", I.site));
+  I.keeper = inp("text", M.keeper); f.appendChild(field("Keeper of the register", I.keeper));
+  I.approvers = textarea(M.approvers.join("\n")); f.appendChild(el("label", { class: "f wide" }, ["Who must approve (one per line)", I.approvers]));
+  var body = el("div", null, [el("p", { class: "hint", text: "The approvers are the roles asked to approve a change. Changes already in the register keep the approvers they were given." }), f]);
+  openDialog("Register details and approvers", body, function () {
+    M.site = I.site.value.trim(); M.keeper = I.keeper.value.trim();
+    var list = I.approvers.value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    M.approvers = list.length ? list : ROLES.slice();
+  });
+}
+
+function commit() { remember(); save(); render(); }
+/* Undo: the last 20 saved states, in memory only. A change that only moves a selection is not counted. */
+var UNDO = [], LAST = null;
+function snapshot() { return { full: JSON.stringify(S), key: JSON.stringify(S, function (k, v) { return k === "sel" ? undefined : v; }) }; }
+function syncUndo() { var b = $("#btnUndo"); if (b) { b.disabled = !UNDO.length; b.title = UNDO.length ? "Undo the last change (Ctrl+Z)" : "Nothing to undo"; } }
+function remember() {
+  var now = snapshot();
+  if (LAST && LAST.key !== now.key) { UNDO.push(LAST); if (UNDO.length > 20) UNDO.shift(); }
+  LAST = now; syncUndo();
+}
+function undo() {
+  if (!UNDO.length) return;
+  var prev = UNDO.pop(); S = JSON.parse(prev.full); LAST = prev; syncUndo(); save(); render();
+  var b = document.getElementById("undoNote"); if (b) b.remove();
+  b = banner("Undone. " + (UNDO.length ? UNDO.length + " more change" + (UNDO.length === 1 ? "" : "s") + " can be undone." : "Nothing more to undo."), [["Dismiss", function (x) { x.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+}
+/* Accept imported data only if it renders: otherwise put the old data back and save nothing. */
+function accept(d) {
+  var old = S; S = d;
+  try { render(); } catch (e) { S = old; render(); throw e; }
+  remember(); save();
+}
+/* First render. If the data saved in this browser cannot be shown, keep a copy of it and show the example. */
+function startUp() {
+  var u = $("#btnUndo"); if (u) u.addEventListener("click", undo);
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === "z" || e.key === "Z") && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable && !document.querySelector("dialog[open]")) { e.preventDefault(); undo(); }
+  });
+  try { render(); LAST = snapshot(); syncUndo(); return; } catch (e) {}
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); if (raw !== null) { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } } catch (e2) {}
+  S = example(); render(); LAST = snapshot(); syncUndo();
+  banner("The data saved in this browser could not be shown, so the example is shown instead. A copy of it has been kept and nothing has been saved over it.", [
+    ["Download the copy", function () { download(raw || "", "unreadable-data.json", "application/json"); }],
+    ["Dismiss", function (b) { b.remove(); }]]);
+}
+
+/* ---------- CSV ---------- */
+function csv() {
+  var head = ["ID", "Title", "Type", "Area", "Kind", "End date", "Raised by", "Raised", "Owner", "Wanted live by", "Risk", "Live", "Reason"];
+  function q(v) { v = v === undefined || v === null ? "" : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  var lines = [head.map(q).join(",")];
+  S.changes.forEach(function (c) { lines.push([c.id, c.title, c.type, c.area, c.kind, c.end, c.raisedBy, c.raised, c.owner, c.wanted, c.risk, c.live, c.reason].map(q).join(",")); });
+  return "\ufeff" + lines.join("\r\n");
+}
+
+/* ---------- toolbar ---------- */
+$("#btnMeta").addEventListener("click", editMeta);
+$("#btnAdd").addEventListener("click", raiseChange);
+$("#btnExport").addEventListener("click", function () { backup(); fsay("Backup saved to your downloads."); });
+$("#btnCsv").addEventListener("click", function () { download(csv(), "moc-register-" + iso(new Date()) + ".csv", "text/csv"); });
+$("#fileImport").addEventListener("change", function () {
+  var f = this.files[0]; if (!f) return; var input = this;
+  f.text().then(function (txt) {
+    var d = null;
+    try { d = normaliseState(JSON.parse(txt)); } catch (e) { d = null; }
+    input.value = "";
+    if (!d) { fsay("That file is not change register data exported from this page, so nothing was changed.", true); return; }
+    function go() {
+      try { accept(d); } catch (e2) { fsay("That file could not be shown, so nothing was changed.", true); return; }
+      $("#fileMenu").open = false; undoBar("Loaded “" + f.name + "”." + (mine ? " Your register was saved as a backup first." : ""));
+    }
+    var mine = ownWork();
+    if (!mine) { go(); return; }
+    askInMenu("Replace this register with “" + f.name + "”? Your current register is saved as a backup first, and Undo puts it back.", "Replace", function () { backup(); go(); });
+  });
+});
+$("#btnPrint").addEventListener("click", function () { window.print(); });
+/* Stub: Task 5 adds the blank change request form. */
+$("#btnBlank").addEventListener("click", function () { fsay("The blank change request is not available yet."); });
+$("#btnReset").addEventListener("click", function () {
+  if (!ownWork()) { fsay("This is already the example."); return; }
+  askInMenu("Replace this register with the example? Your register is saved as a backup first, and Undo puts it back.", "Replace with the example", function () {
+    backup(); S = example(); commit(); $("#fileMenu").open = false; undoBar("Replaced with the example. Your register was saved as a backup first.");
+  }, $("#btnReset"));
+});
+/* File and data menu: messages and questions show inside the menu; Escape or a click outside closes it. */
+function ownWork() { return JSON.stringify(S) !== JSON.stringify(example()); }
+function backup() { download(JSON.stringify(S, null, 2), "moc-register-" + iso(new Date()) + ".json", "application/json"); }
+function fsay(t, err) {
+  var m = $("#fMsg"); m.textContent = "";
+  var p = el("p", { class: err ? "err" : "", text: t }); if (err) p.setAttribute("role", "alert");
+  m.appendChild(p); $("#fileMenu").open = true;
+}
+function askInMenu(text, okLabel, fn, back) {
+  var m = $("#fMsg"); m.textContent = ""; $("#fileMenu").open = true;
+  var ok = el("button", { class: "btn primary", type: "button", text: okLabel, onclick: function () { m.textContent = ""; fn(); } });
+  var no = el("button", { class: "btn", type: "button", text: "Cancel", onclick: function () { m.textContent = ""; if (back) back.focus(); } });
+  m.appendChild(el("p", { text: text })); m.appendChild(el("div", { class: "btns" }, [ok, no])); ok.focus();
+}
+function undoBar(text) {
+  var old = document.getElementById("undoNote"); if (old) old.remove();
+  var b = banner(text, [["Undo", function (bb) { bb.remove(); undo(); }], ["Dismiss", function (bb) { bb.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+  var u = b.querySelector("button"); if (u) u.focus({ preventScroll: true });
+}
+(function () {
+  var fm = $("#fileMenu");
+  fm.addEventListener("toggle", function () { if (!fm.open) $("#fMsg").textContent = ""; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && fm.open) { fm.open = false; fm.querySelector("summary").focus(); } });
+  document.addEventListener("click", function (e) { if (e.isTrusted && fm.open && !fm.contains(e.target)) fm.open = false; }, true);
+})();
+window.addEventListener("storage", function (e) {
+  if (e.key !== KEY || document.getElementById("tabWarn")) return;
+  var b = banner("This register was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
+  b.id = "tabWarn";
+});
+
+/* ---------- start ---------- */
+S = load();
+if (!storageOK) { $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use File and data, Save a backup, to keep them."; $("#saveNote").classList.add("blocked"); }
+startUp();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
+
+})();
+</script>
+</body>
+</html>

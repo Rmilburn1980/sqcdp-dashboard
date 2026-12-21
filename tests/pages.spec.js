@@ -9,7 +9,7 @@ const { pathToFileURL } = require('url');
 
 const ROOT = path.resolve(__dirname, '..');
 const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic'];
-const EDITABLE = ['board', ...TOOLS];
+const EDITABLE = ['board', ...TOOLS, 'moc'];
 const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me'];
 // The example data is dated around late 2026; freeze the clock there so
 // "overdue" and "days safe" figures do not drift as real time passes.
@@ -129,6 +129,17 @@ for (const name of EDITABLE) {
     });
   });
 }
+
+test.describe('moc.html', () => {
+  test('fills in missing parts of an older backup instead of refusing it', async ({ page }) => {
+    const errors = await open(page, 'moc');
+    const old = { version: 1, meta: {}, changes: [{ id: 'MOC-001', title: 'Old change', kind: 'permanent' }] };
+    await page.locator('#fileImport').setInputFiles({ name: 'old.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
+    await expect(page.locator('#reg')).toContainText('Old change');
+    await expect(page.locator('#reg')).toContainText('Assess the impact and risk');
+    expect(errors).toEqual([]);
+  });
+});
 
 test.describe('Related tools', () => {
   for (const name of ['board', ...TOOLS]) {
