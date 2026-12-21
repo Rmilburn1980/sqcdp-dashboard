@@ -182,6 +182,23 @@ dialog .hint { color: var(--ink-2); font-size: 14px; margin: 0 0 10px; }
 .tile .name { font-weight: 700; text-transform: uppercase; font-size: 11.5px; letter-spacing: .06em; color: var(--ink-2); }
 .tile .val { font-size: 24px; font-weight: 800; margin: 2px 0; font-variant-numeric: tabular-nums; }
 .tile .sub { color: var(--ink-2); font-size: 12px; }
+.summary button.tile { font: inherit; color: inherit; text-align: left; width: 100%; min-height: 44px; cursor: pointer; display: block; }
+.summary button.tile:hover { border-color: var(--brand); }
+.summary button.tile[aria-pressed="true"] { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 14%, var(--surface)); }
+.summary .tile span { display: block; }
+.viewtog { display: inline-flex; gap: 8px; margin-left: auto; }
+.viewtog .btn[aria-pressed="true"] { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 20%, var(--surface)); font-weight: 700; }
+.moc-showing { margin: 0 0 8px; color: var(--ink); font-size: 14px; }
+.moc-grp { margin-bottom: 14px; }
+.moc-grp h3 { margin: 10px 0 6px; font-size: 14px; color: var(--ink-2); }
+.moc-norisk { color: var(--ink-2); }
+.moc-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.moc-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface-2); display: grid; gap: 6px; font-size: 14px; }
+.moc-card .mc-top { display: flex; justify-content: space-between; gap: 8px; }
+.moc-card .mc-stage { color: var(--ink-2); }
+.moc-card .mc-title { font-weight: 600; overflow-wrap: anywhere; }
+.moc-card .mc-meta { color: var(--ink-2); }
+.moc-card .btn { justify-self: start; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 12.5px; color: var(--ink-2); margin-bottom: 8px; }
 .filters select { min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); margin-left: 6px; }
 .filters input { accent-color: var(--brand); width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
@@ -200,6 +217,7 @@ dialog .wide { grid-column: 1 / -1; }
   .hubbar, .stripe, .toolbar, .filters, .btn, .no-print { display: none !important; }
   .wrap { max-width: none; padding: 0; }
   table.moc-reg { min-width: 0; font-size: 10px; }
+  .viewtog, .moc-showing { display: none !important; }
   .scroll-x { overflow: visible; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
@@ -290,7 +308,7 @@ dialog input,dialog select{min-height:44px}
 
     <div class="pillars">
       <section class="card span-12" aria-labelledby="h-reg">
-        <div class="head"><h2 id="h-reg"><span class="tag" aria-hidden="true">≡</span>Change register</h2></div>
+        <div class="head"><h2 id="h-reg"><span class="tag" aria-hidden="true">≡</span>Change register</h2><button class="btn small" type="button" data-csv="regTable" aria-label="Download the register as CSV">CSV</button></div>
         <p class="desc">One row per change. Each change moves through the stages from Raised to Closed, and the register says what the next step is.</p>
         <div id="reg"></div>
       </section>
@@ -580,11 +598,9 @@ function render() {
   document.title = "Management of Change – " + (M.site || "");
   var meta = $("#meta"); meta.textContent = "";
   [["Site", M.site], ["Keeper", M.keeper]].forEach(function (p) { if (p[1]) meta.appendChild(el("span", null, [p[0] + ": ", el("b", { text: p[1] })])); });
-  renderSummary();
+  withFocus(renderSummary);
   renderRegister();
 }
-/* Stub: Task 3 fills in the summary tiles. */
-function renderSummary() { $("#summary").textContent = ""; }
 /* ---------- stages ---------- */
 function addDays(s, n) { var d = parseISO(s); d.setDate(d.getDate() + n); return iso(d); }
 function stageOf(c) {
@@ -656,19 +672,120 @@ function goLiveMissing(c) {
   return out;
 }
 
-/* Minimal for now: Task 3 replaces this with the full register, filters and detail. */
-function renderRegister() {
-  var box = $("#reg"); box.textContent = "";
-  var t = el("table", { class: "data moc-reg", id: "regTable" }, [el("caption", { class: "skip", text: "Change register" }),
-    el("thead", null, [el("tr", null, ["ID", "Change", "Stage", "What\u2019s next"].map(function (h) { return el("th", { scope: "col", text: h }); }))])]);
-  var tb = el("tbody"), now = new Date();
-  S.changes.forEach(function (c) {
-    var n = nextStep(c, now), cell = el("td");
-    cell.appendChild(n.late ? statusEl("bad", n.text) : document.createTextNode(n.text));
-    tb.appendChild(el("tr", null, [el("td", { text: c.id }), el("td", { text: c.title }), el("td", { text: STAGE[stageOf(c)] }), cell]));
+/* ---------- summary tiles, register, filters ---------- */
+/* View and filters are screen state only: they are never saved and never counted as an Undo step. */
+var VIEW = "list";
+var FILTER = { tile: "", type: "", flagged: false };
+var RISK = { H: "High", M: "Medium", L: "Low" };
+function liveEmergencyUnapproved(c) { return stageOf(c) === "live" && c.kind === "emergency" && !(c.approvals.length && c.approvals.every(given)); }
+var TILES = [
+  ["open", "Open changes", "raised up to live", function (c) { return ["raised", "assessed", "await", "approved", "live"].indexOf(stageOf(c)) >= 0; }],
+  ["await", "Awaiting approval", "approvals not all given", function (c) { return stageOf(c) === "await" || liveEmergencyUnapproved(c); }],
+  ["overdue", "Overdue", "next step is past its date", function (c) { return nextStep(c, new Date()).late; }],
+  ["temp", "Temporary ending soon", "ending within 14 days", function (c) {
+    return c.kind === "temporary" && stageOf(c) === "live" && !c.reversed && !c.madePermanent && !!c.end && c.end <= addDays(today(), 14);
+  }],
+  ["closed", "Closed in 90 days", "reviewed in the last 90 days", function (c) { return stageOf(c) === "closed" && c.review.date >= addDays(today(), -90); }]
+];
+function tileDef(k) { for (var i = 0; i < TILES.length; i++) if (TILES[i][0] === k) return TILES[i]; return null; }
+/* Late first, then by the date the next step is due, then by ID. */
+function registerOrder(list) {
+  var now = new Date();
+  return list.map(function (c) { return { c: c, n: nextStep(c, now) }; }).sort(function (x, y) {
+    if (x.n.late !== y.n.late) return x.n.late ? -1 : 1;
+    var dx = x.n.due || "9999-99-99", dy = y.n.due || "9999-99-99";
+    if (dx !== dy) return dx < dy ? -1 : 1;
+    return x.c.id < y.c.id ? -1 : x.c.id > y.c.id ? 1 : 0;
   });
-  t.appendChild(tb);
-  box.appendChild(el("div", { class: "scroll-x", tabindex: "0", "aria-label": "Change register, scrolls sideways" }, [t]));
+}
+function visibleChanges() {
+  var t = FILTER.tile ? tileDef(FILTER.tile)[3] : null, now = new Date();
+  return registerOrder(S.changes).filter(function (r) {
+    return (!t || t(r.c)) && (!FILTER.type || r.c.type === FILTER.type) && (!FILTER.flagged || r.n.late);
+  });
+}
+function setFilter(fn) { fn(); render(); }
+function isPhone() { return window.matchMedia && window.matchMedia("(max-width: 700px)").matches; }
+function keyed(node, key) { node.setAttribute("data-key", key); return node; }
+function withFocus(fn) {
+  var a = document.activeElement, k = a && a.getAttribute && a.getAttribute("data-key");
+  fn();
+  if (k) { var n = document.querySelector('[data-key="' + k + '"]'); if (n) n.focus({ preventScroll: true }); }
+}
+function renderSummary() {
+  var box = $("#summary"); box.textContent = "";
+  TILES.forEach(function (d) {
+    var n = S.changes.filter(d[3]).length, on = FILTER.tile === d[0];
+    var b = el("button", { type: "button", class: "tile", "aria-pressed": on ? "true" : "false" }, [
+      el("span", { class: "name", text: d[1] }), el("span", { class: "val", text: String(n) }), el("span", { class: "sub", text: d[2] })]);
+    b.addEventListener("click", function () { setFilter(function () { FILTER.tile = on ? "" : d[0]; }); });
+    box.appendChild(keyed(b, "tile-" + d[0]));
+  });
+}
+function riskEl(c) { return c.risk ? el("b", { class: "moc-risk", text: RISK[c.risk] }) : el("span", { class: "moc-norisk", text: "Not rated" }); }
+function nextEl(n) { return n.late ? statusEl("bad", n.text) : document.createTextNode(n.text); }
+function openBtn(c) {
+  var b = el("button", { type: "button", class: "btn small", "data-open": c.id, "aria-label": "Open " + c.id + ": " + c.title, text: "Open" });
+  return keyed(b, "open-" + c.id);
+}
+var REG_COLS = ["ID", "Change", "Type", "Kind", "Risk", "Stage", "Owner", "What\u2019s next", "Open"];
+function regRow(r) {
+  var c = r.c;
+  return el("tr", null, [el("td", { text: c.id }), el("td", { text: c.title }), el("td", { text: c.type }), el("td", { text: kindLabel(c.kind) }),
+    el("td", null, [riskEl(c)]), el("td", { text: STAGE[stageOf(c)] }), el("td", { text: c.owner }), el("td", null, [nextEl(r.n)]), el("td", null, [openBtn(c)])]);
+}
+function kindLabel(k) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i][0] === k) return KINDS[i][1]; return k; }
+function regTable(rows, id) {
+  var t = el("table", { class: "data moc-reg" }, [el("caption", { class: "skip", text: "Change register" }),
+    el("thead", null, [el("tr", null, REG_COLS.map(function (h) { return el("th", { scope: "col", text: h }); }))])]);
+  if (id) t.id = id;
+  var tb = el("tbody"); rows.forEach(function (r) { tb.appendChild(regRow(r)); }); t.appendChild(tb);
+  return el("div", { class: "scroll-x", tabindex: "0", "aria-label": "Change register, scrolls sideways" }, [t]);
+}
+function regCards(rows) {
+  var ol = el("ol", { class: "moc-cards" });
+  rows.forEach(function (r) {
+    var c = r.c;
+    ol.appendChild(el("li", { class: "moc-card" }, [
+      el("div", { class: "mc-top" }, [el("b", { text: c.id }), el("span", { class: "mc-stage", text: STAGE[stageOf(c)] })]),
+      el("div", { class: "mc-title", text: c.title }),
+      el("div", { class: "mc-meta" }, ["Risk: ", riskEl(c), " \u00b7 " + kindLabel(c.kind) + (c.type ? " \u00b7 " + c.type : "") + (c.owner ? " \u00b7 " + c.owner : "")]),
+      el("div", { class: "mc-next" }, [nextEl(r.n)]),
+      openBtn(c)]));
+  });
+  return ol;
+}
+function regBody(rows, id) { return isPhone() ? regCards(rows) : regTable(rows, id); }
+function renderRegister() {
+  withFocus(function () {
+    var box = $("#reg"); box.textContent = "";
+    var rows = visibleChanges();
+    var tog = el("div", { class: "viewtog", role: "group", "aria-label": "View" }, [["list", "List"], ["stage", "Group by stage"]].map(function (v) {
+      var b = el("button", { type: "button", class: "btn small", "aria-pressed": VIEW === v[0] ? "true" : "false", text: v[1] });
+      b.addEventListener("click", function () { setFilter(function () { VIEW = v[0]; }); });
+      return keyed(b, "view-" + v[0]);
+    }));
+    var sel = el("select", { id: "fType" }, [el("option", { value: "", text: "All types" })].concat(TYPES.map(function (t) { return el("option", { value: t, text: t }); })));
+    sel.value = FILTER.type;
+    sel.addEventListener("change", function () { setFilter(function () { FILTER.type = sel.value; }); });
+    var late = el("input", { type: "checkbox", id: "fLate" }); late.checked = FILTER.flagged;
+    late.addEventListener("change", function () { setFilter(function () { FILTER.flagged = late.checked; }); });
+    box.appendChild(el("div", { class: "filters" }, [
+      el("label", null, ["Type", keyed(sel, "fType")]), el("label", null, [keyed(late, "fLate"), "Only overdue"]), tog]));
+    if (FILTER.tile) {
+      var show = el("button", { type: "button", class: "btn small", text: "Show all" });
+      show.addEventListener("click", function () { setFilter(function () { FILTER.tile = ""; FILTER.type = ""; FILTER.flagged = false; }); });
+      box.appendChild(el("p", { class: "moc-showing", role: "status" }, ["Showing: " + tileDef(FILTER.tile)[1] + " \u00b7 ", show]));
+    }
+    if (!rows.length) { box.appendChild(el("p", { class: "desc", text: "No changes match these filters." })); return; }
+    if (VIEW === "stage") {
+      ["raised", "assessed", "await", "approved", "live", "closed", "rejected", "withdrawn"].forEach(function (st) {
+        var g = rows.filter(function (r) { return stageOf(r.c) === st; });
+        if (!g.length) return;
+        box.appendChild(el("section", { class: "moc-grp" }, [el("h3", { text: STAGE[st] + " (" + g.length + ")" }), regBody(g)]));
+      });
+    } else box.appendChild(regBody(rows, "regTable"));
+  });
 }
 
 /* ---------- raise a change ---------- */
@@ -752,18 +869,23 @@ function startUp() {
 
 /* ---------- CSV ---------- */
 function csv() {
-  var head = ["ID", "Title", "Type", "Area", "Kind", "End date", "Raised by", "Raised", "Owner", "Wanted live by", "Risk", "Live", "Reason"];
-  function q(v) { v = v === undefined || v === null ? "" : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  var head = ["ID", "Change", "Type", "Kind", "Risk", "Stage", "Owner", "What's next", "Raised", "Live", "Closed"];
+  function q(v) { v = v === undefined || v === null ? "" : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   var lines = [head.map(q).join(",")];
-  S.changes.forEach(function (c) { lines.push([c.id, c.title, c.type, c.area, c.kind, c.end, c.raisedBy, c.raised, c.owner, c.wanted, c.risk, c.live, c.reason].map(q).join(",")); });
-  return "\ufeff" + lines.join("\r\n");
+  registerOrder(S.changes).forEach(function (r) {
+    var c = r.c, st = stageOf(c);
+    lines.push([c.id, c.title, c.type, kindLabel(c.kind), RISK[c.risk] || "", STAGE[st], c.owner, r.n.text, c.raised, c.live, st === "closed" ? c.review.date : ""].map(q).join(","));
+  });
+  return lines.join("\r\n") + "\r\n";
 }
 
 /* ---------- toolbar ---------- */
 $("#btnMeta").addEventListener("click", editMeta);
 $("#btnAdd").addEventListener("click", raiseChange);
 $("#btnExport").addEventListener("click", function () { backup(); fsay("Backup saved to your downloads."); });
-$("#btnCsv").addEventListener("click", function () { download(csv(), "moc-register-" + iso(new Date()) + ".csv", "text/csv"); });
+function saveCsv() { download(csv(), "moc-register-" + iso(new Date()) + ".csv", "text/csv"); }
+$("#btnCsv").addEventListener("click", saveCsv);
+$("[data-csv=regTable]").addEventListener("click", saveCsv);
 $("#fileImport").addEventListener("change", function () {
   var f = this.files[0]; if (!f) return; var input = this;
   f.text().then(function (txt) {

@@ -167,7 +167,32 @@ test.describe('moc.html', () => {
     await expect(row).not.toContainText('Approved');
   });
 
-  // Task 4 completes this through the Actions edit form.
+  test('summary tiles count the example and filter the register', async ({ page }) => {
+    await open(page, 'moc');
+    const tile = (n) => page.locator('.summary .tile', { hasText: n });
+    await expect(tile('Open changes').locator('.val')).toHaveText('6');
+    await expect(tile('Awaiting approval').locator('.val')).toHaveText('2');
+    await expect(tile('Overdue').locator('.val')).toHaveText('2');
+    await expect(tile('Temporary ending soon').locator('.val')).toHaveText('1');
+    await expect(tile('Closed in 90 days').locator('.val')).toHaveText('1');
+    await tile('Overdue').click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Show all' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(8);
+  });
+
+  test('group by stage lists changes under each stage', async ({ page }) => {
+    await open(page, 'moc');
+    await page.getByRole('button', { name: 'Group by stage' }).click();
+    await expect(page.locator('.moc-grp h3')).toHaveText([/Raised/, /Assessed/, /Awaiting approval/, /Approved/, /Live/, /Closed/, /Rejected/]);
+  });
+
+  // Task 4 completes this through Withdraw.
+  test.fixme('withdrawing a live emergency change takes it off Awaiting approval', async ({ page }) => {
+    await open(page, 'moc');
+  });
+
+  // Task 4 completes this through Actions.
   test.fixme('an action with no due date is never overdue', async ({ page }) => {
     await open(page, 'moc');
   });
@@ -610,6 +635,7 @@ test.describe('CSV downloads of the tables', () => {
     ['fta', 'tImp', 'fault-tree-basic-events-2026-11-30.csv', 'Basic event,Probability,Cut sets it is in,Contribution,Where the figure comes from', 'B5 Part not in the 1-in-50 depth sample · In every cut set,0.98,12 of 12,100%'],
     ['bowtie', 'tReg', 'bowtie-barrier-register-2026-12-01.csv', 'Barrier,Path,Status,Owner,Last checked,Escalation factors', 'Ram block fitted before clearing a jam'],
     ['dmaic', 'tCp', 'dmaic-control-plan-2026-12-01.csv', 'What is controlled,How it is checked,Limit,How often,Owner,If it goes wrong', 'Housing bore diameter (key input),"Air gauge, 5 housings per batch'],
+    ['moc', 'regTable', 'moc-register-2026-12-01.csv', "ID,Change,Type,Kind,Risk,Stage,Owner,What's next,Raised,Live,Closed", 'MOC-006,New torque tool supplier'],
     ['red-x', 'tPc', 'red-x-paired-comparisons-2026-11-30.csv', 'Parameter,End count,Confidence,Notes', '"Housing bore diameter (mm) · 6 good, 6 bad · Bad parts lower",12,'],
   ];
   for (const [name, table, file, head, first] of CASES) {
