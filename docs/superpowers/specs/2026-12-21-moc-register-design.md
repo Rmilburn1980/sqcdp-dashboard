@@ -1,6 +1,6 @@
 # Management of Change (MOC) register: design
 
-Date: 2026-12-21 · Status: awaiting approval
+Date: 2026-12-21 · Status: approved 2026-12-21, with the five changes from the mockup review
 
 ## Intent and the why
 
@@ -77,12 +77,19 @@ reviews, temporary changes past their end date) · temporary changes ending in
 the next 14 days · closed in the last 90 days.
 
 **Register:** columns are ID (MOC-001…), title, type, permanent, temporary or
-emergency, risk, stage, owner, next due date, and flags (overdue, blocked).
+emergency, risk, stage, owner, and **What's next**: one plain line per change
+saying what it waits on and when, e.g. "Training on 3 shifts, overdue since
+18 Dec" or "Waiting on Quality and H&S approval". It replaces separate next-due
+and flags columns. Overdue text is red; risk is bold text with no red (red
+means overdue only). **Clicking a summary tile filters the register** to the
+changes behind it (shown as an active filter that can be cleared).
 Filters cover stage, type and "only overdue or blocked". Sort by next due
 (default), ID or risk. "Group by stage" lists the changes under a heading for
 each stage, with counts. Phones show cards.
 
-**Detail view (dialog, as on the other pages), one section per stage:**
+**Detail view (dialog, as on the other pages):** a "Next step" line under the
+title (the same text as What's next), then a step strip showing each stage's
+status, then one section per stage:
 - *Raise:* title, description, reason, type (process, equipment,
   material/supplier, product/design, software/controls, people/organisation,
   facility), area/line, permanent/temporary (end date)/emergency (approved
@@ -115,7 +122,9 @@ from its fields, not set by hand, apart from Withdraw. That keeps the "can't
 go live" rule true.
 
 **File and data:** save and load a backup (JSON), download the register (CSV),
-print the register, "Print this change" from the detail view, and replace
+print the register, "Print this change" from the detail view, **"Print a blank
+change request"** (a paper form with the Raise fields, for people who hand
+requests to the keeper), and replace
 with the example. Undo works as on the other pages.
 
 **Example data:** six or seven illustrative changes on the board's example
@@ -137,7 +146,15 @@ PLC software update, and one rejected.
 - The new hand-off source name is added to the FMEA page's `FROM` map
   (`moc: "a change request"`).
 
-## My calls (check these)
+## Changes agreed after the mockup review
+
+1. One "What's next" line replaces the flags and next-due columns.
+2. Red is kept for overdue only; risk is plain bold text.
+3. Summary tiles filter the register.
+4. A "Next step" line at the top of the detail view.
+5. A printable blank change request form.
+
+## My calls (approved with the design)
 
 - Stage worked out from the fields rather than picked by hand.
 - Emergency changes allowed, with approval after the fact and a 7-day review.
