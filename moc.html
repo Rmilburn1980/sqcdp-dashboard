@@ -585,13 +585,88 @@ function render() {
 }
 /* Stub: Task 3 fills in the summary tiles. */
 function renderSummary() { $("#summary").textContent = ""; }
-/* Stub: Task 3 replaces this with the full register, filters and detail. It lists the changes so the page is not empty. */
+/* ---------- stages ---------- */
+function addDays(s, n) { var d = parseISO(s); d.setDate(d.getDate() + n); return iso(d); }
+function stageOf(c) {
+  if (c.withdrawn) return "withdrawn";
+  if (c.approvals.some(function (a) { return a.decision === "rejected"; })) return "rejected";
+  if (c.review.worked && (c.kind !== "temporary" || c.reversed || c.madePermanent)) return "closed";
+  if (c.live) return "live";
+  if (!c.risk || IMPACTS.some(function (p) { return !c.impacts[p[0]].a; })) return "raised";
+  if (!c.approvals.length) return "assessed";
+  if (c.approvals.some(function (a) { return !given(a); })) return "await";
+  return "approved";
+}
+function given(a) { return a.decision === "approved" || a.decision === "conditions"; }
+function dueText(d) { return d ? fmtShort(d) : "no date"; }
+function listJoin(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+function openPre(c) { return c.actions.filter(function (a) { return a.pre && !a.done; }); }
+/* The first open action (pre-start only, or any) whose due date has passed. No due date is never overdue. */
+function firstOverdue(c, todayIso, preOnly) {
+  for (var i = 0; i < c.actions.length; i++) {
+    var a = c.actions[i];
+    if (!a.done && a.due && a.due < todayIso && (!preOnly || a.pre)) return a;
+  }
+  return null;
+}
+function nextStep(c, today) {
+  var t = iso(today), st = stageOf(c), od, r;
+  function late(text, due) { return { text: text, late: true, due: due || "" }; }
+  function ok(text, due) { return { text: text, late: false, due: due || "" }; }
+  function overdueText(a) { return a.text + ", overdue since " + fmtShort(a.due); }
+  if (st === "raised") return ok("Assess the impact and risk");
+  if (st === "assessed") return ok("Choose who must approve");
+  if (st === "await") return ok("Waiting on " + listJoin(c.approvals.filter(function (a) { return !given(a); }).map(function (a) { return a.role; })) + " approval");
+  if (st === "approved") {
+    od = firstOverdue(c, t, true);
+    if (od) return late(overdueText(od), od.due);
+    var pre = openPre(c);
+    if (pre.length) {
+      var nx = pre.slice().sort(function (x, y) { return (x.due || "9999") < (y.due || "9999") ? -1 : (x.due || "9999") > (y.due || "9999") ? 1 : 0; })[0];
+      return ok(pre.length + " pre-start action" + (pre.length === 1 ? "" : "s") + " open; next: " + nx.text + (nx.due ? " by " + fmtShort(nx.due) : ", no date"), nx.due);
+    }
+    return ok("Ready for the pre-start check");
+  }
+  if (st === "live") {
+    if (c.kind === "emergency" && !(c.approvals.length && c.approvals.every(given))) {
+      var by = addDays(c.live, 7);
+      return { text: "Approve after the fact by " + fmtShort(by), late: by < t, due: by };
+    }
+    if (c.kind === "temporary" && !c.reversed && !c.madePermanent && c.end && c.end < t)
+      return late("Past its end date (" + fmtShort(c.end) + "): reverse it or make it permanent", c.end);
+    od = firstOverdue(c, t, false);
+    if (od) return late(overdueText(od), od.due);
+    r = c.review.due || addDays(c.live, 30);
+    return { text: "Close-out review due " + fmtShort(r), late: r < t, due: r };
+  }
+  if (st === "closed") return ok("Closed " + fmtShort(c.review.date) + ": " + { yes: "worked", partly: "partly worked", no: "did not work" }[c.review.worked]);
+  if (st === "rejected") {
+    r = c.approvals.filter(function (a) { return a.decision === "rejected"; })[0];
+    return ok("Rejected by " + r.role + " on " + fmtShort(r.date));
+  }
+  return ok("Withdrawn " + fmtShort(c.withdrawn));
+}
+/* What stops the change going live: approvals not given (not for emergency changes) and open pre-start actions. */
+function goLiveMissing(c) {
+  var out = [], t = today();
+  if (c.kind !== "emergency") c.approvals.forEach(function (a) { if (!given(a)) out.push(a.role + " approval"); });
+  openPre(c).forEach(function (a) {
+    out.push(a.text + (a.due ? (a.due < t ? " (overdue since " + fmtShort(a.due) + ")" : " (due " + fmtShort(a.due) + ")") : " (no date)"));
+  });
+  return out;
+}
+
+/* Minimal for now: Task 3 replaces this with the full register, filters and detail. */
 function renderRegister() {
   var box = $("#reg"); box.textContent = "";
   var t = el("table", { class: "data moc-reg", id: "regTable" }, [el("caption", { class: "skip", text: "Change register" }),
-    el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "ID" }), el("th", { scope: "col", text: "Change" })])])]);
-  var tb = el("tbody");
-  S.changes.forEach(function (c) { tb.appendChild(el("tr", null, [el("td", { text: c.id }), el("td", { text: c.title })])); });
+    el("thead", null, [el("tr", null, ["ID", "Change", "Stage", "What\u2019s next"].map(function (h) { return el("th", { scope: "col", text: h }); }))])]);
+  var tb = el("tbody"), now = new Date();
+  S.changes.forEach(function (c) {
+    var n = nextStep(c, now), cell = el("td");
+    cell.appendChild(n.late ? statusEl("bad", n.text) : document.createTextNode(n.text));
+    tb.appendChild(el("tr", null, [el("td", { text: c.id }), el("td", { text: c.title }), el("td", { text: STAGE[stageOf(c)] }), cell]));
+  });
   t.appendChild(tb);
   box.appendChild(el("div", { class: "scroll-x", tabindex: "0", "aria-label": "Change register, scrolls sideways" }, [t]));
 }

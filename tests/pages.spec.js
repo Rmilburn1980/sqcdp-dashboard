@@ -139,6 +139,38 @@ test.describe('moc.html', () => {
     await expect(page.locator('#reg')).toContainText('Assess the impact and risk');
     expect(errors).toEqual([]);
   });
+
+  test('works out each change\'s stage and what is next', async ({ page }) => {
+    await open(page, 'moc');
+    const row = (id) => page.locator('#regTable tr', { hasText: id });
+    await expect(row('MOC-001')).toContainText('Rejected by Quality on 2 Oct');
+    await expect(row('MOC-002')).toContainText('Closed 20 Oct: worked');
+    await expect(row('MOC-003')).toContainText('Choose who must approve');
+    await expect(row('MOC-004')).toContainText('Approve after the fact by 4 Dec');
+    await expect(row('MOC-005')).toContainText('Awaiting approval');
+    await expect(row('MOC-006')).toContainText('Train operators on all 3 shifts, overdue since 25 Nov');
+    await expect(row('MOC-006').locator('.status.bad')).toHaveCount(1);
+    await expect(row('MOC-007')).toContainText('Past its end date (28 Nov)');
+    await expect(row('MOC-008')).toContainText('Assess the impact and risk');
+    await expect(row('MOC-005').locator('.status.bad')).toHaveCount(0);   // High risk is not red
+  });
+
+  test('a change with impacts and risk but no approvals or actions is Assessed, never Approved', async ({ page }) => {
+    await open(page, 'moc');
+    const impacts = {};
+    for (const k of ['safety', 'quality', 'delivery', 'cost', 'people', 'environment', 'customer', 'compliance']) impacts[k] = { a: 'no', note: '' };
+    const data = { version: 1, meta: {}, changes: [{ id: 'MOC-001', title: 'Bare change', kind: 'permanent', impacts, risk: 'L', approvals: [], actions: [] }] };
+    await page.locator('#fileImport').setInputFiles({ name: 'bare.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+    const row = page.locator('#regTable tr', { hasText: 'Bare change' });
+    await expect(row).toContainText('Assessed');
+    await expect(row).toContainText('Choose who must approve');
+    await expect(row).not.toContainText('Approved');
+  });
+
+  // Task 4 completes this through the Actions edit form.
+  test.fixme('an action with no due date is never overdue', async ({ page }) => {
+    await open(page, 'moc');
+  });
 });
 
 test.describe('Related tools', () => {
