@@ -301,7 +301,7 @@ test.describe('moc.html', () => {
     const impacts = {};
     for (const k of ['safety', 'quality', 'delivery', 'cost', 'people', 'environment', 'customer', 'compliance']) impacts[k] = { a: 'no', note: '' };
     const data = { version: 1, meta: {}, changes: [
-      { id: 'MOC-001', title: 'Closed no date', kind: 'permanent', impacts, risk: 'L', live: '2026-10-01', review: { worked: 'yes', date: '' } },
+      { id: 'MOC-001', title: 'Closed no date', kind: 'permanent', impacts, risk: 'L', live: '2026-10-01', approvals: [{ role: 'Quality', decision: 'approved', date: '2026-09-30' }], review: { worked: 'yes', date: '' } },
       { id: 'MOC-002', title: 'Rejected no date', kind: 'permanent', impacts, risk: 'L', approvals: [{ role: 'Quality', decision: 'rejected', date: '' }] },
       { id: 'MOC-003', title: 'Withdrawn no date', kind: 'permanent', withdrawn: '' }] };
     await page.locator('#fileImport').setInputFiles({ name: 'd.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
@@ -458,6 +458,47 @@ test.describe('moc.html final review fixes', () => {
     await dlg.getByRole('button', { name: 'Cancel' }).click();
     await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
     await expect(page.locator('#regTable tr', { hasText: 'MOC-004' })).not.toContainText('Closed');
+  });
+
+  test('a closed change with an approval added later is flagged, not quietly closed', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-002').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit approve' }).click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Add an approver' }).click();
+    const n = await dlg.locator('input[aria-label^="Role, row"]').count();
+    await dlg.getByLabel(`Role, row ${n}`).fill('Customer');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
+    const row = page.locator('#regTable tr', { hasText: 'MOC-002' });
+    await expect(row).toContainText('Closed with missing records: Customer approval');
+    await expect(row.locator('.status.bad')).toHaveCount(1);
+    await expect(page.locator('.summary .tile', { hasText: 'Awaiting approval' }).locator('.val')).toHaveText('3');
+  });
+
+  test('a temporary change cannot be made permanent while an approval is missing', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-007').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit approve' }).click();
+    let dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Add an approver' }).click();
+    const n = await dlg.locator('input[aria-label^="Role, row"]').count();
+    await dlg.getByLabel(`Role, row ${n}`).fill('Customer');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Make permanent' }).click();
+    await expect(page.locator('dialog[open]')).toContainText('Record these before making it permanent: Customer approval');
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(8);
+  });
+
+  test('an imported closed change with an approval missing is flagged', async ({ page }) => {
+    await open(page, 'moc');
+    const data = { version: 1, meta: { approvers: ['Quality'] }, changes: [{ id: 'MOC-001', title: 'Imported closed change', kind: 'permanent', live: '2026-10-01',
+      risk: 'L', approvals: [{ role: 'Quality', decision: '' }], review: { worked: 'yes', date: '2026-11-01' } }] };
+    await page.locator('#fileImport').setInputFiles({ name: 'closed.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+    const row = page.locator('#regTable tr', { hasText: 'MOC-001' });
+    await expect(row).toContainText('Closed with missing records: Quality approval');
+    await expect(page.locator('.summary .tile', { hasText: 'Awaiting approval' }).locator('.val')).toHaveText('1');
   });
 
   test('adding an undecided approver to a live change shows in What\'s next', async ({ page }) => {

@@ -707,6 +707,7 @@ function nextStep(c, today) {
     r = c.review.due || addDays(c.live, 30);
     return { text: "Close-out review due " + fmtShort(r), late: r < t, due: r };
   }
+  if (st === "closed" && closeMissing(c).length) return late("Closed with missing records: " + listJoin(closeMissing(c)), c.review.date);
   if (st === "closed") return ok("Closed" + (c.review.date ? " " + fmtShort(c.review.date) : ", no date") + ": " + { yes: "worked", partly: "partly worked", no: "did not work" }[c.review.worked]);
   if (st === "rejected") {
     r = c.approvals.filter(function (a) { return a.decision === "rejected"; })[0];
@@ -730,9 +731,11 @@ var VIEW = "list";
 var FILTER = { tile: "", stage: "", type: "", flagged: false, sort: "due" };
 var RISK = { H: "High", M: "Medium", L: "Low" };
 function liveUnapproved(c) { return stageOf(c) === "live" && !(c.approvals.length && c.approvals.every(given)); }
+/* A closed change that should not have closed: an approval not given or a pre-start action left open (added after closing, or imported). */
+function closedIncomplete(c) { return stageOf(c) === "closed" && closeMissing(c).length > 0; }
 var TILES = [
   ["open", "Open changes", "raised up to live", function (c) { return ["raised", "assessed", "await", "approved", "live"].indexOf(stageOf(c)) >= 0; }],
-  ["await", "Awaiting approval", "approvals not all given", function (c) { return stageOf(c) === "await" || liveUnapproved(c); }],
+  ["await", "Awaiting approval", "approvals not all given", function (c) { return stageOf(c) === "await" || liveUnapproved(c) || (closedIncomplete(c) && !(c.approvals.length && c.approvals.every(given))); }],
   ["overdue", "Overdue", "next step is past its date", function (c) { return nextStep(c, new Date()).late; }],
   ["temp", "Temporary ending soon", "ending in the next 14 days", function (c) {
     return c.kind === "temporary" && stageOf(c) === "live" && !c.reversed && !c.madePermanent && !!c.end && c.end >= today() && c.end <= addDays(today(), 14);
@@ -756,7 +759,7 @@ function registerOrder(list, sort) {
 /* Blocked: approved but not able to go live, or live with approvals not all given. */
 function blocked(c) {
   var st = stageOf(c);
-  return (st === "approved" && liveBlockers(c).length > 0) || liveUnapproved(c);
+  return (st === "approved" && liveBlockers(c).length > 0) || liveUnapproved(c) || closedIncomplete(c);
 }
 function visibleChanges() {
   var t = FILTER.tile ? tileDef(FILTER.tile)[3] : null;
@@ -1387,6 +1390,8 @@ function deleteChange(id) {
 /* A temporary change that is kept becomes a new permanent change, linked both ways. */
 function makePermanent(id) {
   var old = findChange(id); if (!old || old.madePermanent) return;
+  var missing = closeMissing(old);
+  if (missing.length) { openChange(old.id, "Record these before making it permanent: " + missing.join("; ") + "."); return; }
   var c = normalise({ id: newId(), title: old.title, desc: (old.desc ? old.desc + "\n\n" : "") + "Follows " + old.id, reason: old.reason, type: old.type, area: old.area,
     kind: "permanent", raisedBy: old.raisedBy, raised: today(), owner: old.owner });
   S.meta.nextId++; S.changes.push(c); old.madePermanent = c.id;
