@@ -547,7 +547,7 @@ test.describe('moc.html final review fixes', () => {
     await open(page, 'tool-guide');
     const t = await page.locator('#h-pairs ~ .card').innerText();
     expect(t).toContain('DMAIC Control');
-    expect(t).toContain('8D step D7');
+    expect(t).toContain('8D step D5');
     expect(t).toContain('Management of Change');
     expect(t).toContain('a high-risk change is sent to the FMEA to be rated');
     expect(t).not.toContain('before it goes live');
@@ -983,6 +983,108 @@ test.describe('sending to the fault tree and DMAIC', () => {
     expect(node).toMatchObject({ kind: 'basic', parent: 'g3', src: 'FMEA: Bearing under-pressed, occurrence rated 4' });
     expect(node.p).toBeUndefined();
     expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+  });
+
+  test('an AI initiative raises a change, and the two records link to each other', async ({ page }) => {
+    const errors = await open(page, 'board');
+    const row = page.locator('#tAi tbody tr', { hasText: 'Automatic reorder' });
+    await row.getByRole('button', { name: 'Raise a change' }).click();
+    const dlg = page.locator('#dlg');
+    await expect(dlg.getByLabel('What is changing')).toHaveValue(/acts end to end, no approval.*ERP stock levels.*no one named yet/);
+    await dlg.getByLabel('Title').fill('');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toBeVisible();
+    await dlg.getByLabel('Title').fill('AI reorder of gloves <b>& wipes</b>');
+    await dlg.getByLabel('Wanted live by').fill('2027-02-01');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('#sentNote')).toContainText('Open Management of Change in this browser');
+    await expect(row.getByRole('link', { name: 'Change waiting' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Raise a change' })).toHaveCount(0);
+    await settle(page, 'sqcdp_handoff_v1');
+    await page.goto(url('fmea'));
+    await expect(page.locator('#handoff')).toHaveCount(0);
+    await page.goto(url('moc'));
+    await expect(page.locator('#handoff')).toContainText('AI reorder of gloves <b>& wipes</b>');
+    await page.getByRole('button', { name: 'Add to the register' }).click();
+    const c = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_moc_v1')).changes.slice(-1)[0]);
+    expect(c).toMatchObject({ id: 'MOC-009', title: 'AI reorder of gloves <b>& wipes</b>', type: 'Software/controls', area: 'Line 1 – Assembly', reason: 'Material shortage downtime: from 9 min a week to 0 min a week', owner: 'Materials planner', wanted: '2027-02-01', risk: '', approvals: [], live: '', sourceRef: 'ai-reorder' });
+    await expect(page.locator('#dlg')).toContainText('Raised from the board. AI initiative: Automatic reorder of line consumables');
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+    await settle(page, 'sqcdp_moc_v1');
+    await page.goto(url('board'));
+    await row.getByRole('link', { name: 'Open MOC-009' }).click();
+    await expect(page.locator('#dlg')).toContainText('AI reorder of gloves');
+    await page.reload();
+    await expect(page.locator('#dlg')).toContainText('AI reorder of gloves');
+    expect(errors).toEqual([]);
+  });
+
+  test('an 8D raises a change at step D5, and the two records link to each other', async ({ page }) => {
+    const errors = await open(page, 'board');
+    /* A board saved before 8Ds had an id. */
+    await page.click('#d8Edit');
+    await page.locator('#dlg').getByRole('button', { name: 'Save' }).click();
+    await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('sqcdp_board_v1')); d.d8.items.forEach((x) => { delete x.id; }); localStorage.setItem('sqcdp_board_v1', JSON.stringify(d)); });
+    await page.reload();
+    const step = page.locator('#d8Body .step', { hasText: 'D5' });
+    expect((await step.getByRole('button', { name: 'Raise a change' }).boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await step.getByRole('button', { name: 'Raise a change' }).click();
+    const dlg = page.locator('#dlg');
+    await expect(dlg.getByLabel('What is changing')).toHaveValue(/Recalibrate drivers/);
+    await expect(dlg.getByLabel('Reason')).toHaveValue(/loose fasteners.*Root cause: /);
+    await expect(dlg.getByLabel('Wanted live by')).toHaveValue('2026-12-05');
+    await dlg.getByLabel('Type of change').selectOption('Equipment');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(step.getByRole('link', { name: 'Change waiting' })).toBeFocused();
+    await settle(page, 'sqcdp_handoff_v1');
+    await page.goto(url('moc'));
+    await page.getByRole('button', { name: 'Add to the register' }).click();
+    const c = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_moc_v1')).changes.slice(-1)[0]);
+    expect(c).toMatchObject({ id: 'MOC-009', type: 'Equipment', owner: 'Quality engineer', risk: '', approvals: [], live: '' });
+    await expect(page.locator('#dlg')).toContainText('Raised from the board. 8D: Customer return');
+    await expect(page.locator('#dlg').getByRole('link', { name: 'Open the board' })).toHaveAttribute('href', 'board.html#d8');
+    await settle(page, 'sqcdp_moc_v1');
+    await page.goto(url('board'));
+    await expect(step.getByRole('link', { name: 'Open MOC-009' })).toBeVisible();
+    await expect(page.locator('#tAi').getByRole('link', { name: /MOC/ })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('another change can be raised only once the first is finished', async ({ page }) => {
+    const reg = (c) => JSON.stringify({ version: 1, meta: { nextId: 21 }, changes: [Object.assign({ id: 'MOC-020', title: 'Reorder', sourceRef: 'ai-reorder' }, c)] });
+    const no = { approvals: [{ role: 'Quality', decision: 'rejected' }] };
+    for (const [change, again] of [[{}, 0], [{ live: '2026-10-01' }, 0], [{ live: '2026-10-01', ...no }, 0], [{ live: '2026-10-01', reversed: '2026-10-05', ...no }, 1], [no, 1], [{ withdrawn: '2026-10-02' }, 1], [{ live: '2026-10-01', review: { worked: 'yes' } }, 1]]) {
+      await open(page, 'board');
+      await page.evaluate((v) => localStorage.setItem('sqcdp_moc_v1', v), reg(change));
+      await page.reload();
+      const row = page.locator('#tAi tbody tr', { hasText: 'Automatic reorder' });
+      await expect(row.getByRole('link', { name: 'Open MOC-020' })).toBeVisible();
+      await expect(row.getByRole('button', { name: 'Raise another change' }), JSON.stringify(change)).toHaveCount(again);
+    }
+    await page.evaluate(() => localStorage.setItem('sqcdp_moc_v1', '{bad'));
+    await page.reload();
+    await expect(page.locator('#tAi').getByRole('button', { name: 'Raise a change' })).toHaveCount(5);
+  });
+
+  test('requests from the board can be left, discarded or added together, beside rows for other pages', async ({ page }) => {
+    const item = (id, to, title) => ({ id, to, from: 'board', source: 'AI initiative: ' + title, sent: '2026-11-30', row: { title, mode: 'M', cause: 'C', sourceRef: id } });
+    await open(page, 'moc');
+    const put = (q) => page.evaluate((v) => localStorage.setItem('sqcdp_handoff_v1', v), JSON.stringify(q));
+    const left = () => page.evaluate(() => (JSON.parse(localStorage.getItem('sqcdp_handoff_v1')) || []).map((x) => x.id));
+    await put([item('a', 'moc', 'One'), item('b', 'fmea', 'Row'), item('c', 'moc', 'Two')]);
+    await page.reload();
+    await page.locator('#handoff').getByRole('button', { name: 'Not now' }).click();
+    expect(await left()).toEqual(['a', 'b', 'c']);
+    await page.reload();
+    await page.locator('#handoff').getByRole('button', { name: 'Add to the register' }).click();
+    await expect(page.locator('#undoNote')).toContainText('Added MOC-009 and MOC-010 from the board');
+    expect(await left()).toEqual(['b']);
+    await put([item('d', 'moc', 'Three')]);
+    await page.reload();
+    await page.locator('#handoff').getByRole('button', { name: 'Discard' }).click();
+    await page.locator('#handoff').getByRole('button', { name: 'Discard' }).click();
+    expect(await left()).toEqual([]);
+    await expect(page.locator('#handoff')).toHaveCount(0);
   });
 
   test('the Red X and its B vs C result go to the DMAIC checklists', async ({ page }) => {
@@ -1451,7 +1553,7 @@ test.describe('board.html AI initiatives: review fixes', () => {
           if (!e.offsetParent || e.classList.contains('skip')) continue;
           const b = e.getBoundingClientRect();
           if (b.right > card.right + 0.5) out.push('past the edge: ' + e.textContent.slice(0, 30));
-          if (e.tagName === 'BUTTON' && (b.height < 44 || b.width < 44)) out.push('small button: ' + e.textContent);
+          if ((e.tagName === 'BUTTON' || e.classList.contains('btn')) && (b.height < 44 || b.width < 44)) out.push('small button: ' + e.textContent);
           if (parseFloat(getComputedStyle(e).fontSize) < 12) out.push('small text: ' + e.textContent.slice(0, 30));
         }
         return out;
