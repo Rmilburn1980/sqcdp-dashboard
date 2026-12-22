@@ -195,6 +195,7 @@ test.describe('moc.html', () => {
     const dlg = page.locator('dialog[open]');
     await dlg.getByRole('button', { name: 'Withdraw' }).click();
     await page.locator('dialog[open] textarea').fill('The supplier patch was replaced by a hardware fix');
+    await page.locator('dialog[open]').getByLabel('Reversed on').fill('2026-11-30');
     await page.locator('dialog[open]').getByRole('button', { name: 'Withdraw the change' }).click();
     await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
     await expect(tile.locator('.val')).toHaveText('1');
@@ -318,7 +319,7 @@ test.describe('moc.html', () => {
     await expect(dlg).toContainText('MOC-009:');
     await expect(dlg).toContainText('Follows MOC-007');
     await dlg.getByRole('button', { name: 'Close' }).first().click();
-    await expect(page.locator('#regTable tr', { hasText: 'MOC-009' })).toContainText('Permanent');
+    await expect(page.locator('#regTable tbody tr').filter({ has: page.locator('td:first-child', { hasText: 'MOC-009' }) })).toContainText('Permanent');
     await page.getByRole('button', { name: /^Open MOC-007/ }).click();
     await expect(page.locator('dialog[open]')).toContainText('Made permanent as MOC-009');
   });
@@ -1105,6 +1106,213 @@ test.describe('undo', () => {
   });
 });
 
+test.describe('moc.html keeps risky changes in view', () => {
+  const KEYS = ['safety', 'quality', 'delivery', 'cost', 'people', 'environment', 'customer', 'compliance'];
+  const ap = (role, decision, conditions) => ({ role, name: 'A. Person', decision, conditions: conditions || '', date: decision ? '2026-11-19' : '' });
+  const act = (text, due, pre, done) => ({ text, owner: '', due, pre, done: done || '' });
+  // An assessed and approved change; each test overrides what it needs.
+  const change = (o) => Object.assign({ id: 'MOC-001', title: 'Test change', desc: 'As approved', reason: 'A reason', type: 'Process', owner: 'A. Person', wanted: '2026-12-10', kind: 'permanent',
+    impacts: Object.fromEntries(KEYS.map((k) => [k, { a: 'no', note: '' }])), risk: 'L', approvals: [ap('Quality', 'approved')], actions: [] }, o);
+  async function load(page, ...changes) {
+    await open(page, 'moc');
+    await page.locator('#fileImport').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 1, meta: {}, changes })) });
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(changes.length);
+  }
+  const row = (page, id = 'MOC-001') => page.locator('#regTable tbody tr').filter({ has: page.locator('td:first-child', { hasText: id }) });
+  const view = (page, id = 'MOC-001') => page.getByRole('button', { name: new RegExp('^Open ' + id + ':') }).click();
+  const dlg = (page) => page.locator('dialog[open]');
+  const button = (page, name) => dlg(page).getByRole('button', { name, exact: true });
+  const edit = async (page, section) => { await view(page); await button(page, 'Edit ' + section).click(); };
+  const count = (page, tile) => page.locator('.summary .tile', { hasText: tile }).locator('.val');
+  const stage = (page, id) => row(page, id).locator('td').nth(5);
+
+  test('a change rejected after going live stays Live and late until its reversal is recorded', async ({ page }) => {
+    await load(page, change({ kind: 'emergency', live: '2026-11-18', approvals: [ap('Quality', 'rejected', 'Guarding not proved')], review: { worked: 'yes', date: '2026-11-25' } }));
+    await expect(stage(page)).toHaveText('Live');
+    await expect(row(page).locator('.status.bad')).toContainText('Rejected by Quality on 19 Nov but still live: reverse it');
+    await expect(count(page, 'Open changes')).toHaveText('1');
+    await expect(count(page, 'Overdue')).toHaveText('1');
+    await page.getByLabel('Only overdue or blocked').check();
+    await expect(row(page)).toHaveCount(1);
+    await view(page);
+    await expect(dlg(page)).not.toContainText('cannot go live');
+    await button(page, 'Edit close-out').click();
+    await dlg(page).getByLabel('Reversed on').fill('2026-12-01');
+    await button(page, 'Save').click();
+    await expect(dlg(page)).toContainText('reversed on 1 Dec 2026');
+    await dlg(page).getByRole('button', { name: 'Close', exact: true }).first().click();
+    await page.getByLabel('Only overdue or blocked').uncheck();
+    await expect(stage(page)).toHaveText('Rejected');
+    await expect(count(page, 'Overdue')).toHaveText('0');
+  });
+
+  test('a live change can only be withdrawn with the date it was reversed', async ({ page }) => {
+    await load(page, change({ live: '2026-11-20' }), change({ id: 'MOC-002', live: '2026-11-20', withdrawn: '2026-11-25' }));
+    await expect(stage(page, 'MOC-002')).toHaveText('Live');   // from an older backup, with no reversal
+    await expect(row(page, 'MOC-002').locator('.status.bad')).toContainText('Withdrawn on 25 Nov but still live');
+    await view(page);
+    await button(page, 'Withdraw').click();
+    await dlg(page).getByLabel('Reason for withdrawing').fill('Did not help');
+    await button(page, 'Withdraw the change').click();
+    const rev = dlg(page).getByLabel('Reversed on');
+    expect(await rev.evaluate((i) => i.validationMessage)).toBe('Give the date the change was reversed.');
+    await rev.fill('2026-11-30');
+    await button(page, 'Withdraw the change').click();
+    await expect(dlg(page)).toContainText('Live from 20 Nov 2026, reversed on 30 Nov 2026');
+    await expect(stage(page)).toHaveText('Withdrawn');
+  });
+
+  test('a needed customer approval blocks going live, whenever the flag was set', async ({ page }) => {
+    await load(page, change({}), change({ id: 'MOC-002', customer: true }), change({ id: 'MOC-003', customer: true, live: '2026-11-20' }));
+    await expect(row(page, 'MOC-002')).toContainText('Waiting on Customer approval');   // flagged in a backup, with no Customer row
+    await expect(row(page, 'MOC-003')).toContainText('Approvals missing since going live: waiting on Customer');
+    await edit(page, 'assess');
+    await dlg(page).getByLabel('Customer approval needed').check();
+    await button(page, 'Save').click();
+    await expect(dlg(page)).toContainText('Quality: Approved');   // the flag alone does not clear the others
+    await expect(dlg(page)).toContainText('Customer: Not yet');
+    await expect(button(page, 'Mark Live')).toBeDisabled();
+    await button(page, 'Edit approve').click();
+    await expect(dlg(page).getByLabel('Role, row 2')).toHaveValue('Customer');
+    await dlg(page).getByLabel('Decision, row 2').selectOption('approved');
+    await button(page, 'Save').click();
+    await expect(button(page, 'Mark Live')).toBeEnabled();
+  });
+
+  test('changing the risk after approval asks, then clears the approvals; going back keeps them', async ({ page }) => {
+    await load(page, change({ approvals: [ap('Quality', 'approved'), ap('Production', 'conditions', 'Day shift only')] }));
+    await edit(page, 'assess');
+    await dlg(page).getByLabel('Overall risk').selectOption('H');
+    let asked = '';
+    page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
+    await button(page, 'Save').click();
+    expect(asked).toContain('Saving clears the approvals from Quality and Production');
+    await button(page, 'Cancel').click();
+    await expect(dlg(page)).toContainText('Overall risk: Low');
+    await expect(dlg(page)).toContainText('Quality: Approved');
+    await button(page, 'Edit assess').click();
+    await dlg(page).getByLabel('Overall risk').selectOption('H');
+    page.once('dialog', (d) => d.accept());
+    await button(page, 'Save').click();
+    await expect(dlg(page)).toContainText('Overall risk: High');
+    await expect(dlg(page)).toContainText('Quality: Not yet, A. Person');
+    await expect(dlg(page)).not.toContainText('Day shift only');
+    await expect(button(page, 'Mark Live')).toBeDisabled();
+  });
+
+  test('changing the description clears approvals, but a rejection and small edits do not', async ({ page }) => {
+    await load(page, change({ approvals: [ap('Quality', 'approved'), ap('Production', 'rejected', 'Too risky')] }));
+    let asked = 0;
+    page.on('dialog', (d) => { asked++; d.accept(); });
+    await edit(page, 'raise');
+    await dlg(page).getByLabel('Owner').fill('B. Person');
+    await button(page, 'Save').click();
+    await expect(dlg(page)).toContainText('B. Person');
+    expect(asked).toBe(0);
+    await button(page, 'Edit raise').click();
+    await dlg(page).getByLabel('What is changing').fill('Something else');
+    await button(page, 'Save').click();
+    await expect(dlg(page)).toContainText('Quality: Not yet');
+    await expect(dlg(page)).toContainText('Production: Rejected');
+    expect(asked).toBe(1);
+  });
+
+  test('a temporary change stays open until its permanent change is live', async ({ page }) => {
+    const temp = (n, to) => change({ id: 'MOC-00' + n, kind: 'temporary', end: '2026-11-28', live: '2026-11-10', review: { worked: 'yes', date: '2026-11-27' }, madePermanent: to });
+    await load(page, temp(1, 'MOC-005'), temp(2, 'MOC-006'), temp(3, 'MOC-007'), temp(4, 'MOC-099'),
+      change({ id: 'MOC-005' }), change({ id: 'MOC-006', approvals: [ap('Quality', 'rejected')] }), change({ id: 'MOC-007', live: '2026-11-28' }));
+    await expect(row(page, 'MOC-001').locator('.status.bad')).toContainText('Reverse it or get MOC-005 live by 28 Nov');
+    await expect(row(page, 'MOC-002').locator('.status.bad')).toContainText('Reverse it or make it permanent by 28 Nov');
+    await expect(stage(page, 'MOC-003')).toHaveText('Closed');
+    await expect(stage(page, 'MOC-004')).toHaveText('Live');   // its permanent change was deleted
+    await view(page, 'MOC-001');
+    await expect(dlg(page)).toContainText('Made permanent as MOC-005, which is not live yet');
+    await expect(button(page, 'Make permanent')).toHaveCount(0);
+    await dlg(page).getByRole('button', { name: 'Close', exact: true }).first().click();
+    await view(page, 'MOC-002');
+    await expect(dlg(page)).toContainText('Made permanent as MOC-006, which was rejected');
+    await button(page, 'Make permanent').click();
+    await expect(dlg(page)).toContainText('Made MOC-002 permanent as MOC-008');
+  });
+
+  test('a planned reversal date is refused, and one in a backup does not close the change', async ({ page }) => {
+    await load(page, change({ kind: 'temporary', end: '2026-12-20', live: '2026-11-10', reversed: '2026-12-20', review: { worked: 'yes', date: '2026-11-30' } }));
+    await expect(stage(page)).toHaveText('Live');
+    await edit(page, 'close-out');
+    await button(page, 'Save').click();
+    const rev = dlg(page).getByLabel('Reversed on');
+    expect(await rev.evaluate((i) => i.validationMessage)).toBe('Give the date it was reversed, not a planned date.');
+    await rev.fill('2026-12-01');
+    await button(page, 'Save').click();
+    await expect(stage(page)).toHaveText('Closed');
+  });
+
+  test('an overdue action shows while a change waits for approval', async ({ page }) => {
+    const late = act('Update the checklist', '2026-11-20', true);
+    await load(page, change({ approvals: [ap('Quality', '')], actions: [late] }), change({ id: 'MOC-002', kind: 'emergency', live: '2026-11-30', approvals: [ap('Quality', '')], actions: [act('Tell the shifts', '2026-11-30', false)] }));
+    await expect(row(page).locator('.status.bad')).toContainText('Update the checklist, overdue since 20 Nov. Waiting on Quality approval');
+    await expect(row(page, 'MOC-002').locator('.status.bad')).toContainText('Tell the shifts, overdue since 30 Nov. Approve after the fact by 7 Dec');
+    await expect(count(page, 'Overdue')).toHaveText('2');
+    await expect(count(page, 'Awaiting approval')).toHaveText('2');
+  });
+
+  test('a change cannot be closed with an after-go-live action open', async ({ page }) => {
+    const open_ = act('Tell the customer', '2026-12-10', false);
+    await load(page, change({ live: '2026-11-20', actions: [open_] }), change({ id: 'MOC-002', live: '2026-11-01', actions: [open_], review: { worked: 'yes', date: '2026-11-30' } }));
+    await expect(row(page, 'MOC-002').locator('.status.bad')).toContainText('Closed with missing records: Tell the customer (not done)');
+    await edit(page, 'close-out');
+    await dlg(page).getByLabel('Did it work?').selectOption('yes');
+    await button(page, 'Save').click();
+    await expect(dlg(page)).toContainText('Record these before closing: Tell the customer (not done)');
+  });
+
+  test('an emergency change that can go live is not told to wait for approval', async ({ page }) => {
+    await load(page, change({ kind: 'emergency', approvals: [ap('Quality', '')] }), change({ id: 'MOC-002', kind: 'emergency', approvals: [], actions: [act('Function test', '2026-12-02', true)] }));
+    await expect(row(page)).toContainText('Ready for the pre-start check; approval can follow within 7 days of going live');
+    await expect(row(page, 'MOC-002')).toContainText('1 pre-start action open; next: Function test by 2 Dec');
+    await view(page);
+    await expect(button(page, 'Mark Live')).toBeEnabled();
+  });
+
+  test('an old rejection reason is not printed or kept beside an approval', async ({ page }) => {
+    await load(page, change({ approvals: [ap('Quality', 'approved', 'Old reason'), ap('Production', 'rejected', 'Second reason')] }));
+    await page.evaluate(() => { window.print = () => { window.__txt = document.getElementById('printArea').innerText; }; });
+    await view(page);
+    await button(page, 'Print this change').click();
+    const txt = await page.evaluate(() => window.__txt);
+    expect(txt).not.toContain('Old reason');
+    expect(txt).toContain('Second reason');
+    await button(page, 'Edit approve').click();
+    await dlg(page).getByLabel('Decision, row 2').selectOption('approved');
+    await button(page, 'Save').click();
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_moc_v1')).changes[0].approvals.map((a) => a.conditions));
+    expect(kept).toEqual(['', '']);
+  });
+
+  test('the print area stays filled after print() returns, and clears when printing ends or at the next tap', async ({ page }) => {
+    await load(page, change({}));
+    await page.evaluate(() => { window.print = () => {}; });
+    const state = () => page.evaluate(() => [document.body.classList.contains('print-one'), document.getElementById('printArea').textContent.includes('Test change')]);
+    await view(page);
+    await button(page, 'Print this change').click();
+    expect(await state()).toEqual([true, true]);
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    expect(await state()).toEqual([false, false]);
+    await button(page, 'Print this change').click();
+    expect(await state()).toEqual([true, true]);
+    await dlg(page).locator('.moc-next').click();
+    expect(await state()).toEqual([false, false]);
+  });
+
+  test('the CSV is marked as UTF-8 so Excel shows symbols correctly', async ({ page }) => {
+    await load(page, change({ title: 'Raise oven to 180 °C ± 5' }));
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-csv=regTable]')]);
+    const raw = fs.readFileSync(await dl.path());
+    expect([...raw.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    expect(raw.toString('utf8')).toContain('180 °C ± 5');
+  });
+});
+
 test.describe('CSV downloads of the tables', () => {
   const CASES = [
     ['fta', 'tCut', 'fault-tree-cut-sets-2026-11-30.csv', '#,Basic events that together cause the top event,Order,Probability,Share of total', '1,B3 Wrong depth program selected at changeover AND B5'],
@@ -1119,7 +1327,7 @@ test.describe('CSV downloads of the tables', () => {
       const errors = await open(page, name);
       const [dl] = await Promise.all([page.waitForEvent('download'), page.click(`[data-csv=${table}]`)]);
       expect(dl.suggestedFilename()).toBe(file);
-      const lines = fs.readFileSync(await dl.path(), 'utf8').split('\r\n');
+      const lines = fs.readFileSync(await dl.path(), 'utf8').replace(/^\ufeff/, '').split('\r\n');
       expect(lines[0]).toBe(head);
       expect(lines[1].startsWith(first)).toBe(true);
       expect(lines.length).toBeGreaterThan(3);

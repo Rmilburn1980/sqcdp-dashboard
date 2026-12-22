@@ -207,6 +207,7 @@ table.moc-reg { min-width: 640px; font-size: 14px; }
 table.moc-reg th, table.moc-reg td { vertical-align: top; }
 table.moc-reg thead th { position: sticky; top: 0; background: var(--surface); }
 .moc-risk { font-weight: 800; }
+.moc-reg .status .ic, .mc-next .status .ic, .moc-view .status .ic { flex: none; }
 .moc-next { font-size: 15px; margin: 0 0 8px; }
 .moc-steps { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; margin: 0 0 8px; padding: 0; }
 .moc-step { width: 100%; min-height: 44px; text-align: left; display: grid; gap: 1px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
@@ -357,10 +358,10 @@ dialog input,dialog select{min-height:44px}
           <h3>What this is</h3>
           <p>A management of change (MOC) register for one site, as a single HTML page with no install and no server. A change to a process, machine, material, software or the organisation is raised, assessed for its impact and risk, approved by the people it affects, prepared for, put live and then reviewed to see whether it worked.</p>
           <ul>
-            <li><b>Stages.</b> Raised, Assessed, Awaiting approval, Approved, Live and Closed. A change that is rejected or withdrawn stops where it is.</li>
-            <li><b>A change moves on when its step is done.</b> It is Assessed once every impact is answered and a risk is chosen, Approved once everyone who must approve has, and Live once the pre-start actions are finished and someone marks it live.</li>
+            <li><b>Stages.</b> Raised, Assessed, Awaiting approval, Approved, Live and Closed. A change that is rejected or withdrawn stops where it is, but one that is already live stays Live, in red, until its reversal is recorded.</li>
+            <li><b>A change moves on when its step is done.</b> It is Assessed once every impact is answered and a risk is chosen, Approved once everyone who must approve has, and Live once the pre-start actions are finished and someone marks it live. Changing what was approved, such as the risk or the description, clears the approvals so they are given again.</li>
             <li><b>What's next.</b> Each change shows the one thing holding it up, so the register can be read as a list of jobs.</li>
-            <li><b>Temporary and emergency changes.</b> A temporary change has an end date and must be reversed or made permanent. An emergency change goes live first and is approved after the fact.</li>
+            <li><b>Temporary and emergency changes.</b> A temporary change has an end date and must be reversed or made permanent; it stays open until the permanent change is live. An emergency change goes live first and is approved after the fact.</li>
           </ul>
         </div>
         <div>
@@ -650,14 +651,36 @@ function render() {
 }
 /* ---------- stages ---------- */
 function addDays(s, n) { var d = parseISO(s); d.setDate(d.getDate() + n); return iso(d); }
+function rejection(c) { return c.approvals.filter(function (a) { return a.decision === "rejected"; })[0] || null; }
+/* A reversal counts only once its date has come: a planned date is not a reversal. */
+function isReversed(c) { return !!c.reversed && c.reversed <= today(); }
+/* Rejected or withdrawn after going live, and not yet taken out: it stays Live, and late, until the reversal is recorded. */
+function mustReverse(c) { return !!c.live && !isReversed(c) && (!!c.withdrawn || !!rejection(c)); }
+/* Where the permanent change that replaces a temporary one has got to: "none" (not made, deleted, rejected or withdrawn), "pending" or "live". */
+function permanentState(c) {
+  var p = c.madePermanent ? findChange(c.madePermanent) : null;
+  if (!p || p.withdrawn || rejection(p)) return "none";
+  return p.live ? "live" : "pending";
+}
+/* A temporary change still in place: not reversed, and its permanent change is not live. */
+function unresolved(c) { return c.kind === "temporary" && !isReversed(c) && permanentState(c) !== "live"; }
+function isCustomer(a) { return a.role.trim().toLowerCase() === "customer"; }
+/* The roles whose approval is still to be given, with the customer's when it is needed but nobody has added it. */
+function missingApprovals(c) {
+  var out = c.approvals.filter(function (a) { return !given(a); }).map(function (a) { return a.role; });
+  if (c.customer && !c.approvals.some(isCustomer)) out.push("Customer");
+  return out;
+}
+function allApproved(c) { return c.approvals.length > 0 && !missingApprovals(c).length; }
 function stageOf(c) {
+  if (mustReverse(c)) return "live";
   if (c.withdrawn) return "withdrawn";
-  if (c.approvals.some(function (a) { return a.decision === "rejected"; })) return "rejected";
-  if (c.review.worked && (c.kind !== "temporary" || c.reversed || c.madePermanent)) return "closed";
+  if (rejection(c)) return "rejected";
+  if (c.review.worked && !unresolved(c)) return "closed";
   if (c.live) return "live";
   if (!c.risk || IMPACTS.some(function (p) { return !c.impacts[p[0]].a; })) return "raised";
   if (!c.approvals.length) return "assessed";
-  if (c.approvals.some(function (a) { return !given(a); })) return "await";
+  if (missingApprovals(c).length) return "await";
   return "approved";
 }
 function given(a) { return a.decision === "approved" || a.decision === "conditions"; }
@@ -672,14 +695,20 @@ function firstOverdue(c, todayIso, preOnly) {
   return null;
 }
 function nextStep(c, today) {
-  var t = iso(today), st = stageOf(c), od, r;
+  var t = iso(today), st = stageOf(c), emergency = c.kind === "emergency", od, r;
   function late(text, due) { return { text: text, late: true, due: due || "" }; }
   function ok(text, due) { return { text: text, late: false, due: due || "" }; }
   function overdueText(a) { return a.text + ", overdue since " + fmtShort(a.due); }
-  if (st === "raised") return ok("Assess the impact and risk");
-  if (st === "assessed") return ok("Choose who must approve");
-  if (st === "await") return ok("Waiting on " + listJoin(c.approvals.filter(function (a) { return !given(a); }).map(function (a) { return a.role; })) + " approval");
-  if (st === "approved") {
+  /* An overdue action comes first, ahead of a next step that is not itself late. */
+  function orOverdue(step, preOnly) {
+    var a = step.late ? null : firstOverdue(c, t, preOnly);
+    return a ? late(overdueText(a) + ". " + step.text, a.due) : step;
+  }
+  if (st === "raised") return orOverdue(ok("Assess the impact and risk"), true);
+  if (st === "assessed" && !emergency) return orOverdue(ok("Choose who must approve"), true);
+  if (st === "await" && !emergency) return orOverdue(ok("Waiting on " + listJoin(missingApprovals(c)) + " approval"), true);
+  /* An emergency change does not wait for approval before it goes live. */
+  if (st === "approved" || st === "assessed" || st === "await") {
     od = firstOverdue(c, t, true);
     if (od) return late(overdueText(od), od.due);
     var pre = openPre(c);
@@ -687,21 +716,28 @@ function nextStep(c, today) {
       var nx = pre.slice().sort(function (x, y) { return (x.due || "9999") < (y.due || "9999") ? -1 : (x.due || "9999") > (y.due || "9999") ? 1 : 0; })[0];
       return ok(pre.length + " pre-start action" + (pre.length === 1 ? "" : "s") + " open; next: " + nx.text + (nx.due ? " by " + fmtShort(nx.due) : ", no date"), nx.due);
     }
-    return ok("Ready for the pre-start check");
+    return ok("Ready for the pre-start check" + (st === "approved" ? "" : "; approval can follow within 7 days of going live"));
   }
   if (st === "live") {
+    if (mustReverse(c)) {
+      var rj = rejection(c), when = c.withdrawn || (rj ? rj.date : "");
+      return late((c.withdrawn ? "Withdrawn" : "Rejected by " + rj.role) + (when ? " on " + fmtShort(when) : "") + " but still live: reverse it and record the date in Close-out", when || c.live);
+    }
     if (liveUnapproved(c)) {
-      if (c.kind === "emergency") {
+      if (emergency) {
         var by = addDays(c.live, 7);
-        return { text: "Approve after the fact by " + fmtShort(by), late: by < t, due: by };
+        return orOverdue({ text: "Approve after the fact by " + fmtShort(by), late: by < t, due: by });
       }
-      var who = c.approvals.filter(function (a) { return !given(a); }).map(function (a) { return a.role; });
+      var who = c.approvals.length ? missingApprovals(c) : [];
       return late("Approvals missing since going live: " + (who.length ? "waiting on " + listJoin(who) : "nobody chosen to approve"), c.live);
     }
-    if (c.kind === "temporary" && !c.reversed && !c.madePermanent && c.review.worked)
-      return { text: "Reverse it or make it permanent" + (c.end ? " by " + fmtShort(c.end) : ""), late: !!c.end && c.end < t, due: c.end };
-    if (c.kind === "temporary" && !c.reversed && !c.madePermanent && c.end && c.end < t)
-      return late("Past its end date (" + fmtShort(c.end) + "): reverse it or make it permanent", c.end);
+    if (unresolved(c)) {
+      var pending = permanentState(c) === "pending";
+      if (c.review.worked)
+        return orOverdue({ text: (pending ? "Reverse it or get " + c.madePermanent + " live" : "Reverse it or make it permanent") + (c.end ? " by " + fmtShort(c.end) : ""), late: !!c.end && c.end < t, due: c.end });
+      if (c.end && c.end < t)
+        return late("Past its end date (" + fmtShort(c.end) + "): " + (pending ? "reverse it or get " + c.madePermanent + " live" : "reverse it or make it permanent"), c.end);
+    }
     od = firstOverdue(c, t, false);
     if (od) return late(overdueText(od), od.due);
     r = c.review.due || addDays(c.live, 30);
@@ -709,16 +745,17 @@ function nextStep(c, today) {
   }
   if (st === "closed" && closeMissing(c).length) return late("Closed with missing records: " + listJoin(closeMissing(c)), c.review.date);
   if (st === "closed") return ok("Closed" + (c.review.date ? " " + fmtShort(c.review.date) : ", no date") + ": " + { yes: "worked", partly: "partly worked", no: "did not work" }[c.review.worked]);
+  var reversedText = c.live && c.reversed ? "; reversed " + fmtShort(c.reversed) : "";
   if (st === "rejected") {
-    r = c.approvals.filter(function (a) { return a.decision === "rejected"; })[0];
-    return ok("Rejected by " + r.role + (r.date ? " on " + fmtShort(r.date) : ", no date"));
+    r = rejection(c);
+    return ok("Rejected by " + r.role + (r.date ? " on " + fmtShort(r.date) : ", no date") + reversedText);
   }
-  return ok("Withdrawn" + (c.withdrawn ? " " + fmtShort(c.withdrawn) : ", no date"));
+  return ok("Withdrawn" + (c.withdrawn ? " " + fmtShort(c.withdrawn) : ", no date") + reversedText);
 }
 /* What stops the change going live: approvals not given (not for emergency changes) and open pre-start actions. */
 function goLiveMissing(c) {
   var out = [], t = today();
-  if (c.kind !== "emergency") c.approvals.forEach(function (a) { if (!given(a)) out.push(a.role + " approval"); });
+  if (c.kind !== "emergency") missingApprovals(c).forEach(function (r) { out.push(r + " approval"); });
   openPre(c).forEach(function (a) {
     out.push(a.text + (a.due ? (a.due < t ? " (overdue since " + fmtShort(a.due) + ")" : " (due " + fmtShort(a.due) + ")") : " (no date)"));
   });
@@ -730,15 +767,15 @@ function goLiveMissing(c) {
 var VIEW = "list";
 var FILTER = { tile: "", stage: "", type: "", flagged: false, sort: "due" };
 var RISK = { H: "High", M: "Medium", L: "Low" };
-function liveUnapproved(c) { return stageOf(c) === "live" && !(c.approvals.length && c.approvals.every(given)); }
-/* A closed change that should not have closed: an approval not given or a pre-start action left open (added after closing, or imported). */
+function liveUnapproved(c) { return stageOf(c) === "live" && !mustReverse(c) && !allApproved(c); }
+/* A closed change that should not have closed: an approval not given or an action left open (added after closing, or imported). */
 function closedIncomplete(c) { return stageOf(c) === "closed" && closeMissing(c).length > 0; }
 var TILES = [
   ["open", "Open changes", "raised up to live", function (c) { return ["raised", "assessed", "await", "approved", "live"].indexOf(stageOf(c)) >= 0; }],
-  ["await", "Awaiting approval", "approvals not all given", function (c) { return stageOf(c) === "await" || liveUnapproved(c) || (closedIncomplete(c) && !(c.approvals.length && c.approvals.every(given))); }],
+  ["await", "Awaiting approval", "approvals not all given", function (c) { return stageOf(c) === "await" || liveUnapproved(c) || (closedIncomplete(c) && !allApproved(c)); }],
   ["overdue", "Overdue", "next step is past its date", function (c) { return nextStep(c, new Date()).late; }],
   ["temp", "Temporary ending soon", "ending in the next 14 days", function (c) {
-    return c.kind === "temporary" && stageOf(c) === "live" && !c.reversed && !c.madePermanent && !!c.end && c.end >= today() && c.end <= addDays(today(), 14);
+    return c.kind === "temporary" && stageOf(c) === "live" && !mustReverse(c) && unresolved(c) && !!c.end && c.end >= today() && c.end <= addDays(today(), 14);
   }],
   ["closed", "Closed in 90 days", "reviewed in the last 90 days", function (c) { return stageOf(c) === "closed" && c.review.date >= addDays(today(), -90); }]
 ];
@@ -966,6 +1003,8 @@ dlg.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target
 var DECISIONS = [["", "Not yet"], ["approved", "Approved"], ["conditions", "Approved with conditions"], ["rejected", "Rejected"]];
 var ANSWERS = [["", "Not answered"], ["yes", "Yes"], ["no", "No"], ["unsure", "Unsure"]];
 var QUICK = ["Update work instruction or SOP", "Train operators", "Update PFMEA and control plan", "Update drawing or BOM", "Update maintenance plan", "Risk assessment"];
+/* The decisions that come with a note: the conditions, or why it was rejected. */
+function hasConditions(d) { return d === "conditions" || d === "rejected"; }
 function labelOf(list, v) { for (var i = 0; i < list.length; i++) if (list[i][0] === v) return list[i][1]; return v; }
 function dateText(s) { return s ? fmtDate(s) : "Not given"; }
 function kv(rows) {
@@ -981,20 +1020,23 @@ function liveBlockers(c) {
   if (!assessed(c)) out.unshift("Assess the impact and risk");
   return out;
 }
-/* What must be recorded before a live change is closed: every approval, and every pre-start action. */
-function closeMissing(c) {
+/* What must be recorded before a live change is closed: every approval, and every action (only the pre-start ones before it is made permanent). */
+function closeMissing(c, preOnly) {
   var out = [];
   if (!c.approvals.length) out.push("who approved the change");
-  c.approvals.forEach(function (a) { if (!given(a)) out.push(a.role + " approval"); });
-  openPre(c).forEach(function (a) { out.push(a.text + " (not done)"); });
+  missingApprovals(c).forEach(function (r) { out.push(r + " approval"); });
+  c.actions.forEach(function (a) { if (!a.done && (a.pre || !preOnly)) out.push(a.text + " (not done)"); });
   return out;
 }
+function liveText(c) { return isReversed(c) ? "Live from " + fmtDate(c.live) + ", reversed on " + fmtDate(c.reversed) + "." : "Live since " + fmtDate(c.live) + "."; }
+/* The reversal date matters for a temporary change, and for any change rejected or withdrawn after going live. */
+function showsReversed(c) { return c.kind === "temporary" || !!c.reversed || mustReverse(c); }
 function stepList(c, st) {
   var given_ = c.approvals.filter(given).length, done = c.actions.filter(function (a) { return a.done; }).length;
   return [
     ["raise", "Raise", c.raised ? "Raised " + fmtShort(c.raised) : "Raised"],
     ["assess", "Assess", assessed(c) ? "Risk: " + RISK[c.risk] : "To do"],
-    ["approve", "Approve", c.approvals.some(function (a) { return a.decision === "rejected"; }) ? "Rejected" : !c.approvals.length ? "To do" : given_ + " of " + c.approvals.length + " given"],
+    ["approve", "Approve", rejection(c) ? "Rejected" : !c.approvals.length ? "To do" : given_ + " of " + c.approvals.length + " given"],
     ["actions", "Actions", c.actions.length ? done + " of " + c.actions.length + " done" : "None yet"],
     ["check", "Pre-start check", c.live ? "Live " + fmtShort(c.live) : (st === "withdrawn" || st === "rejected" ? "Stopped" : liveBlockers(c).length ? "Not ready" : "Ready")],
     ["close", "Close-out", st === "closed" ? "Done" : c.live ? "Open" : "Not yet"]
@@ -1082,8 +1124,8 @@ function openChange(id, note, canUndo) {
 
   /* Pre-start check */
   var pc = el("section", { id: "moc-sec-check" }, [secHead("check", "Pre-start check")]);
-  if (st === "withdrawn" || st === "rejected") pc.appendChild(el("p", { text: "This change is " + STAGE[st].toLowerCase() + ", so it cannot go live." }));
-  else if (c.live) pc.appendChild(el("p", { text: "Live since " + fmtDate(c.live) + ". Checked by " + (c.check.by || "no name given") + (c.check.date ? " on " + fmtDate(c.check.date) : "") + "." }));
+  if (c.live) pc.appendChild(el("p", { text: liveText(c) + " Checked by " + (c.check.by || "no name given") + (c.check.date ? " on " + fmtDate(c.check.date) : "") + "." }));
+  else if (st === "withdrawn" || st === "rejected") pc.appendChild(el("p", { text: "This change is " + STAGE[st].toLowerCase() + ", so it cannot go live." }));
   else {
     var miss = liveBlockers(c);
     if (miss.length) {
@@ -1111,28 +1153,48 @@ function openChange(id, note, canUndo) {
   if (!c.live) co.appendChild(el("p", { class: "hint", text: "Close-out starts once the change is live." }));
   else {
     var rows = [["Review due", dateText(c.review.due || addDays(c.live, 30))], ["Did it work?", c.review.worked ? { yes: "Yes", partly: "Partly", no: "No" }[c.review.worked] : "Not reviewed yet"], ["Lessons", c.review.lessons], ["Reviewed on", dateText(c.review.date)]];
-    if (c.kind === "temporary") rows.push(["Reversed on", c.reversed ? fmtDate(c.reversed) : "Not reversed"]);
+    if (showsReversed(c)) rows.push(["Reversed on", c.reversed ? fmtDate(c.reversed) + (isReversed(c) ? "" : " (planned)") : "Not reversed"]);
     co.appendChild(kv(rows));
     if (c.kind === "temporary") {
-      if (c.madePermanent && !findChange(c.madePermanent)) {
+      var perm = c.madePermanent ? findChange(c.madePermanent) : null, ps = permanentState(c);
+      if (c.madePermanent && !perm) {
         co.appendChild(el("p", { text: "The linked change " + c.madePermanent + " is no longer in the register." }));
-      } else if (c.madePermanent) {
+      } else if (perm) {
         var ob = el("button", { type: "button", class: "btn small", text: "Open " + c.madePermanent, onclick: function () { openChange(c.madePermanent); } });
-        co.appendChild(el("p", null, ["Made permanent as " + c.madePermanent + ". ", ob]));
-      } else if (st !== "withdrawn" && st !== "rejected") co.appendChild(el("p", null, [el("button", { type: "button", class: "btn", text: "Make permanent", onclick: function () { makePermanent(id); } })]));
+        co.appendChild(el("p", null, ["Made permanent as " + c.madePermanent + (ps === "none" ? ", which was " + (perm.withdrawn ? "withdrawn" : "rejected") : ps === "pending" ? ", which is not live yet" : "") + ". ", ob]));
+      }
+      if (ps === "none" && !mustReverse(c) && st !== "withdrawn" && st !== "rejected") co.appendChild(el("p", null, [el("button", { type: "button", class: "btn", text: "Make permanent", onclick: function () { makePermanent(id); } })]));
     }
   }
   body.appendChild(co);
 
   var foot = [el("button", { type: "button", class: "btn moc-del", text: "Delete", onclick: function () { deleteChange(id); } }),
     el("button", { type: "button", class: "btn", text: "Print this change", onclick: function () { printChange(id); } })];
-  if (st !== "withdrawn" && st !== "rejected" && st !== "closed") foot.push(el("button", { type: "button", class: "btn", text: "Withdraw", onclick: function () { withdraw(id); } }));
+  if (st !== "withdrawn" && st !== "rejected" && st !== "closed" && !c.withdrawn) foot.push(el("button", { type: "button", class: "btn", text: "Withdraw", onclick: function () { withdraw(id); } }));
   openDialog(c.id + ": " + c.title, body, function () {}, foot);
   var f = $("#dlgFoot"), sv_ = f.querySelector("button.primary"); if (sv_) sv_.remove();
   var cl2 = f.querySelector("button[type=submit]"); if (cl2) cl2.textContent = "Close";
 }
 
 /* ---------- section editors ---------- */
+/* What the approvers agreed to. Changing any of it after an approval means asking them again. */
+function raiseBasis(desc, kind, end) { return JSON.stringify([desc.replace(/\r\n?/g, "\n").trim(), kind, kind === "temporary" ? end : ""]); }
+function assessBasis(risk, answers) { return JSON.stringify([risk, answers]); }
+/* Asks before clearing the approvals already given. Returns false if the keeper goes back to the form. A rejection is kept. */
+function clearApprovals(c, what) {
+  var was = c.approvals.filter(given);
+  if (!was.length) return true;
+  if (!confirm("You have changed " + what + " since this change was approved. Saving clears the approval" + (was.length === 1 ? "" : "s") + " from " + listJoin(was.map(function (a) { return a.role; })) + ", to be given again. Save and clear?")) return false;
+  was.forEach(function (a) { a.decision = ""; a.date = ""; a.conditions = ""; });
+  return true;
+}
+function newApproval(role) { return { role: role, name: "", decision: "", conditions: "", date: "" }; }
+/* Refuses a reversal date still to come. */
+function checkReversed(input, needed) {
+  input.setCustomValidity(input.value > today() ? "Give the date it was reversed, not a planned date." : needed && !input.value ? "Give the date the change was reversed." : "");
+  if (input.checkValidity()) return true;
+  input.reportValidity(); return false;
+}
 function editSection(id, section) {
   var c = findChange(id); if (!c) return;
   if (dlg.open) dlg.close();
@@ -1145,7 +1207,11 @@ function editSection(id, section) {
   }
   if (section === "raise") {
     var F = changeForm(c); body.appendChild(F.node); title += "Raise";
-    save = function () { if (!validateChange(F.I)) return false; applyChangeForm(c, F.I); };
+    save = function () {
+      if (!validateChange(F.I)) return false;
+      if (raiseBasis(c.desc, c.kind, c.end) !== raiseBasis(F.I.desc.value, F.I.kind.value, F.I.end.value) && !clearApprovals(c, "what is changing, the kind of change or its end date")) return false;
+      applyChangeForm(c, F.I);
+    };
   } else if (section === "assess") {
     title += "Assess";
     body.appendChild(el("p", { class: "hint", text: "Answer each impact and choose the overall risk. A change counts as assessed once all eight are answered and a risk is chosen." }));
@@ -1163,14 +1229,17 @@ function editSection(id, section) {
     var cnote = inp("text", c.customerNote, { "aria-label": "Customer approval note" });
     body.appendChild(el("div", { class: "fields" }, [field("Overall risk", rk), el("label", { class: "moc-chk" }, [cust, "Customer approval needed"]), el("label", { class: "f wide" }, ["Customer approval note", cnote])]));
     save = function () {
+      var before = assessBasis(c.risk, IMPACTS.map(function (p) { return c.impacts[p[0]].a; })), after = assessBasis(rk.value, IMPACTS.map(function (p) { return rows[p[0]].sel.value; }));
+      if (before !== after && !clearApprovals(c, "the impact or risk")) return false;
       IMPACTS.forEach(function (p) { c.impacts[p[0]] = { a: rows[p[0]].sel.value, note: rows[p[0]].note.value.trim() }; });
       c.risk = rk.value; c.customer = cust.checked; c.customerNote = cnote.value.trim();
+      if (c.customer && c.approvals.length && !c.approvals.some(isCustomer)) c.approvals.push(newApproval("Customer"));
     };
   } else if (section === "approve") {
     title += "Approve";
     body.appendChild(el("p", { class: "hint", text: "One row for each role that must approve. A change is Approved once every row is approved." }));
-    var list = c.approvals.length ? c.approvals.map(clone) : S.meta.approvers.map(function (r) { return { role: r, name: "", decision: "", conditions: "", date: "" }; });
-    if (!c.approvals.length && c.customer) list.push({ role: "Customer", name: "", decision: "", conditions: "", date: "" });
+    var list = c.approvals.length ? c.approvals.map(clone) : S.meta.approvers.map(newApproval);
+    if (c.customer && !list.some(isCustomer)) list.push(newApproval("Customer"));
     var abox = el("div"), arows = [];
     function addApproval(a) {
       var o = {};
@@ -1178,10 +1247,10 @@ function editSection(id, section) {
       o.dec = el("select", null, DECISIONS.map(function (d) { return el("option", { value: d[0], text: d[1] }); })); o.dec.value = a.decision;
       o.cond = inp("text", a.conditions); o.date = inp("date", a.date);
       var cl = field("Conditions", o.cond);
-      function sync() { cl.style.display = o.dec.value === "conditions" || o.dec.value === "rejected" ? "" : "none"; }
+      function sync() { cl.style.display = hasConditions(o.dec.value) ? "" : "none"; }
       o.dec.addEventListener("change", function () { if (o.dec.value && !o.date.value) o.date.value = today(); sync(); });
       o.role.setAttribute("data-n", "Role"); o.name.setAttribute("data-n", "Name"); o.dec.setAttribute("data-n", "Decision"); o.cond.setAttribute("data-n", "Conditions"); o.date.setAttribute("data-n", "Date");
-      cl.style.display = a.decision === "conditions" || a.decision === "rejected" ? "" : "none";
+      cl.style.display = hasConditions(a.decision) ? "" : "none";
       var rm = el("button", { type: "button", class: "btn small", text: "Remove", "data-n": "Remove" });
       var row = el("div", { class: "moc-row" }, [field("Role", o.role), field("Name", o.name), field("Decision", o.dec), cl, field("Date", o.date), rm]);
       rm.addEventListener("click", function () { row.remove(); arows.splice(arows.indexOf(o), 1); renumber(abox, "row"); });
@@ -1189,13 +1258,13 @@ function editSection(id, section) {
     }
     list.forEach(addApproval);
     body.appendChild(abox);
-    body.appendChild(el("button", { type: "button", class: "btn", text: "Add an approver", onclick: function () { addApproval({ role: "", name: "", decision: "", conditions: "", date: "" }); } }));
+    body.appendChild(el("button", { type: "button", class: "btn", text: "Add an approver", onclick: function () { addApproval(newApproval("")); } }));
     var aerr = el("p", { class: "moc-err", role: "alert" }); body.appendChild(aerr);
     save = function () {
       var bad = arows.filter(function (o) { return !o.role.value.trim() && (o.name.value.trim() || o.dec.value || o.cond.value.trim()); })[0];
       if (bad) { aerr.textContent = "Give the role for each approver, or remove the row."; bad.role.focus(); return false; }
       c.approvals = arows.filter(function (o) { return o.role.value.trim(); }).map(function (o) {
-        return { role: o.role.value.trim(), name: o.name.value.trim(), decision: o.dec.value, conditions: o.cond.value.trim(), date: o.date.value };
+        return { role: o.role.value.trim(), name: o.name.value.trim(), decision: o.dec.value, conditions: hasConditions(o.dec.value) ? o.cond.value.trim() : "", date: o.date.value };
       });
     };
   } else if (section === "actions") {
@@ -1228,16 +1297,17 @@ function editSection(id, section) {
     var rd = inp("date", c.review.due), rw = el("select", null, [["", "Not reviewed yet"], ["yes", "Yes"], ["partly", "Partly"], ["no", "No"]].map(function (a) { return el("option", { value: a[0], text: a[1] }); })); rw.value = c.review.worked;
     var rl = textarea(c.review.lessons), rdate = inp("date", c.review.date), rev = inp("date", c.reversed);
     var fl = [field("Review due", rd), field("Did it work?", rw), el("label", { class: "f wide" }, ["Lessons learned", rl]), field("Reviewed on", rdate)];
-    if (c.kind === "temporary") fl.push(field("Reversed on", rev));
+    if (showsReversed(c)) fl.push(field("Reversed on", rev));
     body.appendChild(el("div", { class: "fields" }, fl));
     var cerr = el("p", { class: "moc-err", role: "alert" }); body.appendChild(cerr);
     save = function () {
-      if (rw.value) {
+      if (showsReversed(c) && !checkReversed(rev)) return false;
+      if (rw.value && !c.withdrawn && !rejection(c)) {
         var need = closeMissing(c);
         if (need.length) { cerr.textContent = "Record these before closing: " + need.join("; ") + "."; return false; }
       }
       c.review = { due: rd.value, worked: rw.value, lessons: rl.value.trim(), date: rdate.value || (rw.value ? today() : "") };
-      if (c.kind === "temporary") c.reversed = rev.value;
+      if (showsReversed(c)) c.reversed = rev.value;
     };
   }
   openDialog(title, body, save);
@@ -1281,13 +1351,19 @@ function sendToFmea(id) {
 }
 
 /* ---------- printing: #printArea is shown alone while body has print-one ---------- */
+/* Some browsers, such as Safari on an iPad, return from print() before they capture the page, so the area is cleared
+   when printing ends, or at the next tap or key press if the browser never says so. */
+var PRINT_ENDS = ["afterprint", "pointerdown", "keydown"];
+function clearPrint() {
+  document.body.classList.remove("print-one"); $("#printArea").textContent = "";
+  PRINT_ENDS.forEach(function (e) { window.removeEventListener(e, clearPrint, true); });
+}
 function runPrint(node) {
-  var pa = $("#printArea"); pa.textContent = ""; pa.appendChild(node);
+  clearPrint();
+  $("#printArea").appendChild(node);
   document.body.classList.add("print-one");
-  var done = false;
-  function clear() { if (done) return; done = true; document.body.classList.remove("print-one"); pa.textContent = ""; window.removeEventListener("afterprint", clear); }
-  window.addEventListener("afterprint", clear);
-  try { window.print(); } finally { clear(); }
+  PRINT_ENDS.forEach(function (e) { window.addEventListener(e, clearPrint, true); });
+  try { window.print(); } catch (e) { clearPrint(); throw e; }
 }
 function ptable(head, rows) {
   var t = el("table"), tr = el("tr");
@@ -1311,12 +1387,12 @@ function printChange(id) {
   r.appendChild(el("p", { text: "Overall risk: " + (c.risk ? RISK[c.risk] : "Not rated") + ". Customer approval needed: " + (c.customer ? "Yes" : "No") + (c.customerNote ? ". " + c.customerNote : "") }));
   r.appendChild(el("h2", { text: "Approvals" }));
   if (!c.approvals.length) r.appendChild(el("p", { text: "Nobody has been chosen to approve this change yet." }));
-  else r.appendChild(ptable(["Role", "Decision", "Name", "Date", "Conditions"], c.approvals.map(function (a) { return [a.role, labelOf(DECISIONS, a.decision), a.name, a.date ? fmtDate(a.date) : "", a.conditions]; })));
+  else r.appendChild(ptable(["Role", "Decision", "Name", "Date", "Conditions"], c.approvals.map(function (a) { return [a.role, labelOf(DECISIONS, a.decision), a.name, a.date ? fmtDate(a.date) : "", hasConditions(a.decision) ? a.conditions : ""]; })));
   r.appendChild(el("h2", { text: "Actions" }));
   if (!c.actions.length) r.appendChild(el("p", { text: "No actions." }));
   else r.appendChild(ptable(["Action", "When", "Owner", "Due", "Done"], c.actions.map(function (a) { return [a.text, a.pre ? "Before go-live" : "After go-live", a.owner, a.due ? fmtDate(a.due) : "No date", a.done ? fmtDate(a.done) : "Open"]; })));
   r.appendChild(el("h2", { text: "Pre-start check" }));
-  if (c.live) r.appendChild(el("p", { text: "Live since " + fmtDate(c.live) + ". Checked by " + (c.check.by || "no name given") + (c.check.date ? " on " + fmtDate(c.check.date) : "") + "." }));
+  if (c.live) r.appendChild(el("p", { text: liveText(c) + " Checked by " + (c.check.by || "no name given") + (c.check.date ? " on " + fmtDate(c.check.date) : "") + "." }));
   else if (st === "withdrawn" || st === "rejected") r.appendChild(el("p", { text: "This change is " + STAGE[st].toLowerCase() + ", so it cannot go live." }));
   else {
     var miss = liveBlockers(c);
@@ -1326,7 +1402,7 @@ function printChange(id) {
   if (!c.live) r.appendChild(el("p", { text: "Close-out starts once the change is live." }));
   else {
     var rows = [["Review due", dateText(c.review.due || addDays(c.live, 30))], ["Did it work?", c.review.worked ? { yes: "Yes", partly: "Partly", no: "No" }[c.review.worked] : "Not reviewed yet"], ["Lessons", c.review.lessons], ["Reviewed on", dateText(c.review.date)]];
-    if (c.kind === "temporary") rows.push(["Reversed on", c.reversed ? fmtDate(c.reversed) : "Not reversed"]);
+    if (showsReversed(c)) rows.push(["Reversed on", c.reversed ? fmtDate(c.reversed) + (isReversed(c) ? "" : " (planned)") : "Not reversed"]);
     if (c.madePermanent) rows.push(["Made permanent as", c.madePermanent]);
     r.appendChild(kv(rows));
   }
@@ -1371,10 +1447,12 @@ function withdraw(id) {
   var c = findChange(id); if (!c) return;
   if (dlg.open) dlg.close();
   AFTER = function () { openChange(id); };
-  var why = textarea(c.withdrawnWhy), body = el("div", null, [el("p", { class: "hint", text: "A withdrawn change stays in the register. Say why it was withdrawn." }), el("label", { class: "f wide" }, ["Reason for withdrawing", why])]);
+  var inPlace = c.live && !isReversed(c), rev = inp("date", "");
+  var why = textarea(c.withdrawnWhy), body = el("div", null, [el("p", { class: "hint", text: "A withdrawn change stays in the register. Say why it was withdrawn." + (inPlace ? " This change is live, so reverse it first and give the date." : "") }), inPlace ? field("Reversed on", rev) : null, el("label", { class: "f wide" }, ["Reason for withdrawing", why])]);
   openDialog("Withdraw " + c.id, body, function () {
     why.setCustomValidity(why.value.trim() ? "" : "Give the reason for withdrawing the change.");
     if (!why.checkValidity()) { why.reportValidity(); return false; }
+    if (inPlace) { if (!checkReversed(rev, true)) return false; c.reversed = rev.value; }
     c.withdrawn = today(); c.withdrawnWhy = why.value.trim();
     undoBar("Withdrew the change \u201c" + c.title + "\u201d");
   });
@@ -1389,8 +1467,8 @@ function deleteChange(id) {
 }
 /* A temporary change that is kept becomes a new permanent change, linked both ways. */
 function makePermanent(id) {
-  var old = findChange(id); if (!old || old.madePermanent) return;
-  var missing = closeMissing(old);
+  var old = findChange(id); if (!old || mustReverse(old) || permanentState(old) !== "none") return;
+  var missing = closeMissing(old, true);
   if (missing.length) { openChange(old.id, "Record these before making it permanent: " + missing.join("; ") + "."); return; }
   var c = normalise({ id: newId(), title: old.title, desc: (old.desc ? old.desc + "\n\n" : "") + "Follows " + old.id, reason: old.reason, type: old.type, area: old.area,
     kind: "permanent", raisedBy: old.raisedBy, raised: today(), owner: old.owner });
@@ -1446,7 +1524,7 @@ function csv() {
     var c = r.c, st = stageOf(c);
     lines.push([c.id, c.title, c.type, kindLabel(c.kind), RISK[c.risk] || "", STAGE[st], c.owner, r.n.text, c.raised, c.live, st === "closed" ? c.review.date : ""].map(q).join(","));
   });
-  return lines.join("\r\n") + "\r\n";
+  return "\ufeff" + lines.join("\r\n") + "\r\n";   // the mark tells Excel the file is UTF-8
 }
 
 /* ---------- toolbar ---------- */
