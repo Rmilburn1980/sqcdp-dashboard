@@ -1129,11 +1129,13 @@ const Stat = ({
     border: `1px solid ${C.border}`,
     borderRadius: 10,
     padding: "14px 16px",
-    borderLeft: `3px solid ${color}`
+    borderLeft: `3px solid ${color}`,
+    minWidth: 0
   }
 }, /*#__PURE__*/React.createElement("div", {
   style: {
-    fontSize: 22,
+    fontSize: ba ? "clamp(16px, 4.4vw, 19px)" : 22,
+    whiteSpace: "nowrap",
     fontWeight: 900,
     color,
     lineHeight: 1,
