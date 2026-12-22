@@ -985,6 +985,77 @@ test.describe('sending to the fault tree and DMAIC', () => {
     expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
   });
 
+  test('an AI initiative raises a change, and the two records link to each other', async ({ page }) => {
+    const errors = await open(page, 'board');
+    const row = page.locator('#tAi tbody tr', { hasText: 'Automatic reorder' });
+    await row.getByRole('button', { name: 'Raise a change' }).click();
+    const dlg = page.locator('#dlg');
+    await expect(dlg.getByLabel('What is changing')).toHaveValue(/acts end to end, no approval.*ERP stock levels.*no one named yet/);
+    await dlg.getByLabel('Title').fill('');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toBeVisible();
+    await dlg.getByLabel('Title').fill('AI reorder of gloves <b>& wipes</b>');
+    await dlg.getByLabel('Wanted live by').fill('2027-02-01');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('#sentNote')).toContainText('Open Management of Change in this browser');
+    await expect(row.getByRole('link', { name: 'Change waiting' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Raise a change' })).toHaveCount(0);
+    await settle(page, 'sqcdp_handoff_v1');
+    await page.goto(url('fmea'));
+    await expect(page.locator('#handoff')).toHaveCount(0);
+    await page.goto(url('moc'));
+    await expect(page.locator('#handoff')).toContainText('AI reorder of gloves <b>& wipes</b>');
+    await page.getByRole('button', { name: 'Add to the register' }).click();
+    const c = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_moc_v1')).changes.slice(-1)[0]);
+    expect(c).toMatchObject({ id: 'MOC-009', title: 'AI reorder of gloves <b>& wipes</b>', type: 'Software/controls', area: 'Line 1 – Assembly', reason: 'Material shortage downtime: from 9 min a week to 0 min a week', owner: 'Materials planner', wanted: '2027-02-01', risk: '', approvals: [], live: '', sourceRef: 'ai-reorder' });
+    await expect(page.locator('#dlg')).toContainText('Raised from the board. AI initiative: Automatic reorder of line consumables');
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+    await settle(page, 'sqcdp_moc_v1');
+    await page.goto(url('board'));
+    await row.getByRole('link', { name: 'Open MOC-009' }).click();
+    await expect(page.locator('#dlg')).toContainText('AI reorder of gloves');
+    await page.reload();
+    await expect(page.locator('#dlg')).toContainText('AI reorder of gloves');
+    expect(errors).toEqual([]);
+  });
+
+  test('another change can be raised only once the first is finished', async ({ page }) => {
+    const reg = (c) => JSON.stringify({ version: 1, meta: { nextId: 21 }, changes: [Object.assign({ id: 'MOC-020', title: 'Reorder', sourceRef: 'ai-reorder' }, c)] });
+    const no = { approvals: [{ role: 'Quality', decision: 'rejected' }] };
+    for (const [change, again] of [[{}, 0], [{ live: '2026-10-01' }, 0], [{ live: '2026-10-01', ...no }, 0], [{ live: '2026-10-01', reversed: '2026-10-05', ...no }, 1], [no, 1], [{ withdrawn: '2026-10-02' }, 1], [{ live: '2026-10-01', review: { worked: 'yes' } }, 1]]) {
+      await open(page, 'board');
+      await page.evaluate((v) => localStorage.setItem('sqcdp_moc_v1', v), reg(change));
+      await page.reload();
+      const row = page.locator('#tAi tbody tr', { hasText: 'Automatic reorder' });
+      await expect(row.getByRole('link', { name: 'Open MOC-020' })).toBeVisible();
+      await expect(row.getByRole('button', { name: 'Raise another change' }), JSON.stringify(change)).toHaveCount(again);
+    }
+    await page.evaluate(() => localStorage.setItem('sqcdp_moc_v1', '{bad'));
+    await page.reload();
+    await expect(page.locator('#tAi').getByRole('button', { name: 'Raise a change' })).toHaveCount(5);
+  });
+
+  test('requests from the board can be left, discarded or added together, beside rows for other pages', async ({ page }) => {
+    const item = (id, to, title) => ({ id, to, from: 'board', source: 'AI initiative: ' + title, sent: '2026-11-30', row: { title, mode: 'M', cause: 'C', sourceRef: id } });
+    await open(page, 'moc');
+    const put = (q) => page.evaluate((v) => localStorage.setItem('sqcdp_handoff_v1', v), JSON.stringify(q));
+    const left = () => page.evaluate(() => (JSON.parse(localStorage.getItem('sqcdp_handoff_v1')) || []).map((x) => x.id));
+    await put([item('a', 'moc', 'One'), item('b', 'fmea', 'Row'), item('c', 'moc', 'Two')]);
+    await page.reload();
+    await page.locator('#handoff').getByRole('button', { name: 'Not now' }).click();
+    expect(await left()).toEqual(['a', 'b', 'c']);
+    await page.reload();
+    await page.locator('#handoff').getByRole('button', { name: 'Add to the register' }).click();
+    await expect(page.locator('#undoNote')).toContainText('Added MOC-009 and MOC-010 from the board');
+    expect(await left()).toEqual(['b']);
+    await put([item('d', 'moc', 'Three')]);
+    await page.reload();
+    await page.locator('#handoff').getByRole('button', { name: 'Discard' }).click();
+    await page.locator('#handoff').getByRole('button', { name: 'Discard' }).click();
+    expect(await left()).toEqual([]);
+    await expect(page.locator('#handoff')).toHaveCount(0);
+  });
+
   test('the Red X and its B vs C result go to the DMAIC checklists', async ({ page }) => {
     await open(page, 'red-x');
     await page.click('#btnDmaic');
@@ -1451,7 +1522,7 @@ test.describe('board.html AI initiatives: review fixes', () => {
           if (!e.offsetParent || e.classList.contains('skip')) continue;
           const b = e.getBoundingClientRect();
           if (b.right > card.right + 0.5) out.push('past the edge: ' + e.textContent.slice(0, 30));
-          if (e.tagName === 'BUTTON' && (b.height < 44 || b.width < 44)) out.push('small button: ' + e.textContent);
+          if ((e.tagName === 'BUTTON' || e.classList.contains('btn')) && (b.height < 44 || b.width < 44)) out.push('small button: ' + e.textContent);
           if (parseFloat(getComputedStyle(e).fontSize) < 12) out.push('small text: ' + e.textContent.slice(0, 30));
         }
         return out;

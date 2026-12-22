@@ -381,7 +381,7 @@ dialog input,dialog select{min-height:44px}
     <p class="desc" style="margin:0">Separate pages. This register works on its own.</p>
     <ul>
       <li><a href="fmea.html" style="color:var(--brand)">Process FMEA</a><br>Where the risk of a change to a process is rated and the controls are updated.</li>
-      <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>The daily board, with a fishbone and 5 Whys for each problem and an 8D tracker.</li>
+      <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>The daily board, with a fishbone and 5 Whys for each problem and an 8D tracker. Its AI initiatives can raise a change here.</li>
       <li><a href="fta.html" style="color:var(--brand)">Fault tree analysis</a><br>For a serious failure with more than one route: how causes combine, the minimal cut sets and the top event probability.</li>
       <li><a href="red-x.html" style="color:var(--brand)">Red X search</a><br>When the cause is not known: find it by comparing the best and worst parts.</li>
       <li><a href="bowtie.html" style="color:var(--brand)">Bowtie</a><br>For one serious hazard: the barriers that prevent it and the ones that limit the harm.</li>
@@ -522,7 +522,8 @@ function normalise(c) {
     raisedBy: str(c.raisedBy), raised: str(c.raised), owner: str(c.owner), wanted: str(c.wanted),
     impacts: {}, risk: pick(c.risk, ["H", "M", "L"]), customer: c.customer === true, customerNote: str(c.customerNote), fmeaSent: str(c.fmeaSent),
     approvals: [], actions: [], check: { by: "", date: "" }, live: str(c.live), withdrawn: str(c.withdrawn), withdrawnWhy: str(c.withdrawnWhy),
-    review: { due: "", worked: "", lessons: "", date: "" }, reversed: str(c.reversed), madePermanent: str(c.madePermanent)
+    review: { due: "", worked: "", lessons: "", date: "" }, reversed: str(c.reversed), madePermanent: str(c.madePermanent),
+    source: str(c.source), sourceRef: str(c.sourceRef)
   };
   var im = c.impacts && typeof c.impacts === "object" ? c.impacts : {};
   IMPACTS.forEach(function (p) { var v = im[p[0]] && typeof im[p[0]] === "object" ? im[p[0]] : {}; o.impacts[p[0]] = { a: pick(v.a, ["yes", "no", "unsure"]), note: str(v.note) }; });
@@ -1073,6 +1074,7 @@ function openChange(id, note, canUndo) {
   var raise = el("section", { id: "moc-sec-raise" }, [secHead("raise", "Raise", edit("raise")), kv([
     ["Title", c.title], ["What is changing", c.desc], ["Reason", c.reason], ["Area or line", c.area], ["Raised by", c.raisedBy],
     ["Raised", dateText(c.raised)], ["Owner", c.owner], ["Wanted live by", dateText(c.wanted)]])]);
+  if (c.source) raise.appendChild(el("p", { class: "hint" }, ["Raised from the board. " + c.source + ". ", el("a", { href: "board.html#ai", style: "color:var(--brand)", text: "Open the board" })]));
   body.appendChild(raise);
 
   /* Assess */
@@ -1350,6 +1352,47 @@ function sendToFmea(id) {
   }
 }
 
+/* ---------- change requests sent from the board ----------
+   They wait in this browser's storage, in a queue shared by all the pages, until they are added here. */
+function allHandoffs() { try { var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); return Array.isArray(q) ? q.filter(function (x) { return x && x.row && typeof x.row === "object"; }) : []; } catch (e) { return []; } }
+function dropHandoff(ids) {
+  try { var left = allHandoffs().filter(function (x) { return ids.indexOf(x.id) < 0; }); if (left.length) localStorage.setItem(HANDOFF, JSON.stringify(left)); else localStorage.removeItem(HANDOFF); } catch (e) {}
+}
+function checkHandoff() {
+  var old = document.getElementById("handoff"); if (old) old.remove();
+  if (!storageOK) return;
+  var q = allHandoffs().filter(function (x) { return x.to === "moc" && str(x.row.title).trim(); }); if (!q.length) return;
+  var ids = q.map(function (x) { return x.id; }), one = q.length === 1;
+  var b = banner((one ? "A change request was" : q.length + " change requests were") + " sent from the board: " + q.map(function (x) { return "\u201c" + str(x.row.title).trim() + "\u201d"; }).join("; ") + ". Add " + (one ? "it" : "them") + " to the register as Raised, not yet assessed or approved?", [
+    ["Add to the register", function (bb) {
+      var added = q.map(function (x) {
+        var r = x.row, c = normalise({ id: newId(), raised: str(x.sent) || today(), title: str(r.title).trim(), desc: r.desc, reason: r.reason, type: pick(r.type, TYPES), area: r.area,
+          raisedBy: r.raisedBy, owner: r.owner, wanted: r.wanted, source: x.source, sourceRef: r.sourceRef });
+        S.meta.nextId++; S.changes.push(c); return c;
+      });
+      dropHandoff(ids); bb.remove(); commit();
+      if (one) { OPENER = added[0].id; openChange(added[0].id, "Added " + added[0].id + " from the board.", true); }
+      else undoBar("Added " + listJoin(added.map(function (c) { return c.id; })) + " from the board.");
+    }],
+    ["Not now", function (bb) { bb.remove(); }],
+    ["Discard", function (bb) {
+      var p = bb.querySelector("p"), row = bb.querySelector("div");
+      p.textContent = "Discard the " + (one ? "change request" : "change requests") + " sent from the board? " + (one ? "It" : "They") + " cannot be got back.";
+      row.textContent = "";
+      var yes = el("button", { class: "btn small", type: "button", text: "Discard", onclick: function () { dropHandoff(ids); bb.remove(); } });
+      row.appendChild(yes);
+      row.appendChild(el("button", { class: "btn small", type: "button", text: "Keep", onclick: function () { checkHandoff(); } }));
+      yes.focus();
+    }]
+  ]);
+  b.id = "handoff";
+}
+/* A link such as moc.html#MOC-009 opens that change. */
+function openFromHash() {
+  var id = ""; try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+  if (id && findChange(id)) { OPENER = id; openChange(id); }
+}
+
 /* ---------- printing: #printArea is shown alone while body has print-one ---------- */
 /* Some browsers, such as Safari on an iPad, return from print() before they capture the page, so the area is cleared
    when printing ends, or at the next tap or key press if the browser never says so. */
@@ -1381,7 +1424,7 @@ function printChange(id) {
   r.appendChild(el("p", { text: "Next step: " + n.text }));
   r.appendChild(el("h2", { text: "Raise" }));
   r.appendChild(kv([["Title", c.title], ["What is changing", c.desc], ["Reason", c.reason], ["Type", c.type], ["Area or line", c.area], ["Raised by", c.raisedBy],
-    ["Raised", dateText(c.raised)], ["Owner", c.owner], ["Wanted live by", dateText(c.wanted)]]));
+    ["Raised", dateText(c.raised)], ["Owner", c.owner], ["Wanted live by", dateText(c.wanted)]].concat(c.source ? [["Raised from", c.source]] : [])));
   r.appendChild(el("h2", { text: "Impact assessment" }));
   r.appendChild(ptable(["Impact", "Answer", "Note"], IMPACTS.map(function (p) { var v = c.impacts[p[0]]; return [p[1], v.a ? labelOf(ANSWERS, v.a) : "Not answered", v.note]; })));
   r.appendChild(el("p", { text: "Overall risk: " + (c.risk ? RISK[c.risk] : "Not rated") + ". Customer approval needed: " + (c.customer ? "Yes" : "No") + (c.customerNote ? ". " + c.customerNote : "") }));
@@ -1598,6 +1641,10 @@ window.addEventListener("storage", function (e) {
 S = load();
 if (!storageOK) { $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use File and data, Save a backup, to keep them."; $("#saveNote").classList.add("blocked"); }
 startUp();
+checkHandoff();
+openFromHash();
+window.addEventListener("hashchange", openFromHash);
+window.addEventListener("storage", function (e) { if (e.key === HANDOFF) checkHandoff(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 /* Only the phone breakpoint changes the layout, so re-render only when it is crossed (the on-screen keyboard fires resize too). */
 var rt, wasPhone = isPhone();

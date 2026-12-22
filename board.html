@@ -277,6 +277,7 @@ dialog .wide { grid-column: 1 / -1; }
 .ai-acts { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
 .ai-date { white-space: nowrap; }
 #ai .btn { min-height: 44px; min-width: 44px; }
+#ai a.btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; text-align: center; text-decoration: none; }
 #tAi th[scope=row], #tAi .ai-w { min-width: 145px; }
 #tAi .ai-flags { min-width: 125px; }
 /* The register is a table on a wide screen, and a list of cards on a tablet, a phone or paper, so the flags are never cut off. */
@@ -2265,6 +2266,43 @@ function send8dToFmea(r) {
   }, "board", "8D: " + clip(r.title || "Untitled 8D", 80), function () { r.fmeaSent = iso(new Date()); });
 }
 
+/* ---------- change requests ----------
+   A request waits in the same queue until the Management of Change page adds it to its register. The register is only read
+   here, to show the change raised from an AI initiative; it is found by the initiative's id. */
+var MOC_KEY = "sqcdp_moc_v1";
+function mocLinks(id) {
+  var d = null, list = [];
+  try { d = JSON.parse(localStorage.getItem(MOC_KEY)); } catch (e) {}
+  if (d && Array.isArray(d.changes)) list = d.changes.filter(function (c) { return c && typeof c === "object" && c.id && c.sourceRef === id; });
+  var c = list[list.length - 1], waiting = handoffQueue().some(function (x) { return x && x.to === "moc" && x.row && x.row.sourceRef === id; });
+  /* Another change can be raised once this one is closed, or was rejected or withdrawn and is not still live. */
+  var no = c && (c.withdrawn || (Array.isArray(c.approvals) && c.approvals.some(function (a) { return a && a.decision === "rejected"; })));
+  var over = c && ((no && (!c.live || c.reversed)) || (!no && c.review && c.review.worked));
+  return { id: c ? String(c.id) : "", waiting: waiting, canRaise: !waiting && (!c || !!over) };
+}
+function raiseAiChange(r) {
+  var I = {}, f = el("div", { class: "fields" }), name = r.name || "Untitled initiative";
+  var desc = ["AI tool: " + name + ".", "How far it acts on its own: " + AI_AUTONOMY[r.autonomy].toLowerCase() + ".", r.data ? "Data it uses: " + r.data + "." : "", "Output checked by: " + (r.checker || "no one named yet") + "."].filter(Boolean).join(" ");
+  var why = r.metric ? r.metric + (aiHas(r.baseline) && aiHas(r.target) ? ": from " + aiFig(r.baseline, r.unit) + " to " + aiFig(r.target, r.unit) : "") : "";
+  I.title = inp("text", "AI: " + name); f.appendChild(el("label", { class: "f wide" }, ["Title", I.title]));
+  I.desc = el("textarea", { rows: "4" }); I.desc.value = desc; f.appendChild(el("label", { class: "f wide" }, ["What is changing", I.desc]));
+  I.reason = inp("text", why, { placeholder: "Why the change is needed" }); f.appendChild(el("label", { class: "f wide" }, ["Reason", I.reason]));
+  I.owner = inp("text", r.owner); f.appendChild(field("Owner", I.owner));
+  I.wanted = inp("date", ""); f.appendChild(field("Wanted live by", I.wanted));
+  openDialog("Raise a change", el("div", null, [el("p", { class: "hint", text: "This goes to the Management of Change page in this browser, where you add it to the register, then assess its impact and risk and get it approved. An approver or risk assessment recorded here does not count as an approval there." }), f]), function () {
+    if (!I.title.value.trim()) { I.title.focus(); I.title.setCustomValidity("Give the change a title."); I.title.reportValidity(); I.title.addEventListener("input", function () { I.title.setCustomValidity(""); }, { once: true }); return false; }
+    var row = { type: "Software/controls", area: S.meta.line || "", raisedBy: S.meta.owner || "", sourceRef: r.id };
+    Object.keys(I).forEach(function (k) { row[k] = I[k].value.trim(); });
+    var q = handoffQueue(); q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), to: "moc", from: "board", source: "AI initiative: " + clip(name, 80), sent: iso(new Date()), row: row });
+    try { localStorage.setItem(HANDOFF, JSON.stringify(q)); }
+    catch (e) { alert("This browser blocked storage, so the change could not be sent. Raise it on the Management of Change page by hand."); return false; }
+    AI_FOCUS = r.id;
+    var old = document.getElementById("sentNote"); if (old) old.remove();
+    var b = banner("Change request ready: “" + row.title + "”. Open Management of Change in this browser to add it to the register.", [["Open Management of Change", function () { location.href = "moc.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]);
+    b.id = "sentNote";
+  });
+}
+
 /* ---------- 8D tracker ---------- */
 var D8_STEPS = [
   ["D1", "Form the team", "Name the people with the knowledge, time and authority to solve it, and a lead."],
@@ -2558,6 +2596,10 @@ function aiParts(r, i) {
       if (d8i >= 0) a.appendChild(el("button", { class: "btn small", type: "button", text: d8open ? "Open its 8D" : "Open closed 8D", onclick: function () { S.d8.sel = d8i; commit(); goTo("d8", "#d8Sel"); } }));
       a.appendChild(el("button", { class: "btn small", type: "button", text: d8i >= 0 ? "Raise another 8D" : "Raise an 8D", title: "Start an 8D for a problem this AI tool caused or played a part in", onclick: function () {
         editD8(-1, { title: "AI initiative: " + (r.name || "") + ": ", pillar: r.pillar, aiId: r.id, champion: r.owner || S.meta.owner || "" }); } }));
+      var m = mocLinks(r.id);
+      if (m.id) a.appendChild(el("a", { class: "btn small", href: "moc.html#" + encodeURIComponent(m.id), text: "Open " + m.id, title: "Open the change raised from this initiative" }));
+      if (m.waiting) a.appendChild(el("a", { class: "btn small", href: "moc.html", text: "Change waiting", title: "A change request is waiting to be added on the Management of Change page" }));
+      if (m.canRaise) a.appendChild(el("button", { class: "btn small", type: "button", text: m.id ? "Raise another change" : "Raise a change", title: "Start a Management of Change request for this AI tool", onclick: function () { raiseAiChange(r); } }));
       return a;
     }
   };
@@ -2652,6 +2694,9 @@ $("#btnReset").addEventListener("click", function () {
   if (!confirm("Replace everything on this board with the example data? Export first if you want to keep your figures.")) return;
   S = example(); commit();
 });
+/* The AI register shows each initiative's change, which is saved by another page. */
+window.addEventListener("storage", function (e) { if (e.key === MOC_KEY || e.key === HANDOFF) render(); });
+window.addEventListener("pageshow", function (e) { if (e.persisted) render(); });
 window.addEventListener("storage", function (e) {
   if (e.key !== KEY || document.getElementById("tabWarn")) return;
   var b = banner("This board was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);

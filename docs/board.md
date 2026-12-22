@@ -50,7 +50,7 @@ An AI initiatives panel lists every AI tool used on or for the line. Each one ha
 
 A tool in a pilot or in use that acts on its own without an approver, a risk assessment and a named check is flagged red. A date still to come counts as planned, not done, so a booked risk assessment does not clear the flag. One in use with no baseline, with no in-use date, with no finance review six months after it went into use, or past its review date is flagged amber.
 
-A summary above the table counts how many initiatives change the process rather than speed it up, and how many in use have a measured result and a finance review. Any initiative can raise an 8D, and another once that is closed or for a different problem; each links back to it.
+A summary above the table counts how many initiatives change the process rather than speed it up, and how many in use have a measured result and a finance review. Any initiative can raise an 8D, and another once that is closed or for a different problem; each links back to it. Any initiative can also raise a change request: it waits in the browser until the Management of Change page adds it to the register, and the initiative then links to the change by its number. Another can be raised once that change is closed, rejected or withdrawn.
 
 The register is a table on a wide screen and a list of cards on tablets, phones and paper, and it downloads as CSV. A board saved before this panel existed starts with an empty register, not the examples. These checks follow the board's AI and data governance below. The example initiatives are illustrative.
 

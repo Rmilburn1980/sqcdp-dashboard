@@ -18,6 +18,8 @@ Changing the risk, an impact answer, the description, the kind or the end date a
 
 A temporary change has an end date and must be reversed or made permanent, and it stays open until the permanent change is live; an emergency change goes live first and is approved after the fact, within 7 days.
 
+A change can also arrive from an AI initiative on the board. The page offers to add it as Raised, with nothing assessed or approved, and the change says where it came from. A link ending in a change's number, such as `moc.html#MOC-009`, opens that change.
+
 A change rated High risk, or with a safety or customer impact, can be sent to the process FMEA, where its row waits to be added and rated.
 
 The page prints one change, a blank change request form, or the whole register, and exports the register as CSV. Data is saved in the browser; the File and data menu saves a backup as JSON, loads one, or replaces the register with the example, and Undo steps back through the last changes.
