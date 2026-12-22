@@ -6,7 +6,7 @@
 
 Interview evidence organised on the SQCDP framework: Safety, Quality, Cost, Delivery and People. Each pillar has headline figures, a short narrative of what I did, and the actions still open. A scorecard radar compares the pillars.
 
-The project also has a working production board and a set of problem-solving and risk tools. Each is a single web page with no server. Data stays in your browser, so save a backup before you clear it or change device.
+The project also has a working production board and a set of problem-solving and risk tools. Each is a single web page with no server. Data stays in your browser. "Back up everything" on the board saves all of it in one file, to restore later or on another device.
 
 ## The tools
 
