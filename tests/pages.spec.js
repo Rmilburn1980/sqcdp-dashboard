@@ -547,7 +547,7 @@ test.describe('moc.html final review fixes', () => {
     await open(page, 'tool-guide');
     const t = await page.locator('#h-pairs ~ .card').innerText();
     expect(t).toContain('DMAIC Control');
-    expect(t).toContain('8D step D7');
+    expect(t).toContain('8D step D5');
     expect(t).toContain('Management of Change');
     expect(t).toContain('a high-risk change is sent to the FMEA to be rated');
     expect(t).not.toContain('before it goes live');
@@ -1016,6 +1016,37 @@ test.describe('sending to the fault tree and DMAIC', () => {
     await expect(page.locator('#dlg')).toContainText('AI reorder of gloves');
     await page.reload();
     await expect(page.locator('#dlg')).toContainText('AI reorder of gloves');
+    expect(errors).toEqual([]);
+  });
+
+  test('an 8D raises a change at step D5, and the two records link to each other', async ({ page }) => {
+    const errors = await open(page, 'board');
+    /* A board saved before 8Ds had an id. */
+    await page.click('#d8Edit');
+    await page.locator('#dlg').getByRole('button', { name: 'Save' }).click();
+    await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('sqcdp_board_v1')); d.d8.items.forEach((x) => { delete x.id; }); localStorage.setItem('sqcdp_board_v1', JSON.stringify(d)); });
+    await page.reload();
+    const step = page.locator('#d8Body .step', { hasText: 'D5' });
+    expect((await step.getByRole('button', { name: 'Raise a change' }).boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await step.getByRole('button', { name: 'Raise a change' }).click();
+    const dlg = page.locator('#dlg');
+    await expect(dlg.getByLabel('What is changing')).toHaveValue(/Recalibrate drivers/);
+    await expect(dlg.getByLabel('Reason')).toHaveValue(/loose fasteners.*Root cause: /);
+    await expect(dlg.getByLabel('Wanted live by')).toHaveValue('2026-12-05');
+    await dlg.getByLabel('Type of change').selectOption('Equipment');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(step.getByRole('link', { name: 'Change waiting' })).toBeFocused();
+    await settle(page, 'sqcdp_handoff_v1');
+    await page.goto(url('moc'));
+    await page.getByRole('button', { name: 'Add to the register' }).click();
+    const c = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_moc_v1')).changes.slice(-1)[0]);
+    expect(c).toMatchObject({ id: 'MOC-009', type: 'Equipment', owner: 'Quality engineer', risk: '', approvals: [], live: '' });
+    await expect(page.locator('#dlg')).toContainText('Raised from the board. 8D: Customer return');
+    await expect(page.locator('#dlg').getByRole('link', { name: 'Open the board' })).toHaveAttribute('href', 'board.html#d8');
+    await settle(page, 'sqcdp_moc_v1');
+    await page.goto(url('board'));
+    await expect(step.getByRole('link', { name: 'Open MOC-009' })).toBeVisible();
+    await expect(page.locator('#tAi').getByRole('link', { name: /MOC/ })).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

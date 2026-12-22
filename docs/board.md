@@ -10,7 +10,7 @@ The panels follow the same order, S to P, and each tile in the status summary li
 
 A problem-solving panel takes each problem through a fishbone (possible causes under People, Machine, Method, Material, Measurement and Environment, with the likely ones marked) and the 5 Whys to a root cause and a countermeasure with an owner and due date.
 
-An 8D tracker takes bigger problems, such as customer complaints, through the eight disciplines (D1 to D8), each step with a status, owner, due date and notes; its D4 root-cause step links to a fishbone and 5 Whys record, and its D7 step can send a row to the process FMEA, pre-filled with the root cause and the corrective action.
+An 8D tracker takes bigger problems, such as customer complaints, through the eight disciplines (D1 to D8), each step with a status, owner, due date and notes; its D4 root-cause step links to a fishbone and 5 Whys record, its D5 step can raise a change request for the corrective action, and its D7 step can send a row to the process FMEA, pre-filled with the root cause and the corrective action.
 
 Every panel has an Edit button; the safety cross days and skill levels change when you select them.
 

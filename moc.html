@@ -381,7 +381,7 @@ dialog input,dialog select{min-height:44px}
     <p class="desc" style="margin:0">Separate pages. This register works on its own.</p>
     <ul>
       <li><a href="fmea.html" style="color:var(--brand)">Process FMEA</a><br>Where the risk of a change to a process is rated and the controls are updated.</li>
-      <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>The daily board, with a fishbone and 5 Whys for each problem and an 8D tracker. Its AI initiatives can raise a change here.</li>
+      <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>The daily board, with a fishbone and 5 Whys for each problem and an 8D tracker. Its 8Ds and AI initiatives can raise a change here.</li>
       <li><a href="fta.html" style="color:var(--brand)">Fault tree analysis</a><br>For a serious failure with more than one route: how causes combine, the minimal cut sets and the top event probability.</li>
       <li><a href="red-x.html" style="color:var(--brand)">Red X search</a><br>When the cause is not known: find it by comparing the best and worst parts.</li>
       <li><a href="bowtie.html" style="color:var(--brand)">Bowtie</a><br>For one serious hazard: the barriers that prevent it and the ones that limit the harm.</li>
@@ -1074,7 +1074,7 @@ function openChange(id, note, canUndo) {
   var raise = el("section", { id: "moc-sec-raise" }, [secHead("raise", "Raise", edit("raise")), kv([
     ["Title", c.title], ["What is changing", c.desc], ["Reason", c.reason], ["Area or line", c.area], ["Raised by", c.raisedBy],
     ["Raised", dateText(c.raised)], ["Owner", c.owner], ["Wanted live by", dateText(c.wanted)]])]);
-  if (c.source) raise.appendChild(el("p", { class: "hint" }, ["Raised from the board. " + c.source + ". ", el("a", { href: "board.html#ai", style: "color:var(--brand)", text: "Open the board" })]));
+  if (c.source) raise.appendChild(el("p", { class: "hint" }, ["Raised from the board. " + c.source + ". ", el("a", { href: "board.html#" + (c.source.indexOf("8D: ") === 0 ? "d8" : "ai"), style: "color:var(--brand)", text: "Open the board" })]));
   body.appendChild(raise);
 
   /* Assess */
