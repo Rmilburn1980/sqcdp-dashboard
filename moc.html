@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Management of Change</title>
+<meta name="description" content="A management of change register: raise a change, assess its impact and risk, collect approvals, track pre-start actions and review it after go-live, kept in the browser.">
+<meta property="og:title" content="Management of Change">
+<meta property="og:description" content="A management of change register: raise a change, assess its impact and risk, collect approvals, track pre-start actions and review it after go-live, kept in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rmilburn1980.github.io/sqcdp-dashboard/moc.html">
+<meta property="og:image" content="https://rmilburn1980.github.io/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
+<style>
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:500;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:600;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-700-normal.woff2') format('woff2')}
+/* Same palette as the SQCDP interview evidence dashboard and the portfolio hub */
+:root {
+  color-scheme: dark;
+  --page: #070a1a;
+  --surface: #12143a;
+  --surface-2: #090b24;
+  --ink: #f2f1ff;
+  --ink-2: #bcbbdc;
+  --line: #343a7a;
+  --axis: #4a4f80;
+  --grid: #23285e;
+  --brand: #22d3ee;
+  --violet: #8b5cf6;
+  --label: #7EB8F7;
+  --pc: #22d3ee;             /* pillar colour, set per card */
+  --s: #00E68A; --q: #00D9C0; --c: #FFB800; --d: #B57AF9; --p: #FF3D9A;
+  --miss: #FF8066;
+  --target: #bcbbdc;
+  --good: #10B981;  --good-ink: #34d399;
+  --warn: #F59E0B;  --warn-ink: #fbbf24;
+  --bad:  #EF4444;  --bad-ink: #f87171;
+  --obs:  #7EB8F7;
+  --empty: #1c2050;
+  --focus: #22d3ee;
+  --shadow: 0 12px 32px -20px rgba(124,58,237,.65);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background-color: var(--page); background-image: radial-gradient(900px 520px at 88% -6%, rgba(124,58,237,.34), transparent 70%), radial-gradient(800px 500px at -10% 8%, rgba(34,211,238,.14), transparent 70%); background-repeat: no-repeat; color: var(--ink); font: 14px/1.45 "Special Gothic", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.hubbar { display: block; padding: 10px 20px; background: #11192B; border-bottom: 1px solid #2A3A52; color: #00D9C0; font-size: 14px; font-weight: 600; text-decoration: none; }
+.hubbar:hover { text-decoration: underline; }
+.stripe { height: 4px; background: linear-gradient(90deg, var(--s) 0 20%, var(--q) 20% 40%, var(--c) 40% 60%, var(--d) 60% 80%, var(--p) 80% 100%); }
+.kicker { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin-bottom: 4px; }
+.p-s { --pc: var(--s); } .p-q { --pc: var(--q); } .p-c { --pc: var(--c); } .p-d { --pc: var(--d); } .p-p { --pc: var(--p); }
+a { color: var(--brand); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 16px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 8px 12px; z-index: 10; }
+
+/* Header */
+header.board-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid var(--brand); padding-bottom: 12px; margin-bottom: 16px; }
+header h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: .01em; color: var(--ink); }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); font-size: 14px; }
+.meta b { color: var(--ink); font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; align-items: center; }
+.btn { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--brand); }
+.btn.primary { background-image: linear-gradient(90deg, var(--violet), var(--brand)); border-color: transparent; color: #06061a; font-weight: 700; }
+.btn.small { min-height: 30px; padding: 3px 9px; font-size: 14px; }
+.toolbar .note { color: var(--ink-2); font-size: 14px; margin-left: auto; }
+.banner { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+
+/* Summary letters */
+.letters { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.letter { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, transparent); border-left: 3px solid var(--pc); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; box-shadow: var(--shadow); }
+.letter .L { grid-row: span 2; font-size: 28px; font-weight: 900; line-height: 1; color: var(--pc); background: color-mix(in srgb, var(--pc) 13%, transparent); border-radius: 8px; width: 46px; height: 46px; display: grid; place-items: center; }
+.letter .name { font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; color: var(--ink-2); }
+.letter .val { font-size: 20px; font-weight: 700; }
+.letter .sub { grid-column: 1 / -1; color: var(--ink-2); font-size: 14px; }
+
+/* Pillars */
+.pillars { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, var(--line)); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); min-width: 0; display: flex; flex-direction: column; }
+.card h2 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.card h2 .tag { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: color-mix(in srgb, var(--pc) 13%, transparent); color: var(--pc); font-size: 14px; font-weight: 900; flex: none; }
+.card .head { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.card .desc { color: var(--ink-2); font-size: 14px; margin: 0 0 8px; }
+.span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+.chart-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
+.kpi { text-align: right; min-width: 92px; }
+.kpi .k-label { font-size: 12px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; }
+.kpi .k-val { font-size: 28px; font-weight: 900; color: var(--pc); line-height: 1.1; }
+.kpi .k-sub { font-size: 14px; color: var(--ink-2); }
+.chart { width: 100%; min-height: 170px; position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .baseline { stroke: var(--axis); stroke-width: 1; }
+.chart .target { stroke: var(--target); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+.chart .series { stroke: var(--pc); stroke-width: 2; fill: none; }
+.chart .dot { fill: var(--pc); stroke: var(--surface); stroke-width: 2; }
+.chart .bar { fill: var(--pc); }
+.chart .bar.miss { fill: var(--miss); }
+.chart .hit { fill: transparent; }
+.chart .hit:hover + .bar, .chart .bar.on { opacity: .8; }
+.chart .xhair { stroke: var(--axis); stroke-width: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--ink-2); margin-top: 6px; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.legend i.sw { width: 12px; height: 12px; border-radius: 3px; }
+.legend i.ln { width: 16px; height: 0; border-top: 2px solid var(--pc); }
+.legend i.ln.dash { border-top: 2px dashed var(--target); }
+details.tbl { margin-top: 8px; font-size: 14px; }
+details.tbl summary { color: var(--ink-2); cursor: pointer; }
+.status { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 14px; }
+.status .ic { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 800; }
+.status.good { color: var(--good-ink); } .status.good .ic { background: var(--good); }
+.status.warn { color: var(--warn-ink); } .status.warn .ic { background: var(--warn); color: #0b0b0b; }
+.status.bad { color: var(--bad-ink); } .status.bad .ic { background: var(--bad); }
+
+table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.data th, table.data td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+table.data th { color: var(--ink-2); font-weight: 600; font-size: 12px; }
+table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data tfoot td { font-weight: 700; border-bottom: 0; }
+.scroll-x { overflow-x: auto; }
+
+/* Suggestions */
+.chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
+.chip.new { color: var(--ink-2); } .chip.review { color: var(--label); } .chip.progress { color: var(--warn-ink); }
+.chip.implemented { color: var(--good-ink); } .chip.closed { color: var(--ink-2); background: var(--surface-2); } .chip.rejected { color: var(--bad-ink); }
+
+.about { margin-top: 16px; }
+.about summary { cursor: pointer; font-weight: 700; font-size: 16px; color: var(--brand); padding: 2px 0; }
+.about .cols { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 28px; margin-top: 10px; font-size: 14px; }
+.about h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--label); margin: 6px 0 6px; }
+.about ul, .about ol { margin: 0; padding-left: 20px; }
+.about li { margin-bottom: 6px; }
+.about p { margin: 0 0 8px; }
+@media (max-width: 760px) { .about .cols { grid-template-columns: 1fr; } }
+@media print { .about { display: none; } }
+.related { margin-top: 16px; }
+.related h2 { margin: 0 0 4px; font-size: 16px; }
+.related ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 24px; }
+.related li { font-size: 14px; color: var(--ink-2); }
+.related li a { font-weight: 700; display: inline-block; margin-bottom: 1px; }
+@media print { .related { display: none; } }
+footer { text-align: center; color: var(--ink-2); font-size: 14px; margin: 20px 0 8px; letter-spacing: .06em; }
+footer .motto { font-weight: 700; color: var(--brand); letter-spacing: .14em; text-transform: uppercase; font-size: 12px; }
+
+/* Tooltip */
+#tip { position: fixed; pointer-events: none; background: #191c4d; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 50; display: none; max-width: 240px; }
+#tip .tv { font-weight: 700; font-size: 14px; }
+#tip .tr { display: flex; align-items: center; gap: 6px; }
+#tip .tr i { width: 12px; border-top: 2px solid var(--brand); }
+#tip .tr i.dash { border-top: 2px dashed var(--target); }
+#tip .tl { color: var(--ink-2); }
+
+/* Dialog editor */
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); padding: 0; width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(5,8,20,.7); }
+dialog form { display: flex; flex-direction: column; max-height: calc(100vh - 34px); }
+dialog .d-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+dialog .d-head h3 { margin: 0; font-size: 16px; }
+dialog .d-body { padding: 12px 16px; overflow: auto; }
+dialog .d-foot { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+dialog input, dialog select, dialog textarea { width: 100%; min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
+dialog table.edit { border-collapse: collapse; width: 100%; font-size: 14px; }
+dialog table.edit th { text-align: left; font-size: 14px; color: var(--ink-2); padding: 4px; font-weight: 600; }
+dialog table.edit td { padding: 3px 4px; }
+dialog .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+dialog label.f { display: flex; flex-direction: column; gap: 3px; font-size: 14px; color: var(--ink-2); }
+dialog label.f > * { color: var(--ink); }
+dialog .hint { color: var(--ink-2); font-size: 14px; margin: 0 0 10px; }
+
+
+
+/* Management of change */
+.summary { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); }
+.tile .name { font-weight: 700; text-transform: uppercase; font-size: 11.5px; letter-spacing: .06em; color: var(--ink-2); }
+.tile .val { font-size: 24px; font-weight: 800; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.tile .sub { color: var(--ink-2); font-size: 12px; }
+.summary button.tile { font: inherit; color: inherit; text-align: left; width: 100%; min-height: 44px; cursor: pointer; display: block; }
+.summary button.tile:hover { border-color: var(--brand); }
+.summary button.tile[aria-pressed="true"] { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 14%, var(--surface)); }
+.summary .tile span { display: block; }
+.viewtog { display: inline-flex; gap: 8px; margin-left: auto; }
+.viewtog .btn[aria-pressed="true"] { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 20%, var(--surface)); font-weight: 700; }
+.moc-printfilter { display: none; }
+.moc-showing { margin: 0 0 8px; color: var(--ink); font-size: 14px; }
+.moc-grp { margin-bottom: 14px; }
+.moc-grp h3 { margin: 10px 0 6px; font-size: 14px; color: var(--ink-2); }
+.moc-norisk { color: var(--ink-2); }
+.moc-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.moc-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface-2); display: grid; gap: 6px; font-size: 14px; }
+.moc-card .mc-top { display: flex; justify-content: space-between; gap: 8px; }
+.moc-card .mc-stage { color: var(--ink-2); }
+.moc-card .mc-title { font-weight: 600; overflow-wrap: anywhere; }
+.moc-card .mc-meta { color: var(--ink-2); }
+.moc-card .btn { justify-self: start; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 12.5px; color: var(--ink-2); margin-bottom: 8px; }
+.filters select { min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); margin-left: 6px; }
+.filters input { accent-color: var(--brand); width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
+table.moc-reg { min-width: 640px; font-size: 14px; }
+table.moc-reg th, table.moc-reg td { vertical-align: top; }
+table.moc-reg thead th { position: sticky; top: 0; background: var(--surface); }
+.moc-risk { font-weight: 800; }
+.moc-next { font-size: 15px; margin: 0 0 8px; }
+.moc-steps { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; margin: 0 0 8px; padding: 0; }
+.moc-step { width: 100%; min-height: 44px; text-align: left; display: grid; gap: 1px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.moc-step:hover { border-color: var(--brand); }
+.moc-step span { color: var(--ink-2); font-size: 14px; }
+.moc-sh { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 0 6px; flex-wrap: wrap; }
+.moc-sh h4, dialog .moc-sh h4:first-child { margin: 0; }
+.moc-kv { display: grid; grid-template-columns: minmax(110px, max-content) minmax(0, 1fr); gap: 4px 12px; font-size: 14px; margin: 0; }
+.moc-kv dt { color: var(--ink-2); }
+.moc-kv dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.moc-list { margin: 0 0 8px; padding-left: 20px; font-size: 14px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.moc-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; align-items: end; border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin-bottom: 8px; }
+.moc-chk { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
+dialog .moc-chk input { width: 20px; min-height: 0; height: 20px; accent-color: var(--brand); }
+.moc-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.moc-note { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--brand); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.moc-err { margin: 6px 0; color: var(--bad-ink); font-size: 14px; }
+.moc-recline { margin: 4px 0; font-weight: 600; font-size: 14px; }
+.moc-view p { margin: 0 0 8px; font-size: 14px; }
+dialog h4 { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); }
+dialog h4:first-child { margin-top: 0; }
+dialog .wide { grid-column: 1 / -1; }
+@media (max-width: 1100px) { .summary { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (max-width: 640px) { .summary { grid-template-columns: repeat(2, minmax(0,1fr)); } .wrap { padding: 12px 16px; } .toolbar .note { margin-left: 0; } }
+@media print {
+  :root { color-scheme: light; --page:#fff; --surface:#fff; --surface-2:#f6f7fb; --ink:#191919; --ink-2:#555; --line:#ccc; --grid:#e5e5e5; --axis:#999; --label:#1f4f8a; --brand:#0e7490; --target:#555; --empty:#eee; --shadow:none; --good-ink:#006c10; --warn-ink:#8a5a00; --bad-ink:#b3261e; }
+  body { background-image: none; }
+  .hubbar, .stripe, .toolbar, .filters, .btn, .no-print { display: none !important; }
+  .wrap { max-width: none; padding: 0; }
+  table.moc-reg { min-width: 0; font-size: 10px; }
+  .viewtog, .moc-showing, .moc-opencol { display: none !important; }
+  .moc-printfilter { display: block; margin: 0 0 6px; font-size: 12px; }
+  .scroll-x { overflow: visible; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+#printArea { display: none; }
+@media print {
+  body.print-one > *:not(#printArea) { display: none !important; }
+  body.print-one #printArea { display: block; color: #000; background: #fff; font: 13px/1.45 Arial, Helvetica, sans-serif; }
+  #printArea h1 { font-size: 22px; margin: 0 0 4px; }
+  #printArea h2 { font-size: 15px; margin: 16px 0 6px; border-bottom: 1px solid #000; padding-bottom: 2px; }
+  #printArea p { margin: 0 0 6px; font-size: 13px; }
+  #printArea table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  #printArea th, #printArea td { border: 1px solid #000; padding: 4px 6px; text-align: left; vertical-align: top; }
+  #printArea dl { margin: 0; } #printArea dt { font-weight: 700; margin-top: 4px; } #printArea dd { margin: 0; }
+  #printArea .pa-line { border-bottom: 1px solid #000; min-height: 30px; margin-bottom: 10px; }
+  #printArea .pa-lab { font-weight: 700; font-size: 13px; }
+  #printArea .pa-ticks { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 4px 0 12px; font-size: 14px; }
+  #printArea tr, #printArea li { break-inside: avoid; }
+}
+</style>
+<style id="mocHub">
+/* Hub header, File and data menu, 12px minimum text and 44px targets (as on the FMEA page) */
+.hubtop{position:relative;z-index:30;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:10px 20px;background:#0b0e24;border-bottom:1px solid #343a7a}
+.hubtop nav.hublinks{display:flex;flex-wrap:wrap;gap:8px}
+.hubtop .hub{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #454b92;border-radius:8px;color:#22d3ee;text-decoration:none;font-weight:600;font-size:14px}
+.hubtop .hub:hover{border-color:#22d3ee}
+header.board-head .meta.links a{display:inline-flex;align-items:center;min-height:44px}
+:focus-visible{outline:3px solid #ffd27a!important;outline-offset:2px}
+.skip:focus{min-height:44px;display:inline-flex;align-items:center}
+.btn,.btn.small{min-height:44px;min-width:44px}
+.toolbar{position:relative;z-index:20}
+.filemenu{position:relative}
+.filemenu>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;list-style:none}
+.filemenu>summary::-webkit-details-marker{display:none}
+.filemenu>summary::after{content:"\25BE";font-size:12px}
+.filemenu[open]>summary::after{content:"\25B4"}
+.filemenu>summary:hover{border-color:var(--brand)}
+.fm-pop{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:min(380px,calc(100vw - 32px));display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid #454b92;border-radius:12px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.fm-pop .fh{margin:0;color:var(--ink-2);font-size:13px;line-height:1.45}
+.fm-pop hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.fm-pop>.btn{text-align:left;width:100%;justify-content:flex-start}
+.fm-pop label.btn{display:flex;align-items:center;cursor:pointer}
+.fm-pop .btn.danger{color:var(--bad-ink)}
+.fm-pop .msg p{margin:4px 0 8px;color:var(--ink);line-height:1.45}
+.fm-pop .msg .err{color:var(--bad-ink);font-weight:600}
+.fm-pop .msg .btns{display:flex;gap:8px;flex-wrap:wrap}
+.fm-pop .msg:empty{display:none}
+.tile .name{font-size:12px}
+.filters{font-size:14px}
+.filters select{min-height:44px}
+.filters label{display:inline-flex;align-items:center;min-height:44px}
+.about summary{padding:11px 0}
+.related li a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:0}
+dialog input,dialog select{min-height:44px}
+.scroll-x.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+@media (max-width:700px){
+  .filemenu{position:static}
+  .fm-pop{left:0;right:0;width:auto;max-width:380px}
+  .toolbar .note:not(.blocked){display:none}
+}
+@media (max-width:430px){.hubtop{padding:10px 12px}.hubtop .lg{display:none}}
+@media print{.hubtop,.filemenu{display:none!important}.scroll-x.more{-webkit-mask-image:none;mask-image:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the register</a>
+<div class="hubtop no-print"><nav class="hublinks" aria-label="Portfolio"><a class="hub" href="board.html"><span>SQCDP <span class="lg">production </span>board</span></a><a class="hub" href="https://rmilburn1980.github.io/"><span>Back to <span class="lg">portfolio </span>hub</span></a></nav></div>
+<div class="stripe" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="board-head">
+    <div>
+      <div class="kicker">Change control · Example line</div>
+      <h1>Management of Change</h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="meta links no-print"><a href="./">SQCDP interview evidence dashboard</a></div>
+  </header>
+
+  <div class="toolbar" role="toolbar" aria-label="Change register tools">
+    <button class="btn primary" type="button" id="btnAdd">Raise a change</button>
+    <button class="btn" type="button" id="btnMeta">Register details and approvers</button>
+    <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
+    <details class="filemenu" id="fileMenu"><summary>File and data</summary>
+      <div class="fm-pop">
+        <p class="fh">This register is saved only in this browser on this device. Save a backup file to keep a copy you can move or restore.</p>
+        <button class="btn" type="button" id="btnExport">Save a backup (JSON)</button>
+        <label class="btn" for="fileImport">Load a backup</label>
+        <input type="file" id="fileImport" accept="application/json,.json" hidden>
+        <button class="btn" type="button" id="btnCsv">Download the register (CSV)</button>
+        <button class="btn" type="button" id="btnPrint">Print the register</button>
+        <button class="btn" type="button" id="btnBlank">Print a blank change request</button>
+        <hr>
+        <button class="btn danger" type="button" id="btnReset">Replace with the example</button>
+        <div class="msg" id="fMsg" role="status"></div>
+      </div>
+    </details>
+    <span class="note" id="saveNote">Data is saved in this browser only.</span>
+  </div>
+  <div id="banners"></div>
+
+  <main id="main">
+    <section class="summary" aria-label="Register summary" id="summary"></section>
+
+    <div class="pillars">
+      <section class="card span-12" aria-labelledby="h-reg">
+        <div class="head"><h2 id="h-reg"><span class="tag" aria-hidden="true">≡</span>Change register</h2><button class="btn small" type="button" data-csv="regTable" aria-label="Download the register as CSV">CSV</button></div>
+        <p class="desc">One row per change. Each change moves through the stages from Raised to Closed, and the register says what the next step is.</p>
+        <div id="reg"></div>
+      </section>
+    </div>
+
+    <details class="card about">
+      <summary>About this page</summary>
+      <div class="cols">
+        <div>
+          <h3>What this is</h3>
+          <p>A management of change (MOC) register for one site, as a single HTML page with no install and no server. A change to a process, machine, material, software or the organisation is raised, assessed for its impact and risk, approved by the people it affects, prepared for, put live and then reviewed to see whether it worked.</p>
+          <ul>
+            <li><b>Stages.</b> Raised, Assessed, Awaiting approval, Approved, Live and Closed. A change that is rejected or withdrawn stops where it is.</li>
+            <li><b>A change moves on when its step is done.</b> It is Assessed once every impact is answered and a risk is chosen, Approved once everyone who must approve has, and Live once the pre-start actions are finished and someone marks it live.</li>
+            <li><b>What's next.</b> Each change shows the one thing holding it up, so the register can be read as a list of jobs.</li>
+            <li><b>Temporary and emergency changes.</b> A temporary change has an end date and must be reversed or made permanent. An emergency change goes live first and is approved after the fact.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Limits</h3>
+          <ul>
+            <li><b>One keeper, browser only.</b> One person keeps the register. It is saved in this browser, with no sign-in, no shared access and no change history.</li>
+            <li><b>Supports your procedure, does not replace it.</b> This page supports the site's own MOC procedure and does not replace it. Keep the controlled records in your quality system and follow its approval rules.</li>
+            <li><b>Illustrative example.</b> The changes it opens with match the example line on the production board. The names, dates and ratings are illustrative.</li>
+          </ul>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <nav class="card related" aria-labelledby="h-related">
+    <h2 id="h-related">Related tools</h2>
+    <p class="desc" style="margin:0">Separate pages. This register works on its own.</p>
+    <ul>
+      <li><a href="fmea.html" style="color:var(--brand)">Process FMEA</a><br>Where the risk of a change to a process is rated and the controls are updated.</li>
+      <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>The daily board, with a fishbone and 5 Whys for each problem and an 8D tracker.</li>
+      <li><a href="fta.html" style="color:var(--brand)">Fault tree analysis</a><br>For a serious failure with more than one route: how causes combine, the minimal cut sets and the top event probability.</li>
+      <li><a href="red-x.html" style="color:var(--brand)">Red X search</a><br>When the cause is not known: find it by comparing the best and worst parts.</li>
+      <li><a href="bowtie.html" style="color:var(--brand)">Bowtie</a><br>For one serious hazard: the barriers that prevent it and the ones that limit the harm.</li>
+      <li><a href="dmaic.html" style="color:var(--brand)">DMAIC project</a><br>The project frame: the Control phase's new method goes live through a change request.</li>
+      <li><a href="tool-guide.html" style="color:var(--brand)">Which tool should I use?</a><br>Not sure this is the right tool? Two quick questions point to the page that fits the problem.</li>
+    </ul>
+  </nav>
+
+  <footer>
+    <p>The example data is illustrative. Replace it with your own changes using Raise a change.</p>
+  </footer>
+</div>
+
+<div id="tip" role="status" aria-live="polite"></div>
+<div id="printArea" aria-hidden="true"></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" id="dlgForm">
+  <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" formnovalidate aria-label="Close">Close</button></div>
+  <div class="d-body" id="dlgBody"></div>
+  <div class="d-foot" id="dlgFoot"></div>
+</form></dialog>
+
+<script>
+(function () {
+"use strict";
+/* ---------- helpers ---------- */
+function $(s, r) { return (r || document).querySelector(s); }
+function el(tag, attrs, kids) {
+  var n = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    if (k === "text") n.textContent = attrs[k];
+    else if (k === "class") n.className = attrs[k];
+    else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), attrs[k]);
+    else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) n.setAttribute(k, attrs[k]);
+  }
+  (kids || []).forEach(function (c) { if (c !== null && c !== undefined) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return n;
+}
+var SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, text) {
+  var n = document.createElementNS(SVGNS, tag);
+  for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function num(v, d) { var x = parseFloat(v); return isFinite(x) ? x : (d === undefined ? 0 : d); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function parseISO(s) { var p = String(s || "").split("-"); return new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1); }
+function fmtDay(s) { return parseISO(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }); }
+function fmtDate(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""; }
+function fmtShort(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""; }
+function fmtN(n, dp) { return Number(n).toLocaleString("en-GB", { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+
+function banner(text, buttons) {
+  var b = el("div", { class: "banner", role: "alert" }, [el("p", { style: "margin:0 0 6px", text: text })]);
+  var row = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" });
+  (buttons || []).forEach(function (x) { row.appendChild(el("button", { class: "btn small", type: "button", text: x[0], onclick: function () { x[1](b); } })); });
+  b.appendChild(row); $("#banners").appendChild(b); return b;
+}
+function download(text, name, type) {
+  var a = el("a", { href: URL.createObjectURL(new Blob([text], { type: type })), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+
+/* ---------- tooltip ---------- */
+var tip = $("#tip");
+function showTip(evt, rows) {
+  tip.textContent = "";
+  var src = evt.target && evt.target.closest ? evt.target.closest(".card") : null, pc = src ? getComputedStyle(src).getPropertyValue("--pc").trim() : "";
+  rows.forEach(function (r, i) {
+    var line = el("div", { class: i === 0 && r.head ? "tl" : "tr" });
+    if (r.head) line.textContent = r.head;
+    else {
+      if (r.key) line.appendChild(el("i", { class: r.key === "dash" ? "dash" : "", style: (r.color || (r.key === "line" && pc)) ? "border-top-color:" + (r.color || pc) : null }));
+      line.appendChild(el("span", { class: "tv", text: r.value }));
+      line.appendChild(el("span", { class: "tl", text: r.label }));
+    }
+    tip.appendChild(line);
+  });
+  tip.style.display = "block";
+  var x, y;
+  if (evt.clientX !== undefined && evt.type !== "focus") { x = evt.clientX; y = evt.clientY; }
+  else { var r = evt.target.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; }
+  var w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x + 12)) + "px";
+  tip.style.top = Math.max(8, y - h - 12) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+/* ---------- status ---------- */
+function statusEl(level, text) {
+  var sym = level === "good" ? "✓" : level === "warn" ? "!" : "✕";
+  return el("span", { class: "status " + level }, [el("span", { class: "ic", "aria-hidden": "true", text: sym }), text]);
+}
+function vsTarget(actual, target, cautionGap) {
+  if (actual >= target) return "good";
+  return (target - actual) <= (cautionGap || 0) ? "warn" : "bad";
+}
+
+
+var dlg = $("#dlg");
+function openDialog(title, body, onSave, extraFoot) {
+  $("#dlgTitle").textContent = title;
+  var b = $("#dlgBody"); b.textContent = ""; b.appendChild(body);
+  var f = $("#dlgFoot"); f.textContent = "";
+  (extraFoot || []).forEach(function (x) { f.appendChild(x); });
+  f.appendChild(el("button", { class: "btn", type: "submit", value: "cancel", formnovalidate: "formnovalidate", text: "Cancel" }));
+  var sb = el("button", { class: "btn primary", type: "button", text: "Save" });
+  sb.addEventListener("click", function () { if (onSave() !== false) { dlg.close(); commit(); } });
+  f.appendChild(sb);
+  dlg.showModal();
+}
+function field(label, input) { return el("label", { class: "f" }, [label, input]); }
+function inp(type, value, extra) { var a = Object.assign({ type: type, value: value === undefined || value === null ? "" : value }, extra || {}); return el("input", a); }
+
+
+var KEY = "sqcdp_moc_v1";
+
+/* ---------- vocabulary ---------- */
+var TYPES = ["Process", "Equipment", "Material/supplier", "Product/design", "Software/controls", "People/organisation", "Facility"];
+var IMPACTS = [["safety", "Safety"], ["quality", "Quality"], ["delivery", "Delivery"], ["cost", "Cost"], ["people", "People"], ["environment", "Environment"], ["customer", "Customer"], ["compliance", "Compliance"]];
+var STAGE = { raised: "Raised", assessed: "Assessed", await: "Awaiting approval", approved: "Approved", live: "Live", closed: "Closed", rejected: "Rejected", withdrawn: "Withdrawn" };
+var KINDS = [["permanent", "Permanent"], ["temporary", "Temporary"], ["emergency", "Emergency"]];
+var ROLES = ["Production", "Quality", "Engineering/Maintenance", "Health and safety"];
+
+/* ---------- filling in defaults ---------- */
+function str(v) { return v === undefined || v === null ? "" : String(v); }
+function pick(v, list) { return list.indexOf(v) >= 0 ? v : ""; }
+/* Gives a change every field, so an older or partial backup still renders. */
+function normalise(c) {
+  c = c && typeof c === "object" ? c : {};
+  var o = {
+    id: str(c.id), title: str(c.title), desc: str(c.desc), reason: str(c.reason), type: str(c.type), area: str(c.area),
+    kind: pick(c.kind, ["permanent", "temporary", "emergency"]) || "permanent", end: str(c.end),
+    raisedBy: str(c.raisedBy), raised: str(c.raised), owner: str(c.owner), wanted: str(c.wanted),
+    impacts: {}, risk: pick(c.risk, ["H", "M", "L"]), customer: c.customer === true, customerNote: str(c.customerNote), fmeaSent: str(c.fmeaSent),
+    approvals: [], actions: [], check: { by: "", date: "" }, live: str(c.live), withdrawn: str(c.withdrawn), withdrawnWhy: str(c.withdrawnWhy),
+    review: { due: "", worked: "", lessons: "", date: "" }, reversed: str(c.reversed), madePermanent: str(c.madePermanent)
+  };
+  var im = c.impacts && typeof c.impacts === "object" ? c.impacts : {};
+  IMPACTS.forEach(function (p) { var v = im[p[0]] && typeof im[p[0]] === "object" ? im[p[0]] : {}; o.impacts[p[0]] = { a: pick(v.a, ["yes", "no", "unsure"]), note: str(v.note) }; });
+  (Array.isArray(c.approvals) ? c.approvals : []).forEach(function (a) {
+    if (!a || typeof a !== "object") return;
+    o.approvals.push({ role: str(a.role), name: str(a.name), decision: pick(a.decision, ["approved", "conditions", "rejected"]), conditions: str(a.conditions), date: str(a.date) });
+  });
+  (Array.isArray(c.actions) ? c.actions : []).forEach(function (a) {
+    if (!a || typeof a !== "object") return;
+    o.actions.push({ text: str(a.text), owner: str(a.owner), due: str(a.due), pre: a.pre === true, done: str(a.done) });
+  });
+  if (c.check && typeof c.check === "object") o.check = { by: str(c.check.by), date: str(c.check.date) };
+  if (c.review && typeof c.review === "object") o.review = { due: str(c.review.due), worked: pick(c.review.worked, ["yes", "partly", "no"]), lessons: str(c.review.lessons), date: str(c.review.date) };
+  return o;
+}
+function idNumber(id) { var m = /(\d+)\s*$/.exec(str(id)); return m ? parseInt(m[1], 10) : 0; }
+/* Gives the whole register its parts. Returns null if the data is not register data. */
+function normaliseState(d) {
+  if (!d || typeof d !== "object" || !d.meta || typeof d.meta !== "object" || !Array.isArray(d.changes)) return null;
+  var m = d.meta, list = d.changes.filter(function (c) { return c && typeof c === "object"; }).map(normalise);
+  var top = list.reduce(function (n, c) { return Math.max(n, idNumber(c.id)); }, 0);
+  var next = Math.max(Math.floor(num(m.nextId, 0)), top + 1), seen = {};
+  /* Each change needs its own ID to be opened: a later duplicate (or a blank ID) gets a new one. */
+  list.forEach(function (c) {
+    if (!c.id || seen[c.id]) { do { c.id = "MOC-" + String(next++).padStart(3, "0"); } while (seen[c.id]); }
+    seen[c.id] = true;
+  });
+  var approvers = Array.isArray(m.approvers) ? m.approvers.map(str).map(function (s) { return s.trim(); }).filter(Boolean) : [];
+  return {
+    version: 1,
+    meta: { site: str(m.site) || "Example plant", keeper: str(m.keeper) || "Quality lead", nextId: next, approvers: approvers.length ? approvers : ROLES.slice() },
+    changes: list
+  };
+}
+
+/* ---------- example (the example line from the FMEA page: assembly, press, torque, packing) ---------- */
+function example() {
+  function imp(note, over) {
+    var o = {};
+    IMPACTS.forEach(function (p) { o[p[0]] = { a: "no", note: "" }; });
+    Object.keys(note || {}).forEach(function (k) { o[k] = { a: note[k][0], note: note[k][1] }; });
+    return o;
+  }
+  function ap(role, name, decision, date, conditions) { return { role: role, name: name, decision: decision || "", conditions: conditions || "", date: date || "" }; }
+  function act(text, owner, due, pre, done) { return { text: text, owner: owner, due: due, pre: pre, done: done || "" }; }
+  var changes = [
+    { id: "MOC-001", title: "Remove the second visual check at packing", desc: "Stop the second operator checking the label and count by eye at packing, as the in-line scan and check-weigher already cover both.",
+      reason: "Save one operator per shift and remove a check that adds little", type: "Process", area: "Packing", kind: "permanent", raisedBy: "A. Brennan", raised: "2026-09-21", owner: "A. Brennan", wanted: "2026-10-12",
+      impacts: imp({ quality: ["unsure", "The scan does not catch a damaged carton"], cost: ["yes", "One operator per shift saved"], people: ["yes", "One role moves to the press line"] }), risk: "M",
+      approvals: [ap("Production", "D. Okafor", "approved", "2026-09-29"), ap("Quality", "S. Whitfield", "rejected", "2026-10-02", "The final audit found two damaged cartons in the last month that only the visual check caught. Keep it until the damage is designed out.")] },
+    { id: "MOC-002", title: "Change the gauge supplier for final inspection", desc: "Buy the final inspection depth gauges and masters from a new supplier with calibration included.",
+      reason: "The current supplier's lead time for calibration has reached 5 weeks", type: "Material/supplier", area: "Final inspection", kind: "permanent", raisedBy: "S. Whitfield", raised: "2026-08-17", owner: "S. Whitfield", wanted: "2026-09-14",
+      impacts: imp({ quality: ["yes", "Gauge repeatability to be proved on the new gauges"], delivery: ["yes", "Calibration turn-round improves"], cost: ["yes", "Unit price 8% lower"] }), risk: "L",
+      approvals: [ap("Production", "D. Okafor", "approved", "2026-08-28"), ap("Quality", "S. Whitfield", "approved", "2026-08-28"), ap("Engineering/Maintenance", "M. Lindqvist", "approved", "2026-08-31"), ap("Health and safety", "R. Adeyemi", "approved", "2026-09-01")],
+      actions: [act("Run a gauge R&R on the new gauges", "S. Whitfield", "2026-09-10", true, "2026-09-09"), act("Add the new gauges to the calibration plan", "M. Lindqvist", "2026-09-11", true, "2026-09-11")],
+      check: { by: "S. Whitfield", date: "2026-09-14" }, live: "2026-09-15", review: { due: "2026-10-15", worked: "yes", lessons: "Gauge R&R was 9% of tolerance. Calibration now comes back in 6 days.", date: "2026-10-20" } },
+    { id: "MOC-003", title: "Move from 3 shifts to 2 long shifts on line 2", desc: "Replace the 3 eight-hour shifts on line 2 with 2 twelve-hour shifts, with the same weekly hours.",
+      reason: "Cut the number of handovers and the cost of the night shift premium", type: "People/organisation", area: "Line 2", kind: "permanent", raisedBy: "D. Okafor", raised: "2026-11-02", owner: "D. Okafor", wanted: "2027-01-18",
+      impacts: imp({ safety: ["unsure", "Fatigue on the last two hours of a long shift"], quality: ["unsure", "Torque and press checks must still be done late in the shift"], delivery: ["no", "Same weekly output"], cost: ["yes", "Night premium reduced"], people: ["yes", "Changes everyone's pattern; needs consultation"], compliance: ["yes", "Working-time rules and rest breaks"] }), risk: "M" },
+    { id: "MOC-004", title: "PLC software update on the press line guarding", desc: "Load the supplier's patch to the press line safety PLC to stop nuisance trips of the light curtain.",
+      reason: "The press stopped 14 times last week on false trips, and operators have started to bypass the curtain", type: "Software/controls", area: "Press line", kind: "emergency", raisedBy: "M. Lindqvist", raised: "2026-11-26", owner: "M. Lindqvist", wanted: "2026-11-27",
+      impacts: imp({ safety: ["yes", "Guarding logic changed; function test needed"], quality: ["no", ""], delivery: ["yes", "Fewer stoppages"], compliance: ["yes", "Safety function must be re-validated"] }), risk: "H",
+      approvals: [ap("Production", "D. Okafor", "approved", "2026-11-27"), ap("Health and safety", "R. Adeyemi", "")],
+      actions: [act("Function test the light curtain with the test piece", "M. Lindqvist", "2026-11-27", false, "2026-11-27")], check: { by: "M. Lindqvist", date: "2026-11-27" }, live: "2026-11-27" },
+    { id: "MOC-005", title: "Press 2 die change to the new tool design", desc: "Fit the new die with a wider strip guide to the number 2 press for the bearing-seating operation.",
+      reason: "The old guide wears and jams the strip, which caused the under-pressed bearings", type: "Equipment", area: "Press line", kind: "permanent", raisedBy: "M. Lindqvist", raised: "2026-11-09", owner: "M. Lindqvist", wanted: "2026-12-14",
+      impacts: imp({ safety: ["yes", "New guard fitted around the die"], quality: ["yes", "Press depth must be re-proved on the first parts"], delivery: ["yes", "4 hours of downtime to change"], cost: ["yes", "Tool cost approved in the budget"] }), risk: "H",
+      approvals: [ap("Production", "D. Okafor", "approved", "2026-11-18"), ap("Quality", "S. Whitfield", "approved", "2026-11-20"), ap("Engineering/Maintenance", "M. Lindqvist", ""), ap("Health and safety", "R. Adeyemi", "")],
+      actions: [act("Update the press PM checklist for the new guide", "M. Lindqvist", "2026-12-10", true), act("Prove the press depth on the first 50 parts", "S. Whitfield", "2026-12-14", true)] },
+    { id: "MOC-006", title: "New torque tool supplier for the assembly line", desc: "Change the four electric torque drivers at station 3 to a new supplier's model, with the same torque range.",
+      reason: "The current drivers' clutches drift, which caused the under-torqued joints", type: "Equipment", area: "Assembly line", kind: "permanent", raisedBy: "S. Whitfield", raised: "2026-10-26", owner: "S. Whitfield", wanted: "2026-12-07",
+      impacts: imp({ safety: ["no", "Lighter tool; less strain"], quality: ["yes", "Joint torque proved to 9.0 ± 0.5 Nm"], delivery: ["no", ""], cost: ["yes", "Higher unit price, lower rework"], people: ["yes", "Training on all 3 shifts"], customer: ["yes", "A tool change at a customer-approved station"], compliance: ["no", ""] }), risk: "H",
+      customer: true, customerNote: "The customer needs a PPAP resubmission for the torque process before the first shipment from the new tools.",
+      approvals: [ap("Production", "D. Okafor", "approved", "2026-11-12"), ap("Quality", "S. Whitfield", "conditions", "2026-11-13", "PPAP resubmitted and torque capability proved before the first shipment."), ap("Engineering/Maintenance", "M. Lindqvist", "approved", "2026-11-13"), ap("Health and safety", "R. Adeyemi", "approved", "2026-11-16"), ap("Customer", "Customer quality engineer", "approved", "2026-11-24")],
+      actions: [act("Train operators on all 3 shifts", "D. Okafor", "2026-11-25", true), act("Add the new tools to the calibration plan", "M. Lindqvist", "2026-12-04", true), act("Update work instructions WI-31 to WI-33", "S. Whitfield", "2026-11-20", true, "2026-11-19"), act("Update PFMEA and control plan", "S. Whitfield", "2026-11-23", true, "2026-11-23"), act("Tell the customer the shipment date", "S. Whitfield", "2026-12-10", false)] },
+    { id: "MOC-007", title: "Temporary manual torque check while the station 4 sensor is replaced", desc: "Check the torque of every joint by hand with a click wrench at station 4 until the new angle sensor is fitted.",
+      reason: "The angle sensor failed and the replacement is on a 3-week lead time", type: "Process", area: "Assembly line", kind: "temporary", end: "2026-11-28", raisedBy: "S. Whitfield", raised: "2026-11-05", owner: "S. Whitfield", wanted: "2026-11-10",
+      impacts: imp({ quality: ["yes", "Every joint is checked"], delivery: ["yes", "Adds 6 seconds a part"], people: ["yes", "One operator moves to checking"] }), risk: "M",
+      approvals: [ap("Production", "D. Okafor", "approved", "2026-11-07"), ap("Quality", "S. Whitfield", "approved", "2026-11-07"), ap("Engineering/Maintenance", "M. Lindqvist", "approved", "2026-11-07"), ap("Health and safety", "R. Adeyemi", "approved", "2026-11-08")],
+      actions: [act("Brief all shifts on the manual check", "D. Okafor", "2026-11-09", true, "2026-11-09")], check: { by: "S. Whitfield", date: "2026-11-10" }, live: "2026-11-10" },
+    { id: "MOC-008", title: "Add a second label printer at packing", desc: "", reason: "A single printer is a single point of failure for shipping labels", type: "Equipment", area: "", kind: "permanent", raisedBy: "", raised: "2026-11-30", owner: "A. Brennan", wanted: "2027-01-11" }
+  ];
+  return {
+    version: 1,
+    meta: { site: "Example plant", keeper: "Quality lead", nextId: 9, approvers: ROLES.slice() },
+    changes: changes.map(normalise)
+  };
+}
+
+/* ---------- storage ---------- */
+var S, storageOK = true;
+function load() {
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
+  if (raw === null) return example();
+  try {
+    var d = normaliseState(JSON.parse(raw));
+    if (d) return d;
+    throw new Error("bad shape");
+  } catch (e) {
+    try { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } catch (e2) {}
+    setTimeout(function () {
+      banner("The change register saved in this browser could not be read, so the example is shown instead. A copy of the unreadable data has been kept and nothing has been saved over it.", [
+        ["Download the unreadable copy", function () { download(raw, "moc-unreadable.txt", "text/plain"); }],
+        ["Dismiss", function (b) { b.remove(); }]]);
+    });
+    return example();
+  }
+}
+
+function save() {
+  if (!storageOK) return;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); $("#saveNote").textContent = "Saved in this browser at " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + "."; }
+  catch (e) { $("#saveNote").textContent = "Could not save in this browser (storage full or blocked). Export your data to keep it."; }
+}
+
+/* ---------- render ---------- */
+function today() { return iso(new Date()); }
+function render() {
+  var M = S.meta;
+  document.title = "Management of Change – " + (M.site || "");
+  var meta = $("#meta"); meta.textContent = "";
+  [["Site", M.site], ["Keeper", M.keeper]].forEach(function (p) { if (p[1]) meta.appendChild(el("span", null, [p[0] + ": ", el("b", { text: p[1] })])); });
+  withFocus(renderSummary);
+  renderRegister();
+}
+/* ---------- stages ---------- */
+function addDays(s, n) { var d = parseISO(s); d.setDate(d.getDate() + n); return iso(d); }
+function stageOf(c) {
+  if (c.withdrawn) return "withdrawn";
+  if (c.approvals.some(function (a) { return a.decision === "rejected"; })) return "rejected";
+  if (c.review.worked && (c.kind !== "temporary" || c.reversed || c.madePermanent)) return "closed";
+  if (c.live) return "live";
+  if (!c.risk || IMPACTS.some(function (p) { return !c.impacts[p[0]].a; })) return "raised";
+  if (!c.approvals.length) return "assessed";
+  if (c.approvals.some(function (a) { return !given(a); })) return "await";
+  return "approved";
+}
+function given(a) { return a.decision === "approved" || a.decision === "conditions"; }
+function listJoin(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+function openPre(c) { return c.actions.filter(function (a) { return a.pre && !a.done; }); }
+/* The first open action (pre-start only, or any) whose due date has passed. No due date is never overdue. */
+function firstOverdue(c, todayIso, preOnly) {
+  for (var i = 0; i < c.actions.length; i++) {
+    var a = c.actions[i];
+    if (!a.done && a.due && a.due < todayIso && (!preOnly || a.pre)) return a;
+  }
+  return null;
+}
+function nextStep(c, today) {
+  var t = iso(today), st = stageOf(c), od, r;
+  function late(text, due) { return { text: text, late: true, due: due || "" }; }
+  function ok(text, due) { return { text: text, late: false, due: due || "" }; }
+  function overdueText(a) { return a.text + ", overdue since " + fmtShort(a.due); }
+  if (st === "raised") return ok("Assess the impact and risk");
+  if (st === "assessed") return ok("Choose who must approve");
+  if (st === "await") return ok("Waiting on " + listJoin(c.approvals.filter(function (a) { return !given(a); }).map(function (a) { return a.role; })) + " approval");
+  if (st === "approved") {
+    od = firstOverdue(c, t, true);
+    if (od) return late(overdueText(od), od.due);
+    var pre = openPre(c);
+    if (pre.length) {
+      var nx = pre.slice().sort(function (x, y) { return (x.due || "9999") < (y.due || "9999") ? -1 : (x.due || "9999") > (y.due || "9999") ? 1 : 0; })[0];
+      return ok(pre.length + " pre-start action" + (pre.length === 1 ? "" : "s") + " open; next: " + nx.text + (nx.due ? " by " + fmtShort(nx.due) : ", no date"), nx.due);
+    }
+    return ok("Ready for the pre-start check");
+  }
+  if (st === "live") {
+    if (liveUnapproved(c)) {
+      if (c.kind === "emergency") {
+        var by = addDays(c.live, 7);
+        return { text: "Approve after the fact by " + fmtShort(by), late: by < t, due: by };
+      }
+      var who = c.approvals.filter(function (a) { return !given(a); }).map(function (a) { return a.role; });
+      return late("Approvals missing since going live: " + (who.length ? "waiting on " + listJoin(who) : "nobody chosen to approve"), c.live);
+    }
+    if (c.kind === "temporary" && !c.reversed && !c.madePermanent && c.review.worked)
+      return { text: "Reverse it or make it permanent" + (c.end ? " by " + fmtShort(c.end) : ""), late: !!c.end && c.end < t, due: c.end };
+    if (c.kind === "temporary" && !c.reversed && !c.madePermanent && c.end && c.end < t)
+      return late("Past its end date (" + fmtShort(c.end) + "): reverse it or make it permanent", c.end);
+    od = firstOverdue(c, t, false);
+    if (od) return late(overdueText(od), od.due);
+    r = c.review.due || addDays(c.live, 30);
+    return { text: "Close-out review due " + fmtShort(r), late: r < t, due: r };
+  }
+  if (st === "closed" && closeMissing(c).length) return late("Closed with missing records: " + listJoin(closeMissing(c)), c.review.date);
+  if (st === "closed") return ok("Closed" + (c.review.date ? " " + fmtShort(c.review.date) : ", no date") + ": " + { yes: "worked", partly: "partly worked", no: "did not work" }[c.review.worked]);
+  if (st === "rejected") {
+    r = c.approvals.filter(function (a) { return a.decision === "rejected"; })[0];
+    return ok("Rejected by " + r.role + (r.date ? " on " + fmtShort(r.date) : ", no date"));
+  }
+  return ok("Withdrawn" + (c.withdrawn ? " " + fmtShort(c.withdrawn) : ", no date"));
+}
+/* What stops the change going live: approvals not given (not for emergency changes) and open pre-start actions. */
+function goLiveMissing(c) {
+  var out = [], t = today();
+  if (c.kind !== "emergency") c.approvals.forEach(function (a) { if (!given(a)) out.push(a.role + " approval"); });
+  openPre(c).forEach(function (a) {
+    out.push(a.text + (a.due ? (a.due < t ? " (overdue since " + fmtShort(a.due) + ")" : " (due " + fmtShort(a.due) + ")") : " (no date)"));
+  });
+  return out;
+}
+
+/* ---------- summary tiles, register, filters ---------- */
+/* View and filters are screen state only: they are never saved and never counted as an Undo step. */
+var VIEW = "list";
+var FILTER = { tile: "", stage: "", type: "", flagged: false, sort: "due" };
+var RISK = { H: "High", M: "Medium", L: "Low" };
+function liveUnapproved(c) { return stageOf(c) === "live" && !(c.approvals.length && c.approvals.every(given)); }
+/* A closed change that should not have closed: an approval not given or a pre-start action left open (added after closing, or imported). */
+function closedIncomplete(c) { return stageOf(c) === "closed" && closeMissing(c).length > 0; }
+var TILES = [
+  ["open", "Open changes", "raised up to live", function (c) { return ["raised", "assessed", "await", "approved", "live"].indexOf(stageOf(c)) >= 0; }],
+  ["await", "Awaiting approval", "approvals not all given", function (c) { return stageOf(c) === "await" || liveUnapproved(c) || (closedIncomplete(c) && !(c.approvals.length && c.approvals.every(given))); }],
+  ["overdue", "Overdue", "next step is past its date", function (c) { return nextStep(c, new Date()).late; }],
+  ["temp", "Temporary ending soon", "ending in the next 14 days", function (c) {
+    return c.kind === "temporary" && stageOf(c) === "live" && !c.reversed && !c.madePermanent && !!c.end && c.end >= today() && c.end <= addDays(today(), 14);
+  }],
+  ["closed", "Closed in 90 days", "reviewed in the last 90 days", function (c) { return stageOf(c) === "closed" && c.review.date >= addDays(today(), -90); }]
+];
+function tileDef(k) { for (var i = 0; i < TILES.length; i++) if (TILES[i][0] === k) return TILES[i]; return null; }
+/* Late first, then by the date the next step is due, then by ID. */
+var RISK_RANK = { H: 0, M: 1, L: 2, "": 3 };
+function registerOrder(list, sort) {
+  var now = new Date();
+  return list.map(function (c) { return { c: c, n: nextStep(c, now) }; }).sort(function (x, y) {
+    if (sort === "id") return x.c.id < y.c.id ? -1 : x.c.id > y.c.id ? 1 : 0;
+    if (sort === "risk" && x.c.risk !== y.c.risk) return RISK_RANK[x.c.risk] - RISK_RANK[y.c.risk];
+    if (x.n.late !== y.n.late) return x.n.late ? -1 : 1;
+    var dx = x.n.due || "9999-99-99", dy = y.n.due || "9999-99-99";
+    if (dx !== dy) return dx < dy ? -1 : 1;
+    return x.c.id < y.c.id ? -1 : x.c.id > y.c.id ? 1 : 0;
+  });
+}
+/* Blocked: approved but not able to go live, or live with approvals not all given. */
+function blocked(c) {
+  var st = stageOf(c);
+  return (st === "approved" && liveBlockers(c).length > 0) || liveUnapproved(c) || closedIncomplete(c);
+}
+function visibleChanges() {
+  var t = FILTER.tile ? tileDef(FILTER.tile)[3] : null;
+  return registerOrder(S.changes, FILTER.sort).filter(function (r) {
+    return (!t || t(r.c)) && (!FILTER.stage || stageOf(r.c) === FILTER.stage) && (!FILTER.type || r.c.type === FILTER.type) && (!FILTER.flagged || r.n.late || blocked(r.c));
+  });
+}
+var SORTS = [["due", "Next due"], ["id", "ID"], ["risk", "Risk"]];
+/* The filters and sort in plain words, or "" when none is on. Used on screen and in print. */
+function describeFilters() {
+  var out = [];
+  if (FILTER.tile) out.push(tileDef(FILTER.tile)[1]);
+  if (FILTER.stage) out.push("Stage: " + STAGE[FILTER.stage]);
+  if (FILTER.type) out.push("Type: " + FILTER.type);
+  if (FILTER.flagged) out.push("only overdue or blocked");
+  return out.join("; ");
+}
+function setFilter(fn) { fn(); render(); }
+function isPhone() { return window.matchMedia && window.matchMedia("(max-width: 700px)").matches; }
+function keyed(node, key) { node.setAttribute("data-key", key); return node; }
+function withFocus(fn) {
+  var a = document.activeElement, k = a && a.getAttribute && a.getAttribute("data-key");
+  fn();
+  if (k) {
+    var all = document.querySelectorAll("[data-key]"), n = null;
+    for (var i = 0; i < all.length && !n; i++) if (all[i].getAttribute("data-key") === k) n = all[i];
+    if (n) n.focus({ preventScroll: true });
+  }
+}
+function renderSummary() {
+  var box = $("#summary"); box.textContent = "";
+  TILES.forEach(function (d) {
+    var n = S.changes.filter(d[3]).length, on = FILTER.tile === d[0];
+    var b = el("button", { type: "button", class: "tile", "aria-pressed": on ? "true" : "false" }, [
+      el("span", { class: "name", text: d[1] }), el("span", { class: "val", text: String(n) }), el("span", { class: "sub", text: d[2] })]);
+    b.addEventListener("click", function () { setFilter(function () { FILTER.tile = on ? "" : d[0]; }); });
+    box.appendChild(keyed(b, "tile-" + d[0]));
+  });
+}
+function riskEl(c) { return c.risk ? el("b", { class: "moc-risk", text: RISK[c.risk] }) : el("span", { class: "moc-norisk", text: "Not rated" }); }
+function nextEl(n) { return n.late ? statusEl("bad", n.text) : document.createTextNode(n.text); }
+function openBtn(c) {
+  var b = el("button", { type: "button", class: "btn small", "data-open": c.id, "aria-label": "Open " + c.id + ": " + c.title, text: "Open" });
+  return keyed(b, "open-" + c.id);
+}
+var REG_COLS = ["ID", "Change", "Type", "Kind", "Risk", "Stage", "Owner", "What\u2019s next", "Open"];
+function regRow(r) {
+  var c = r.c;
+  return el("tr", null, [el("td", { text: c.id }), el("td", { text: c.title }), el("td", { text: c.type }), el("td", { text: kindLabel(c.kind) }),
+    el("td", null, [riskEl(c)]), el("td", { text: STAGE[stageOf(c)] }), el("td", { text: c.owner }), el("td", null, [nextEl(r.n)]), el("td", { class: "moc-opencol" }, [openBtn(c)])]);
+}
+function kindLabel(k) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i][0] === k) return KINDS[i][1]; return k; }
+function regTable(rows, id) {
+  var t = el("table", { class: "data moc-reg" }, [el("caption", { class: "skip", text: "Change register" }),
+    el("thead", null, [el("tr", null, REG_COLS.map(function (h) { return el("th", { scope: "col", class: h === "Open" ? "moc-opencol" : null, text: h }); }))])]);
+  if (id) t.id = id;
+  var tb = el("tbody"); rows.forEach(function (r) { tb.appendChild(regRow(r)); }); t.appendChild(tb);
+  return el("div", { class: "scroll-x", tabindex: "0", "aria-label": "Change register, scrolls sideways" }, [t]);
+}
+function regCards(rows) {
+  var ol = el("ol", { class: "moc-cards" });
+  rows.forEach(function (r) {
+    var c = r.c;
+    ol.appendChild(el("li", { class: "moc-card" }, [
+      el("div", { class: "mc-top" }, [el("b", { text: c.id }), el("span", { class: "mc-stage", text: STAGE[stageOf(c)] })]),
+      el("div", { class: "mc-title", text: c.title }),
+      el("div", { class: "mc-meta" }, ["Risk: ", riskEl(c), " \u00b7 " + kindLabel(c.kind) + (c.type ? " \u00b7 " + c.type : "") + (c.owner ? " \u00b7 " + c.owner : "")]),
+      el("div", { class: "mc-next" }, [nextEl(r.n)]),
+      openBtn(c)]));
+  });
+  return ol;
+}
+function regBody(rows, id) { return isPhone() ? regCards(rows) : regTable(rows, id); }
+function renderRegister() {
+  withFocus(function () {
+    var box = $("#reg"); box.textContent = "";
+    var rows = visibleChanges();
+    var tog = el("div", { class: "viewtog", role: "group", "aria-label": "View" }, [["list", "List"], ["stage", "Group by stage"]].map(function (v) {
+      var b = el("button", { type: "button", class: "btn small", "aria-pressed": VIEW === v[0] ? "true" : "false", text: v[1] });
+      b.addEventListener("click", function () { setFilter(function () { VIEW = v[0]; }); });
+      return keyed(b, "view-" + v[0]);
+    }));
+    var sel = el("select", { id: "fType" }, [el("option", { value: "", text: "All types" })].concat(TYPES.map(function (t) { return el("option", { value: t, text: t }); })));
+    sel.value = FILTER.type;
+    sel.addEventListener("change", function () { setFilter(function () { FILTER.type = sel.value; }); });
+    var late = el("input", { type: "checkbox", id: "fLate" }); late.checked = FILTER.flagged;
+    late.addEventListener("change", function () { setFilter(function () { FILTER.flagged = late.checked; }); });
+    var stSel = el("select", { id: "fStage" }, [el("option", { value: "", text: "All stages" })].concat(Object.keys(STAGE).map(function (k) { return el("option", { value: k, text: STAGE[k] }); })));
+    stSel.value = FILTER.stage;
+    stSel.addEventListener("change", function () { setFilter(function () { FILTER.stage = stSel.value; }); });
+    var soSel = el("select", { id: "fSort" }, SORTS.map(function (o) { return el("option", { value: o[0], text: o[1] }); }));
+    soSel.value = FILTER.sort;
+    soSel.addEventListener("change", function () { setFilter(function () { FILTER.sort = soSel.value; }); });
+    box.appendChild(el("div", { class: "filters" }, [
+      el("label", null, ["Stage", keyed(stSel, "fStage")]), el("label", null, ["Type", keyed(sel, "fType")]),
+      el("label", null, [keyed(late, "fLate"), "Only overdue or blocked"]), el("label", null, ["Sort by", keyed(soSel, "fSort")]), tog]));
+    var desc = describeFilters();
+    if (desc) {
+      var show = el("button", { type: "button", class: "btn small", text: "Show all" });
+      show.addEventListener("click", function () {
+        var k = FILTER.tile;
+        setFilter(function () { FILTER.tile = ""; FILTER.stage = ""; FILTER.type = ""; FILTER.flagged = false; FILTER.sort = "due"; });
+        var t = k && document.querySelector("[data-key=tile-" + k + "]"); if (t) t.focus({ preventScroll: true });
+      });
+      box.appendChild(el("p", { class: "moc-showing", role: "status" }, ["Showing: " + desc + " \u00b7 ", show]));
+    }
+    var sortName = labelOf(SORTS, FILTER.sort);
+    if (desc || FILTER.sort !== "due") box.appendChild(el("p", { class: "moc-printfilter", text: "Printed with filters: " + (desc || "none") + (FILTER.sort !== "due" ? "; sorted by " + sortName : "") }));
+    if (!rows.length) { box.appendChild(el("p", { class: "desc", text: "No changes match these filters." })); return; }
+    if (VIEW === "stage") {
+      ["raised", "assessed", "await", "approved", "live", "closed", "rejected", "withdrawn"].forEach(function (st) {
+        var g = rows.filter(function (r) { return stageOf(r.c) === st; });
+        if (!g.length) return;
+        box.appendChild(el("section", { class: "moc-grp" }, [el("h3", { text: STAGE[st] + " (" + g.length + ")" }), regBody(g)]));
+      });
+    } else box.appendChild(regBody(rows, "regTable"));
+  });
+}
+
+/* ---------- raise a change, and the shared form for its Raise section ---------- */
+function textarea(value) { var t = el("textarea", { rows: "3" }); t.value = value || ""; return t; }
+function findChange(id) { for (var i = 0; i < S.changes.length; i++) if (S.changes[i].id === id) return S.changes[i]; return null; }
+/* One builder for the raise fields: used to raise a change and to edit its Raise section. */
+function changeForm(c) {
+  c = c || {};
+  var I = {}, f = el("div", { class: "fields" });
+  I.title = inp("text", c.title, { required: "required", maxlength: "120" });
+  f.appendChild(el("label", { class: "f wide" }, ["Title", I.title]));
+  I.desc = textarea(c.desc); f.appendChild(el("label", { class: "f wide" }, ["What is changing", I.desc]));
+  I.reason = textarea(c.reason); I.reason.required = true; f.appendChild(el("label", { class: "f wide" }, ["Reason for the change", I.reason]));
+  I.type = el("select", { required: "required" }, [el("option", { value: "", text: "Choose a type" })].concat(TYPES.map(function (t) { return el("option", { value: t, text: t }); })));
+  I.type.value = c.type || ""; f.appendChild(field("Type", I.type));
+  I.area = inp("text", c.area); f.appendChild(field("Area or line", I.area));
+  if (c.live) {
+    /* Once live, the kind is fixed: changing it could hide an approval that was never given. */
+    I.kind = { value: c.kind };
+    f.appendChild(el("p", { class: "hint wide", text: "Went live as " + kindLabel(c.kind) + ". The kind of a live change cannot be changed." }));
+  } else {
+    I.kind = el("select", null, KINDS.map(function (k) { return el("option", { value: k[0], text: k[1] }); }));
+    I.kind.value = c.kind || "permanent"; f.appendChild(field("Kind of change", I.kind));
+    f.appendChild(el("p", { class: "hint wide", text: "Emergency: goes live first; approvals are recorded after the fact, within 7 days." }));
+  }
+  I.end = inp("date", c.end); f.appendChild(field("End date (temporary changes)", I.end));
+  I.raisedBy = inp("text", c.raisedBy); f.appendChild(field("Raised by", I.raisedBy));
+  I.owner = inp("text", c.owner, { required: "required" }); f.appendChild(field("Owner", I.owner));
+  I.wanted = inp("date", c.wanted, { required: "required" }); f.appendChild(field("Wanted live by", I.wanted));
+  return { I: I, node: f };
+}
+/* Required text fields are checked after trimming, so spaces alone do not count. */
+function validateChange(I) {
+  var blank = { title: "Give the title of the change.", reason: "Give the reason for the change.", owner: "Give the owner of the change." };
+  Object.keys(blank).forEach(function (k) { I[k].setCustomValidity(I[k].value.trim() ? "" : blank[k]); });
+  I.end.setCustomValidity(I.kind.value === "temporary" && !I.end.value ? "Give the end date of the temporary change." : "");
+  var order = ["title", "type", "reason", "owner", "wanted", "end"];
+  for (var i = 0; i < order.length; i++) { var x = I[order[i]]; if (!x.checkValidity()) { x.reportValidity(); return false; } }
+  return true;
+}
+function applyChangeForm(c, I) {
+  c.title = I.title.value.trim(); c.desc = I.desc.value.trim(); c.reason = I.reason.value.trim(); c.type = I.type.value; c.area = I.area.value.trim();
+  c.kind = I.kind.value; c.end = I.kind.value === "temporary" ? I.end.value : ""; c.raisedBy = I.raisedBy.value.trim(); c.owner = I.owner.value.trim(); c.wanted = I.wanted.value;
+}
+function newId() { return "MOC-" + String(S.meta.nextId).padStart(3, "0"); }
+function raiseChange() {
+  var F = changeForm(null);
+  var body = el("div", null, [el("p", { class: "hint", text: "Say what is changing and why. The impact and risk are assessed after the change is raised." }), F.node]);
+  openDialog("Raise a change", body, function () {
+    if (!validateChange(F.I)) return false;
+    var c = normalise({ id: newId(), raised: today() });
+    applyChangeForm(c, F.I);
+    S.meta.nextId++;
+    S.changes.push(c);
+    undoBar("Raised " + c.id + ": " + c.title);
+  });
+}
+function editMeta() {
+  var M = S.meta, I = {}, f = el("div", { class: "fields" });
+  I.site = inp("text", M.site); f.appendChild(field("Site", I.site));
+  I.keeper = inp("text", M.keeper); f.appendChild(field("Keeper of the register", I.keeper));
+  I.approvers = textarea(M.approvers.join("\n")); f.appendChild(el("label", { class: "f wide" }, ["Who must approve (one per line)", I.approvers]));
+  var body = el("div", null, [el("p", { class: "hint", text: "The approvers are the roles asked to approve a change. Changes already in the register keep the approvers they were given." }), f]);
+  openDialog("Register details and approvers", body, function () {
+    M.site = I.site.value.trim(); M.keeper = I.keeper.value.trim();
+    var list = I.approvers.value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    M.approvers = list.length ? list : ROLES.slice();
+  });
+}
+
+function commit() { remember(); save(); render(); }
+/* ---------- change detail: a read-only view with an Edit button for each section ---------- */
+var AFTER = null, OPENER = "";
+/* When a dialog closes, go back to the view of the change being edited, or give focus back to the Open button. */
+dlg.addEventListener("close", function () {
+  if (dlg.open) return;
+  var f = AFTER; AFTER = null;
+  if (f) { f(); return; }
+  if (OPENER) {
+    var want = "open-" + OPENER, btns = document.querySelectorAll("[data-key]"), n = null;
+    for (var i = 0; i < btns.length && !n; i++) if (btns[i].getAttribute("data-key") === want) n = btns[i];
+    OPENER = ""; if (n) n.focus({ preventScroll: true });
+  }
+});
+/* Enter in a text box must not submit the shared form (its first submit button is Cancel, which would throw the edits away). */
+dlg.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") e.preventDefault(); });
+var DECISIONS = [["", "Not yet"], ["approved", "Approved"], ["conditions", "Approved with conditions"], ["rejected", "Rejected"]];
+var ANSWERS = [["", "Not answered"], ["yes", "Yes"], ["no", "No"], ["unsure", "Unsure"]];
+var QUICK = ["Update work instruction or SOP", "Train operators", "Update PFMEA and control plan", "Update drawing or BOM", "Update maintenance plan", "Risk assessment"];
+function labelOf(list, v) { for (var i = 0; i < list.length; i++) if (list[i][0] === v) return list[i][1]; return v; }
+function dateText(s) { return s ? fmtDate(s) : "Not given"; }
+function kv(rows) {
+  var dl = el("dl", { class: "moc-kv" });
+  rows.forEach(function (r) { dl.appendChild(el("dt", { text: r[0] })); dl.appendChild(el("dd", { text: r[1] || "Not given" })); });
+  return dl;
+}
+function assessed(c) { return !!c.risk && IMPACTS.every(function (p) { return !!c.impacts[p[0]].a; }); }
+/* What stops a change going live. An unassessed change, or one with nobody chosen to approve it, can never be marked Live. */
+function liveBlockers(c) {
+  var out = goLiveMissing(c);
+  if (c.kind !== "emergency" && !c.approvals.length) out.unshift("Choose who must approve");
+  if (!assessed(c)) out.unshift("Assess the impact and risk");
+  return out;
+}
+/* What must be recorded before a live change is closed: every approval, and every pre-start action. */
+function closeMissing(c) {
+  var out = [];
+  if (!c.approvals.length) out.push("who approved the change");
+  c.approvals.forEach(function (a) { if (!given(a)) out.push(a.role + " approval"); });
+  openPre(c).forEach(function (a) { out.push(a.text + " (not done)"); });
+  return out;
+}
+function stepList(c, st) {
+  var given_ = c.approvals.filter(given).length, done = c.actions.filter(function (a) { return a.done; }).length;
+  return [
+    ["raise", "Raise", c.raised ? "Raised " + fmtShort(c.raised) : "Raised"],
+    ["assess", "Assess", assessed(c) ? "Risk: " + RISK[c.risk] : "To do"],
+    ["approve", "Approve", c.approvals.some(function (a) { return a.decision === "rejected"; }) ? "Rejected" : !c.approvals.length ? "To do" : given_ + " of " + c.approvals.length + " given"],
+    ["actions", "Actions", c.actions.length ? done + " of " + c.actions.length + " done" : "None yet"],
+    ["check", "Pre-start check", c.live ? "Live " + fmtShort(c.live) : (st === "withdrawn" || st === "rejected" ? "Stopped" : liveBlockers(c).length ? "Not ready" : "Ready")],
+    ["close", "Close-out", st === "closed" ? "Done" : c.live ? "Open" : "Not yet"]
+  ];
+}
+function secHead(key, title, onEdit) {
+  var kids = [el("h4", { text: title })];
+  if (onEdit) kids.push(el("button", { type: "button", class: "btn small", text: "Edit", "aria-label": "Edit " + title.toLowerCase(), onclick: onEdit }));
+  return el("div", { class: "moc-sh" }, kids);
+}
+/* note: a line shown at the top of the reopened view, since a page banner would sit behind the dialog's backdrop. */
+function openChange(id, note, canUndo) {
+  var c = findChange(id); if (!c) return;
+  if (dlg.open) dlg.close();
+  var st = stageOf(c), n = nextStep(c, new Date()), body = el("div", { class: "moc-view" });
+  function edit(sec) { return function () { editSection(id, sec); }; }
+  if (note) {
+    var nl = el("p", { class: "moc-note", role: "status" }, [el("b", { text: note + " " })]);
+    if (canUndo) nl.appendChild(el("button", { type: "button", class: "btn small", text: "Undo", onclick: function () { dlg.close(); undo(); } }));
+    body.appendChild(nl);
+  }
+  body.appendChild(el("p", { class: "moc-next" }, [el("b", { text: "Next step: " }), nextEl(n)]));
+  var info = STAGE[st] + " \u00b7 " + kindLabel(c.kind) + (c.kind === "temporary" && c.end ? ", ends " + fmtShort(c.end) : "") + (c.type ? " \u00b7 " + c.type : "");
+  body.appendChild(el("p", { class: "hint", text: info }));
+  if (c.withdrawn) body.appendChild(el("p", { class: "hint", text: "Withdrawn " + (c.withdrawn ? fmtDate(c.withdrawn) : "") + (c.withdrawnWhy ? ": " + c.withdrawnWhy : "") }));
+  var strip = el("ol", { class: "moc-steps", "aria-label": "Steps" });
+  stepList(c, st).forEach(function (s) {
+    strip.appendChild(el("li", null, [el("button", { type: "button", class: "moc-step", onclick: function () { var t = document.getElementById("moc-sec-" + s[0]); if (t) t.scrollIntoView({ block: "start" }); } },
+      [el("b", { text: s[1] }), el("span", { text: s[2] })])]));
+  });
+  body.appendChild(strip);
+
+  /* Raise */
+  var raise = el("section", { id: "moc-sec-raise" }, [secHead("raise", "Raise", edit("raise")), kv([
+    ["Title", c.title], ["What is changing", c.desc], ["Reason", c.reason], ["Area or line", c.area], ["Raised by", c.raisedBy],
+    ["Raised", dateText(c.raised)], ["Owner", c.owner], ["Wanted live by", dateText(c.wanted)]])]);
+  body.appendChild(raise);
+
+  /* Assess */
+  var as = el("section", { id: "moc-sec-assess" }, [secHead("assess", "Assess", edit("assess"))]);
+  var ul = el("ul", { class: "moc-list" });
+  IMPACTS.forEach(function (p) {
+    var v = c.impacts[p[0]];
+    ul.appendChild(el("li", null, [el("b", { text: p[1] + ": " }), (v.a ? labelOf(ANSWERS, v.a) : "Not answered") + (v.note ? ". " + v.note : "")]));
+  });
+  as.appendChild(ul);
+  as.appendChild(el("p", null, [el("b", { text: "Overall risk: " }), c.risk ? el("b", { class: "moc-risk", text: RISK[c.risk] }) : "Not rated"]));
+  as.appendChild(el("p", { text: "Customer approval needed: " + (c.customer ? "Yes" : "No") + (c.customerNote ? ". " + c.customerNote : "") }));
+  var rec = el("div", { class: "moc-rec" });
+  if (c.risk === "H" || c.impacts.safety.a === "yes" || c.impacts.customer.a === "yes") rec.appendChild(el("p", { class: "moc-recline", text: "Recommended: review in the FMEA or a bowtie" }));
+  var slot = el("div", { class: "moc-fmea-slot" });
+  if (c.risk === "H" || c.impacts.safety.a === "yes" || c.impacts.customer.a === "yes") {
+    if (c.fmeaSent) slot.appendChild(el("p", null, [el("b", { text: "Sent " + fmtDate(c.fmeaSent) }), " to the FMEA. "]));
+    slot.appendChild(el("button", { type: "button", class: "btn small", text: c.fmeaSent ? "Send again" : "Send to the FMEA", onclick: function () { sendToFmea(id); } }));
+  }
+  rec.appendChild(slot);
+  as.appendChild(rec);
+  body.appendChild(as);
+
+  /* Approve */
+  var ap = el("section", { id: "moc-sec-approve" }, [secHead("approve", "Approve", edit("approve"))]);
+  if (!c.approvals.length) ap.appendChild(el("p", { class: "hint", text: "Nobody has been chosen to approve this change yet." }));
+  else {
+    var al = el("ul", { class: "moc-list" });
+    c.approvals.forEach(function (a) {
+      al.appendChild(el("li", null, [el("b", { text: a.role + ": " }), labelOf(DECISIONS, a.decision) + (a.name ? ", " + a.name : "") + (a.date ? ", " + fmtShort(a.date) : "") + (a.decision === "conditions" && a.conditions ? ". Conditions: " + a.conditions : (a.decision === "rejected" && a.conditions ? ". " + a.conditions : ""))]));
+    });
+    ap.appendChild(al);
+  }
+  body.appendChild(ap);
+
+  /* Actions */
+  var ac = el("section", { id: "moc-sec-actions" }, [secHead("actions", "Actions", edit("actions"))]);
+  if (!c.actions.length) ac.appendChild(el("p", { class: "hint", text: "No actions yet." }));
+  else {
+    var cl = el("ul", { class: "moc-list" }), t = today();
+    c.actions.forEach(function (a) {
+      var late = !a.done && a.due && a.due < t;
+      cl.appendChild(el("li", null, [el("b", { text: a.text }), " \u00b7 " + (a.pre ? "before go-live" : "after go-live") + (a.owner ? " \u00b7 " + a.owner : "") + " \u00b7 " + (a.done ? "done " + fmtShort(a.done) : a.due ? "due " + fmtShort(a.due) : "no date") + " ",
+        late ? statusEl("bad", "overdue since " + fmtShort(a.due)) : null]));
+    });
+    ac.appendChild(cl);
+  }
+  body.appendChild(ac);
+
+  /* Pre-start check */
+  var pc = el("section", { id: "moc-sec-check" }, [secHead("check", "Pre-start check")]);
+  if (st === "withdrawn" || st === "rejected") pc.appendChild(el("p", { text: "This change is " + STAGE[st].toLowerCase() + ", so it cannot go live." }));
+  else if (c.live) pc.appendChild(el("p", { text: "Live since " + fmtDate(c.live) + ". Checked by " + (c.check.by || "no name given") + (c.check.date ? " on " + fmtDate(c.check.date) : "") + "." }));
+  else {
+    var miss = liveBlockers(c);
+    if (miss.length) {
+      pc.appendChild(el("p", { text: "Can't go live yet. Still to do:" }));
+      var ml = el("ul", { class: "moc-list" }); miss.forEach(function (m) { ml.appendChild(el("li", { text: m })); }); pc.appendChild(ml);
+      pc.appendChild(el("button", { type: "button", class: "btn", text: "Mark Live", disabled: "disabled" }));
+    } else {
+      var by = inp("text", c.check.by, { maxlength: "80" }), err = el("p", { class: "moc-err", role: "alert" });
+      function go() {
+        var who = by.value.trim();
+        if (!who) { err.textContent = "Give the name of who checked the change before it goes live."; by.focus(); return; }
+        dlg.close(); var refused = markLive(id, who); openChange(id, refused || "Marked " + id + " Live.", !refused);
+      }
+      by.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go(); } });
+      pc.appendChild(el("p", { class: "hint", text: "Everything needed is done. Say who checked the change is ready, then mark it live." }));
+      pc.appendChild(el("div", { class: "fields" }, [field("Checked by", by)]));
+      pc.appendChild(err);
+      pc.appendChild(el("button", { type: "button", class: "btn primary", text: "Mark Live", onclick: go }));
+    }
+  }
+  body.appendChild(pc);
+
+  /* Close-out */
+  var co = el("section", { id: "moc-sec-close" }, [secHead("close", "Close-out", c.live ? edit("close") : null)]);
+  if (!c.live) co.appendChild(el("p", { class: "hint", text: "Close-out starts once the change is live." }));
+  else {
+    var rows = [["Review due", dateText(c.review.due || addDays(c.live, 30))], ["Did it work?", c.review.worked ? { yes: "Yes", partly: "Partly", no: "No" }[c.review.worked] : "Not reviewed yet"], ["Lessons", c.review.lessons], ["Reviewed on", dateText(c.review.date)]];
+    if (c.kind === "temporary") rows.push(["Reversed on", c.reversed ? fmtDate(c.reversed) : "Not reversed"]);
+    co.appendChild(kv(rows));
+    if (c.kind === "temporary") {
+      if (c.madePermanent && !findChange(c.madePermanent)) {
+        co.appendChild(el("p", { text: "The linked change " + c.madePermanent + " is no longer in the register." }));
+      } else if (c.madePermanent) {
+        var ob = el("button", { type: "button", class: "btn small", text: "Open " + c.madePermanent, onclick: function () { openChange(c.madePermanent); } });
+        co.appendChild(el("p", null, ["Made permanent as " + c.madePermanent + ". ", ob]));
+      } else if (st !== "withdrawn" && st !== "rejected") co.appendChild(el("p", null, [el("button", { type: "button", class: "btn", text: "Make permanent", onclick: function () { makePermanent(id); } })]));
+    }
+  }
+  body.appendChild(co);
+
+  var foot = [el("button", { type: "button", class: "btn moc-del", text: "Delete", onclick: function () { deleteChange(id); } }),
+    el("button", { type: "button", class: "btn", text: "Print this change", onclick: function () { printChange(id); } })];
+  if (st !== "withdrawn" && st !== "rejected" && st !== "closed") foot.push(el("button", { type: "button", class: "btn", text: "Withdraw", onclick: function () { withdraw(id); } }));
+  openDialog(c.id + ": " + c.title, body, function () {}, foot);
+  var f = $("#dlgFoot"), sv_ = f.querySelector("button.primary"); if (sv_) sv_.remove();
+  var cl2 = f.querySelector("button[type=submit]"); if (cl2) cl2.textContent = "Close";
+}
+
+/* ---------- section editors ---------- */
+function editSection(id, section) {
+  var c = findChange(id); if (!c) return;
+  if (dlg.open) dlg.close();
+  AFTER = function () { openChange(id); };
+  var body = el("div"), title = id + ": ", save;
+  function renumber(box, prefix) {
+    Array.prototype.forEach.call(box.children, function (row, i) {
+      row.querySelectorAll("[data-n]").forEach(function (x) { x.setAttribute("aria-label", x.getAttribute("data-n") + ", " + prefix + " " + (i + 1)); });
+    });
+  }
+  if (section === "raise") {
+    var F = changeForm(c); body.appendChild(F.node); title += "Raise";
+    save = function () { if (!validateChange(F.I)) return false; applyChangeForm(c, F.I); };
+  } else if (section === "assess") {
+    title += "Assess";
+    body.appendChild(el("p", { class: "hint", text: "Answer each impact and choose the overall risk. A change counts as assessed once all eight are answered and a risk is chosen." }));
+    var rows = {}, box = el("div");
+    IMPACTS.forEach(function (p) {
+      var v = c.impacts[p[0]];
+      var sel = el("select", null, ANSWERS.map(function (a) { return el("option", { value: a[0], text: a[1] }); })); sel.value = v.a;
+      var note = inp("text", v.note, { "aria-label": p[1] + " note" });
+      rows[p[0]] = { sel: sel, note: note };
+      box.appendChild(el("div", { class: "moc-row" }, [field(p[1], sel), field("Note", note)]));
+    });
+    body.appendChild(box);
+    var rk = el("select", null, [["", "Not rated"], ["L", "Low"], ["M", "Medium"], ["H", "High"]].map(function (a) { return el("option", { value: a[0], text: a[1] }); })); rk.value = c.risk;
+    var cust = el("input", { type: "checkbox" }); cust.checked = c.customer;
+    var cnote = inp("text", c.customerNote, { "aria-label": "Customer approval note" });
+    body.appendChild(el("div", { class: "fields" }, [field("Overall risk", rk), el("label", { class: "moc-chk" }, [cust, "Customer approval needed"]), el("label", { class: "f wide" }, ["Customer approval note", cnote])]));
+    save = function () {
+      IMPACTS.forEach(function (p) { c.impacts[p[0]] = { a: rows[p[0]].sel.value, note: rows[p[0]].note.value.trim() }; });
+      c.risk = rk.value; c.customer = cust.checked; c.customerNote = cnote.value.trim();
+    };
+  } else if (section === "approve") {
+    title += "Approve";
+    body.appendChild(el("p", { class: "hint", text: "One row for each role that must approve. A change is Approved once every row is approved." }));
+    var list = c.approvals.length ? c.approvals.map(clone) : S.meta.approvers.map(function (r) { return { role: r, name: "", decision: "", conditions: "", date: "" }; });
+    if (!c.approvals.length && c.customer) list.push({ role: "Customer", name: "", decision: "", conditions: "", date: "" });
+    var abox = el("div"), arows = [];
+    function addApproval(a) {
+      var o = {};
+      o.role = inp("text", a.role); o.name = inp("text", a.name);
+      o.dec = el("select", null, DECISIONS.map(function (d) { return el("option", { value: d[0], text: d[1] }); })); o.dec.value = a.decision;
+      o.cond = inp("text", a.conditions); o.date = inp("date", a.date);
+      var cl = field("Conditions", o.cond);
+      function sync() { cl.style.display = o.dec.value === "conditions" || o.dec.value === "rejected" ? "" : "none"; }
+      o.dec.addEventListener("change", function () { if (o.dec.value && !o.date.value) o.date.value = today(); sync(); });
+      o.role.setAttribute("data-n", "Role"); o.name.setAttribute("data-n", "Name"); o.dec.setAttribute("data-n", "Decision"); o.cond.setAttribute("data-n", "Conditions"); o.date.setAttribute("data-n", "Date");
+      cl.style.display = a.decision === "conditions" || a.decision === "rejected" ? "" : "none";
+      var rm = el("button", { type: "button", class: "btn small", text: "Remove", "data-n": "Remove" });
+      var row = el("div", { class: "moc-row" }, [field("Role", o.role), field("Name", o.name), field("Decision", o.dec), cl, field("Date", o.date), rm]);
+      rm.addEventListener("click", function () { row.remove(); arows.splice(arows.indexOf(o), 1); renumber(abox, "row"); });
+      o.node = row; arows.push(o); abox.appendChild(row); renumber(abox, "row");
+    }
+    list.forEach(addApproval);
+    body.appendChild(abox);
+    body.appendChild(el("button", { type: "button", class: "btn", text: "Add an approver", onclick: function () { addApproval({ role: "", name: "", decision: "", conditions: "", date: "" }); } }));
+    var aerr = el("p", { class: "moc-err", role: "alert" }); body.appendChild(aerr);
+    save = function () {
+      var bad = arows.filter(function (o) { return !o.role.value.trim() && (o.name.value.trim() || o.dec.value || o.cond.value.trim()); })[0];
+      if (bad) { aerr.textContent = "Give the role for each approver, or remove the row."; bad.role.focus(); return false; }
+      c.approvals = arows.filter(function (o) { return o.role.value.trim(); }).map(function (o) {
+        return { role: o.role.value.trim(), name: o.name.value.trim(), decision: o.dec.value, conditions: o.cond.value.trim(), date: o.date.value };
+      });
+    };
+  } else if (section === "actions") {
+    title += "Actions";
+    body.appendChild(el("p", { class: "hint", text: "Tick \u201cBefore go-live\u201d for the jobs that must be finished before the change is marked Live. An action with no due date is never overdue." }));
+    var xbox = el("div"), xrows = [];
+    function addAction(a) {
+      var o = { done0: a.done };
+      o.text = inp("text", a.text, { "data-n": "Action" }); o.owner = inp("text", a.owner, { "data-n": "Owner" }); o.due = inp("date", a.due, { "data-n": "Due date" });
+      o.pre = el("input", { type: "checkbox", "data-n": "Before go-live" }); o.pre.checked = a.pre;
+      o.done = el("input", { type: "checkbox", "data-n": "Done" }); o.done.checked = !!a.done;
+      var rm = el("button", { type: "button", class: "btn small", text: "Remove", "data-n": "Remove" });
+      var row = el("div", { class: "moc-row" }, [field("Action", o.text), field("Owner", o.owner), field("Due", o.due),
+        el("label", { class: "moc-chk" }, [o.pre, "Before go-live"]), el("label", { class: "moc-chk" }, [o.done, "Done"]), rm]);
+      rm.addEventListener("click", function () { row.remove(); xrows.splice(xrows.indexOf(o), 1); renumber(xbox, "action"); });
+      o.node = row; xrows.push(o); xbox.appendChild(row); renumber(xbox, "action");
+    }
+    c.actions.forEach(addAction);
+    var quick = el("div", { class: "moc-quick", role: "group", "aria-label": "Quick add" });
+    QUICK.forEach(function (q) { quick.appendChild(el("button", { type: "button", class: "btn small", text: q, onclick: function () { addAction({ text: q, owner: c.owner, due: "", pre: true, done: "" }); } })); });
+    quick.appendChild(el("button", { type: "button", class: "btn small", text: "Another action", onclick: function () { addAction({ text: "", owner: "", due: "", pre: true, done: "" }); } }));
+    body.appendChild(quick); body.appendChild(xbox);
+    save = function () {
+      c.actions = xrows.filter(function (o) { return o.text.value.trim(); }).map(function (o) {
+        return { text: o.text.value.trim(), owner: o.owner.value.trim(), due: o.due.value, pre: o.pre.checked, done: o.done.checked ? (o.done0 || today()) : "" };
+      });
+    };
+  } else {
+    title += "Close-out";
+    var rd = inp("date", c.review.due), rw = el("select", null, [["", "Not reviewed yet"], ["yes", "Yes"], ["partly", "Partly"], ["no", "No"]].map(function (a) { return el("option", { value: a[0], text: a[1] }); })); rw.value = c.review.worked;
+    var rl = textarea(c.review.lessons), rdate = inp("date", c.review.date), rev = inp("date", c.reversed);
+    var fl = [field("Review due", rd), field("Did it work?", rw), el("label", { class: "f wide" }, ["Lessons learned", rl]), field("Reviewed on", rdate)];
+    if (c.kind === "temporary") fl.push(field("Reversed on", rev));
+    body.appendChild(el("div", { class: "fields" }, fl));
+    var cerr = el("p", { class: "moc-err", role: "alert" }); body.appendChild(cerr);
+    save = function () {
+      if (rw.value) {
+        var need = closeMissing(c);
+        if (need.length) { cerr.textContent = "Record these before closing: " + need.join("; ") + "."; return false; }
+      }
+      c.review = { due: rd.value, worked: rw.value, lessons: rl.value.trim(), date: rdate.value || (rw.value ? today() : "") };
+      if (c.kind === "temporary") c.reversed = rev.value;
+    };
+  }
+  openDialog(title, body, save);
+}
+
+/* ---------- send to the FMEA ---------- */
+var HANDOFF = "sqcdp_handoff_v1";
+function sendToFmea(id) {
+  var c = findChange(id); if (!c) return;
+  var notes = [];
+  IMPACTS.forEach(function (p) { var v = c.impacts[p[0]]; if (v.a === "yes") notes.push(v.note || p[1]); });
+  var act = null;
+  c.actions.forEach(function (a) { if (!act && !a.done && /fmea/i.test(a.text)) act = a; });
+  var row = { step: c.area, func: "", mode: "Change: " + c.title, effect: notes.join("; "), cause: c.reason, prev: "", det: "",
+    action: act ? act.text : "", owner: c.owner, due: act ? act.due : "" };
+  var q = [], source = "MOC: " + c.id + " " + c.title;
+  try { q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); if (!Array.isArray(q)) q = []; } catch (e) { q = []; }
+  /* Sending again replaces the row queued earlier for this change. */
+  q = q.filter(function (x) { return !(x && x.from === "moc" && typeof x.source === "string" && x.source.indexOf("MOC: " + c.id + " ") === 0); });
+  q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), from: "moc", source: source, sent: today(), row: row });
+  var fail = false;
+  try { localStorage.setItem(HANDOFF, JSON.stringify(q)); } catch (e2) { fail = true; }
+  /* The change is open in the dialog, so the result is shown inside it, not in a page banner behind the backdrop. */
+  var old = document.getElementById("sentNote"); if (old) old.remove();
+  if (fail) {
+    var sl = document.querySelector("dialog .moc-fmea-slot");
+    if (sl) { var prev = sl.querySelector(".moc-err"); if (prev) prev.remove(); sl.appendChild(el("p", { class: "moc-err", role: "alert", text: "This browser blocked storage, so the row could not be sent. Copy it into the FMEA by hand." })); }
+    else banner("This browser blocked storage, so the row could not be sent. Copy it into the FMEA by hand.", [["Dismiss", function (b) { b.remove(); }]]);
+    return;
+  }
+  c.fmeaSent = today(); commit();
+  if (dlg.open) {
+    openChange(id);
+    var slot = document.querySelector("dialog .moc-fmea-slot");
+    if (slot) slot.appendChild(el("p", { role: "status" }, ["Sent to the process FMEA: \u201c" + row.mode + "\u201d. Open the FMEA page in this browser to add it to the worksheet. ",
+      el("a", { class: "btn small", href: "fmea.html", text: "Open the FMEA" })]));
+  } else {
+    var nb = banner("Sent to the process FMEA: \u201c" + row.mode + "\u201d. Open the FMEA page in this browser to add it to the worksheet.", [["Open the FMEA", function () { location.href = "fmea.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]);
+    nb.id = "sentNote";
+  }
+}
+
+/* ---------- printing: #printArea is shown alone while body has print-one ---------- */
+function runPrint(node) {
+  var pa = $("#printArea"); pa.textContent = ""; pa.appendChild(node);
+  document.body.classList.add("print-one");
+  var done = false;
+  function clear() { if (done) return; done = true; document.body.classList.remove("print-one"); pa.textContent = ""; window.removeEventListener("afterprint", clear); }
+  window.addEventListener("afterprint", clear);
+  try { window.print(); } finally { clear(); }
+}
+function ptable(head, rows) {
+  var t = el("table"), tr = el("tr");
+  head.forEach(function (h) { tr.appendChild(el("th", { scope: "col", text: h })); });
+  t.appendChild(el("thead", null, [tr]));
+  var tb = el("tbody");
+  rows.forEach(function (r) { tb.appendChild(el("tr", null, r.map(function (v) { return el("td", { text: v }); }))); });
+  t.appendChild(tb); return t;
+}
+function printChange(id) {
+  var c = findChange(id); if (!c) return;
+  var st = stageOf(c), n = nextStep(c, new Date()), r = el("div");
+  r.appendChild(el("h1", { text: c.id + ": " + c.title }));
+  r.appendChild(el("p", { text: "Stage: " + STAGE[st] + " \u00b7 " + kindLabel(c.kind) + (c.kind === "temporary" && c.end ? ", ends " + fmtDate(c.end) : "") + " \u00b7 Printed " + fmtDate(today()) }));
+  r.appendChild(el("p", { text: "Next step: " + n.text }));
+  r.appendChild(el("h2", { text: "Raise" }));
+  r.appendChild(kv([["Title", c.title], ["What is changing", c.desc], ["Reason", c.reason], ["Type", c.type], ["Area or line", c.area], ["Raised by", c.raisedBy],
+    ["Raised", dateText(c.raised)], ["Owner", c.owner], ["Wanted live by", dateText(c.wanted)]]));
+  r.appendChild(el("h2", { text: "Impact assessment" }));
+  r.appendChild(ptable(["Impact", "Answer", "Note"], IMPACTS.map(function (p) { var v = c.impacts[p[0]]; return [p[1], v.a ? labelOf(ANSWERS, v.a) : "Not answered", v.note]; })));
+  r.appendChild(el("p", { text: "Overall risk: " + (c.risk ? RISK[c.risk] : "Not rated") + ". Customer approval needed: " + (c.customer ? "Yes" : "No") + (c.customerNote ? ". " + c.customerNote : "") }));
+  r.appendChild(el("h2", { text: "Approvals" }));
+  if (!c.approvals.length) r.appendChild(el("p", { text: "Nobody has been chosen to approve this change yet." }));
+  else r.appendChild(ptable(["Role", "Decision", "Name", "Date", "Conditions"], c.approvals.map(function (a) { return [a.role, labelOf(DECISIONS, a.decision), a.name, a.date ? fmtDate(a.date) : "", a.conditions]; })));
+  r.appendChild(el("h2", { text: "Actions" }));
+  if (!c.actions.length) r.appendChild(el("p", { text: "No actions." }));
+  else r.appendChild(ptable(["Action", "When", "Owner", "Due", "Done"], c.actions.map(function (a) { return [a.text, a.pre ? "Before go-live" : "After go-live", a.owner, a.due ? fmtDate(a.due) : "No date", a.done ? fmtDate(a.done) : "Open"]; })));
+  r.appendChild(el("h2", { text: "Pre-start check" }));
+  if (c.live) r.appendChild(el("p", { text: "Live since " + fmtDate(c.live) + ". Checked by " + (c.check.by || "no name given") + (c.check.date ? " on " + fmtDate(c.check.date) : "") + "." }));
+  else if (st === "withdrawn" || st === "rejected") r.appendChild(el("p", { text: "This change is " + STAGE[st].toLowerCase() + ", so it cannot go live." }));
+  else {
+    var miss = liveBlockers(c);
+    r.appendChild(el("p", { text: miss.length ? "Not ready to go live. Still to do: " + miss.join("; ") + "." : "Everything needed is done. Not yet marked Live." }));
+  }
+  r.appendChild(el("h2", { text: "Close-out" }));
+  if (!c.live) r.appendChild(el("p", { text: "Close-out starts once the change is live." }));
+  else {
+    var rows = [["Review due", dateText(c.review.due || addDays(c.live, 30))], ["Did it work?", c.review.worked ? { yes: "Yes", partly: "Partly", no: "No" }[c.review.worked] : "Not reviewed yet"], ["Lessons", c.review.lessons], ["Reviewed on", dateText(c.review.date)]];
+    if (c.kind === "temporary") rows.push(["Reversed on", c.reversed ? fmtDate(c.reversed) : "Not reversed"]);
+    if (c.madePermanent) rows.push(["Made permanent as", c.madePermanent]);
+    r.appendChild(kv(rows));
+  }
+  runPrint(r);
+}
+function printBlank() {
+  var r = el("div");
+  function line(label) { return el("div", null, [el("div", { class: "pa-lab", text: label }), el("div", { class: "pa-line" })]); }
+  function ticks(label, list, extra) {
+    return el("div", null, [el("div", { class: "pa-lab", text: label }), el("div", { class: "pa-ticks" }, list.map(function (t) { return el("span", { text: "\u2610 " + t }); })), extra || null]);
+  }
+  r.appendChild(el("h1", { text: "Change request" }));
+  r.appendChild(el("p", { text: (S.meta.site ? S.meta.site + ". " : "") + "Fill in and hand to the MOC keeper." }));
+  r.appendChild(line("Title"));
+  r.appendChild(line("What is changing"));
+  r.appendChild(el("div", { class: "pa-line" }));
+  r.appendChild(line("Reason for the change"));
+  r.appendChild(el("div", { class: "pa-line" }));
+  r.appendChild(ticks("Type", TYPES));
+  r.appendChild(line("Area or line"));
+  r.appendChild(ticks("Kind of change", KINDS.map(function (k) { return k[1]; }), line("End date (temporary changes only)")));
+  r.appendChild(line("Raised by"));
+  r.appendChild(line("Date"));
+  r.appendChild(line("Owner"));
+  r.appendChild(line("Wanted live by"));
+  r.appendChild(el("p", { text: "Received by the MOC keeper on ____________________" }));
+  runPrint(r);
+}
+
+/* ---------- go live, withdraw, delete, make permanent ---------- */
+/* Returns "" when the change went live, or the reason it could not. */
+function markLive(id, by) {
+  var c = findChange(id); if (!c) return "That change is no longer in the register.";
+  var miss = liveBlockers(c);
+  if (miss.length) return "Can't mark " + c.id + " Live yet. Still to do: " + miss.join("; ") + ".";
+  c.check = { by: by || c.check.by, date: today() }; c.live = today();
+  if (!c.review.due) c.review.due = addDays(c.live, 30);
+  commit(); undoBar("Marked " + c.id + " Live");
+  return "";
+}
+function withdraw(id) {
+  var c = findChange(id); if (!c) return;
+  if (dlg.open) dlg.close();
+  AFTER = function () { openChange(id); };
+  var why = textarea(c.withdrawnWhy), body = el("div", null, [el("p", { class: "hint", text: "A withdrawn change stays in the register. Say why it was withdrawn." }), el("label", { class: "f wide" }, ["Reason for withdrawing", why])]);
+  openDialog("Withdraw " + c.id, body, function () {
+    why.setCustomValidity(why.value.trim() ? "" : "Give the reason for withdrawing the change.");
+    if (!why.checkValidity()) { why.reportValidity(); return false; }
+    c.withdrawn = today(); c.withdrawnWhy = why.value.trim();
+    undoBar("Withdrew the change \u201c" + c.title + "\u201d");
+  });
+  var sb = $("#dlgFoot button.primary"); if (sb) sb.textContent = "Withdraw the change";
+}
+function deleteChange(id) {
+  var c = findChange(id); if (!c) return;
+  if (!confirm("Delete " + c.id + ", \u201c" + c.title + "\u201d, from the register? Undo brings it back.")) return;
+  S.changes.splice(S.changes.indexOf(c), 1);
+  if (dlg.open) dlg.close();
+  commit(); undoBar("Deleted the change \u201c" + c.title + "\u201d");
+}
+/* A temporary change that is kept becomes a new permanent change, linked both ways. */
+function makePermanent(id) {
+  var old = findChange(id); if (!old || old.madePermanent) return;
+  var missing = closeMissing(old);
+  if (missing.length) { openChange(old.id, "Record these before making it permanent: " + missing.join("; ") + "."); return; }
+  var c = normalise({ id: newId(), title: old.title, desc: (old.desc ? old.desc + "\n\n" : "") + "Follows " + old.id, reason: old.reason, type: old.type, area: old.area,
+    kind: "permanent", raisedBy: old.raisedBy, raised: today(), owner: old.owner });
+  S.meta.nextId++; S.changes.push(c); old.madePermanent = c.id;
+  if (dlg.open) dlg.close();
+  commit(); undoBar("Made " + old.id + " permanent as " + c.id);
+  openChange(c.id, "Made " + old.id + " permanent as " + c.id + ".", true);
+}
+
+/* Undo: the last 20 saved states, in memory only. A change that only moves a selection is not counted. */
+var UNDO = [], LAST = null;
+function snapshot() { return { full: JSON.stringify(S), key: JSON.stringify(S, function (k, v) { return k === "sel" ? undefined : v; }) }; }
+function syncUndo() { var b = $("#btnUndo"); if (b) { b.disabled = !UNDO.length; b.title = UNDO.length ? "Undo the last change (Ctrl+Z)" : "Nothing to undo"; } }
+function remember() {
+  var now = snapshot();
+  if (LAST && LAST.key !== now.key) { UNDO.push(LAST); if (UNDO.length > 20) UNDO.shift(); }
+  LAST = now; syncUndo();
+}
+function undo() {
+  if (!UNDO.length) return;
+  var prev = UNDO.pop(); S = JSON.parse(prev.full); LAST = prev; syncUndo(); save(); render();
+  var b = document.getElementById("undoNote"); if (b) b.remove();
+  b = banner("Undone. " + (UNDO.length ? UNDO.length + " more change" + (UNDO.length === 1 ? "" : "s") + " can be undone." : "Nothing more to undo."), [["Dismiss", function (x) { x.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+}
+/* Accept imported data only if it renders: otherwise put the old data back and save nothing. */
+function accept(d) {
+  var old = S; S = d;
+  try { render(); } catch (e) { S = old; render(); throw e; }
+  remember(); save();
+}
+/* First render. If the data saved in this browser cannot be shown, keep a copy of it and show the example. */
+function startUp() {
+  var u = $("#btnUndo"); if (u) u.addEventListener("click", undo);
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === "z" || e.key === "Z") && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable && !document.querySelector("dialog[open]")) { e.preventDefault(); undo(); }
+  });
+  try { render(); LAST = snapshot(); syncUndo(); return; } catch (e) {}
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); if (raw !== null) { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } } catch (e2) {}
+  S = example(); render(); LAST = snapshot(); syncUndo();
+  banner("The data saved in this browser could not be shown, so the example is shown instead. A copy of it has been kept and nothing has been saved over it.", [
+    ["Download the copy", function () { download(raw || "", "unreadable-data.json", "application/json"); }],
+    ["Dismiss", function (b) { b.remove(); }]]);
+}
+
+/* ---------- CSV ---------- */
+function csv() {
+  var head = ["ID", "Change", "Type", "Kind", "Risk", "Stage", "Owner", "What's next", "Raised", "Live", "Closed"];
+  function q(v) { v = v === undefined || v === null ? "" : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  var lines = [head.map(q).join(",")];
+  registerOrder(S.changes).forEach(function (r) {
+    var c = r.c, st = stageOf(c);
+    lines.push([c.id, c.title, c.type, kindLabel(c.kind), RISK[c.risk] || "", STAGE[st], c.owner, r.n.text, c.raised, c.live, st === "closed" ? c.review.date : ""].map(q).join(","));
+  });
+  return lines.join("\r\n") + "\r\n";
+}
+
+/* ---------- toolbar ---------- */
+$("#btnMeta").addEventListener("click", editMeta);
+$("#btnAdd").addEventListener("click", raiseChange);
+$("#reg").addEventListener("click", function (e) {
+  var b = e.target.closest ? e.target.closest("[data-open]") : null;
+  if (b) { OPENER = b.getAttribute("data-open"); openChange(OPENER); }
+});
+$("#btnExport").addEventListener("click", function () { backup(); fsay("Backup saved to your downloads."); });
+function saveCsv() { download(csv(), "moc-register-" + iso(new Date()) + ".csv", "text/csv"); }
+$("#btnCsv").addEventListener("click", saveCsv);
+$("[data-csv=regTable]").addEventListener("click", saveCsv);
+$("#fileImport").addEventListener("change", function () {
+  var f = this.files[0]; if (!f) return; var input = this;
+  f.text().then(function (txt) {
+    var d = null;
+    try { d = normaliseState(JSON.parse(txt)); } catch (e) { d = null; }
+    input.value = "";
+    if (!d) { fsay("That file is not change register data exported from this page, so nothing was changed.", true); return; }
+    function go() {
+      try { accept(d); } catch (e2) { fsay("That file could not be shown, so nothing was changed.", true); return; }
+      $("#fileMenu").open = false; undoBar("Loaded “" + f.name + "”." + (mine ? " Your register was saved as a backup first." : ""));
+    }
+    var mine = ownWork();
+    if (!mine) { go(); return; }
+    askInMenu("Replace this register with “" + f.name + "”? Your current register is saved as a backup first, and Undo puts it back.", "Replace", function () { backup(); go(); });
+  });
+});
+$("#btnPrint").addEventListener("click", function () { window.print(); });
+$("#btnBlank").addEventListener("click", function () { $("#fileMenu").open = false; printBlank(); });
+$("#btnReset").addEventListener("click", function () {
+  if (!ownWork()) { fsay("This is already the example."); return; }
+  askInMenu("Replace this register with the example? Your register is saved as a backup first, and Undo puts it back.", "Replace with the example", function () {
+    backup(); S = example(); commit(); $("#fileMenu").open = false; undoBar("Replaced with the example. Your register was saved as a backup first.");
+  }, $("#btnReset"));
+});
+/* File and data menu: messages and questions show inside the menu; Escape or a click outside closes it. */
+function ownWork() { return JSON.stringify(S) !== JSON.stringify(example()); }
+function backup() { download(JSON.stringify(S, null, 2), "moc-register-" + iso(new Date()) + ".json", "application/json"); }
+function fsay(t, err) {
+  var m = $("#fMsg"); m.textContent = "";
+  var p = el("p", { class: err ? "err" : "", text: t }); if (err) p.setAttribute("role", "alert");
+  m.appendChild(p); $("#fileMenu").open = true;
+}
+function askInMenu(text, okLabel, fn, back) {
+  var m = $("#fMsg"); m.textContent = ""; $("#fileMenu").open = true;
+  var ok = el("button", { class: "btn primary", type: "button", text: okLabel, onclick: function () { m.textContent = ""; fn(); } });
+  var no = el("button", { class: "btn", type: "button", text: "Cancel", onclick: function () { m.textContent = ""; if (back) back.focus(); } });
+  m.appendChild(el("p", { text: text })); m.appendChild(el("div", { class: "btns" }, [ok, no])); ok.focus();
+}
+function undoBar(text) {
+  var old = document.getElementById("undoNote"); if (old) old.remove();
+  var b = banner(text, [["Undo", function (bb) { bb.remove(); undo(); }], ["Dismiss", function (bb) { bb.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+  var u = b.querySelector("button"); if (u) u.focus({ preventScroll: true });
+}
+(function () {
+  var fm = $("#fileMenu");
+  fm.addEventListener("toggle", function () { if (!fm.open) $("#fMsg").textContent = ""; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && fm.open) { fm.open = false; fm.querySelector("summary").focus(); } });
+  document.addEventListener("click", function (e) { if (e.isTrusted && fm.open && !fm.contains(e.target)) fm.open = false; }, true);
+})();
+window.addEventListener("storage", function (e) {
+  if (e.key !== KEY || document.getElementById("tabWarn")) return;
+  var b = banner("This register was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
+  b.id = "tabWarn";
+});
+
+/* ---------- start ---------- */
+S = load();
+if (!storageOK) { $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use File and data, Save a backup, to keep them."; $("#saveNote").classList.add("blocked"); }
+startUp();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+/* Only the phone breakpoint changes the layout, so re-render only when it is crossed (the on-screen keyboard fires resize too). */
+var rt, wasPhone = isPhone();
+window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { var p = isPhone(); if (p !== wasPhone) { wasPhone = p; render(); } }, 120); });
+
+})();
+</script>
+</body>
+</html>

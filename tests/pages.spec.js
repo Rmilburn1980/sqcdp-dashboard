@@ -8,7 +8,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 
 const ROOT = path.resolve(__dirname, '..');
-const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic'];
+const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc'];
 const EDITABLE = ['board', ...TOOLS];
 const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me'];
 // The example data is dated around late 2026; freeze the clock there so
@@ -129,6 +129,528 @@ for (const name of EDITABLE) {
     });
   });
 }
+
+test.describe('moc.html', () => {
+  test('fills in missing parts of an older backup instead of refusing it', async ({ page }) => {
+    const errors = await open(page, 'moc');
+    const old = { version: 1, meta: {}, changes: [{ id: 'MOC-001', title: 'Old change', kind: 'permanent' }] };
+    await page.locator('#fileImport').setInputFiles({ name: 'old.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
+    await expect(page.locator('#reg')).toContainText('Old change');
+    await expect(page.locator('#reg')).toContainText('Assess the impact and risk');
+    expect(errors).toEqual([]);
+  });
+
+  test('works out each change\'s stage and what is next', async ({ page }) => {
+    await open(page, 'moc');
+    const row = (id) => page.locator('#regTable tr', { hasText: id });
+    await expect(row('MOC-001')).toContainText('Rejected by Quality on 2 Oct');
+    await expect(row('MOC-002')).toContainText('Closed 20 Oct: worked');
+    await expect(row('MOC-003')).toContainText('Choose who must approve');
+    await expect(row('MOC-004')).toContainText('Approve after the fact by 4 Dec');
+    await expect(row('MOC-005')).toContainText('Awaiting approval');
+    await expect(row('MOC-006')).toContainText('Train operators on all 3 shifts, overdue since 25 Nov');
+    await expect(row('MOC-006').locator('.status.bad')).toHaveCount(1);
+    await expect(row('MOC-007')).toContainText('Past its end date (28 Nov)');
+    await expect(row('MOC-008')).toContainText('Assess the impact and risk');
+    await expect(row('MOC-005').locator('.status.bad')).toHaveCount(0);   // High risk is not red
+  });
+
+  test('a change with impacts and risk but no approvals or actions is Assessed, never Approved', async ({ page }) => {
+    await open(page, 'moc');
+    const impacts = {};
+    for (const k of ['safety', 'quality', 'delivery', 'cost', 'people', 'environment', 'customer', 'compliance']) impacts[k] = { a: 'no', note: '' };
+    const data = { version: 1, meta: {}, changes: [{ id: 'MOC-001', title: 'Bare change', kind: 'permanent', impacts, risk: 'L', approvals: [], actions: [] }] };
+    await page.locator('#fileImport').setInputFiles({ name: 'bare.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+    const row = page.locator('#regTable tr', { hasText: 'Bare change' });
+    await expect(row).toContainText('Assessed');
+    await expect(row).toContainText('Choose who must approve');
+    await expect(row).not.toContainText('Approved');
+  });
+
+  test('summary tiles count the example and filter the register', async ({ page }) => {
+    await open(page, 'moc');
+    const tile = (n) => page.locator('.summary .tile', { hasText: n });
+    await expect(tile('Open changes').locator('.val')).toHaveText('6');
+    await expect(tile('Awaiting approval').locator('.val')).toHaveText('2');
+    await expect(tile('Overdue').locator('.val')).toHaveText('2');
+    await expect(tile('Temporary ending soon').locator('.val')).toHaveText('0');   // MOC-007 is past its end, so it is Overdue instead
+    await expect(tile('Closed in 90 days').locator('.val')).toHaveText('1');
+    await tile('Overdue').click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Show all' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(8);
+  });
+
+  test('group by stage lists changes under each stage', async ({ page }) => {
+    await open(page, 'moc');
+    await page.getByRole('button', { name: 'Group by stage' }).click();
+    await expect(page.locator('.moc-grp h3')).toHaveText([/Raised/, /Assessed/, /Awaiting approval/, /Approved/, /Live/, /Closed/, /Rejected/]);
+  });
+
+  test('withdrawing a live emergency change takes it off Awaiting approval', async ({ page }) => {
+    await open(page, 'moc');
+    const tile = page.locator('.summary .tile', { hasText: 'Awaiting approval' });
+    await expect(tile.locator('.val')).toHaveText('2');
+    await page.getByRole('button', { name: /^Open MOC-004/ }).click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Withdraw' }).click();
+    await page.locator('dialog[open] textarea').fill('The supplier patch was replaced by a hardware fix');
+    await page.locator('dialog[open]').getByRole('button', { name: 'Withdraw the change' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
+    await expect(tile.locator('.val')).toHaveText('1');
+    const row = page.locator('#regTable tr', { hasText: 'MOC-004' });
+    await expect(row).toContainText('Withdrawn');
+    await expect(row).not.toContainText('Approve after the fact');
+    await expect(page.locator('#undoNote')).toContainText('Withdrew');
+    await page.locator('#undoNote').getByRole('button', { name: 'Undo' }).click();
+    await expect(tile.locator('.val')).toHaveText('2');
+  });
+
+  test('an action with no due date is never overdue', async ({ page }) => {
+    const errors = await open(page, 'moc');
+    await page.getByRole('button', { name: /^Open MOC-006/ }).click();
+    let dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Edit actions' }).click();
+    dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Due date, action 1').fill('');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    dlg = page.locator('dialog[open]');
+    await expect(dlg).toContainText('Train operators on all 3 shifts (no date)');
+    await dlg.getByRole('button', { name: 'Close' }).first().click();
+    const row = page.locator('#regTable tr', { hasText: 'MOC-006' });
+    await expect(row).not.toContainText('overdue');
+    await expect(row.locator('.status.bad')).toHaveCount(0);
+    await expect(row).toContainText('2 pre-start actions open');
+    await expect(page.locator('body')).not.toContainText('undefined');
+    expect(errors).toEqual([]);
+  });
+
+  test('a change cannot go live until approvals and pre-start actions are done', async ({ page }) => {
+    await open(page, 'moc');
+    await page.getByRole('button', { name: /^Open MOC-006/ }).click();
+    let dlg = page.locator('dialog[open]');
+    await expect(dlg).toContainText('Next step:');
+    await expect(dlg).toContainText("Can't go live yet");
+    await expect(dlg).toContainText('Train operators on all 3 shifts (overdue since 25 Nov)');
+    await expect(dlg.getByRole('button', { name: 'Mark Live' })).toBeDisabled();
+    await dlg.getByRole('button', { name: 'Edit actions' }).click();
+    dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Done, action 1').check();
+    await dlg.getByLabel('Done, action 2').check();
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    dlg = page.locator('dialog[open]');
+    await expect(dlg.getByRole('button', { name: 'Mark Live' })).toBeEnabled();
+    await dlg.getByRole('button', { name: 'Mark Live' }).click();   // Checked by is required
+    await expect(dlg).toContainText('Give the name of who checked');
+    await dlg.getByLabel('Checked by').fill('S. Whitfield');
+    await dlg.getByRole('button', { name: 'Mark Live' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
+    await expect(page.locator('#regTable tr', { hasText: 'MOC-006' })).toContainText('Live');
+    await expect(page.locator('#undoNote')).toContainText('Marked MOC-006 Live');
+  });
+
+  test('a change with no approvals cannot be marked Live', async ({ page }) => {
+    await open(page, 'moc');
+    await page.getByRole('button', { name: /^Open MOC-003/ }).click();
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg).toContainText("Can't go live yet");
+    await expect(dlg.getByRole('button', { name: 'Mark Live' })).toBeDisabled();
+  });
+
+  test('raising a temporary change needs its end date; Undo removes the new change', async ({ page }) => {
+    await open(page, 'moc');
+    await page.locator('#btnAdd').click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Title').fill('Run line 3 on a temporary jig');
+    await dlg.getByLabel('Type').selectOption('Equipment');
+    await dlg.getByLabel('Reason for the change').fill('The fixture is at the toolroom');
+    await dlg.getByLabel('Owner').fill('A. Brennan');
+    await dlg.getByLabel('Wanted live by').fill('2026-12-10');
+    await dlg.getByLabel('Kind of change').selectOption('temporary');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    expect(await dlg.getByLabel('End date (temporary changes)').evaluate((i) => i.validationMessage)).toBe('Give the end date of the temporary change.');
+    await expect(dlg).toBeVisible();
+    await dlg.getByLabel('End date (temporary changes)').fill('2026-12-20');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(9);
+    const row = page.locator('#regTable tr', { hasText: 'MOC-009' });
+    await expect(row).toContainText('Assess the impact and risk');
+    await expect(page.locator('#undoNote')).toContainText('Raised MOC-009');
+    await page.locator('#btnUndo').click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(8);
+  });
+
+  test('a whitespace-only title is not accepted when raising a change', async ({ page }) => {
+    await open(page, 'moc');
+    await page.locator('#btnAdd').click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Title').fill('   ');
+    await dlg.getByLabel('Type').selectOption('Process');
+    await dlg.getByLabel('Reason for the change').fill('A reason');
+    await dlg.getByLabel('Owner').fill('A. Brennan');
+    await dlg.getByLabel('Wanted live by').fill('2026-12-10');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toBeVisible();
+    await dlg.getByLabel('Title').fill('A real title');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(9);
+  });
+
+  test('a blank review or approval date says "no date" instead of leaving a gap', async ({ page }) => {
+    await open(page, 'moc');
+    const impacts = {};
+    for (const k of ['safety', 'quality', 'delivery', 'cost', 'people', 'environment', 'customer', 'compliance']) impacts[k] = { a: 'no', note: '' };
+    const data = { version: 1, meta: {}, changes: [
+      { id: 'MOC-001', title: 'Closed no date', kind: 'permanent', impacts, risk: 'L', live: '2026-10-01', approvals: [{ role: 'Quality', decision: 'approved', date: '2026-09-30' }], review: { worked: 'yes', date: '' } },
+      { id: 'MOC-002', title: 'Rejected no date', kind: 'permanent', impacts, risk: 'L', approvals: [{ role: 'Quality', decision: 'rejected', date: '' }] },
+      { id: 'MOC-003', title: 'Withdrawn no date', kind: 'permanent', withdrawn: '' }] };
+    await page.locator('#fileImport').setInputFiles({ name: 'd.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+    await expect(page.locator('#regTable tr', { hasText: 'Closed no date' })).toContainText('Closed, no date: worked');
+    await expect(page.locator('#regTable tr', { hasText: 'Rejected no date' })).toContainText('Rejected by Quality, no date');
+    await expect(page.locator('#regTable')).not.toContainText(/on\s*$|Closed :/m);
+  });
+
+  test('a temporary change can be made permanent, linking a new change', async ({ page }) => {
+    await open(page, 'moc');
+    await page.getByRole('button', { name: /^Open MOC-007/ }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Make permanent' }).click();
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg).toContainText('MOC-009:');
+    await expect(dlg).toContainText('Follows MOC-007');
+    await dlg.getByRole('button', { name: 'Close' }).first().click();
+    await expect(page.locator('#regTable tr', { hasText: 'MOC-009' })).toContainText('Permanent');
+    await page.getByRole('button', { name: /^Open MOC-007/ }).click();
+    await expect(page.locator('dialog[open]')).toContainText('Made permanent as MOC-009');
+  });
+
+  test('deleting a change asks first and Undo brings it back', async ({ page }) => {
+    await open(page, 'moc');
+    page.once('dialog', (d) => d.dismiss());
+    await page.getByRole('button', { name: /^Open MOC-008/ }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(8);
+    page.once('dialog', (d) => d.accept());
+    await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(7);
+    await expect(page.locator('#undoNote')).toContainText('Deleted the change');
+    await page.locator('#undoNote').getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(8);
+  });
+
+  test('the change dialog fits a phone screen', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await open(page, 'moc');
+    await page.getByRole('button', { name: /^Open MOC-006/ }).click();
+    const w = await page.locator('dialog[open] .d-body').evaluate((n) => [n.scrollWidth, n.clientWidth]);
+    expect(w[0]).toBeLessThanOrEqual(w[1]);
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit actions' }).click();
+    const w2 = await page.locator('dialog[open] .d-body').evaluate((n) => [n.scrollWidth, n.clientWidth]);
+    expect(w2[0]).toBeLessThanOrEqual(w2[1]);
+  });
+
+  test('editing the register details keeps at least one approver', async ({ page }) => {
+    await open(page, 'moc');
+    await page.locator('#btnMeta').click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Who must approve (one per line)').fill('Plant manager\n\nQuality');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await page.locator('#btnMeta').click();
+    await expect(page.locator('dialog[open]').getByLabel('Who must approve (one per line)')).toHaveValue('Plant manager\nQuality');
+  });
+
+  test('the page only re-renders when the phone breakpoint is crossed', async ({ page }) => {
+    await open(page, 'moc');
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await page.evaluate(() => { document.querySelector('#reg').dataset.mark = '1'; });
+    await page.locator('#reg .filters').evaluate((n) => { n.dataset.mark = '1'; });
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await page.waitForTimeout(300);
+    await expect(page.locator('#reg .filters')).toHaveAttribute('data-mark', '1');
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.waitForTimeout(300);
+    await expect(page.locator('#reg .moc-cards')).toHaveCount(1);
+  });
+
+  test('Print this change fills the print area with the whole record', async ({ page }) => {
+    await open(page, 'moc');
+    await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; window.__html = document.getElementById('printArea').innerText; window.__cls = document.body.className; }; });
+    await page.getByRole('button', { name: /^Open MOC-005/ }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Print this change' }).click();
+    expect(await page.evaluate(() => window.__printed)).toBe(1);
+    const txt = await page.evaluate(() => window.__html);
+    expect(await page.evaluate(() => window.__cls)).toContain('print-one');
+    for (const w of ['MOC-005', 'Press 2 die change to the new tool design', 'Printed 1 Dec 2026', 'Impact', 'Approvals', 'Engineering/Maintenance', 'Actions', 'Prove the press depth', 'Pre-start check', 'Close-out']) expect(txt).toContain(w);
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
+  });
+
+  test('the blank change request prints every Raise field', async ({ page }) => {
+    await open(page, 'moc');
+    await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; window.__html = document.getElementById('printArea').innerText; }; });
+    await page.locator('#fileMenu summary').click();
+    await page.locator('#btnBlank').click();
+    expect(await page.evaluate(() => window.__printed)).toBe(1);
+    const txt = await page.evaluate(() => window.__html);
+    for (const w of ['Change request', 'Title', 'What is changing', 'Reason for the change', 'Process', 'Facility', 'Permanent', 'Temporary', 'Emergency', 'End date', 'Raised by', 'Date', 'Owner', 'Wanted live by', 'Received by the MOC keeper on']) expect(txt).toContain(w);
+  });
+
+  test('Enter in a text field does not close the dialog or lose the edit', async ({ page }) => {
+    await open(page, 'moc');
+    await page.getByRole('button', { name: /^Open MOC-005/ }).click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Edit raise' }).click();
+    const t = dlg.getByLabel('Title', { exact: true });
+    await t.fill('Typed title');
+    await t.press('Enter');
+    await expect(dlg).toHaveCount(1);
+    await expect(t).toHaveValue('Typed title');
+    await expect(dlg.getByText('Emergency: goes live first; approvals are recorded after the fact, within 7 days.')).toBeVisible();
+    await dlg.getByRole('button', { name: 'Cancel' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit actions' }).click();
+    const a = page.locator('dialog[open]').getByLabel(/^Action, action 1/);
+    await a.fill('Typed action'); await a.press('Enter');
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
+    await expect(a).toHaveValue('Typed action');
+  });
+});
+
+test.describe('moc.html final review fixes', () => {
+  const KEYS = ['safety', 'quality', 'delivery', 'cost', 'people', 'environment', 'customer', 'compliance'];
+  const impacts = () => { const o = {}; for (const k of KEYS) o[k] = { a: 'no', note: '' }; return o; };
+  const ap = (role, decision) => ({ role, name: '', decision, conditions: '', date: '' });
+  async function load(page, changes) {
+    const data = { version: 1, meta: {}, changes };
+    await page.locator('#fileImport').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+  }
+  const openBtn = (page, id) => page.getByRole('button', { name: new RegExp('^Open ' + id) });
+  const live = (o) => Object.assign({ kind: 'permanent', impacts: impacts(), risk: 'L', live: '2026-11-20', approvals: [ap('Production', 'approved'), ap('Quality', '')] }, o);
+
+  test('a live change with approvals not given says so and counts as awaiting approval', async ({ page }) => {
+    await open(page, 'moc');
+    await load(page, [live({ id: 'MOC-001', title: 'Live without approval' })]);
+    const row = page.locator('#regTable tr', { hasText: 'MOC-001' });
+    await expect(row).toContainText('Approvals missing since going live: waiting on Quality');
+    await expect(row.locator('.status.bad')).toHaveCount(1);
+    await expect(page.locator('.summary .tile', { hasText: 'Awaiting approval' }).locator('.val')).toHaveText('1');
+  });
+
+  test('the kind of a live change cannot be changed, so Permanent cannot hide a missing approval', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-004').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit raise' }).click();
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg).toContainText('Went live as Emergency');
+    await expect(dlg.getByLabel('Kind of change')).toHaveCount(0);
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
+    await expect(page.locator('#regTable tr', { hasText: 'MOC-004' })).toContainText('Approve after the fact by 4 Dec');
+    await expect(page.locator('.summary .tile', { hasText: 'Awaiting approval' }).locator('.val')).toHaveText('2');
+  });
+
+  test('a change cannot be closed while an approval is missing', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-004').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit close-out' }).click();
+    let dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Did it work?').selectOption('yes');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toBeVisible();
+    await expect(dlg).toContainText('Record these before closing: Health and safety approval');
+    await dlg.getByRole('button', { name: 'Cancel' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
+    await expect(page.locator('#regTable tr', { hasText: 'MOC-004' })).not.toContainText('Closed');
+  });
+
+  test('a closed change with an approval added later is flagged, not quietly closed', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-002').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit approve' }).click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Add an approver' }).click();
+    const n = await dlg.locator('input[aria-label^="Role, row"]').count();
+    await dlg.getByLabel(`Role, row ${n}`).fill('Customer');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
+    const row = page.locator('#regTable tr', { hasText: 'MOC-002' });
+    await expect(row).toContainText('Closed with missing records: Customer approval');
+    await expect(row.locator('.status.bad')).toHaveCount(1);
+    await expect(page.locator('.summary .tile', { hasText: 'Awaiting approval' }).locator('.val')).toHaveText('3');
+  });
+
+  test('a temporary change cannot be made permanent while an approval is missing', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-007').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit approve' }).click();
+    let dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Add an approver' }).click();
+    const n = await dlg.locator('input[aria-label^="Role, row"]').count();
+    await dlg.getByLabel(`Role, row ${n}`).fill('Customer');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Make permanent' }).click();
+    await expect(page.locator('dialog[open]')).toContainText('Record these before making it permanent: Customer approval');
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(8);
+  });
+
+  test('an imported closed change with an approval missing is flagged', async ({ page }) => {
+    await open(page, 'moc');
+    const data = { version: 1, meta: { approvers: ['Quality'] }, changes: [{ id: 'MOC-001', title: 'Imported closed change', kind: 'permanent', live: '2026-10-01',
+      risk: 'L', approvals: [{ role: 'Quality', decision: '' }], review: { worked: 'yes', date: '2026-11-01' } }] };
+    await page.locator('#fileImport').setInputFiles({ name: 'closed.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+    const row = page.locator('#regTable tr', { hasText: 'MOC-001' });
+    await expect(row).toContainText('Closed with missing records: Quality approval');
+    await expect(page.locator('.summary .tile', { hasText: 'Awaiting approval' }).locator('.val')).toHaveText('1');
+  });
+
+  test('adding an undecided approver to a live change shows in What\'s next', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-007').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit approve' }).click();
+    let dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Add an approver' }).click();
+    await dlg.getByLabel('Role, row 5').fill('Customer');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
+    await expect(page.locator('#regTable tr', { hasText: 'MOC-007' })).toContainText('Approvals missing since going live: waiting on Customer');
+    await expect(page.locator('.summary .tile', { hasText: 'Awaiting approval' }).locator('.val')).toHaveText('3');
+  });
+
+  test('the register can be filtered by stage and sorted by risk or ID', async ({ page }) => {
+    await open(page, 'moc');
+    const ids = () => page.locator('#regTable tbody tr td:first-child').allTextContents();
+    await page.locator('#fStage').selectOption({ label: 'Awaiting approval' });
+    expect(await ids()).toEqual(['MOC-005']);
+    await page.locator('#fStage').selectOption('');
+    await page.getByLabel('Sort by').selectOption({ label: 'ID' });
+    expect(await ids()).toEqual(['MOC-001', 'MOC-002', 'MOC-003', 'MOC-004', 'MOC-005', 'MOC-006', 'MOC-007', 'MOC-008']);
+    await page.getByLabel('Sort by').selectOption({ label: 'Risk' });
+    const order = await ids();
+    expect(order.slice(0, 3).sort()).toEqual(['MOC-004', 'MOC-005', 'MOC-006']);
+    expect(order[7]).toBe('MOC-008');
+    expect(order.indexOf('MOC-002')).toBe(6);
+  });
+
+  test('"Only overdue or blocked" includes a blocked approved change and a live change missing an approval', async ({ page }) => {
+    await open(page, 'moc');
+    await page.getByLabel('Only overdue or blocked').check();
+    const ids = await page.locator('#regTable tbody tr td:first-child').allTextContents();
+    expect(ids.sort()).toEqual(['MOC-004', 'MOC-006', 'MOC-007']);
+    await page.getByLabel('Sort by').selectOption({ label: 'ID' });
+    await page.locator('.summary .tile', { hasText: 'Overdue' }).click();
+    await page.getByRole('button', { name: 'Show all' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(8);
+    await expect(page.getByLabel('Only overdue or blocked')).not.toBeChecked();
+    await expect(page.getByLabel('Sort by')).toHaveValue('due');
+  });
+
+  test('the tool guide lists the MOC hand-offs from DMAIC and 8D', async ({ page }) => {
+    await open(page, 'tool-guide');
+    const t = await page.locator('#h-pairs ~ .card').innerText();
+    expect(t).toContain('DMAIC Control');
+    expect(t).toContain('8D step D7');
+    expect(t).toContain('Management of Change');
+    expect(t).toContain('a high-risk change is sent to the FMEA to be rated');
+    expect(t).not.toContain('before it goes live');
+  });
+
+  test('sending to the FMEA reports inside the dialog, and sending again replaces the queued row', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-005').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Send to the FMEA' }).click();
+    let dlg = page.locator('dialog[open]');
+    await expect(dlg.locator('.moc-fmea-slot')).toContainText('Open the FMEA');
+    await expect(dlg.locator('.moc-fmea-slot a')).toHaveAttribute('href', 'fmea.html');
+    await dlg.getByRole('button', { name: 'Send again' }).click();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_handoff_v1')).length)).toBe(1);
+    await page.evaluate(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'sqcdp_handoff_v1') throw new Error('blocked'); return o.call(this, k, v); }; });
+    dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Send again' }).click();
+    await expect(page.locator('dialog[open] .moc-fmea-slot')).toContainText('This browser blocked storage, so the row could not be sent');
+  });
+
+  test('marking live and making permanent confirm inside the reopened view', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-007').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Make permanent' }).click();
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg.locator('.moc-note')).toContainText('Made MOC-007 permanent as MOC-009');
+    await dlg.locator('.moc-note').getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('#regTable tbody tr')).toHaveCount(8);
+    await openBtn(page, 'MOC-006').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit actions' }).click();
+    let d = page.locator('dialog[open]');
+    await d.getByLabel('Done, action 1').check();
+    await d.getByLabel('Done, action 2').check();
+    await d.getByRole('button', { name: 'Save' }).click();
+    d = page.locator('dialog[open]');
+    await d.getByLabel('Checked by').fill('S. Whitfield');
+    await d.getByRole('button', { name: 'Mark Live' }).click();
+    await expect(page.locator('dialog[open] .moc-note')).toContainText('Marked MOC-006 Live');
+  });
+
+  test('printing the register says which filters are on, and leaves out the Open column', async ({ page }) => {
+    await open(page, 'moc');
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.moc-printfilter')).toBeHidden();
+    await page.emulateMedia({ media: 'screen' });
+    await page.locator('#fType').selectOption('Equipment');
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.moc-printfilter')).toContainText('Printed with filters: Type: Equipment');
+    await expect(page.locator('#regTable th.moc-opencol')).toBeHidden();
+    await expect(page.locator('#regTable td.moc-opencol').first()).toBeHidden();
+  });
+
+  test('duplicate or odd IDs on import are renumbered or safe, so every change opens', async ({ page }) => {
+    const errors = await open(page, 'moc');
+    await load(page, [{ id: 'MOC-001', title: 'First' }, { id: 'MOC-001', title: 'Second' }, { id: 'A"B', title: 'Quoted' }, { id: '', title: 'Blank' }]);
+    const ids = await page.locator('#regTable tbody tr td:first-child').allTextContents();
+    expect(new Set(ids).size).toBe(4);
+    expect(ids).toContain('MOC-001');
+    for (const t of ['First', 'Second', 'Quoted', 'Blank']) {
+      await page.locator('#regTable tr', { hasText: t }).getByRole('button', { name: /^Open/ }).click();
+      await expect(page.locator('dialog[open]')).toContainText(t);
+      await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).first().click();
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('a temporary change that was reviewed but not reversed still needs reversing or making permanent', async ({ page }) => {
+    await open(page, 'moc');
+    const t = (id, end) => live({ id, title: 'Temp ' + id, kind: 'temporary', end, approvals: [ap('Production', 'approved')], review: { worked: 'yes', date: '2026-11-25' } });
+    await load(page, [t('MOC-001', '2026-12-20'), t('MOC-002', '2026-11-28')]);
+    const a = page.locator('#regTable tr', { hasText: 'MOC-001' });
+    await expect(a).toContainText('Reverse it or make it permanent by 20 Dec');
+    await expect(a.locator('.status.bad')).toHaveCount(0);
+    const b = page.locator('#regTable tr', { hasText: 'MOC-002' });
+    await expect(b).toContainText('Reverse it or make it permanent by 28 Nov');
+    await expect(b.locator('.status.bad')).toHaveCount(1);
+  });
+
+  test('Temporary ending soon counts only changes ending from today to 14 days ahead', async ({ page }) => {
+    await open(page, 'moc');
+    const t = (id, end) => live({ id, title: 'Temp ' + id, kind: 'temporary', end, approvals: [ap('Production', 'approved')] });
+    await load(page, [t('MOC-001', '2026-12-01'), t('MOC-002', '2026-12-15'), t('MOC-003', '2026-12-16'), t('MOC-004', '2026-11-30')]);
+    const tile = page.locator('.summary .tile', { hasText: 'Temporary ending soon' });
+    await expect(tile.locator('.val')).toHaveText('2');
+    await expect(tile).toContainText('ending in the next 14 days');
+  });
+
+  test('each approver row has its own labels, and a row with a name but no role is refused', async ({ page }) => {
+    await open(page, 'moc');
+    await openBtn(page, 'MOC-005').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Edit approve' }).click();
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg.getByLabel('Role, row 2')).toHaveValue('Quality');
+    await expect(dlg.getByLabel('Decision, row 4')).toBeVisible();
+    await dlg.getByRole('button', { name: 'Add an approver' }).click();
+    await dlg.getByLabel('Name, row 5').fill('J. Smith');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toBeVisible();
+    await expect(dlg).toContainText('Give the role for each approver');
+    await dlg.getByLabel('Role, row 5').fill('Customer');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('dialog[open]')).toContainText('Customer: Not yet, J. Smith');
+  });
+});
 
 test.describe('Related tools', () => {
   for (const name of ['board', ...TOOLS]) {
@@ -395,6 +917,28 @@ test.describe('sending rows to the FMEA', () => {
     await expect(page.locator('#handoff')).toHaveCount(0);
   });
 
+  test('a change request goes from the MOC register to the FMEA worksheet', async ({ page }) => {
+    await open(page, 'moc');
+    await page.getByRole('button', { name: /^Open MOC-005/ }).click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByRole('button', { name: 'Send to the FMEA' }).click();
+    await expect(page.locator('dialog[open] .moc-fmea-slot')).toContainText('Open the FMEA');
+    await expect(dlg).toContainText('Sent 1 Dec 2026');
+    await settle(page, 'sqcdp_handoff_v1');
+    const q = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_handoff_v1')));
+    expect(q[0].from).toBe('moc');
+    expect(q[0].source).toBe('MOC: MOC-005 Press 2 die change to the new tool design');
+    expect(q[0].row.step).toBe('Press line');
+    expect(q[0].row.cause).toContain('wears and jams the strip');
+    expect(q[0].row.mode).toBe('Change: Press 2 die change to the new tool design');
+    expect(q[0].row.effect).toContain('New guard fitted around the die; ');
+    await settle(page, 'sqcdp_moc_v1');
+    await open(page, 'fmea');
+    await expect(page.locator('#handoff')).toContainText('from a change request');
+    await page.getByRole('button', { name: 'Add to the worksheet' }).click();
+    await expect(page.locator('main')).toContainText('Change: Press 2 die change to the new tool design');
+  });
+
   test('the FMEA can leave or discard rows sent to it', async ({ page }) => {
     await seed(page, 'sqcdp_handoff_v1', JSON.stringify([{ id: 'x', from: 'red-x', row: { mode: 'M', cause: 'C' } }]));
     await open(page, 'fmea');
@@ -567,6 +1111,7 @@ test.describe('CSV downloads of the tables', () => {
     ['fta', 'tImp', 'fault-tree-basic-events-2026-11-30.csv', 'Basic event,Probability,Cut sets it is in,Contribution,Where the figure comes from', 'B5 Part not in the 1-in-50 depth sample · In every cut set,0.98,12 of 12,100%'],
     ['bowtie', 'tReg', 'bowtie-barrier-register-2026-12-01.csv', 'Barrier,Path,Status,Owner,Last checked,Escalation factors', 'Ram block fitted before clearing a jam'],
     ['dmaic', 'tCp', 'dmaic-control-plan-2026-12-01.csv', 'What is controlled,How it is checked,Limit,How often,Owner,If it goes wrong', 'Housing bore diameter (key input),"Air gauge, 5 housings per batch'],
+    ['moc', 'regTable', 'moc-register-2026-12-01.csv', "ID,Change,Type,Kind,Risk,Stage,Owner,What's next,Raised,Live,Closed", 'MOC-006,New torque tool supplier'],
     ['red-x', 'tPc', 'red-x-paired-comparisons-2026-11-30.csv', 'Parameter,End count,Confidence,Notes', '"Housing bore diameter (mm) · 6 good, 6 bad · Bad parts lower",12,'],
   ];
   for (const [name, table, file, head, first] of CASES) {
@@ -1020,6 +1565,9 @@ test.describe('tool-guide.html', () => {
     await page.getByRole('button', { name: /^One serious failure with several routes/ }).click();
     await expect(answer.locator('a.btn')).toHaveAttribute('href', 'fta.html');
 
+    await page.getByRole('button', { name: /^Make a change safely/ }).click();
+    await expect(answer.locator('a.btn')).toHaveAttribute('href', 'moc.html');
+
     await page.getByRole('button', { name: 'Start again' }).click();
     await expect(answer).toHaveCount(0);
     await expect(page.locator('#q2-prevent')).toBeHidden();
@@ -1039,7 +1587,7 @@ test.describe('tool-guide.html', () => {
         await expect(page.locator('#answer .tool')).not.toBeEmpty();
       }
     }
-    for (const [q1, tool] of [['Decide where to focus', 'Pareto analysis'], ['Find out why OEE has fallen', 'OEE loss tree']]) {
+    for (const [q1, tool] of [['Decide where to focus', 'Pareto analysis'], ['Find out why OEE has fallen', 'OEE loss tree'], ['Make a change safely', 'Management of Change']]) {
       await page.getByRole('button', { name: new RegExp('^' + q1) }).click();
       await expect(page.locator('#answer .tool')).toHaveText(tool);
     }
@@ -1152,7 +1700,7 @@ test.describe('board.html status summary', () => {
 });
 
 test.describe('tool-demo.html', () => {
-  test('steps each example to its tool, and the map covers the guide\'s eighteen answers', async ({ page }) => {
+  test('steps each example to its tool, and the map covers the guide\'s nineteen answers', async ({ page }) => {
     const errors = await open(page, 'tool-demo');
     await page.locator('#play').click();
     await expect(page.locator('#play')).toHaveText('Play');
@@ -1163,7 +1711,7 @@ test.describe('tool-demo.html', () => {
     await expect(page.locator('#tool .name')).toHaveText('Red X search');
     await expect(page.locator('#q2 [aria-pressed=true]')).toHaveText('Stubborn variation');
     await expect(page.locator('#tool a.open')).toHaveAttribute('href', 'red-x.html');
-    await expect(page.locator('.leaf')).toHaveCount(18);
+    await expect(page.locator('.leaf')).toHaveCount(19);
     await page.locator('#own').click();
     await page.locator('.chip[data-q1="improve"]').click();
     await page.locator('.chip[data-q2="flow"]').click();
