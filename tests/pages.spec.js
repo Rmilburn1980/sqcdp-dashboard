@@ -1313,6 +1313,192 @@ test.describe('moc.html keeps risky changes in view', () => {
   });
 });
 
+test.describe('board.html AI initiatives', () => {
+  const row = (page, name) => page.locator('#tAi tbody tr', { hasText: name });
+
+  test('flags each initiative against its approval, checks and results', async ({ page }) => {
+    const errors = await open(page, 'board');
+    const roll = page.locator('#aiRoll');
+    await expect(roll).toContainText('3 of 5 (60%)');
+    await expect(roll).toContainText('1 action needed');
+    await expect(roll).toContainText('1 to watch');
+    await expect(row(page, 'Automatic reorder')).toContainText('Acts on its own with no approver, risk assessment, output check');
+    const handover = row(page, 'Shift handover summary');
+    await expect(handover).toContainText('No approver, risk assessment');
+    await expect(handover).toContainText('No finance review after 6 months in use');
+    await expect(handover).toContainText('Review overdue since 20 Nov');
+    await expect(handover).toContainText('Target met');
+    await expect(row(page, 'Vision check')).toContainText('Better, short of target');
+    await expect(row(page, 'Predicting press 3')).toContainText('Not measured yet');
+    expect(errors).toEqual([]);
+  });
+
+  test('filling in the approval clears the red flag, and undo brings it back', async ({ page }) => {
+    await open(page, 'board');
+    await row(page, 'Automatic reorder').getByRole('button', { name: /^Edit/ }).click();
+    const dlg = page.locator('#dlg');
+    await dlg.getByLabel('Approved by').fill('Operations manager');
+    await dlg.getByLabel('Risk assessment date').fill('2026-11-25');
+    await dlg.getByLabel('Who checks its output, and how').fill('Planner approves each order');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(row(page, 'Automatic reorder')).toContainText('None');
+    await expect(page.locator('#aiRoll')).not.toContainText('action needed');
+    await page.click('#btnUndo');
+    await expect(row(page, 'Automatic reorder')).toContainText('Acts on its own');
+  });
+
+  test('a new initiative needs a name, and is saved in the browser', async ({ page }) => {
+    await open(page, 'board');
+    await page.click('#aiNew');
+    const dlg = page.locator('#dlg');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toBeVisible();
+    await dlg.getByLabel('Initiative').fill('Scrap reason photos sorted by AI');
+    await dlg.getByLabel('Stage').selectOption('use');
+    await dlg.getByLabel('How far it acts on its own').selectOption('rules');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    const r = row(page, 'Scrap reason photos');
+    await expect(r).toContainText('Acts on its own with no approver, risk assessment, output check');
+    await expect(r).toContainText('No baseline to measure against');
+    await expect(page.locator('#aiRoll')).toContainText('6');
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).ai.items.length);
+    expect(saved).toBe(6);
+  });
+
+  test('an 8D raised from an initiative links back to it', async ({ page }) => {
+    await open(page, 'board');
+    await row(page, 'Automatic reorder').getByRole('button', { name: 'Raise an 8D' }).click();
+    const dlg = page.locator('#dlg');
+    await expect(dlg.getByLabel('8D title')).toHaveValue('AI initiative: Automatic reorder of line consumables: ');
+    await dlg.getByLabel('8D title').fill('AI initiative: Automatic reorder of line consumables: 400 boxes of gloves ordered twice');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('#d8Body')).toContainText('Raised from the AI initiative');
+    await expect(row(page, 'Automatic reorder').getByRole('button', { name: 'Open its 8D' })).toBeVisible();
+  });
+
+  test('saved initiatives with missing or unknown fields still show', async ({ page }) => {
+    await seed(page, 'sqcdp_board_v1', JSON.stringify({ meta: { title: 'Board', date: '2026-11-30' }, days: [], ai: { items: [{ name: 'Old record', stage: 'live', autonomy: 'robot' }, null] } }));
+    const errors = await open(page, 'board');
+    await expect(row(page, 'Old record')).toContainText('Idea');
+    await expect(row(page, 'Old record')).toContainText('Suggests only');
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('board.html AI initiatives: review fixes', () => {
+  const KEY = 'sqcdp_board_v1';
+  const item = (o) => Object.assign({ id: 'ai-1', name: 'Test tool', pillar: 'Q', owner: 'A. Person', stage: 'use', change: 'faster', autonomy: 'draft', approver: 'B. Person', risk: '2026-01-10', checker: 'C. Person', data: '',
+    metric: 'Defects', unit: '', baseline: 4, target: 0, actual: 1, better: 'lower', since: '2026-10-01', finance: '', review: '', notes: '' }, o);
+  const board = (items, more) => JSON.stringify(Object.assign({ meta: { title: 'Board', date: '2026-11-30' }, days: [], ai: { items } }, more));
+  const row = (page, name) => page.locator('#tAi tbody tr', { hasText: name || 'Test tool' });
+  async function show(page, items, more) { await seed(page, KEY, board(items, more)); const errors = await open(page, 'board'); expect(errors).toEqual([]); }
+
+  test('a board saved or exported before the panel existed starts with an empty register', async ({ page }) => {
+    const old = JSON.stringify({ meta: { title: 'My line', date: '2026-11-30' }, days: [] });
+    await seed(page, KEY, old);
+    await open(page, 'board');
+    await expect(page.locator('#tAi')).toContainText('No AI initiatives yet');
+    await page.locator('#btnReset').evaluate((b) => { window.confirm = () => true; b.click(); });
+    await expect(page.locator('#tAi tbody tr')).toHaveCount(5);
+    await page.locator('#fileImport').setInputFiles({ name: 'old.json', mimeType: 'application/json', buffer: Buffer.from(old) });
+    await expect(page.locator('#tAi')).toContainText('No AI initiatives yet');
+  });
+
+  test('a planned date does not clear a flag or count as a finance review', async ({ page }) => {
+    await show(page, [item({ stage: 'pilot', autonomy: 'end', risk: '2027-03-01' }), item({ id: 'ai-2', name: 'Long running', since: '2026-02-01', finance: '2027-06-01' })]);
+    await expect(row(page).locator('.status.bad')).toContainText('Acts on its own with no completed risk assessment');
+    await expect(row(page)).toContainText('Risk assessment: 1 Mar 2027 (planned)');
+    await expect(row(page, 'Long running')).toContainText('No finance review after 6 months in use');
+    await expect(row(page, 'Long running')).toContainText('1 Jun 2027 (planned)');
+    await expect(page.locator('#aiRoll')).toContainText('0 of 1in use have had a finance review');
+  });
+
+  test('a tool in use with no in-use date is flagged', async ({ page }) => {
+    await show(page, [item({ since: '' }), item({ id: 'ai-2', name: 'Pilot tool', stage: 'pilot', since: '' })]);
+    await expect(row(page).locator('.ai-flags')).toHaveText(/No in-use date/);
+    await expect(row(page, 'Pilot tool').locator('.ai-flags')).toHaveText(/None/);
+  });
+
+  test('figures keep the precision entered, and show without a measure name', async ({ page }) => {
+    await show(page, [item({ metric: '', unit: '%', baseline: 0.04, actual: 0.02, target: 0.01 })]);
+    await expect(row(page)).toContainText('Measure not named (lower is better)');
+    await expect(row(page)).toContainText('0.04% → 0.02%, target 0.01%');
+  });
+
+  test('another 8D can be raised, and the open one is offered before a closed one', async ({ page }) => {
+    const d8 = (title, status) => ({ title, pillar: 'Q', aiId: 'ai-1', steps: Array.from({ length: 8 }, () => ({ status, owner: '', due: '', notes: '' })) });
+    await show(page, [item({})], { d8: { sel: 0, items: [d8('First problem', 'done')] } });
+    await expect(row(page).getByRole('button', { name: 'Open closed 8D' })).toBeVisible();
+    await row(page).getByRole('button', { name: 'Raise another 8D' }).click();
+    await page.locator('#dlg').getByLabel('8D title').fill('Second problem');
+    await page.locator('#dlg').getByRole('button', { name: 'Save' }).click();
+    const list = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).d8.items.map((x) => [x.title, x.aiId]), KEY);
+    expect(list).toEqual([['First problem', 'ai-1'], ['Second problem', 'ai-1']]);
+    await page.locator('#d8Sel').selectOption('0');
+    await row(page).getByRole('button', { name: 'Open its 8D' }).click();
+    await expect(page.locator('#d8Sel')).toHaveValue('1');
+  });
+
+  for (const width of [1280, 820, 390]) {
+    test(`shows every flag without sideways scrolling, with 44px buttons and 12px text, at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, 'board');
+      await expect(page.locator('#ai .status.bad:visible', { hasText: 'Acts on its own' })).toHaveCount(1);
+      await expect(page.locator('#ai .ai-card:visible')).toHaveCount(width > 1180 ? 0 : 5);
+      const bad = await page.evaluate(() => {
+        const out = [], card = document.querySelector('#ai').getBoundingClientRect();
+        for (const e of document.querySelectorAll('#ai *')) {
+          if (!e.offsetParent || e.classList.contains('skip')) continue;
+          const b = e.getBoundingClientRect();
+          if (b.right > card.right + 0.5) out.push('past the edge: ' + e.textContent.slice(0, 30));
+          if (e.tagName === 'BUTTON' && (b.height < 44 || b.width < 44)) out.push('small button: ' + e.textContent);
+          if (parseFloat(getComputedStyle(e).fontSize) < 12) out.push('small text: ' + e.textContent.slice(0, 30));
+        }
+        return out;
+      });
+      expect(bad).toEqual([]);
+    });
+  }
+
+  test('prints as cards with every flag inside the page', async ({ page }) => {
+    await open(page, 'board');
+    await page.setViewportSize({ width: 718, height: 1000 });
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#aiWrap')).toBeHidden();
+    await expect(page.locator('#aiCards .ai-card')).toHaveCount(5);
+    await expect(page.locator('#aiCards .status.bad')).toBeVisible();
+    const over = await page.locator('#aiCards').evaluate((n) => [...n.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > 718).length);
+    expect(over).toBe(0);
+  });
+
+  for (const width of [1280, 390]) {
+    test(`focus goes back to the initiative after saving, and to New after deleting, at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, 'board');
+      const btn = page.locator('#ai').getByRole('button', { name: 'Edit Automatic reorder of line consumables' });
+      await btn.focus();
+      await page.keyboard.press('Enter');
+      await page.locator('#dlg').getByLabel('Owner').fill('New owner');
+      await page.locator('#dlg').getByRole('button', { name: 'Save' }).click();
+      await expect(btn).toBeFocused();
+      page.once('dialog', (d) => d.accept());
+      await btn.click();
+      await page.locator('#dlg').getByRole('button', { name: 'Delete' }).click();
+      await expect(page.locator('#aiNew')).toBeFocused();
+    });
+  }
+
+  test('the CSV is the same on a phone as on a wide screen, and marked as UTF-8', async ({ page }) => {
+    await open(page, 'board');
+    const csv = async () => { const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-csv=tAi]')]); return fs.readFileSync(await dl.path(), 'utf8'); };
+    const wide = await csv();
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await csv()).toBe(wide);
+    expect(wide.charCodeAt(0)).toBe(0xfeff);
+    await expect(page.locator('#aiWrap')).toBeHidden();
+  });
+});
+
 test.describe('CSV downloads of the tables', () => {
   const CASES = [
     ['fta', 'tCut', 'fault-tree-cut-sets-2026-11-30.csv', '#,Basic events that together cause the top event,Order,Probability,Share of total', '1,B3 Wrong depth program selected at changeover AND B5'],
@@ -1321,6 +1507,7 @@ test.describe('CSV downloads of the tables', () => {
     ['dmaic', 'tCp', 'dmaic-control-plan-2026-12-01.csv', 'What is controlled,How it is checked,Limit,How often,Owner,If it goes wrong', 'Housing bore diameter (key input),"Air gauge, 5 housings per batch'],
     ['moc', 'regTable', 'moc-register-2026-12-01.csv', "ID,Change,Type,Kind,Risk,Stage,Owner,What's next,Raised,Live,Closed", 'MOC-006,New torque tool supplier'],
     ['red-x', 'tPc', 'red-x-paired-comparisons-2026-11-30.csv', 'Parameter,End count,Confidence,Notes', '"Housing bore diameter (mm) · 6 good, 6 bad · Bad parts lower",12,'],
+    ['board', 'tAi', 'ai-initiatives-2026-11-30.csv', 'Initiative,SQCDP,Stage,Change,Autonomy,Approved and checked,Result,Finance review,Next review,Flags', '"Vision check of label position at station 5 · Quality engineer'],
   ];
   for (const [name, table, file, head, first] of CASES) {
     test(`${name}.html: ${table} downloads with its header and rows`, async ({ page }) => {
@@ -1334,6 +1521,18 @@ test.describe('CSV downloads of the tables', () => {
       expect(errors).toEqual([]);
     });
   }
+
+  test('status icons are left out, so a cell holds only its words', async ({ page }) => {
+    const cases = [['bowtie', 'tReg', 2, 'Failed or not in place'], ['red-x', 'tPc', 2, '99%'], ['board', 'tAi', 9, 'None']];
+    for (const [name, table, col, want] of cases) {
+      await open(page, name);
+      const [dl] = await Promise.all([page.waitForEvent('download'), page.click(`[data-csv=${table}]`)]);
+      const text = fs.readFileSync(await dl.path(), 'utf8').replace(/^\ufeff/, '');
+      expect(text, name).not.toMatch(/[✓✕]|(^|,|· )! ·/m);
+      const firstRow = text.split('\r\n')[1].match(/("([^"]|"")*"|[^,]*)(,|$)/g).map((c) => c.replace(/,$/, ''));
+      expect(firstRow[col], name).toBe(want);
+    }
+  });
 
   test('a cell that a spreadsheet would read as a formula is written as text', async ({ page }) => {
     await open(page, 'red-x');

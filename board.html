@@ -267,6 +267,32 @@ dialog .wide { grid-column: 1 / -1; }
 .d8-progress i.done { background: var(--good); }
 .d8-progress i.doing { background: var(--warn); }
 .d8-link { margin-top: 4px; border-left: 2px solid var(--pc); padding-left: 6px; }
+/* AI initiatives */
+.ai-roll { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.ai-roll > div { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--ink-2); min-width: 0; }
+.ai-roll b { display: block; font-size: 18px; color: var(--ink); line-height: 1.2; }
+.ai-name { font-weight: 600; color: var(--ink); }
+.ai-sub { display: block; font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+.ai-flags { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.ai-acts { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.ai-date { white-space: nowrap; }
+#ai .btn { min-height: 44px; min-width: 44px; }
+#tAi th[scope=row], #tAi .ai-w { min-width: 145px; }
+#tAi .ai-flags { min-width: 125px; }
+/* The register is a table on a wide screen, and a list of cards on a tablet, a phone or paper, so the flags are never cut off. */
+.ai-cards { display: none; list-style: none; margin: 0; padding: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px; }
+.ai-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--surface-2); min-width: 0; overflow-wrap: anywhere; break-inside: avoid; }
+.ai-card.bad { border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); }
+.ai-card h3 { margin: 0; font-size: 15px; line-height: 1.35; }
+.ai-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.ai-card dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; margin: 8px 0 0; font-size: 14px; }
+.ai-card dt { color: var(--ink-2); }
+.ai-card dd { margin: 0; }
+.ai-card .ai-acts { flex-direction: row; flex-wrap: wrap; margin-top: 10px; }
+.ai-card .ai-acts .btn { flex: 1 1 auto; }
+@media (max-width: 1180px) { #aiWrap { display: none; } .ai-cards { display: grid; } }
+@media print { #aiWrap { display: none; } .ai-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } #ai { break-inside: auto; } }
+.ai-flags .status .ic { flex: none; }
 @media (max-width: 1180px) { .steps { grid-template-columns: repeat(4, minmax(0,1fr)); } }
 @media (max-width: 640px) { .steps { grid-template-columns: 1fr; } }
 @media print { .steps { grid-template-columns: repeat(4, minmax(0,1fr)); } }
@@ -524,6 +550,19 @@ dialog .hint { color: var(--ink-2); font-size: 14px; margin: 0 0 10px; }
         </div>
         <div id="d8Body"></div>
       </section>
+
+      <!-- AI INITIATIVES -->
+      <section class="card span-12" aria-labelledby="h-ai" id="ai">
+        <div class="head"><h2 id="h-ai"><span class="tag" aria-hidden="true" style="font-size:12px">AI</span>AI initiatives</h2></div>
+        <p class="desc">Every AI tool used on or for this line, with who approved it, who checks what it produces, and the result it is meant to move. A tool that acts on its own without an approver, a risk assessment and a named check is flagged red.</p>
+        <div class="rca-bar">
+          <button class="btn small" type="button" id="aiNew">New initiative</button>
+          <button class="btn small" type="button" data-csv="tAi" data-name="ai-initiatives" aria-label="Download the AI initiatives as CSV">CSV</button>
+        </div>
+        <div class="ai-roll" id="aiRoll" aria-label="AI initiatives summary"></div>
+        <div class="scroll-x" id="aiWrap"><table class="data" id="tAi"></table></div>
+        <ol class="ai-cards" id="aiCards" aria-label="AI initiatives"></ol>
+      </section>
     </div>
     <details class="card about" id="about">
       <summary>About this board: prototype and route to a site rollout</summary>
@@ -535,6 +574,7 @@ dialog .hint { color: var(--ink-2); font-size: 14px; margin: 0 0 10px; }
             <li><b>Status from rules, not opinion.</b> Each S, Q, C, D and P tile is worked out from the data: cost is on target up to 5% over budget, caution at 5–10% and over beyond 10%; a task is flagged when fewer people are qualified than the minimum you set; delivery and OEE are compared with their targets.</li>
             <li><b>Marked up like a physical board.</b> Select a safety cross day or a skill circle and the whole board updates.</li>
             <li><b>Problems worked through on the board.</b> A fishbone lists the possible causes of a problem and marks the likely ones; the 5 Whys follows those to a root cause, a countermeasure, an owner and a due date. An overdue countermeasure is flagged. Bigger problems go through an 8D tracker, whose D4 step links to that root-cause work.</li>
+            <li><b>AI initiatives tracked like any other change.</b> Each AI tool has a stage, an owner, an approver, a risk assessment, a named person who checks its output and a result measured against a baseline. One that acts on its own without those is flagged red.</li>
             <li><b>Readable by everyone.</b> Status always has an icon and a word as well as a colour, every chart can be read as a table, and it works with a keyboard and in light or dark.</li>
           </ul>
           <h3>Limits of the prototype</h3>
@@ -728,6 +768,28 @@ function example() {
           { status: "doing", owner: "Quality engineer", due: "2026-11-29", notes: "Update the control plan and PFMEA for station 4; apply the register to all lines." },
           { status: "todo", owner: "Operations manager", due: "2026-12-19", notes: "" }
         ] }
+    ] },
+    ai: { items: [
+      { id: "ai-vision", name: "Vision check of label position at station 5", pillar: "Q", owner: "Quality engineer", stage: "use", change: "redesign", autonomy: "rules",
+        approver: "Quality manager", risk: "2026-08-20", checker: "Quality engineer reviews every rejected part daily; test pieces run each Monday", data: "Camera images, MES part count",
+        metric: "Label escapes to the customer", unit: "a month", baseline: 4, target: 0, actual: 1, better: "lower", since: "2026-09-01", finance: "2026-11-18", review: "2026-12-20",
+        notes: "Rejects mislabelled parts automatically. The operator's manual label check was removed from standard work." },
+      { id: "ai-downtime", name: "Downtime reason codes suggested from operator notes", pillar: "C", owner: "Maintenance lead", stage: "pilot", change: "faster", autonomy: "draft",
+        approver: "Operations manager", risk: "2026-10-14", checker: "Team leader confirms each code at shift handover", data: "MES stop log, operator notes",
+        metric: "Stops logged as Other", unit: "%", baseline: 18, target: 5, actual: 7, better: "lower", since: "", finance: "", review: "2026-12-15",
+        notes: "Suggests a reason code for each stop; a person confirms it. Feeds the breakdown Pareto." },
+      { id: "ai-handover", name: "Shift handover summary drafted from the board", pillar: "P", owner: "Team leader", stage: "use", change: "faster", autonomy: "draft",
+        approver: "", risk: "", checker: "Outgoing team leader edits and signs it", data: "Board data, shift log",
+        metric: "Time to prepare the handover", unit: "min", baseline: 20, target: 10, actual: 9, better: "lower", since: "2026-05-04", finance: "", review: "2026-11-20",
+        notes: "Started as a personal tool and spread across shifts before it was assessed." },
+      { id: "ai-reorder", name: "Automatic reorder of line consumables", pillar: "D", owner: "Materials planner", stage: "pilot", change: "redesign", autonomy: "end",
+        approver: "", risk: "", checker: "", data: "ERP stock levels",
+        metric: "Material shortage downtime", unit: "min a week", baseline: 9, target: 0, actual: "", better: "lower", since: "", finance: "", review: "2026-12-10",
+        notes: "Places orders with the supplier without a person approving them." },
+      { id: "ai-press", name: "Predicting press 3 failures from vibration", pillar: "C", owner: "Maintenance lead", stage: "idea", change: "new", autonomy: "suggest",
+        approver: "", risk: "", checker: "", data: "Vibration sensor (to be fitted), maintenance history",
+        metric: "Unplanned press downtime", unit: "min a week", baseline: 46, target: 15, actual: "", better: "lower", since: "", finance: "", review: "2027-01-15",
+        notes: "Would warn maintenance before the strip jams that top the breakdown Pareto." }
     ] }
   };
 }
@@ -740,13 +802,15 @@ function banner(text, buttons) {
   (buttons || []).forEach(function (x) { row.appendChild(el("button", { class: "btn small", type: "button", text: x[0], onclick: function () { x[1](b); } })); });
   b.appendChild(row); $("#banners").appendChild(b); return b;
 }
+/* Fills in the parts a saved or imported board does not have. The register of AI tools starts empty, as the example's are not this line's. */
+function fillBoard(d) { return Object.assign(example(), { ai: { items: [] } }, d); }
 function load() {
   var raw = null;
   try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
   if (raw === null) return example();
   try {
     var d = JSON.parse(raw);
-    if (d && typeof d === "object" && d.meta && Array.isArray(d.days)) return Object.assign(example(), d);
+    if (d && typeof d === "object" && d.meta && Array.isArray(d.days)) return fillBoard(d);
     throw new Error("bad shape");
   } catch (e) {
     try { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } catch (e2) {}
@@ -1348,6 +1412,7 @@ function render() {
   renderKaizen();
   renderRCA();
   renderD8();
+  renderAI();
 
   // Summary letters
   var cov = skillCoverage(), covOK = cov.filter(function (c) { return c.ok; }).length;
@@ -2257,6 +2322,8 @@ function renderD8() {
   if (r.champion) head.appendChild(el("span", null, ["Champion: ", el("b", { text: r.champion })]));
   if (r.raised) head.appendChild(el("span", null, ["Raised: ", el("b", { text: fmtDate(r.raised) })]));
   if (r.team) head.appendChild(el("span", { style: "flex-basis:100%" }, ["Team: ", el("b", { text: r.team })]));
+  var ai = r.aiId ? aiState().items.filter(function (x) { return x.id === r.aiId; })[0] : null;
+  if (ai) head.appendChild(el("span", { style: "flex-basis:100%" }, ["Raised from the AI initiative ", el("button", { class: "btn small", type: "button", text: clip(ai.name || "Untitled initiative", 60), onclick: function () { goTo("ai", "#aiNew"); } })]));
   body.appendChild(head);
   var ol = el("ol", { class: "steps", "aria-label": "8D steps" });
   r.steps.forEach(function (st, i) {
@@ -2302,9 +2369,9 @@ function renderD8() {
   });
   t.appendChild(tb); d.appendChild(el("div", { class: "scroll-x" }, [t])); body.appendChild(d);
 }
-function editD8(index) {
+function editD8(index, preset) {
   var R = d8State(), isNew = index < 0;
-  var r = isNew ? { title: "", pillar: "Q", champion: S.meta.owner || "", raised: S.meta.date, team: "", rcaId: "", steps: D8_STEPS.map(function () { return { status: "todo", owner: "", due: "", notes: "" }; }) } : clone(R.items[index]);
+  var r = isNew ? Object.assign({ title: "", pillar: "Q", champion: S.meta.owner || "", raised: S.meta.date, team: "", rcaId: "", steps: D8_STEPS.map(function () { return { status: "todo", owner: "", due: "", notes: "" }; }) }, preset || {}) : clone(R.items[index]);
   var body = el("div"), f = el("div", { class: "fields" }), I = {};
   I.title = inp("text", r.title, { placeholder: "The problem, as the customer or the line sees it" });
   f.appendChild(el("label", { class: "f wide" }, ["8D title", I.title]));
@@ -2348,6 +2415,225 @@ $("#d8Del").addEventListener("click", function () {
   R.items.splice(R.sel, 1); R.sel = Math.max(0, R.sel - 1); commit();
 });
 
+/* ---------- AI initiatives ----------
+   A register of AI tools used on or for the line. Flags follow the board's AI and data governance:
+   a tool that acts on its own needs an approver, a risk assessment and a named check of its output. */
+var AI_STAGE = { idea: "Idea", pilot: "Pilot", use: "In use", scaled: "Scaled", stopped: "Stopped" };
+var AI_STAGE_CHIP = { idea: "new", pilot: "progress", use: "implemented", scaled: "implemented", stopped: "closed" };
+var AI_CHANGE = { faster: "Same process, faster", redesign: "Process redesigned", "new": "New capability" };
+var AI_AUTONOMY = { suggest: "Suggests only", draft: "Drafts for a person to approve", rules: "Acts within set rules", end: "Acts end to end, no approval" };
+var AI_FINANCE_MONTHS = 6;
+function aiState() {
+  if (!S.ai || typeof S.ai !== "object" || !Array.isArray(S.ai.items)) S.ai = { items: [] };
+  S.ai.items = S.ai.items.filter(function (r) { return r && typeof r === "object"; });
+  S.ai.items.forEach(function (r) {
+    if (!r.id) r.id = newId("ai");
+    if (!AI_STAGE[r.stage]) r.stage = "idea";
+    if (!AI_CHANGE[r.change]) r.change = "faster";
+    if (!AI_AUTONOMY[r.autonomy]) r.autonomy = "suggest";
+    if (r.better !== "higher") r.better = "lower";
+    if (!PILLARS[r.pillar]) r.pillar = "Q";
+  });
+  return S.ai;
+}
+function aiHas(v) { return v !== "" && v !== null && v !== undefined && isFinite(parseFloat(v)); }
+function monthsSince(from, to) {
+  var a = parseISO(from), b = parseISO(to);
+  return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0);
+}
+function aiActive(r) { return r.stage === "pilot" || r.stage === "use" || r.stage === "scaled"; }
+function aiLive(r) { return r.stage === "use" || r.stage === "scaled"; }
+/* A date counts as done once it has come, by the board's date or today's, whichever is later. A planned date does not. */
+function aiDone(d) { var now = iso(new Date()); return !!d && d <= (S.meta.date > now ? S.meta.date : now); }
+function aiDate(d, none) { return d ? fmtDate(d) + (aiDone(d) ? "" : " (planned)") : none; }
+/* Flags, worst first: [level, text]. */
+function aiFlags(r) {
+  var out = [], today = S.meta.date;
+  if (aiActive(r)) {
+    var missing = [];
+    if (!r.approver) missing.push("approver");
+    if (!aiDone(r.risk)) missing.push(r.risk ? "completed risk assessment" : "risk assessment");
+    if (!r.checker) missing.push("output check");
+    if (missing.length) {
+      var acts = r.autonomy === "rules" || r.autonomy === "end";
+      out.push([acts ? "bad" : "warn", (acts ? "Acts on its own with no " : "No ") + missing.join(", ")]);
+    }
+  }
+  if (aiLive(r) && !aiHas(r.baseline)) out.push(["warn", "No baseline to measure against"]);
+  if (aiLive(r) && !aiDone(r.since)) out.push(["warn", r.since ? "In-use date is still to come" : "No in-use date"]);
+  if (aiLive(r) && !aiDone(r.finance) && aiDone(r.since) && monthsSince(r.since, today) >= AI_FINANCE_MONTHS) out.push(["warn", "No finance review after " + AI_FINANCE_MONTHS + " months in use"]);
+  if (r.stage !== "stopped" && r.review && r.review < today) out.push(["warn", "Review overdue since " + fmtShort(r.review)]);
+  return out.sort(function (a, b) { return (a[0] === "bad" ? 0 : 1) - (b[0] === "bad" ? 0 : 1); });
+}
+/* The result against its baseline and target: null when there is nothing to compare yet. */
+function aiResult(r) {
+  if (!aiHas(r.baseline) || !aiHas(r.actual)) return null;
+  var b = num(r.baseline), a = num(r.actual), lower = r.better !== "higher";
+  var improved = lower ? a < b : a > b, met = aiHas(r.target) && (lower ? a <= num(r.target) : a >= num(r.target));
+  return met ? ["good", "Target met"] : improved ? ["warn", "Better, short of target"] : ["bad", "No better than baseline"];
+}
+function aiFig(v, unit) { return aiHas(v) ? num(v).toLocaleString("en-GB", { maximumFractionDigits: 10 }) + (unit ? (unit === "%" ? "%" : " " + unit) : "") : "–"; }
+function renderAI() {
+  var A = aiState(), roll = $("#aiRoll"), t = $("#tAi"), cards = $("#aiCards");
+  roll.textContent = ""; cards.textContent = ""; t.textContent = "";
+  var items = A.items, current = items.filter(function (r) { return r.stage !== "stopped"; }), live = items.filter(aiLive);
+  var byStage = Object.keys(AI_STAGE).map(function (k) { var n = items.filter(function (r) { return r.stage === k; }).length; return n ? n + " " + AI_STAGE[k].toLowerCase() : ""; }).filter(Boolean);
+  var deeper = current.filter(function (r) { return r.change !== "faster"; }).length;
+  var measured = live.filter(function (r) { return aiResult(r); }).length, reviewed = live.filter(function (r) { return aiDone(r.finance); }).length;
+  var bad = 0, warn = 0;
+  items.forEach(function (r) { var f = aiFlags(r); if (f.some(function (x) { return x[0] === "bad"; })) bad++; else if (f.length) warn++; });
+  function pct(n, d) { return d ? " (" + Math.round(n / d * 100) + "%)" : ""; }
+  [[String(items.length), items.length === 1 ? "initiative" : "initiatives", byStage.join(", ") || "None yet"],
+   [deeper + " of " + current.length + pct(deeper, current.length), "redesign a process or add a new capability", "The rest do the same work faster"],
+   [measured + " of " + live.length, "in use have a measured result", "Actual against a baseline"],
+   [reviewed + " of " + live.length, "in use have had a finance review", "Return checked by finance"]
+  ].forEach(function (x) { roll.appendChild(el("div", null, [el("b", { text: x[0] }), x[1], el("span", { class: "ai-sub", text: x[2] })])); });
+  var fl = el("div", null, [el("b", { text: String(bad + warn) }), (bad + warn) === 1 ? "initiative needs attention" : "initiatives need attention"]);
+  var fs = el("span", { class: "ai-sub" });
+  if (bad) fs.appendChild(statusEl("bad", bad + " action needed"));
+  if (bad && warn) fs.appendChild(document.createTextNode(" "));
+  if (warn) fs.appendChild(statusEl("warn", warn + " to watch"));
+  if (!bad && !warn) fs.appendChild(statusEl("good", "No flags"));
+  fl.appendChild(fs); roll.appendChild(fl);
+
+  t.appendChild(el("caption", { class: "skip", text: "AI initiatives" }));
+  t.appendChild(el("thead", null, [el("tr", null, ["Initiative", "SQCDP", "Stage", "Change", "Autonomy", "Approved and checked", "Result", "Finance review", "Next review", "Flags", ""].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
+  var tb = el("tbody");
+  if (!items.length) tb.appendChild(el("tr", null, [el("td", { colspan: 11, text: "No AI initiatives yet. Select New initiative to add one." })]));
+  items.forEach(function (r, i) {
+    var P = aiParts(r, i);
+    tb.appendChild(el("tr", null, [
+      el("th", { scope: "row", style: "font-weight:500" }, [P.name(), P.sub()]),
+      el("td", { class: "p-" + r.pillar.toLowerCase() }, [P.pill()]),
+      el("td", null, [P.stage()]),
+      el("td", { text: AI_CHANGE[r.change] }),
+      el("td", { text: AI_AUTONOMY[r.autonomy] }),
+      el("td", { class: "ai-w" }, P.checks()),
+      el("td", { class: "ai-w" }, P.result()),
+      el("td", { text: P.finance }), el("td", { class: "ai-date", text: P.review }),
+      el("td", null, [P.flags()]), el("td", null, [P.acts()])]));
+    var dl = el("dl");
+    [["Change", [AI_CHANGE[r.change]]], ["Autonomy", [AI_AUTONOMY[r.autonomy]]], ["Checks", P.checks()], ["Result", P.result()], ["Finance", [P.finance]], ["Next review", [P.review]]]
+      .forEach(function (x) { dl.appendChild(el("dt", { text: x[0] })); dl.appendChild(el("dd", null, x[1])); });
+    cards.appendChild(el("li", { class: "ai-card" + (P.bad ? " bad" : "") }, [el("h3", null, [P.name()]), P.sub(),
+      el("div", { class: "ai-tags p-" + r.pillar.toLowerCase() }, [P.pill(), P.stage()]), P.flags(), dl, P.acts()]));
+  });
+  if (!items.length) cards.appendChild(el("li", { class: "ai-card", text: "No AI initiatives yet. Select New initiative to add one." }));
+  t.appendChild(tb);
+  if (AI_FOCUS) { var id = AI_FOCUS; AI_FOCUS = ""; focusAI(id); }
+}
+/* Saving redraws the register, so focus goes back to the Edit button of the initiative that was changed. */
+var AI_FOCUS = "";
+function focusAI(id) {
+  var b = [].slice.call(document.querySelectorAll("#ai [data-ai]")).filter(function (x) { return x.getAttribute("data-ai") === id && x.offsetParent; })[0] || $("#aiNew");
+  b.focus({ preventScroll: true });
+}
+/* The parts of one initiative, built fresh each time as the table and the cards both show them. */
+function aiParts(r, i) {
+  var flags = aiFlags(r), name = r.name || "Untitled initiative", d8i = -1, d8open = false;
+  /* The latest 8D still open, or the latest closed one if none is. */
+  d8State().items.forEach(function (x, k) { if (x.aiId !== r.id) return; var op = !d8Summary(x).closed; if (op || !d8open) { d8i = k; d8open = op; } });
+  return {
+    bad: flags.some(function (f) { return f[0] === "bad"; }),
+    finance: aiDate(r.finance, aiLive(r) ? "Not yet" : "–"),
+    review: r.review ? fmtDate(r.review) : "–",
+    name: function () { return el("span", { class: "ai-name", text: name }); },
+    sub: function () { return el("span", { class: "ai-sub", text: [r.owner, r.data ? "Data: " + r.data : ""].filter(Boolean).join(" · ") }); },
+    pill: function () { return el("span", { class: "pill", title: PILLARS[r.pillar], text: r.pillar }); },
+    stage: function () { return el("span", { class: "chip " + AI_STAGE_CHIP[r.stage], text: AI_STAGE[r.stage] }); },
+    checks: function () {
+      return [el("div", { text: "Approver: " + (r.approver || "none") }), el("div", { text: "Risk assessment: " + aiDate(r.risk, "none") }), el("div", { text: "Output checked by: " + (r.checker || "no one named") })];
+    },
+    result: function () {
+      if (!r.metric && !aiHas(r.baseline) && !aiHas(r.target) && !aiHas(r.actual)) return ["–"];
+      var res = aiResult(r), out = [el("div", { text: (r.metric || "Measure not named") + " (" + (r.better === "higher" ? "higher" : "lower") + " is better)" }),
+        el("div", { text: aiHas(r.actual) ? aiFig(r.baseline, r.unit) + " → " + aiFig(r.actual, r.unit) + ", target " + aiFig(r.target, r.unit)
+          : "Baseline " + aiFig(r.baseline, r.unit) + ", target " + aiFig(r.target, r.unit) + ". Not measured yet." })];
+      if (res) out.push(statusEl(res[0], res[1]));
+      return out;
+    },
+    flags: function () { return el("div", { class: "ai-flags" }, flags.length ? flags.map(function (f) { return statusEl(f[0], f[1]); }) : [statusEl("good", "None")]); },
+    acts: function () {
+      var a = el("div", { class: "ai-acts" }, [el("button", { class: "btn small", type: "button", text: "Edit", "data-ai": r.id, "aria-label": "Edit " + name, onclick: function () { editAI(i); } })]);
+      if (d8i >= 0) a.appendChild(el("button", { class: "btn small", type: "button", text: d8open ? "Open its 8D" : "Open closed 8D", onclick: function () { S.d8.sel = d8i; commit(); goTo("d8", "#d8Sel"); } }));
+      a.appendChild(el("button", { class: "btn small", type: "button", text: d8i >= 0 ? "Raise another 8D" : "Raise an 8D", title: "Start an 8D for a problem this AI tool caused or played a part in", onclick: function () {
+        editD8(-1, { title: "AI initiative: " + (r.name || "") + ": ", pillar: r.pillar, aiId: r.id, champion: r.owner || S.meta.owner || "" }); } }));
+      return a;
+    }
+  };
+}
+function editAI(index) {
+  var A = aiState(), isNew = index < 0;
+  var r = isNew ? { id: newId("ai"), name: "", pillar: "Q", owner: S.meta.owner || "", stage: "idea", change: "faster", autonomy: "suggest", approver: "", risk: "", checker: "", data: "",
+    metric: "", unit: "", baseline: "", target: "", actual: "", better: "lower", since: "", finance: "", review: "", notes: "" } : clone(A.items[index]);
+  var body = el("div"), f = el("div", { class: "fields" }), I = {};
+  function sel(key, label, opts, wide) {
+    I[key] = el("select"); Object.keys(opts).forEach(function (k) { var o = el("option", { value: k, text: opts[k] }); if (r[key] === k) o.selected = true; I[key].appendChild(o); });
+    f.appendChild(el("label", { class: "f" + (wide ? " wide" : "") }, [label, I[key]]));
+  }
+  function txt(key, label, type, wide, extra) { I[key] = inp(type || "text", r[key], extra); f.appendChild(el("label", { class: "f" + (wide ? " wide" : "") }, [label, I[key]])); }
+  var pil = {}; Object.keys(PILLARS).forEach(function (k) { pil[k] = k + " · " + PILLARS[k]; });
+  txt("name", "Initiative", "text", true, { placeholder: "What the AI tool does, in plain words" });
+  sel("pillar", "SQCDP measure it serves", pil); txt("owner", "Owner"); sel("stage", "Stage", AI_STAGE);
+  sel("change", "What it changes", AI_CHANGE); sel("autonomy", "How far it acts on its own", AI_AUTONOMY);
+  txt("data", "Data it uses", "text", false, { placeholder: "MES, ERP, maintenance…" });
+  body.appendChild(f);
+  body.appendChild(el("h4", { text: "Approval and checks" }));
+  body.appendChild(el("p", { class: "hint", text: "Once it is in a pilot or in use, an AI tool needs an approver, a risk assessment and a named person who checks what it produces. If it acts on its own without all three, it is flagged red." }));
+  f = el("div", { class: "fields" });
+  txt("approver", "Approved by"); txt("risk", "Risk assessment date", "date"); txt("checker", "Who checks its output, and how", "text", true);
+  body.appendChild(f);
+  body.appendChild(el("h4", { text: "Result" }));
+  body.appendChild(el("p", { class: "hint", text: "Measure it like any improvement: the figure before it started, the target and the figure now. An initiative in use with no baseline, no in-use date, or no finance review " + AI_FINANCE_MONTHS + " months after it went into use, is flagged. A date still to come counts as planned, not done." }));
+  f = el("div", { class: "fields" });
+  txt("metric", "Measure", "text", true, { placeholder: "e.g. Stops logged as Other" });
+  txt("unit", "Unit", "text", false, { placeholder: "%, min, a month…" });
+  sel("better", "Better is", { lower: "Lower", higher: "Higher" });
+  txt("baseline", "Baseline", "number", false, { step: "any" }); txt("target", "Target", "number", false, { step: "any" }); txt("actual", "Now", "number", false, { step: "any" });
+  txt("since", "In use since", "date"); txt("finance", "Finance review date", "date"); txt("review", "Next review", "date");
+  I.notes = el("textarea", { rows: 2 }); I.notes.value = r.notes || "";
+  f.appendChild(el("label", { class: "f wide" }, ["Notes", I.notes]));
+  body.appendChild(f);
+  var del = isNew ? [] : [el("button", { class: "btn", type: "button", text: "Delete", onclick: function () {
+    if (!confirm("Delete the AI initiative \"" + clip(r.name, 80) + "\"? Any 8D raised from it is kept.")) return;
+    A.items.splice(index, 1); dlg.close(); commit(); $("#aiNew").focus({ preventScroll: true }); } })];
+  openDialog(isNew ? "New AI initiative" : "Edit AI initiative", body, function () {
+    if (!I.name.value.trim()) { I.name.focus(); I.name.setCustomValidity("Name the initiative."); I.name.reportValidity(); I.name.addEventListener("input", function () { I.name.setCustomValidity(""); }, { once: true }); return false; }
+    ["name", "pillar", "owner", "stage", "change", "autonomy", "data", "approver", "risk", "checker", "metric", "unit", "better", "since", "finance", "review", "notes"].forEach(function (k) { r[k] = I[k].value.trim(); });
+    ["baseline", "target", "actual"].forEach(function (k) { r[k] = I[k].value === "" ? "" : num(I[k].value); });
+    if (isNew) A.items.push(r); else A.items[index] = r;
+    AI_FOCUS = r.id;
+  }, del);
+}
+$("#aiNew").addEventListener("click", function () { editAI(-1); });
+/* CSV of a table as it is shown: header row, then each body row, leaving out columns with no heading (the Edit buttons).
+   Status icons and other marks hidden from screen readers are left out too, so "✓ Effective" is written as "Effective". */
+function tableCsv(t) {
+  function q(v) { v = String(v).replace(/\s*\n+\s*/g, " · ").trim(); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function txt(c) {
+    var hid = [].slice.call(c.querySelectorAll("[aria-hidden=true]")), was = hid.map(function (h) { var d = h.style.display; h.style.display = "none"; return d; });
+    var v = c.innerText;
+    hid.forEach(function (h, i) { h.style.display = was[i]; });
+    if (v !== undefined && v !== "") return v;
+    var k = c.cloneNode(true); [].slice.call(k.querySelectorAll("[aria-hidden=true]")).forEach(function (h) { h.remove(); });
+    return k.textContent;
+  }
+  var heads = t.tHead ? [].slice.call(t.tHead.rows[t.tHead.rows.length - 1].cells) : [], keep = heads.map(function (h) { return txt(h).trim() !== ""; });
+  var rows = [];
+  [].slice.call(t.tBodies).forEach(function (b) { [].slice.call(b.rows).forEach(function (r) { if (r.cells.length === heads.length) rows.push([].slice.call(r.cells).map(txt)); }); });
+  keep = keep.map(function (k, i) { return k && (!rows.length || rows.some(function (r) { return r[i].trim() !== ""; })); });
+  var lines = [heads.filter(function (h, i) { return keep[i]; }).map(function (h) { return q(txt(h)); }).join(",")];
+  rows.forEach(function (r) { lines.push(r.filter(function (c, i) { return keep[i]; }).map(q).join(",")); });
+  return lines.join("\r\n") + "\r\n";
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest ? e.target.closest("[data-csv]") : null; if (!b) return;
+  /* The table is hidden where the cards show, and a hidden table loses its line breaks, so it is shown while it is read. */
+  var t = document.getElementById(b.getAttribute("data-csv")), box = t.closest(".scroll-x"), was = box.style.display;
+  box.style.display = "block"; var csv = tableCsv(t); box.style.display = was;
+  download("\ufeff" + csv, b.getAttribute("data-name") + "-" + (S.meta && S.meta.date || iso(new Date())) + ".csv", "text/csv");   // the mark tells Excel the file is UTF-8
+});
+
 /* ---------- toolbar ---------- */
 document.addEventListener("click", function (e) {
   var t = e.target.closest("[data-edit]"); if (t && editors[t.getAttribute("data-edit")]) editors[t.getAttribute("data-edit")]();
@@ -2356,7 +2642,7 @@ $("#btnExport").addEventListener("click", function () { download(JSON.stringify(
 $("#fileImport").addEventListener("change", function () {
   var f = this.files[0]; if (!f) return; var input = this;
   f.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!d || !d.meta || !Array.isArray(d.days)) throw new Error(); accept(Object.assign(example(), d)); }
+    try { var d = JSON.parse(txt); if (!d || !d.meta || !Array.isArray(d.days)) throw new Error(); accept(fillBoard(d)); }
     catch (e) { banner("That file is not board data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
     input.value = "";
   });
