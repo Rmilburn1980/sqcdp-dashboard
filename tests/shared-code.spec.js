@@ -59,6 +59,21 @@ test('shared helper functions are the same on every page', () => {
   expect(drift, 'Make the same change on every page that has the function').toEqual([]);
 });
 
+// tableCsv holds regular expressions with quote marks, which functionSource cannot walk, so it is
+// compared from its first line to the line that returns the CSV.
+test('the table CSV helper is the same on every page that has it', () => {
+  const copies = PAGES.map((p) => {
+    const i = SRC[p].indexOf('function tableCsv(t) {');
+    if (i < 0) return null;
+    const end = '  return lines.join("\\r\\n") + "\\r\\n";\n}';
+    const j = SRC[p].indexOf(end, i);
+    return [p, j < 0 ? 'unterminated' : SRC[p].slice(i, j + end.length)];
+  }).filter(Boolean);
+  expect(copies.length).toBeGreaterThan(1);
+  const groups = groupBy(copies);
+  expect(groups.length, groups.map((g) => g.join('+')).join(' | ')).toBe(1);
+});
+
 test('shared CSS rules are the same on every page that has them', () => {
   const rules = Object.fromEntries(PAGES.map((p) => [p, cssRules(SRC[p])]));
   const counts = {};
