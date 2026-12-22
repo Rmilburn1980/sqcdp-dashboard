@@ -1499,6 +1499,21 @@ test.describe('board.html AI initiatives: review fixes', () => {
   });
 });
 
+test('index.html: the before-and-after figures stay inside their cards', async ({ page }) => {
+  const errors = await open(page, 'index');
+  await expect(page.getByText('36%→86.6%', { exact: true })).toBeVisible();
+  for (const width of [320, 360, 390, 768, 1024, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const room = await page.evaluate(() => ['58%→92%', '36%→86.6%', '70%→98.8%'].map((t) => {
+      const fig = [...document.querySelectorAll('#root div')].find((e) => !e.children.length && e.textContent === t);
+      const text = document.createRange(); text.selectNodeContents(fig);
+      return Math.round(fig.parentElement.getBoundingClientRect().right - text.getBoundingClientRect().right);
+    }));
+    for (const r of room) expect(r, `${width}px: ${room}`).toBeGreaterThanOrEqual(2);
+  }
+  expect(errors).toEqual([]);
+});
+
 test.describe('CSV downloads of the tables', () => {
   const CASES = [
     ['fta', 'tCut', 'fault-tree-cut-sets-2026-11-30.csv', '#,Basic events that together cause the top event,Order,Probability,Share of total', '1,B3 Wrong depth program selected at changeover AND B5'],
