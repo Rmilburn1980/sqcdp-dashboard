@@ -423,6 +423,7 @@ dialog .hint { color: var(--ink-2); font-size: 14px; margin: 0 0 10px; }
     <button class="btn" type="button" id="btnExport">Export data</button>
     <label class="btn" for="fileImport" style="display:inline-flex;align-items:center">Import data</label>
     <input type="file" id="fileImport" accept="application/json,.json" hidden>
+    <button class="btn" type="button" id="btnBackup">Back up everything</button>
     <button class="btn" type="button" id="btnPrint">Print</button>
     <button class="btn" type="button" id="btnReset">Reset to example data</button>
     <span class="note" id="saveNote">Data is saved in this browser only.</span>
@@ -2713,11 +2714,105 @@ $("#btnExport").addEventListener("click", function () { download(JSON.stringify(
 $("#fileImport").addEventListener("change", function () {
   var f = this.files[0]; if (!f) return; var input = this;
   f.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (!d || !d.meta || !Array.isArray(d.days)) throw new Error(); accept(fillBoard(d)); }
+    try { var d = JSON.parse(txt); if (isBackup(d)) { openBackup(d); input.value = ""; return; } if (!d || !d.meta || !Array.isArray(d.days)) throw new Error(); accept(fillBoard(d)); }
     catch (e) { banner("That file is not board data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
     input.value = "";
   });
 });
+/* ---------- back up everything ----------
+   One file with the saved data of every page in this project. Each entry: storage key, name, and the check its page makes.
+   Other tools on the same site keep their own data, which is not read or changed here. */
+function hasMeta(d) { return !!d && typeof d === "object" && !!d.meta && typeof d.meta === "object"; }
+var BACKUP = "sqcdp-backup", SAVED = [
+  [KEY, "Production board", function (d) { return hasMeta(d) && Array.isArray(d.days); }],
+  [MOC_KEY, "Management of Change", function (d) { return hasMeta(d) && Array.isArray(d.changes); }],
+  ["sqcdp_fmea_v1", "Process FMEA", function (d) { return hasMeta(d) && Array.isArray(d.rows); }],
+  ["sqcdp_fta_v1", "Fault tree analysis", function (d) { return hasMeta(d) && Array.isArray(d.nodes); }],
+  ["sqcdp_redx_v1", "Red X search", function (d) { return hasMeta(d) && Array.isArray(d.pc); }],
+  ["sqcdp_bowtie_v1", "Bowtie", function (d) { return hasMeta(d) && Array.isArray(d.threats) && Array.isArray(d.cons); }],
+  ["sqcdp_dmaic_v1", "DMAIC project", function (d) { return hasMeta(d) && Array.isArray(d.phases); }],
+  ["sqcdp_richard_milburn_v1", "Evidence dashboard", function (d) { return !!d && typeof d === "object" && !Array.isArray(d); }],
+  ["sqcdp_milburn_tweaks_v1", "Evidence dashboard settings", function (d) { return !!d && typeof d === "object" && !Array.isArray(d); }],
+  [HANDOFF, "Items waiting to be added on another page", Array.isArray]
+];
+function isBackup(d) { return !!d && typeof d === "object" && d.app === BACKUP; }
+/* What is saved now: { data, names, bad }. A page still showing its example has saved nothing, so it is not listed. */
+function gatherAll() {
+  var out = { data: {}, names: [], bad: [] };
+  SAVED.forEach(function (x) {
+    var raw = null; try { raw = localStorage.getItem(x[0]); } catch (e) {}
+    if (raw === null) return;
+    try { var d = JSON.parse(raw); if (!x[2](d)) throw new Error(); out.data[x[0]] = d; out.names.push(x[1]); } catch (e) { out.bad.push(x[1]); }
+  });
+  return out;
+}
+function saveBackup(now) { download(JSON.stringify({ app: BACKUP, version: 1, saved: new Date().toISOString(), data: now.data }, null, 2), "sqcdp-backup-" + iso(new Date()) + ".json", "application/json"); }
+/* The entries of a backup file, or an error to show. */
+function readBackup(d) {
+  if (!isBackup(d) || !d.data || typeof d.data !== "object") return { error: "That file is not a backup made with Back up everything, so nothing was changed." };
+  if (d.version !== 1) return { error: "That backup was made by a newer version of this page, so nothing was changed. Reload the page and try again." };
+  var got = SAVED.filter(function (x) { return Object.prototype.hasOwnProperty.call(d.data, x[0]); });
+  var bad = got.filter(function (x) { return !x[2](d.data[x[0]]); });
+  if (bad.length) return { error: "Part of that backup cannot be read (" + bad.map(function (x) { return x[1]; }).join(", ") + "), so nothing was changed." };
+  if (!got.length) return { error: "That backup is empty, so nothing was changed." };
+  return { items: got, saved: isNaN(Date.parse(d.saved)) ? "" : iso(new Date(d.saved)) };
+}
+/* All or nothing: if one page's data cannot be written, the pages already written go back to what they held. */
+function restoreAll(d, items) {
+  var before = [], done = false;
+  try {
+    items.forEach(function (x) { if (x[0] === KEY) return; before.push([x[0], localStorage.getItem(x[0])]); localStorage.setItem(x[0], JSON.stringify(d.data[x[0]])); });
+    if (items.some(function (x) { return x[0] === KEY; })) {
+      before.push([KEY, localStorage.getItem(KEY)]);
+      var b = fillBoard(clone(d.data[KEY]));
+      localStorage.setItem(KEY, JSON.stringify(b)); accept(b);
+    } else render();
+    done = true;
+  } catch (e) {
+    before.forEach(function (x) { try { localStorage.removeItem(x[0]); } catch (e2) {} });
+    before.forEach(function (x) { try { if (x[1] !== null) localStorage.setItem(x[0], x[1]); } catch (e2) {} });
+  }
+  return done;
+}
+function nameList(names) { return el("ul", { style: "margin:4px 0 12px;padding-left:20px" }, names.map(function (n) { return el("li", { text: n }); })); }
+function openBackup(loaded) {
+  var now = gatherAll(), body = el("div"), out = el("div", { "aria-live": "polite" }), pick = el("input", { type: "file", accept: "application/json,.json", "aria-label": "Backup file to restore", hidden: "hidden" });
+  if (!storageOK) body.appendChild(el("p", { text: "This browser is blocking storage, so nothing is saved to back up. Use Export data to keep the board." }));
+  else if (now.names.length) { body.appendChild(el("p", { style: "margin:0", text: "One file with everything saved in this browser from:" })); body.appendChild(nameList(now.names)); }
+  else body.appendChild(el("p", { text: "Nothing is saved in this browser yet. The pages are showing their examples." }));
+  if (now.bad.length) body.appendChild(el("p", {}, [statusEl("warn", "Cannot be read, so left out: " + now.bad.join(", "))]));
+  body.appendChild(el("p", { class: "hint", text: "Keep the file somewhere safe, away from this device. It holds any names and photos you have added. Other tools in the portfolio are not included." }));
+  body.appendChild(out);
+  function say(t) { out.textContent = ""; out.appendChild(el("p", { role: "alert", style: "color:var(--bad-ink);font-weight:600", text: t })); }
+  function offer(d) {
+    var r = readBackup(d); if (r.error) { say(r.error); return; }
+    var has = r.items.map(function (x) { return x[1]; }), stay = now.names.filter(function (n) { return has.indexOf(n) < 0; });
+    out.textContent = "";
+    out.appendChild(el("h4", { text: "Restore the backup" + (r.saved ? " from " + fmtDate(r.saved) : "") + "?" }));
+    out.appendChild(el("p", { style: "margin:0", text: "This replaces what is saved in this browser for:" })); out.appendChild(nameList(has));
+    if (stay.length) out.appendChild(el("p", { text: "Not in the backup, so left as they are: " + stay.join(", ") + "." }));
+    if (now.bad.length) out.appendChild(el("p", { text: "The data that cannot be read is not in the copy saved first." }));
+    var go = el("button", { class: "btn primary", type: "button", text: now.names.length ? "Save a copy of the current data, then restore" : "Restore", onclick: function () {
+      if (now.names.length) saveBackup(now);
+      if (!restoreAll(d, r.items)) { say("The backup could not be saved in this browser (storage full or blocked), so your data is as it was."); return; }
+      dlg.close();
+      var b = banner("Restored: " + has.join(", ") + "." + (now.names.length ? " The data they replaced is in your downloads." : "") + " Reload any of these pages you have open.", [["Dismiss", function (bb) { bb.remove(); }]]);
+      b.setAttribute("role", "status"); b.querySelector("button").focus({ preventScroll: true });
+    } });
+    out.appendChild(go); go.focus();
+  }
+  pick.addEventListener("change", function () {
+    var f = this.files[0]; if (!f) return;
+    f.text().then(function (t) { var d = null; try { d = JSON.parse(t); } catch (e) {} offer(d); }, function () { say("That file could not be read, so nothing was changed."); });
+    this.value = "";
+  });
+  body.appendChild(pick);
+  openDialog("Back up everything", body, function () { saveBackup(now); dlg.close(); return false; },
+    storageOK ? [el("button", { class: "btn", type: "button", text: "Restore from a backup", onclick: function () { pick.click(); } })] : []);
+  var sb = $("#dlgFoot .primary"); sb.textContent = "Save the backup"; sb.disabled = !now.names.length;
+  if (loaded) offer(loaded);
+}
+$("#btnBackup").addEventListener("click", function () { openBackup(); });
 $("#btnPrint").addEventListener("click", function () { window.print(); });
 $("#btnReset").addEventListener("click", function () {
   if (!confirm("Replace everything on this board with the example data? Export first if you want to keep your figures.")) return;

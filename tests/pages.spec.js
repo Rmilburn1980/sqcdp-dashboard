@@ -1616,6 +1616,94 @@ test('index.html: the before-and-after figures stay inside their cards', async (
   expect(errors).toEqual([]);
 });
 
+test.describe('board.html back up everything', () => {
+  const KEYS = { moc: 'sqcdp_moc_v1', fmea: 'sqcdp_fmea_v1', fta: 'sqcdp_fta_v1', 'red-x': 'sqcdp_redx_v1', bowtie: 'sqcdp_bowtie_v1', dmaic: 'sqcdp_dmaic_v1', board: 'sqcdp_board_v1' };
+  const all = (page) => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
+  const put = (page, o) => page.evaluate((v) => { localStorage.clear(); Object.entries(v).forEach(([k, x]) => localStorage.setItem(k, x)); }, o);
+  const file = (o) => ({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)) });
+  const small = (title) => JSON.stringify({ meta: { title, date: '2026-11-30' }, days: [], ai: { items: [] } });
+  async function save(page, button) { const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#dlg').getByRole('button', { name: button }).click()]); return { name: dl.suggestedFilename(), d: JSON.parse(fs.readFileSync(await dl.path(), 'utf8')) }; }
+
+  test('one file brings every page back in an empty browser', async ({ page }) => {
+    test.slow();
+    const errors = await open(page, 'board');
+    /* Each page's own data, as that page saves it. */
+    const saved = {};
+    for (const [name, key] of Object.entries(KEYS)) {
+      await page.goto(url(name));
+      const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#btnExport').evaluate((b) => b.click())]);
+      saved[key] = JSON.stringify(JSON.parse(fs.readFileSync(await dl.path(), 'utf8')));
+    }
+    saved.sqcdp_richard_milburn_v1 = '{"a":1}'; saved.sqcdp_milburn_tweaks_v1 = '{"name":"N"}';
+    saved.sqcdp_handoff_v1 = '[{"id":"h1","row":{"mode":"M","cause":"C"}}]';
+    await page.goto(url('board'));
+    await put(page, { ...saved, 'rmilburn-risk-register-v2': '{"private":1}' });
+    await page.reload();
+    await page.click('#btnBackup');
+    await expect(page.locator('#dlg li')).toHaveCount(10);
+    const b = await save(page, 'Save the backup');
+    expect(b.name).toBe('sqcdp-backup-2026-12-01.json');
+    expect(Object.keys(b.d.data).sort()).toEqual(Object.keys(saved).sort());
+    await put(page, {});
+    await page.reload();
+    await page.click('#btnBackup');
+    await expect(page.locator('#dlg').getByRole('button', { name: 'Save the backup' })).toBeDisabled();
+    await page.locator('#dlg input[type=file]').setInputFiles(file(b.d));
+    await page.locator('#dlg').getByRole('button', { name: 'Restore', exact: true }).click();
+    await expect(page.locator('#banners')).toContainText('Restored: Production board, Management of Change, Process FMEA');
+    const after = await all(page);
+    for (const k of Object.keys(saved)) expect(JSON.parse(after[k]), k).toEqual(JSON.parse(saved[k]));
+    for (const name of Object.keys(KEYS)) { await page.goto(url(name)); await expect(page.locator('#banners')).not.toContainText('could not be read'); }
+    expect(errors).toEqual([]);
+  });
+
+  test('restoring saves the current data first and leaves pages that are not in the file', async ({ page }) => {
+    await open(page, 'board');
+    const fmea = JSON.stringify({ meta: { title: 'Mine' }, rows: [] });
+    await put(page, { sqcdp_board_v1: small('Now'), sqcdp_fmea_v1: fmea, 'rmilburn-risk-register-v2': 'x' });
+    await page.reload();
+    /* Import data accepts the file too. */
+    await page.locator('#fileImport').setInputFiles(file({ app: 'sqcdp-backup', version: 1, saved: '2026-11-20T10:00:00Z', data: { sqcdp_board_v1: JSON.parse(small('Then')), 'rmilburn-risk-register-v2': 'evil' } }));
+    await expect(page.locator('#dlg')).toContainText('Restore the backup from 20 Nov 2026?');
+    await expect(page.locator('#dlg')).toContainText('left as they are: Process FMEA');
+    const copy = await save(page, /then restore/);
+    expect(copy.d.data.sqcdp_board_v1.meta.title).toBe('Now');
+    const after = await all(page);
+    expect(JSON.parse(after.sqcdp_board_v1).meta.title).toBe('Then');
+    expect(after.sqcdp_fmea_v1).toBe(fmea);
+    expect(after['rmilburn-risk-register-v2']).toBe('x');
+    await expect(page.locator('#banners').getByRole('button', { name: 'Dismiss' })).toBeFocused();
+  });
+
+  test('a file that is not a good backup changes nothing', async ({ page }) => {
+    await open(page, 'board');
+    await put(page, { sqcdp_board_v1: small('Now') });
+    await page.reload();
+    const was = await all(page);
+    await page.click('#btnBackup');
+    const good = { app: 'sqcdp-backup', version: 1, data: { sqcdp_board_v1: JSON.parse(small('Then')) } };
+    for (const [f, msg] of [['{bad', 'not a backup'], [small('Board only'), 'not a backup'], [{ ...good, version: 2 }, 'newer version'], [{ ...good, data: {} }, 'empty'], [{ ...good, data: { ...good.data, sqcdp_fmea_v1: { rows: 1 } } }, 'cannot be read (Process FMEA)']]) {
+      await page.locator('#dlg input[type=file]').setInputFiles(file(f));
+      await expect(page.locator('#dlg [role=alert]')).toContainText(msg);
+      expect(await all(page)).toEqual(was);
+    }
+  });
+
+  test('if the browser runs out of room part way, everything goes back as it was', async ({ page }) => {
+    await open(page, 'board');
+    const fmea = JSON.stringify({ meta: {}, rows: [] });
+    await put(page, { sqcdp_board_v1: small('Now'), sqcdp_fmea_v1: fmea });
+    await page.reload();
+    const was = await all(page);
+    await page.click('#btnBackup');
+    await page.locator('#dlg input[type=file]').setInputFiles(file({ app: 'sqcdp-backup', version: 1, data: { sqcdp_board_v1: JSON.parse(small('Then')), sqcdp_moc_v1: { meta: {}, changes: [] }, sqcdp_fmea_v1: { meta: { title: 'Then' }, rows: [] } } }));
+    await page.evaluate(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'sqcdp_board_v1' && v.includes('Then')) throw new Error('full'); return o.call(this, k, v); }; });
+    await save(page, /then restore/);
+    await expect(page.locator('#dlg [role=alert]')).toContainText('your data is as it was');
+    expect(await all(page)).toEqual(was);
+  });
+});
+
 test.describe('CSV downloads of the tables', () => {
   const CASES = [
     ['fta', 'tCut', 'fault-tree-cut-sets-2026-11-30.csv', '#,Basic events that together cause the top event,Order,Probability,Share of total', '1,B3 Wrong depth program selected at changeover AND B5'],
