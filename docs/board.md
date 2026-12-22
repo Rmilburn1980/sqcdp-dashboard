@@ -1,0 +1,85 @@
+# Production board
+
+[Open the page](https://rmilburn1980.github.io/sqcdp-dashboard/board.html) · [Back to the README](../README.md)
+
+[![SQCDP production board with status summary, safety cross, monthly accidents and near misses, trend charts and the OEE loss tree](board-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
+[`board.html`](../board.html) is a daily SQCDP production board for a line: a status summary for Safety, Quality, Cost, Delivery and People, then a safety cross, first pass yield, cost against budget, throughput, on-time delivery, OEE (availability × performance × quality), an OEE loss tree, a downtime Pareto, a skill matrix, suggestions and a kaizen before-and-after.
+
+The panels follow the same order, S to P, and each tile in the status summary links to its panels. A tile leads with the figure that sets its status: Delivery shows on-time delivery, throughput or OEE, whichever is furthest from its target.
+
+A problem-solving panel takes each problem through a fishbone (possible causes under People, Machine, Method, Material, Measurement and Environment, with the likely ones marked) and the 5 Whys to a root cause and a countermeasure with an owner and due date.
+
+An 8D tracker takes bigger problems, such as customer complaints, through the eight disciplines (D1 to D8), each step with a status, owner, due date and notes; its D4 root-cause step links to a fishbone and 5 Whys record, and its D7 step can send a row to the process FMEA, pre-filled with the root cause and the corrective action.
+
+Every panel has an Edit button; the safety cross days and skill levels change when you select them.
+
+The safety cross can also be filled from an incident system's CSV export, such as SafetyQube's list of incidents: Edit on the safety cross, then Import incident export (CSV). You choose the month, and which departments count on the cross and which on the monthly trend (for example, only the line's own department on the trend); the choices are remembered for the next import; each day is marked with its most serious event (an accident as an incident, a hazard or near miss as a near miss), and the date of the last accident before that month is filled in.
+
+The same import fills an "Accidents and near misses by month" panel: bar charts of each month's accidents and near misses (months with none show as 0), with the last 12 months' totals and the last 3 months' accidents against the 3 before.
+
+At the top of the panel, a days since last accident counter counts to the board date from the most recent accident the board knows of (accident dates from the export, incidents on the cross, or the date of the last incident before the cross's month), with that date and the longest run without one; it warns when the records end before the board date or the monthly figures show a later accident.
+
+The cross's days since last recordable incident uses the same count, with the record (the longest run between known accidents) and how many days are left to beat it, and the near miss record: the most near misses reported in a month, against this month's count.
+
+The Safety summary counts this month's incidents and near misses as events, from the incident export or the monthly figures, and says days when it only has the days marked on the cross. It also shows small bars of the last 12 months' near misses, with the target line, and of safety observations where they are recorded, each with the latest month and the average.
+
+The month with the most near misses reported is marked on the near miss chart and named beside it as the near miss record. The longest run of months in a row without an accident is shaded on the accident chart and named beside it, with the current run.
+
+The panel's side column shows days since the last accident, the last 12 months' totals and the targets met; the records, the longest runs and the last 3 months against the 3 before are under "More safety records", which opens when the board is printed.
+
+Targets set in Board details and targets are drawn as dashed lines, with how many of the last 12 months met each: accidents at most so many a month (0 allowed), near misses reported at least so many a month, and safety observations at least so many a month (shown on the Safety summary's observation bars and as months met in the panel).
+
+Safety observations are counted too, beside the charts and in the data table, where the export or the monthly figures record them; an export with no observation type leaves them as not recorded rather than 0.
+
+Its Edit button lets you type or correct the monthly figures by hand, or import a monthly sheet from Excel or CSV, such as the data behind a chart: a column of months with counts beside it. You choose whether each column counts accidents, near misses or safety observations (a heading, or a file name with "near miss" or "hazard" in it, sets the starting choice), so an accident chart and a near miss chart can be imported one after the other; months the sheet does not cover are kept, and a figure it does not have is shown as a dash, not recorded, rather than 0.
+
+Only the dates, event types and departments are read from the file; names are not kept. Data is saved in your browser and can be exported and imported as JSON. The data it opens with is illustrative.
+
+The OEE loss tree splits the gap behind the OEE score into the six big losses: equipment failure and set-up under availability, idling and minor stops and reduced speed under performance, process defects and start-up yield under quality. Each row of the breakdown log has its minutes, how many times it stopped the line, and which loss it is, and the tree adds them up beside each factor's average for the period; rows saved before the loss field existed are placed by their reason's wording, and any that cannot be placed are named.
+
+The breakdown Pareto ranks by minutes or by stops, so many short stops show even when one long failure has the most minutes.
+
+Below the tree, "From score to action" takes the team through five steps: verify the measurement boundary, split the score, rank the losses, observe at the work, and remove the mechanism, with a countermeasure direction for the top loss and a button that starts a fishbone and 5 Whys for it.
+
+[![OEE loss tree: availability, performance and quality each split into two big losses, with minutes and stops, and five steps from score to action](loss-tree-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html#loss)
+
+[![Problem-solving panel with a fishbone diagram and 5 Whys chain, and an 8D tracker with eight step tiles](board-problem-solving-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html#rca)
+
+An AI initiatives panel lists every AI tool used on or for the line. Each one has an SQCDP measure, a stage (idea, pilot, in use, scaled or stopped), whether it does the same work faster, redesigns a process or adds a new capability, and how far it acts on its own. It also records who approved it, when it was risk assessed, who checks what it produces, and a result measured as baseline, target and figure now, with the date finance reviewed the return.
+
+A tool in a pilot or in use that acts on its own without an approver, a risk assessment and a named check is flagged red. A date still to come counts as planned, not done, so a booked risk assessment does not clear the flag. One in use with no baseline, with no in-use date, with no finance review six months after it went into use, or past its review date is flagged amber.
+
+A summary above the table counts how many initiatives change the process rather than speed it up, and how many in use have a measured result and a finance review. Any initiative can raise an 8D, and another once that is closed or for a different problem; each links back to it.
+
+The register is a table on a wide screen and a list of cards on tablets, phones and paper, and it downloads as CSV. A board saved before this panel existed starts with an empty register, not the examples. These checks follow the board's AI and data governance below. The example initiatives are illustrative.
+
+[![AI initiatives panel: a summary of five initiatives and a register showing each one's stage, approval, result and flags](board-ai-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html#ai)
+
+The Related tools panel at the foot of the board links each panel to a fuller tool in the portfolio, and to the problem-solving and risk pages in this repository: the process FMEA, fault tree analysis, Red X search, DMAIC project and bowtie.
+
+[![Related tools panel linking the board to the management operating system, the incident log, SPC, OEE, daily management, skills and kaizen tools, and the FMEA, fault tree, Red X, DMAIC and bowtie pages](board-related-tools-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html#h-related)
+
+## Prototype and route to a site rollout
+
+The board is a working single-user prototype. It shows how the SQCDP status rules, the safety cross, the skill matrix and the trend charts fit together, and it is usable as it stands for one line run from one browser. These are its limits and the steps that would take it to a site rollout.
+
+**Limits now:** data is kept in one browser and entered by hand, it covers one line, and there is no sign-in or change history. The safety cross is a visual aid, not an incident record.
+
+**Route to a site rollout:**
+
+1. **Shared data.** Move storage to SharePoint or a small database so every screen shows the same board and nothing is lost when a browser is cleared.
+2. **Feeds from existing systems.** Pull output, OEE and downtime from MES or ERP, and cost from finance, so nobody retypes figures that already exist. Each feed has a named owner who checks automated figures before they reach the board. Any tool that reads or summarises the figures, AI included, supports the meeting but does not make safety decisions or sign anything off. This is [Diligence in the 4D framework](https://rmilburn1980.github.io/sqcdp-dashboard/#rm-4d-h).
+3. **Several lines and a site roll-up.** One board per line feeding an area and site view, to support tiered daily meetings.
+4. **Sign-in and audit trail.** Record who changed what and when, and link the safety cross to the site's incident reporting system rather than replacing it.
+5. **Data protection.** Keep skill matrix names and kaizen photos on company-controlled storage under the site's data protection rules.
+
+**AI and data governance:** these apply once feeds or AI tools reach the board. They put Diligence from the [4D framework](https://rmilburn1980.github.io/sqcdp-dashboard/#rm-4d-h) into the design.
+
+- **People make the decisions.** AI or automated tools may fetch, check or summarise figures, but status calls, safety decisions and sign-off stay with named people (step 2).
+- **Automated figures are marked.** The board shows which figures came from a feed or tool and when, so the meeting knows what it is looking at.
+- **Assessed before use.** Any AI tool goes through the site's risk assessment and change control before it touches the board, with its limits written down.
+- **Included in investigations.** If an automated figure or an AI output plays a part in an incident, the investigation covers it like any other cause.
+- **Trained to challenge.** Team leaders are shown how to question an automated figure and how to report one that looks wrong.
+
+The same summary is on the page itself, under "About this board".

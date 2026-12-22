@@ -92,3 +92,23 @@ test('the edit dialog markup is the same on every page', () => {
   const groups = groupBy(PAGES.map((p) => [p, dialog(SRC[p])]));
   expect(groups.length, groups.map((g) => g.join('+')).join(' | ')).toBe(1);
 });
+
+test('links and pictures in the README and the guides point to files and headings that exist', () => {
+  const root = ROOT;
+  const files = ['README.md', ...fs.readdirSync(path.join(root, 'docs')).filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f)];
+  const slugs = (f) => [...fs.readFileSync(f, 'utf8').matchAll(/^#+ (.+)$/gm)].map((m) => m[1].toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s/g, '-'));
+  const LIVE = 'https://rmilburn1980.github.io/sqcdp-dashboard/';
+  const bad = [];
+  for (const f of files) {
+    for (const [, link] of fs.readFileSync(path.join(root, f), 'utf8').matchAll(/\]\(([^)\s]+)\)/g)) {
+      const live = link.startsWith(LIVE);
+      if (/^https?:/.test(link) && !live) continue;
+      const [file, hash] = (live ? link.slice(LIVE.length) : link).split('#');
+      const target = live ? path.join(root, file || 'index.html') : file ? path.resolve(root, path.dirname(f), file) : path.join(root, f);
+      if (!fs.existsSync(target)) bad.push(`${f}: ${link}`);
+      else if (hash && target.endsWith('.md') && !slugs(target).includes(hash)) bad.push(`${f}: ${link} (no such heading)`);
+    }
+  }
+  expect(files.length).toBeGreaterThan(8);
+  expect(bad).toEqual([]);
+});
