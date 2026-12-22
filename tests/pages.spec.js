@@ -1616,6 +1616,50 @@ test('index.html: the before-and-after figures stay inside their cards', async (
   expect(errors).toEqual([]);
 });
 
+test.describe('board.html sizes', () => {
+  /* Bars and points on the charts are left out: they only show a figure that the table under the chart also gives. */
+  const small = (page, root) => page.locator(root).evaluate((r) => {
+    const out = [];
+    r.querySelectorAll('button, a[href], select, input, textarea, summary, label.btn').forEach((e) => {
+      const t = (/^(checkbox|radio)$/.test(e.type) && e.closest('label')) || e, b = t.getBoundingClientRect();
+      if (!b.width || !b.height || e.classList.contains('skip')) return;
+      /* A link inside a sentence takes the height of its line. */
+      if (e.tagName === 'A' && e.closest('.about')) return;
+      if (b.height < 43.9 || b.width < 43.9) out.push(e.tagName + ' ' + (e.textContent || e.getAttribute('aria-label') || e.id).trim().slice(0, 40) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height));
+    });
+    return out;
+  });
+  for (const width of [390, 820, 1280]) {
+    test(`everything you tap is at least 44px at ${width}px wide`, async ({ page }) => {
+      test.slow();
+      await page.setViewportSize({ width, height: 900 });
+      const errors = await open(page, 'board');
+      await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+      expect(await small(page, 'body')).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      const edits = page.locator('.wrap').getByRole('button', { name: /^(Edit|New|Board details|Back up)/ });
+      const n = await edits.count();
+      expect(n).toBeGreaterThan(12);
+      for (let i = 0; i < n; i++) {
+        await edits.nth(i).click();
+        await expect(page.locator('#dlg')).toBeVisible();
+        expect(await small(page, '#dlg'), await page.locator('#dlgTitle').textContent()).toEqual([]);
+        await page.locator('#dlg').getByRole('button', { name: 'Close' }).click();
+      }
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('opening the data table does not shrink the accidents chart', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await open(page, 'board');
+    const w = async () => (await page.locator('#cAcc svg').first().boundingBox()).width;
+    const before = await w();
+    await page.locator('#cNear summary').click();
+    expect(await w()).toBeCloseTo(before, 0);
+  });
+});
+
 test.describe('board.html back up everything', () => {
   const KEYS = { moc: 'sqcdp_moc_v1', fmea: 'sqcdp_fmea_v1', fta: 'sqcdp_fta_v1', 'red-x': 'sqcdp_redx_v1', bowtie: 'sqcdp_bowtie_v1', dmaic: 'sqcdp_dmaic_v1', board: 'sqcdp_board_v1' };
   const all = (page) => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
