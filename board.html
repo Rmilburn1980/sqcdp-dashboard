@@ -119,12 +119,12 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .record .new { color: var(--good-ink, var(--good)); font-weight: 700; }
 #kAcc { max-width: 300px; }
 .k-more { margin-top: 8px; text-align: right; }
-.k-more summary { cursor: pointer; font-size: 12px; color: var(--label); padding: 4px 0; min-height: 24px; }
+.k-more summary { cursor: pointer; font-size: 12px; color: var(--label); padding: 14px 0; }
 .k-more[open] summary { margin-bottom: 4px; }
 .letter .spark { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--ink-2); flex-wrap: wrap; }
 .letter .spark svg { flex: none; }
 .since-box { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-.month-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-width: 0; }
+.month-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; min-width: 0; }
 .month-pair h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
 .chart .hit { fill: transparent; }
 .chart .hit:hover + .bar, .chart .bar.on { opacity: .8; }
@@ -151,9 +151,12 @@ table.data tfoot td { font-weight: 700; border-bottom: 0; }
 .scroll-x { overflow-x: auto; }
 
 /* Safety cross */
-.cross-wrap { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
-.cross { display: grid; grid-template-columns: repeat(7, 32px); grid-auto-rows: 32px; gap: 3px; }
-.cross button { border: 1px solid var(--line); border-radius: 5px; background: var(--empty); font-size: 12px; font-weight: 700; padding: 0; position: relative; color: var(--ink-2); }
+.cross-wrap { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.cross-wrap > :last-child { flex: 1 1 140px; display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: flex-end; }
+.cross-wrap > :last-child > * { flex: 1 1 150px; margin-top: 0; }
+/* Seven 44px squares across; they narrow to fit only on phones under about 390px wide. */
+.cross { display: grid; flex: 0 1 326px; grid-template-columns: repeat(7, minmax(0, 44px)); grid-auto-rows: 44px; gap: 3px; }
+.cross button { border: 1px solid var(--line); border-radius: 5px; background: var(--empty); font-size: 14px; font-weight: 700; padding: 0; position: relative; color: var(--ink-2); }
 .cross button.ok { background: var(--good); color: #04140d; border-color: var(--good); }
 .cross button.near { background: var(--warn); color: #0b0b0b; border-color: var(--warn); }
 .cross button.incident { background: var(--bad); color: #fff; border-color: var(--bad); }
@@ -168,8 +171,8 @@ table.data tfoot td { font-weight: 700; border-bottom: 0; }
 .key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
 
 /* Skill matrix */
-.skills td.cell { text-align: center; padding: 3px; }
-.skills button.lvl { border: 0; background: none; padding: 2px; border-radius: 50%; line-height: 0; }
+.skills td.cell { text-align: center; padding: 0; }
+.skills button.lvl { border: 0; background: none; padding: 0; border-radius: 50%; line-height: 0; width: 44px; height: 44px; }
 svg circle.ring { fill: none; stroke: var(--ink-2); stroke-width: 1.5; }
 svg.pie path { fill: var(--p); }
 .pie-key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin-top: 8px; align-items: center; }
@@ -209,7 +212,7 @@ footer .motto { font-weight: 700; color: var(--brand); letter-spacing: .14em; te
 /* Problem solving: fishbone and 5 Whys */
 .rca-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .rca-bar label { font-size: 14px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
-.rca-bar select { min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); min-width: 0; max-width: min(520px, 70vw); }
+.rca-bar select { min-height: 44px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); min-width: 0; max-width: min(520px, 70vw); }
 /* WebKit counts a select's longest option as page width; the wrapper clips it, with room for the focus ring. */
 .sel-wrap { display: inline-flex; min-width: 0; max-width: 100%; overflow: hidden; padding: 3px; margin: -3px; }
 .rca-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 14px; color: var(--ink-2); margin-bottom: 10px; }
@@ -266,7 +269,6 @@ dialog .wide { grid-column: 1 / -1; }
 .d8-progress i { border-radius: 2px; background: var(--empty); }
 .d8-progress i.done { background: var(--good); }
 .d8-progress i.doing { background: var(--warn); }
-.d8-link .btn { min-height: 44px; }
 .d8-link a.btn { display: inline-flex; align-items: center; box-sizing: border-box; text-decoration: none; }
 .d8-link { margin-top: 4px; border-left: 2px solid var(--pc); padding-left: 6px; }
 /* AI initiatives */
@@ -278,7 +280,6 @@ dialog .wide { grid-column: 1 / -1; }
 .ai-flags { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
 .ai-acts { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
 .ai-date { white-space: nowrap; }
-#ai .btn { min-height: 44px; min-width: 44px; }
 #ai a.btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; text-align: center; text-decoration: none; }
 #tAi th[scope=row], #tAi .ai-w { min-width: 145px; }
 #tAi .ai-flags { min-width: 125px; }
@@ -321,19 +322,34 @@ dialog input, dialog select, dialog textarea { width: 100%; min-height: 32px; pa
 dialog table.edit { border-collapse: collapse; width: 100%; font-size: 14px; }
 dialog table.edit th { text-align: left; font-size: 14px; color: var(--ink-2); padding: 4px; font-weight: 600; }
 dialog table.edit td { padding: 3px 4px; }
+/* Wide tables scroll inside the form rather than squeezing their boxes too small to read or tap. */
+dialog table.edit input { min-width: 72px; }
+dialog table.edit select, dialog table.edit input[type=text] { min-width: 110px; }
 dialog .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
 dialog label.f { display: flex; flex-direction: column; gap: 3px; font-size: 14px; color: var(--ink-2); }
 dialog label.f > * { color: var(--ink); }
-dialog .check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); margin: 4px 0; }
+dialog .check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: var(--ink); }
 dialog .check input { width: auto; min-height: 0; margin: 0; }
 dialog table.dept-pick { border-collapse: collapse; width: 100%; font-size: 14px; color: var(--ink); }
 dialog table.dept-pick th, dialog table.dept-pick td { padding: 3px 6px; text-align: left; font-weight: 400; }
 dialog table.dept-pick thead th { font-size: 14px; color: var(--ink-2); }
 dialog table.dept-pick .num { text-align: center; width: 64px; }
+dialog table.dept-pick .tick { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
 dialog table.dept-pick input { width: auto; min-height: 0; margin: 0; }
 dialog fieldset.depts { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin: 10px 0; font-size: 14px; color: var(--ink-2); }
 dialog .hint { color: var(--ink-2); font-size: 14px; margin: 0 0 10px; }
 
+/* Tap sizes: every control on the board is at least 44px, for phones and tablets.
+   The rules above are shared with the tool pages, so the board's sizes are set here. */
+.btn, .btn.small { min-height: 44px; min-width: 44px; }
+dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-height: 44px; }
+.hubbar, a.skip:focus { padding-top: 12px; padding-bottom: 12px; box-sizing: border-box; }
+.meta a, .rs a, .related a { display: inline-flex; align-items: center; min-height: 44px; }
+.card details.tbl summary { padding: 12px 0; }
+/* A wide table scrolls inside its panel, not the whole page. */
+.card details.tbl { overflow-x: auto; padding: 0 3px; }
+.card .chart { min-width: 0; }
+.card.about summary { padding: 11px 0; }
 @media (max-width: 1180px) {
   .span-3, .span-4, .span-5 { grid-column: span 6; }
   .span-7, .span-8 { grid-column: span 12; }
@@ -346,8 +362,6 @@ dialog .hint { color: var(--ink-2); font-size: 14px; margin: 0 0 10px; }
   .pillars > .card { grid-column: span 12; }
   .rca-bar .sel-wrap { flex: 1 1 100%; }
   .rca-bar select { width: 100%; max-width: 100%; }
-  .cross-wrap { grid-template-columns: 1fr; justify-items: start; }
-  .cross { grid-template-columns: repeat(7, 32px); grid-auto-rows: 32px; }
   .toolbar .note { margin-left: 0; }
   .chart-row { grid-template-columns: 1fr; }
   .month-pair { grid-template-columns: 1fr; }
@@ -364,6 +378,10 @@ dialog .hint { color: var(--ink-2); font-size: 14px; margin: 0 0 10px; }
   .hubbar, .stripe { display: none; }
   .toolbar, .btn, details.tbl, .no-print { display: none !important; }
   .k-more summary { display: none; }
+  .cross { flex-basis: 242px; grid-template-columns: repeat(7, 32px); grid-auto-rows: 32px; }
+  .cross button { font-size: 12px; }
+  .skills td.cell { padding: 3px; }
+  .skills button.lvl { width: 26px; height: 26px; }
   .wrap { max-width: none; padding: 0; }
   .card { break-inside: avoid; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -441,11 +459,11 @@ dialog .hint { color: var(--ink-2); font-size: 14px; margin: 0 0 10px; }
         <div class="cross-wrap">
           <div class="cross" id="cross" role="group" aria-label="Safety cross days"></div>
           <div>
-            <div class="k-label" style="font-size: 12px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em">Days since last recordable incident</div>
+            <div><div class="k-label" style="font-size: 12px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em">Days since last recordable incident</div>
             <div class="big-num" id="daysSince"></div>
-            <div class="record" id="crossRecord"></div>
-            <div class="record" id="nearRecord"></div>
-            <div class="counts" id="safetyCounts"></div>
+            <div class="record" id="crossRecord"></div></div>
+            <div><div class="record" id="nearRecord"></div>
+            <div class="counts" id="safetyCounts"></div></div>
           </div>
         </div>
         <div class="key"><span><i style="background:var(--good)"></i>No incident</span><span><i style="background:var(--warn)"></i>Near miss (!)</span><span><i style="background:var(--bad)"></i>Incident (✕)</span><span><i style="background:var(--obs)"></i>Safety observation (o)</span><span><i style="background:var(--empty);border:1px solid var(--line)"></i>Not recorded</span></div>
@@ -609,7 +627,7 @@ dialog .hint { color: var(--ink-2); font-size: 14px; margin: 0 0 10px; }
 
   <nav class="card related" aria-labelledby="h-related">
     <h2 id="h-related">Related tools</h2>
-    <p class="desc" style="margin:0">Each panel on this board has a fuller tool in my portfolio, and the management operating system shows where the board fits. They are separate pages. One thing passes between them: step D7 of an 8D can send a row to the process FMEA, kept in this browser until you add it there.</p>
+    <p class="desc" style="margin:0">Each panel on this board has a fuller tool in my portfolio, and the management operating system shows where the board fits. They are separate pages. An 8D can send a row to the process FMEA, and an 8D or an AI initiative can raise a change on the Management of Change page. Each waits in this browser until you add it there.</p>
     <ul>
         <li class=""><a href="https://rmilburn1980.github.io/management-operating-system.html" style="color:var(--pc)">Management operating system</a><br>Where this board fits: which meeting uses it, and what sends a red mark up a tier.</li>
         <li class="p-s"><a href="https://rmilburn1980.github.io/incident-log.html" style="color:var(--pc)">Incident and Near-Miss Log</a><br>Record each incident and near miss in full. The safety cross only marks the day.</li>
@@ -872,7 +890,7 @@ function vsTarget(actual, target, cautionGap) {
 }
 
 /* ---------- charts ---------- */
-function chartBox(id) { var c = $("#" + id); c.textContent = ""; var w = Math.max(220, Math.round(c.clientWidth || 300)); return { c: c, w: w }; }
+function chartBox(id) { var c = $("#" + id); c.textContent = ""; var w = Math.max(200, Math.round(c.clientWidth || 300)); return { c: c, w: w }; }
 function niceRange(vals, floor, ceil) {
   var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
   var span = Math.max(hi - lo, 2), mn = Math.floor((lo - span * 0.6) / 5) * 5, mx = Math.ceil((hi + span * 0.4) / 5) * 5;
@@ -1804,7 +1822,7 @@ function importIncidents(txt) {
       ["cross", "trend"].forEach(function (k) {
         var cb = el("input", { type: "checkbox", value: d, "aria-label": d + ": " + (k === "cross" ? "safety cross" : "monthly trend") });
         cb.checked = Array.isArray(prefs[k]) ? prefs[k].indexOf(d) >= 0 : true; boxes[k].push(cb);
-        tr.appendChild(el("td", { class: "num" }, [cb]));
+        tr.appendChild(el("td", { class: "num" }, [el("label", { class: "tick" }, [cb])]));
       });
       tb.appendChild(tr);
     });
