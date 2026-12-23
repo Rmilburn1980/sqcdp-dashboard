@@ -2360,6 +2360,9 @@ test.describe('board.html incident export import', () => {
 });
 
 test.describe('tool-guide.html', () => {
+  // The page scrolls smoothly to each answer, and a click made while it is still moving can land beside the button.
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
   test('two answers lead to a tool, its link and what it works with', async ({ page }) => {
     const errors = await open(page, 'tool-guide');
     const answer = page.locator('#answer');
