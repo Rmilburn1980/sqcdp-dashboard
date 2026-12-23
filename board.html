@@ -347,7 +347,7 @@ dialog .hint { color: var(--ink-2); font-size: 14px; margin: 0 0 10px; }
 .btn, .btn.small { min-height: 44px; min-width: 44px; }
 dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-height: 44px; }
 .hubbar, a.skip:focus { padding-top: 12px; padding-bottom: 12px; box-sizing: border-box; }
-.meta a, .rs a, .related a { display: inline-flex; align-items: center; min-height: 44px; }
+.meta a, .rs a, .related a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 .card details.tbl summary { padding: 12px 0; }
 /* A wide table scrolls inside its panel, not the whole page. */
 .card details.tbl { overflow-x: auto; padding: 0 3px; }
@@ -2757,6 +2757,14 @@ var BACKUP = "sqcdp-backup", SAVED = [
   ["sqcdp_milburn_tweaks_v1", "Evidence dashboard settings", function (d) { return !!d && typeof d === "object" && !Array.isArray(d); }],
   [HANDOFF, "Items waiting to be added on another page", Array.isArray]
 ];
+/* The evidence dashboard keeps a change log beside its data. Entries are saved and restored exactly as they are, as each carries a checksum of the one before. */
+function isLog(d) {
+  return !!d && typeof d === "object" && typeof d.base === "string" && Array.isArray(d.e) && d.e.every(function (x) {
+    return !!x && typeof x.n === "number" && ["at", "who", "what", "prev", "h"].every(function (k) { return typeof x[k] === "string"; });
+  });
+}
+var LOGS = [["sqcdp_richard_milburn_v1~log", "Evidence dashboard change log", isLog], ["sqcdp_milburn_tweaks_v1~log", "Evidence dashboard settings change log", isLog]];
+SAVED = SAVED.concat(LOGS);
 function isBackup(d) { return !!d && typeof d === "object" && d.app === BACKUP; }
 /* What is saved now: { data, names, bad }. A page still showing its example has saved nothing, so it is not listed. */
 function gatherAll() {
@@ -2776,8 +2784,10 @@ function backupLog() { try { var d = JSON.parse(localStorage.getItem(BACKED)); r
 function setBackupLog(d) { try { localStorage.setItem(BACKED, JSON.stringify(d)); } catch (e) {} }
 function dayOK(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(parseISO(s)); }
 function daysAgo(s) { return Math.round((parseISO(iso(new Date())) - parseISO(s)) / 864e5); }
+/* The change logs are left out: opening the dashboard can add an entry when no data has changed. */
 function fingerprint(data) {
-  var t = JSON.stringify(data), h = 5381;
+  var d = Object.assign({}, data); LOGS.forEach(function (x) { delete d[x[0]]; });
+  var t = JSON.stringify(d), h = 5381;
   for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
   return t.length + "-" + h.toString(36);
 }
@@ -2785,7 +2795,7 @@ function markBackup(day) { setBackupLog({ last: day, mark: fingerprint(gatherAll
 function backupReminder() {
   var box = $("#backupNote"); box.textContent = "";
   if (!storageOK) return;
-  var now = gatherAll(); if (!now.names.length) return;
+  var now = gatherAll(); if (fingerprint(now.data) === fingerprint({})) return;
   var g = backupLog(), last = dayOK(g.last) ? g.last : "";
   if (!last && !dayOK(g.since)) { g.since = iso(new Date()); setBackupLog(g); }
   if (dayOK(g.snooze) && daysAgo(g.snooze) < 0 && daysAgo(g.snooze) >= -SNOOZE_DAYS) return;
@@ -2810,9 +2820,11 @@ function readBackup(d) {
 }
 /* All or nothing: if one page's data cannot be written, the pages already written go back to what they held. */
 function restoreAll(d, items) {
-  var before = [], done = false;
+  var before = [], done = false, note = "Restored from a backup" + (isNaN(Date.parse(d.saved)) ? "" : " saved on " + fmtDate(iso(new Date(d.saved)))) + ".";
+  /* The dashboard adds the note to its log as a new entry when it is next opened. */
+  function text(x) { return JSON.stringify(LOGS.indexOf(x) < 0 ? d.data[x[0]] : Object.assign({}, d.data[x[0]], { note: note })); }
   try {
-    items.forEach(function (x) { if (x[0] === KEY) return; before.push([x[0], localStorage.getItem(x[0])]); localStorage.setItem(x[0], JSON.stringify(d.data[x[0]])); });
+    items.forEach(function (x) { if (x[0] === KEY) return; before.push([x[0], localStorage.getItem(x[0])]); localStorage.setItem(x[0], text(x)); });
     if (items.some(function (x) { return x[0] === KEY; })) {
       before.push([KEY, localStorage.getItem(KEY)]);
       var b = fillBoard(clone(d.data[KEY]));

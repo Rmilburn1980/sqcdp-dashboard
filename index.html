@@ -151,7 +151,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,s
   var base={},pend={},timer=null,page=(document.title||location.pathname).slice(0,60);
   WATCH.forEach(function(k){base[k]=g(k);});
   OWN.forEach(function(k){var cur=base[k],L=readLog(k),h=cur===null?"":sha(cur);
-    if(cur!==null&&!L.e.length)append(k,"Log started. Saved data already existed.",h);
+    if(typeof L.note==="string"){var note=L.note;delete L.note;s(lk(k),JSON.stringify(L));append(k,note,h);}
+    else if(cur!==null&&!L.e.length)append(k,"Log started. Saved data already existed.",h);
     else if(L.e.length&&L.last!==h)append(k,cur===null?"Saved data cleared outside this page.":"Changed outside this page, for example by another tab. The details were not recorded.",h);});
   function flush(){clearTimeout(timer);timer=null;Object.keys(pend).forEach(function(k){delete pend[k];var cur=g(k),old=base[k];if(cur===old)return;
       var d=diff(old,cur);base[k]=cur;if(d===null){var L=readLog(k);L.last=cur===null?"":sha(cur);s(lk(k),JSON.stringify(L));return;}
@@ -174,14 +175,16 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,s
     d.style.cssText="box-sizing:border-box;max-width:1100px;width:calc(100% - 24px);margin:16px auto;padding:10px 14px;border:1px solid rgba(140,140,160,.55);border-radius:10px;font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;overflow-wrap:anywhere";
     var sm=document.createElement("summary");sm.style.cssText="cursor:pointer;font-weight:700";d.appendChild(sm);
     var body=document.createElement("div");d.appendChild(body);
-    if(host)parent.insertBefore(d,host);else parent.appendChild(d);
-    var BTN="min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font:600 14px system-ui,Segoe UI,Arial,sans-serif;cursor:pointer";
+    /* Beside the page's own area, not in it: the page clears that area when it starts, which removed the log. */
+    var root=document.getElementById("root");
+    if(root)root.parentNode.insertBefore(d,root.nextSibling);else if(host)parent.insertBefore(d,host);else parent.appendChild(d);
+    var BTN="min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font:600 14px system-ui,Segoe UI,Arial,sans-serif;cursor:pointer";
     function draw(){
       var total=0;OWN.forEach(function(k){total+=readLog(k).e.length;});sm.textContent="Change log ("+total+(total===1?" entry":" entries")+")";
       if(!d.open)return;body.textContent="";
       var p=document.createElement("p");p.style.margin="8px 0";p.textContent="Every change to this tool's saved data in this browser is recorded here, with the time and the name below. Each entry carries a checksum of the one before, so an edit or deletion inside the log shows up when it is checked. It does not prove that names or times are true. The latest "+MAX+" changes are kept, so download the log to keep a full record.";body.appendChild(p);
       var lb=document.createElement("label");lb.style.cssText="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px";lb.appendChild(document.createTextNode("Your name in the change log (shared by all the tools in this browser)"));
-      var inp=document.createElement("input");inp.type="text";inp.maxLength=60;inp.value=g(WHOK)||"";inp.id="rmLogWho";inp.style.cssText="font:inherit;padding:6px 8px;border-radius:6px;border:1px solid rgba(140,140,160,.8);background:transparent;color:inherit;min-width:0;flex:1 1 200px";
+      var inp=document.createElement("input");inp.type="text";inp.maxLength=60;inp.value=g(WHOK)||"";inp.id="rmLogWho";inp.style.cssText="font:inherit;min-height:44px;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid rgba(140,140,160,.8);background:transparent;color:inherit;min-width:0;flex:1 1 200px";
       inp.addEventListener("input",function(){s(WHOK,inp.value.slice(0,60));});lb.appendChild(inp);body.appendChild(lb);
       var res=document.createElement("p");res.setAttribute("role","status");res.style.margin="8px 0";res.textContent=lastMsg;
       var row=document.createElement("div");row.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px";
