@@ -1617,7 +1617,7 @@ test('index.html: the before-and-after figures stay inside their cards', async (
   await expect(page.getByText('36%→86.6%', { exact: true })).toBeVisible();
   for (const width of [320, 360, 390, 768, 1024, 1280, 1920]) {
     await page.setViewportSize({ width, height: 900 });
-    const room = await page.evaluate(() => ['58%→92%', '36%→86.6%', '70%→98.8%'].map((t) => {
+    const room = await page.evaluate(() => ['43%→92%', '36%→86.6%', '70%→98.8%'].map((t) => {
       const fig = [...document.querySelectorAll('#root div')].find((e) => !e.children.length && e.textContent === t);
       const text = document.createRange(); text.selectNodeContents(fig);
       return Math.round(fig.parentElement.getBoundingClientRect().right - text.getBoundingClientRect().right);
