@@ -1037,6 +1037,8 @@ test.describe('sending to the fault tree and DMAIC', () => {
     await dlg.getByRole('button', { name: 'Save' }).click();
     await expect(step.getByRole('link', { name: 'Change waiting' })).toBeFocused();
     await settle(page, 'sqcdp_handoff_v1');
+    /* The 8D's id, which the change is found by, is saved with the board just after the request. */
+    await settle(page, 'sqcdp_board_v1');
     await page.goto(url('moc'));
     await page.getByRole('button', { name: 'Add to the register' }).click();
     const c = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_moc_v1')).changes.slice(-1)[0]);
@@ -1601,6 +1603,15 @@ test.describe('board.html AI initiatives: review fixes', () => {
   });
 });
 
+test('index.html: the change log stays on the page however soon the page starts', async ({ page }) => {
+  const errors = await open(page, 'index');
+  /* The page clears #root when it starts, so the log must be outside it. */
+  await expect(page.locator('#rmLogBox')).toHaveCount(1);
+  await expect(page.locator('#root #rmLogBox')).toHaveCount(0);
+  expect(await page.evaluate(() => document.getElementById('root').nextElementSibling.id)).toBe('rmLogBox');
+  expect(errors).toEqual([]);
+});
+
 test('index.html: the before-and-after figures stay inside their cards', async ({ page }) => {
   const errors = await open(page, 'index');
   await expect(page.getByText('36%→86.6%', { exact: true })).toBeVisible();
@@ -1757,6 +1768,63 @@ test.describe('board.html back up everything', () => {
     expect(after.sqcdp_fmea_v1).toBe(fmea);
     expect(after['rmilburn-risk-register-v2']).toBe('x');
     await expect(page.locator('#banners').getByRole('button', { name: 'Dismiss' })).toBeFocused();
+  });
+
+  test('the evidence dashboard change log comes back intact, and notes the restore', async ({ page }) => {
+    const D = 'sqcdp_richard_milburn_v1', L = D + '~log', log = async () => JSON.parse((await all(page))[L]);
+    const errors = await open(page, 'index');
+    await page.evaluate((k) => { localStorage.clear(); localStorage.setItem('rm-who', 'Sam £'); localStorage.setItem(k, '{"a":1}'); localStorage.setItem(k, '{"a":2}'); }, D);
+    await page.goto(url('board'));
+    const was = await log();
+    expect(was.e.length).toBeGreaterThan(1);
+    await page.click('#btnBackup');
+    await expect(page.locator('#dlg')).toContainText('Evidence dashboard change log');
+    const b = await save(page, 'Save the backup');
+    expect(b.d.data[L]).toEqual(was);
+    /* A log already here is in the copy saved first, then replaced. */
+    const other = { base: '0', last: '', e: [{ n: 1, at: '2026-11-01T00:00:00Z', who: '', what: 'Other', prev: '0', h: 'x' }] };
+    await put(page, { [D]: '{"a":3}', [L]: JSON.stringify(other) });
+    await page.reload();
+    await page.click('#btnBackup');
+    await page.locator('#dlg input[type=file]').setInputFiles(file(b.d));
+    const copy = await save(page, /then restore/);
+    expect(copy.d.data[L]).toEqual(other);
+    expect((await log()).e).toEqual(was.e);
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(url('index'));
+    const box = page.locator('#rmLogBox');
+    await expect(box.locator('summary')).toBeAttached();
+    await box.evaluate((d) => { d.open = true; });
+    await box.getByRole('button', { name: 'Check the log has not been altered', includeHidden: true }).evaluate((x) => x.click());
+    await expect(box.locator('[role=status]')).toContainText('The log is intact across');
+    await expect(box.locator('[role=status]')).not.toContainText('altered');
+    const now = await log();
+    expect(now.e.slice(0, was.e.length)).toEqual(was.e);
+    expect(now.e[was.e.length].what).toBe('Restored from a backup saved on 1 Dec 2026.');
+    expect(now.note).toBeUndefined();
+    for (const h of await box.locator('button, input').evaluateAll((n) => n.map((x) => parseFloat(getComputedStyle(x).minHeight)))) expect(h).toBeGreaterThanOrEqual(44);
+    /* The note is added once. */
+    await page.reload();
+    expect((await log()).e.filter((x) => x.what.startsWith('Restored'))).toHaveLength(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('a damaged change log is refused, and one entry in the log does not count as unsaved work', async ({ page }) => {
+    await open(page, 'board');
+    await put(page, { sqcdp_board_v1: small('Now') });
+    await page.reload();
+    const was = await all(page), L = 'sqcdp_richard_milburn_v1~log';
+    await page.click('#btnBackup');
+    for (const bad of [{ e: [] }, { base: '0', e: [null] }, { base: '0', e: [{ n: 1, what: 'x' }] }]) {
+      await page.locator('#dlg input[type=file]').setInputFiles(file({ app: 'sqcdp-backup', version: 1, data: { [L]: bad } }));
+      await expect(page.locator('#dlg [role=alert]')).toContainText('cannot be read (Evidence dashboard change log)');
+      expect(await all(page)).toEqual(was);
+    }
+    await save(page, 'Save the backup');
+    await page.evaluate((k) => localStorage.setItem(k, '{"base":"0","last":"","e":[]}'), L);
+    await page.clock.setFixedTime(new Date('2027-02-01T09:00:00Z'));
+    await page.reload();
+    await expect(page.locator('#backupNote')).toBeEmpty();
   });
 
   test('it reminds you when a backup is due, and only then', async ({ page }) => {
