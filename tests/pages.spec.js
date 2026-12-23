@@ -2559,3 +2559,33 @@ test.describe('work-with-me.html', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('saved data that cannot be read', () => {
+  const KEYS = { index: 'sqcdp_richard_milburn_v1', board: 'sqcdp_board_v1', moc: 'sqcdp_moc_v1', fmea: 'sqcdp_fmea_v1', fta: 'sqcdp_fta_v1', 'red-x': 'sqcdp_redx_v1', bowtie: 'sqcdp_bowtie_v1', dmaic: 'sqcdp_dmaic_v1' };
+  for (const [name, key] of Object.entries(KEYS)) {
+    test(`${name}.html: a warning shows, with 44px buttons, and a copy is kept`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await seed(page, key, '{"broken');
+      const errors = await open(page, name);
+      const warning = page.locator('[id^=rmGuard], #banners').filter({ hasText: /could not be read/ });
+      await expect(warning).toBeVisible();
+      const heights = await warning.locator('button, a').evaluateAll((n) => n.filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect().height));
+      expect(heights.length).toBeGreaterThan(0);
+      expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => Object.values(localStorage))).toContain('{"broken');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('the evidence page can download the unreadable copy, and Dismiss closes the warning', async ({ page }) => {
+    await seed(page, KEYS.index, '{"broken');
+    await open(page, 'index');
+    const warning = page.locator('[id^=rmGuard]');
+    const [dl] = await Promise.all([page.waitForEvent('download'), warning.getByRole('button', { name: 'Download the unreadable copy' }).click()]);
+    expect(fs.readFileSync(await dl.path(), 'utf8')).toBe('{"broken');
+    await warning.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(warning).toHaveCount(0);
+    await expect(page.locator('#root h1').first()).toBeVisible();
+  });
+});
