@@ -782,8 +782,8 @@ const DEFAULTS = {
   Q: {
     stats: [{
       label: "Line FPY",
-      val: "58%→92%",
-      sub: "Sep 24 to Mar 25 average, then Jul 25",
+      val: "43%→92%",
+      sub: "Sep 24 low, then early Jul 25 (12 recorded days)",
       color: "#10B981"
     }, {
       label: "Stage 8 FPY, Wk16 to 26 (2026)",
@@ -887,7 +887,7 @@ const DEFAULTS = {
       issue: "Rail sealing / training deficit",
       status: "Open"
     }],
-    narrative: "Two FPY sources. The Caravan Combined Performance Tracker (line level, A vans out of PDI as a share of vans out, daily records to 15 July 2025) gives an average of 58% from September 2024 to March 2025 and 92% in July 2025, with two weeks at 100%. The Stage 8 end-of-line FPY for weeks 16 to 26 of 2026 (a different measure, from the weekly Stage 8 slide) ranged from 53% to 100% and averaged about 82%, with weeks 18 and 19 at 53% and the 95% target met in 3 of 11 weeks; it is not comparable with the tracker and the two have not been reconciled. Pilot builds were excluded from the data in Wk21 (10 pilots) and Wk22 (2 pilots). Stage 6 avg faults per van fell from 54 (Wk16) to 44 (Wk26), an 18.5% reduction, driven by the morning meeting process, operative accountability and DCR escalation. Caravan Stage 6 to week 2 of 2025 (from the week 2 end of line review): 908 faults YTD, 94% from production; Furniture = 40% of faults."
+    narrative: "Two FPY sources. The Caravan Combined Performance Tracker (line level, A vans out of PDI as a share of vans out, daily records to 15 July 2025) averaged 71.8% from August 2023 to August 2024, fell to 43% in September 2024, averaged 58% from then to March 2025, and reached 92% over the 12 recorded days of July 2025. Two weeks were at 100%, each from 3 recorded days. The Stage 8 end-of-line FPY for weeks 16 to 26 of 2026 (a different measure, from the weekly Stage 8 slide) ranged from 53% to 100% and averaged about 82%, with weeks 18 and 19 at 53% and the 95% target met in 3 of 11 weeks; it is not comparable with the tracker and the two have not been reconciled. Pilot builds were excluded from the data in Wk21 (10 pilots) and Wk22 (2 pilots). Stage 6 avg faults per van fell from 54 (Wk16) to 44 (Wk26), an 18.5% reduction, driven by the morning meeting process, operative accountability and DCR escalation. Caravan Stage 6 to week 2 of 2025 (from the week 2 end of line review): 908 faults YTD, 94% from production; Furniture = 40% of faults."
   },
   C: {
     stats: [{
@@ -2269,10 +2269,10 @@ function CostRunning({ rows, color }) {
 }
 
 const OVERVIEW_STATS = [{
-  ba: [58, 92],
+  ba: [43, 92],
   label: "First Pass Yield",
-  val: "58%→92%",
-  sub: "Line FPY: Sep 24 to Mar 25 average, then Jul 25",
+  val: "43%→92%",
+  sub: "Line FPY: Sep 24 low, then early Jul 25",
   color: "#10B981"
 }, {
   label: "Reports Logged",
@@ -3657,7 +3657,7 @@ const SCORECARD = [{
     val: "4",
     label: "Open actions"
   }],
-  note: "Line FPY 58% to 92%, weeks at 100%; Stage-6 faults down 18.5%."
+  note: "Line FPY recovered from 43% to 92%; Stage-6 faults down 18.5%."
 }, {
   id: "C",
   title: "Cost",
