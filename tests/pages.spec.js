@@ -1053,8 +1053,8 @@ test.describe('sending to the fault tree and DMAIC', () => {
   test('another change can be raised only once the first is finished', async ({ page }) => {
     const reg = (c) => JSON.stringify({ version: 1, meta: { nextId: 21 }, changes: [Object.assign({ id: 'MOC-020', title: 'Reorder', sourceRef: 'ai-reorder' }, c)] });
     const no = { approvals: [{ role: 'Quality', decision: 'rejected' }] };
+    await open(page, 'board');
     for (const [change, again] of [[{}, 0], [{ live: '2026-10-01' }, 0], [{ live: '2026-10-01', ...no }, 0], [{ live: '2026-10-01', reversed: '2026-10-05', ...no }, 1], [no, 1], [{ withdrawn: '2026-10-02' }, 1], [{ live: '2026-10-01', review: { worked: 'yes' } }, 1]]) {
-      await open(page, 'board');
       await page.evaluate((v) => localStorage.setItem('sqcdp_moc_v1', v), reg(change));
       await page.reload();
       const row = page.locator('#tAi tbody tr', { hasText: 'Automatic reorder' });
