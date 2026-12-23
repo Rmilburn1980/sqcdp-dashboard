@@ -10,25 +10,26 @@ permissions:
 
 jobs:
   # Each browser runs every test on its own machine, side by side.
+  # The image has the browsers and their system packages installed, so a run does not wait on a package mirror.
+  # Its version must match @playwright/test in package.json: change both together.
   browser:
     name: ${{ matrix.browser }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --ipc=host
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm test
         env:
           BROWSERS: ${{ matrix.browser }}
+          HOME: /root # Firefox will not start as root in a home folder owned by another user
 
   # One result for the whole run: passes only if every browser passed.
   browser-tests:
