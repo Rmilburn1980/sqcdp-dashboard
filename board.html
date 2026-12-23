@@ -70,6 +70,9 @@ header h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 800; lett
 .btn.primary { background-image: linear-gradient(90deg, var(--violet), var(--brand)); border-color: transparent; color: #06061a; font-weight: 700; }
 .btn.small { min-height: 30px; padding: 3px 9px; font-size: 14px; }
 .toolbar .note { color: var(--ink-2); font-size: 14px; margin-left: auto; }
+#backupNote:not(:empty) { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 14px; }
+#backupNote > :first-child { flex: 1 1 260px; }
+#backupNote > :first-child > * { flex: none; }
 .banner { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
 
 /* Summary letters */
@@ -446,6 +449,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
     <button class="btn" type="button" id="btnReset">Reset to example data</button>
     <span class="note" id="saveNote">Data is saved in this browser only.</span>
   </div>
+  <div id="backupNote" class="no-print" role="status"></div>
   <div id="banners"></div>
 
   <main id="board">
@@ -2764,6 +2768,35 @@ function gatherAll() {
   });
   return out;
 }
+/* Backup reminder. BACKED holds dates and a fingerprint of the data, never the data itself:
+   { since: first day saved data was seen, last: day of the last backup, mark: its fingerprint, snooze: say nothing before this day }.
+   It reminds two weeks after a backup if anything has changed since, or the day after data is first saved if there is no backup. */
+var BACKED = "sqcdp_backup_v1", REMIND_DAYS = 14, SNOOZE_DAYS = 7;
+function backupLog() { try { var d = JSON.parse(localStorage.getItem(BACKED)); return d && typeof d === "object" && !Array.isArray(d) ? d : {}; } catch (e) { return {}; } }
+function setBackupLog(d) { try { localStorage.setItem(BACKED, JSON.stringify(d)); } catch (e) {} }
+function dayOK(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(parseISO(s)); }
+function daysAgo(s) { return Math.round((parseISO(iso(new Date())) - parseISO(s)) / 864e5); }
+function fingerprint(data) {
+  var t = JSON.stringify(data), h = 5381;
+  for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return t.length + "-" + h.toString(36);
+}
+function markBackup(day) { setBackupLog({ last: day, mark: fingerprint(gatherAll().data) }); backupReminder(); }
+function backupReminder() {
+  var box = $("#backupNote"); box.textContent = "";
+  if (!storageOK) return;
+  var now = gatherAll(); if (!now.names.length) return;
+  var g = backupLog(), last = dayOK(g.last) ? g.last : "";
+  if (!last && !dayOK(g.since)) { g.since = iso(new Date()); setBackupLog(g); }
+  if (dayOK(g.snooze) && daysAgo(g.snooze) < 0 && daysAgo(g.snooze) >= -SNOOZE_DAYS) return;
+  if (last ? daysAgo(last) < REMIND_DAYS || g.mark === fingerprint(now.data) : daysAgo(g.since) < 1) return;
+  box.appendChild(statusEl("warn", last ? "Your last backup was " + daysAgo(last) + " days ago, and your data has changed since." : "Your data is only in this browser and has not been backed up."));
+  box.appendChild(el("button", { class: "btn small", type: "button", text: "Back up now", onclick: function () { openBackup(); } }));
+  box.appendChild(el("button", { class: "btn small", type: "button", text: "Remind me in a week", onclick: function () {
+    var d = new Date(), l = backupLog(); d.setDate(d.getDate() + SNOOZE_DAYS); l.snooze = iso(d); setBackupLog(l);
+    backupReminder(); $("#btnBackup").focus();
+  } }));
+}
 function saveBackup(now) { download(JSON.stringify({ app: BACKUP, version: 1, saved: new Date().toISOString(), data: now.data }, null, 2), "sqcdp-backup-" + iso(new Date()) + ".json", "application/json"); }
 /* The entries of a backup file, or an error to show. */
 function readBackup(d) {
@@ -2799,6 +2832,7 @@ function openBackup(loaded) {
   else if (now.names.length) { body.appendChild(el("p", { style: "margin:0", text: "One file with everything saved in this browser from:" })); body.appendChild(nameList(now.names)); }
   else body.appendChild(el("p", { text: "Nothing is saved in this browser yet. The pages are showing their examples." }));
   if (now.bad.length) body.appendChild(el("p", {}, [statusEl("warn", "Cannot be read, so left out: " + now.bad.join(", "))]));
+  if (dayOK(backupLog().last)) body.appendChild(el("p", { id: "lastBackup", text: "Last backup in this browser: " + fmtDate(backupLog().last) + "." }));
   body.appendChild(el("p", { class: "hint", text: "Keep the file somewhere safe, away from this device. It holds any names and photos you have added. Other tools in the portfolio are not included." }));
   body.appendChild(out);
   function say(t) { out.textContent = ""; out.appendChild(el("p", { role: "alert", style: "color:var(--bad-ink);font-weight:600", text: t })); }
@@ -2813,6 +2847,8 @@ function openBackup(loaded) {
     var go = el("button", { class: "btn primary", type: "button", text: now.names.length ? "Save a copy of the current data, then restore" : "Restore", onclick: function () {
       if (now.names.length) saveBackup(now);
       if (!restoreAll(d, r.items)) { say("The backup could not be saved in this browser (storage full or blocked), so your data is as it was."); return; }
+      /* The data now here is all in a file: the backup, and the copy saved first if there was anything to copy. */
+      markBackup(now.names.length || !r.saved ? iso(new Date()) : r.saved);
       dlg.close();
       var b = banner("Restored: " + has.join(", ") + "." + (now.names.length ? " The data they replaced is in your downloads." : "") + " Reload any of these pages you have open.", [["Dismiss", function (bb) { bb.remove(); }]]);
       b.setAttribute("role", "status"); b.querySelector("button").focus({ preventScroll: true });
@@ -2825,7 +2861,7 @@ function openBackup(loaded) {
     this.value = "";
   });
   body.appendChild(pick);
-  openDialog("Back up everything", body, function () { saveBackup(now); dlg.close(); return false; },
+  openDialog("Back up everything", body, function () { saveBackup(now); markBackup(iso(new Date())); dlg.close(); return false; },
     storageOK ? [el("button", { class: "btn", type: "button", text: "Restore from a backup", onclick: function () { pick.click(); } })] : []);
   var sb = $("#dlgFoot .primary"); sb.textContent = "Save the backup"; sb.disabled = !now.names.length;
   if (loaded) offer(loaded);
@@ -2838,7 +2874,8 @@ $("#btnReset").addEventListener("click", function () {
 });
 /* The AI register shows each initiative's change, which is saved by another page. */
 window.addEventListener("storage", function (e) { if (e.key === MOC_KEY || e.key === HANDOFF) render(); });
-window.addEventListener("pageshow", function (e) { if (e.persisted) render(); });
+window.addEventListener("pageshow", function (e) { if (e.persisted) { render(); backupReminder(); } });
+window.addEventListener("storage", function (e) { if (e.key === BACKED) backupReminder(); });
 window.addEventListener("storage", function (e) {
   if (e.key !== KEY || document.getElementById("tabWarn")) return;
   var b = banner("This board was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
@@ -2849,6 +2886,7 @@ window.addEventListener("storage", function (e) {
 S = load();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
 startUp();
+backupReminder();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
 })();

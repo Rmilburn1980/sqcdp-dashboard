@@ -1759,6 +1759,61 @@ test.describe('board.html back up everything', () => {
     await expect(page.locator('#banners').getByRole('button', { name: 'Dismiss' })).toBeFocused();
   });
 
+  test('it reminds you when a backup is due, and only then', async ({ page }) => {
+    const errors = await open(page, 'board');
+    const note = page.locator('#backupNote'), day = async (d) => { await page.clock.setFixedTime(new Date(d + 'T09:00:00Z')); await page.reload(); };
+    const edit = (t) => page.evaluate((v) => localStorage.setItem('sqcdp_fmea_v1', v), JSON.stringify({ meta: { title: t }, rows: [] }));
+    /* Nothing saved, nothing to lose. */
+    await day('2026-12-20');
+    await expect(note).toBeEmpty();
+    /* No backup: quiet on the first day, a reminder from the next. */
+    await edit('One');
+    await day('2026-12-20');
+    await expect(note).toBeEmpty();
+    await day('2026-12-21');
+    await expect(note).toContainText('has not been backed up');
+    await note.getByRole('button', { name: 'Remind me in a week' }).click();
+    await expect(note).toBeEmpty();
+    await expect(page.locator('#btnBackup')).toBeFocused();
+    await day('2026-12-27');
+    await expect(note).toBeEmpty();
+    await day('2026-12-28');
+    await note.getByRole('button', { name: 'Back up now' }).click();
+    const b = await save(page, 'Save the backup');
+    expect(Object.keys(b.d.data)).toEqual(['sqcdp_fmea_v1']);
+    await expect(note).toBeEmpty();
+    /* Two weeks on: only if something has changed. */
+    await day('2027-01-20');
+    await expect(note).toBeEmpty();
+    await edit('Two');
+    await day('2027-01-10');
+    await expect(note).toBeEmpty();
+    await day('2027-01-11');
+    await expect(note).toContainText('Your last backup was 14 days ago');
+    await page.click('#btnBackup');
+    await expect(page.locator('#lastBackup')).toContainText('28 Dec 2026');
+    expect(errors).toEqual([]);
+  });
+
+  test('a damaged backup date does not break the board, and a restore counts as backed up', async ({ page }) => {
+    const errors = await open(page, 'board');
+    for (const bad of ['{x', '[]', '{"last":"soon","since":5,"snooze":"9999-99-99"}']) {
+      await put(page, { sqcdp_board_v1: small('Now'), sqcdp_backup_v1: bad });
+      await page.reload();
+      await expect(page.locator('h1')).toBeVisible();
+      await expect(page.locator('#backupNote')).toBeEmpty();
+    }
+    await put(page, {});
+    await page.reload();
+    await page.click('#btnBackup');
+    await page.locator('#dlg input[type=file]').setInputFiles(file({ app: 'sqcdp-backup', version: 1, saved: '2026-10-01T10:00:00Z', data: { sqcdp_board_v1: JSON.parse(small('Then')) } }));
+    await page.locator('#dlg').getByRole('button', { name: 'Restore', exact: true }).click();
+    await page.reload();
+    await expect(page.locator('#backupNote')).toBeEmpty();
+    expect((await all(page)).sqcdp_backup_v1).toContain('2026-10-01');
+    expect(errors).toEqual([]);
+  });
+
   test('a file that is not a good backup changes nothing', async ({ page }) => {
     await open(page, 'board');
     await put(page, { sqcdp_board_v1: small('Now') });
