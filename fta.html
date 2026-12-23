@@ -310,6 +310,8 @@ dialog input,dialog select{min-height:44px}
   .fm-pop{left:0;right:0;width:auto;max-width:380px}
 }
 @media (max-width:430px){.hubtop{padding:10px 12px}.hubtop .lg{display:none}}
+/* On a tablet the menu opens to the left, so it stays on the screen. */
+@media (min-width:701px) and (max-width:880px){.fm-pop{left:auto;right:0}}
 @media print{.hubtop,.filemenu,.tv-bar,.ph-more,#treeList,.cs-cards{display:none!important}#treeDiagram{display:block!important}#tCutWrap{display:block!important}.tree-wrap.more{-webkit-mask-image:none;mask-image:none}}
 </style>
 </head>

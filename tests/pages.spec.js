@@ -1053,8 +1053,8 @@ test.describe('sending to the fault tree and DMAIC', () => {
   test('another change can be raised only once the first is finished', async ({ page }) => {
     const reg = (c) => JSON.stringify({ version: 1, meta: { nextId: 21 }, changes: [Object.assign({ id: 'MOC-020', title: 'Reorder', sourceRef: 'ai-reorder' }, c)] });
     const no = { approvals: [{ role: 'Quality', decision: 'rejected' }] };
+    await open(page, 'board');
     for (const [change, again] of [[{}, 0], [{ live: '2026-10-01' }, 0], [{ live: '2026-10-01', ...no }, 0], [{ live: '2026-10-01', reversed: '2026-10-05', ...no }, 1], [no, 1], [{ withdrawn: '2026-10-02' }, 1], [{ live: '2026-10-01', review: { worked: 'yes' } }, 1]]) {
-      await open(page, 'board');
       await page.evaluate((v) => localStorage.setItem('sqcdp_moc_v1', v), reg(change));
       await page.reload();
       const row = page.locator('#tAi tbody tr', { hasText: 'Automatic reorder' });
@@ -1657,6 +1657,46 @@ test.describe('board.html sizes', () => {
     const before = await w();
     await page.locator('#cNear summary').click();
     expect(await w()).toBeCloseTo(before, 0);
+  });
+});
+
+test.describe('tool pages: tap sizes and tablet menus', () => {
+  for (const name of ['moc', 'fmea', 'fta', 'red-x', 'bowtie', 'dmaic']) {
+    test(`${name}.html: 44px controls, and the File and data menu fits the screen`, async ({ page }) => {
+      const errors = await open(page, name);
+      for (const width of [390, 701, 768, 820, 880, 881, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.locator('.filemenu').evaluate((d) => { d.open = true; });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px`).toBeLessThanOrEqual(width);
+        const pop = await page.locator('.fm-pop').boundingBox();
+        expect(pop.x, `${width}px`).toBeGreaterThanOrEqual(0);
+        expect(pop.x + pop.width, `${width}px`).toBeLessThanOrEqual(width);
+        const small = await page.evaluate(() => [...document.querySelectorAll('button, select, summary, label.btn, .toolbar a, input:not([type=checkbox]):not([type=radio])')]
+          .map((e) => [e.textContent.trim().slice(0, 30), e.getBoundingClientRect()]).filter(([, b]) => b.width && b.height && (b.height < 43.9 || b.width < 43.9)).map(([t, b]) => `${t} ${b.width}x${b.height}`));
+        expect(small, `${width}px`).toEqual([]);
+      }
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('a DMAIC checklist item can be ticked anywhere on its row, and in its form', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, 'dmaic');
+    const row = page.locator('.checklist li:not(.done)').first(), id = await row.locator('input').getAttribute('id');
+    const box = page.locator('#' + id);
+    for (const [x, y] of [[3, 3], [40, 40]]) {
+      const was = await box.isChecked();
+      await page.locator('.checklist li', { has: box }).scrollIntoViewIfNeeded();
+      const b = await page.locator('.checklist li', { has: box }).boundingBox();
+      expect(b.height).toBeGreaterThanOrEqual(43.9);
+      await page.mouse.click(b.x + x, b.y + y);
+      await expect(box).toBeChecked({ checked: !was });
+    }
+    /* Still reached and worked from the keyboard. */
+    await box.focus();
+    const was = await box.isChecked();
+    await page.keyboard.press('Space');
+    await expect(page.locator('#' + id)).toBeChecked({ checked: !was });
   });
 });
 

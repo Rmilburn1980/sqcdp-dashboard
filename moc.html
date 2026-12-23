@@ -301,6 +301,8 @@ dialog input,dialog select{min-height:44px}
   .toolbar .note:not(.blocked){display:none}
 }
 @media (max-width:430px){.hubtop{padding:10px 12px}.hubtop .lg{display:none}}
+/* On a tablet the menu opens to the left, so it stays on the screen. */
+@media (min-width:701px) and (max-width:880px){.fm-pop{left:auto;right:0}}
 @media print{.hubtop,.filemenu{display:none!important}.scroll-x.more{-webkit-mask-image:none;mask-image:none}}
 </style>
 </head>

@@ -286,11 +286,13 @@ details.tbl summary{padding:12px 0}
 .related li a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:0}
 dialog input,dialog select{min-height:44px}
 dialog .itemrow input[type=checkbox]{width:22px;min-height:22px;height:22px}
+dialog .itemrow .tick{display:flex;align-items:center;justify-content:center;width:44px;height:44px;cursor:pointer}
 /* Checklist: the whole row ticks the item, and the tool links are full-size targets */
-.checklist li{align-items:center;padding:0}
-.checklist input{width:22px;height:22px;margin:0}
-.checklist label{padding:12px 0;cursor:pointer}
-.checklist .tool{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
+/* The label covers its tick box, so tapping anywhere on the row ticks it. */
+.checklist li{align-items:center;padding:0;position:relative}
+.checklist input{width:22px;height:22px;margin:0;position:absolute;left:0;top:11px}
+.checklist label{padding:12px 0 12px 32px;cursor:pointer;position:relative;z-index:1;min-height:44px;box-sizing:border-box}
+.checklist .tool{position:relative;z-index:2;display:inline-flex;align-items:center;min-height:44px;font-size:14px}
 .chart text.ml,.chart text.goal{font-size:12px}
 @media (max-width:700px){
   .toolbar .note:not(.blocked){display:none}
@@ -303,7 +305,7 @@ dialog .itemrow input[type=checkbox]{width:22px;min-height:22px;height:22px}
   .step .st{text-align:right}
   .step .bar{grid-column:2/-1;margin-top:2px}
   .checklist li{flex-wrap:wrap;column-gap:10px}
-  .checklist label{flex:1 1 calc(100% - 40px)}
+  .checklist label{flex:1 1 100%}
   .checklist .tool{margin-left:32px;margin-top:-10px}
   /* Is the change real? and capability: they fit without scrolling */
   #tStats{min-width:0}
@@ -1028,7 +1030,7 @@ function editPhase(i) {
     var r = { id: x.id || uid("i"), done: el("input", { type: "checkbox", "aria-label": "Done" }), text: inp("text", x.text, { "aria-label": "Item" }), tool: selectEl(TOOLS, x.tool || "", "Link to a tool") };
     r.done.checked = !!x.done;
     var rm = el("button", { class: "btn small", type: "button", text: "Remove" });
-    r.row = el("div", { class: "itemrow" }, [r.done, r.text, r.tool, rm]);
+    r.row = el("div", { class: "itemrow" }, [el("label", { class: "tick" }, [r.done]), r.text, r.tool, rm]);
     rm.addEventListener("click", function () { rows.splice(rows.indexOf(r), 1); r.row.remove(); });
     rows.push(r); list.appendChild(r.row);
   }
