@@ -52,4 +52,8 @@ npm test
 
 [What the tests check](docs/tests.md)
 
+## Licence
+
+Copyright © 2026 Richard Milburn. All rights reserved. You are welcome to use the tools on the live site. To copy, adapt, host or resell them, ask me first. Third-party libraries keep their own licences. See [LICENSE](LICENSE).
+
 Red X® and the Shainin System™ are trademarks of Shainin LLC, which has not made, approved or endorsed this project.
