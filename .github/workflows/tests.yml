@@ -31,7 +31,22 @@ jobs:
           BROWSERS: ${{ matrix.browser }}
           HOME: /root # Firefox will not start as root in a home folder owned by another user
 
-  # One result for the whole run: passes only if every browser passed.
+  # The server that lets Claude read a backup. Its build copies calculations out of the pages, so a page change can break it.
+  mcp-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: mcp-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+
+  # One result for the browser tests: passes only if every browser passed.
   browser-tests:
     needs: browser
     if: always()

@@ -1,0 +1,18 @@
+{
+  "manifest_version": "0.3",
+  "name": "sqcdp-data",
+  "display_name": "SQCDP data",
+  "version": "0.0.0",
+  "description": "Ask Claude about your SQCDP board, FMEA, changes and problem solving, from your latest backup file.",
+  "long_description": "Reads the newest file made with \"Back up everything\" on the SQCDP Production board and answers questions about it: open and overdue actions, OEE losses, safety, FMEA risks, Management of Change, fault tree, Red X, bowtie and DMAIC. It only reads, and it makes no network connections of its own.",
+  "author": { "name": "rmilburn1980", "url": "https://github.com/rmilburn1980/sqcdp-dashboard" },
+  "server": {
+    "type": "node",
+    "entry_point": "server.mjs",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/server.mjs"], "env": { "SQCDP_BACKUP": "${user_config.backup_folder}" } }
+  },
+  "user_config": {
+    "backup_folder": { "type": "directory", "title": "Backup folder", "description": "The folder your SQCDP backups are saved in. The newest one is used.", "required": true, "default": "${HOME}/Downloads" }
+  },
+  "compatibility": { "platforms": ["darwin", "win32", "linux"], "runtimes": { "node": ">=20.3" } }
+}

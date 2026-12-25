@@ -1,0 +1,24 @@
+{
+  "name": "sqcdp-mcp-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Read-only MCP server that lets Claude answer questions from a SQCDP \"Back up everything\" file.",
+  "type": "module",
+  "scripts": {
+    "extract": "node scripts/extract.mjs",
+    "build": "npm run extract && node scripts/bundle.mjs",
+    "pack": "npm run build && npx -y @anthropic-ai/mcpb@2.1.2 pack dist/extension dist/sqcdp-data.mcpb",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.3"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "acorn": "^8.19.2",
+    "acorn-walk": "^8.3.5",
+    "esbuild": "^0.28.2",
+    "zod": "^4.6.7"
+  }
+}
