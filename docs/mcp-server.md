@@ -19,7 +19,17 @@ Questions to try:
 3. Choose the folder your backups are saved in. It starts as Downloads.
 4. On the [Production board](https://rmilburn1980.github.io/sqcdp-dashboard/board.html), select "Back up everything", then "Save the backup".
 
-Then ask Claude a question. To bring it up to date, save a new backup: the newest one in the folder is always used.
+Then ask Claude a question. The newest backup in the folder is always used.
+
+## Keep it up to date by itself
+
+In Chrome or Edge on a computer, the board can save its own backups, so you do not have to:
+
+1. Make a folder for them, such as "SQCDP backups" inside Documents. Browsers do not let a page use the Downloads or Documents folder itself, only a folder inside one.
+2. On the Production board, select "Back up everything", then "Choose a folder" under Auto-save, pick that folder and allow the board to save changes.
+3. In Claude Desktop, open Settings, Extensions, SQCDP data, and set the backup folder to the same one.
+
+While the board is open, a backup is written a few seconds after anything changes on any page. If you change another page while the board is closed, it is saved the next time you open the board. When you come back the browser may ask for permission again: choose the option to allow it on every visit, or select "Resume auto-save".
 
 ## Set it up in Claude Code
 

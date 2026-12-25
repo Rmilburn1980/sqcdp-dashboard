@@ -448,6 +448,8 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
     <button class="btn" type="button" id="btnPrint">Print</button>
     <button class="btn" type="button" id="btnReset">Reset to example data</button>
     <span class="note" id="saveNote">Data is saved in this browser only.</span>
+    <span class="note" id="autoNote" role="status"></span>
+    <button class="btn" type="button" id="btnAuto" hidden></button>
   </div>
   <div id="backupNote" class="no-print" role="status"></div>
   <div id="banners"></div>
@@ -2807,7 +2809,107 @@ function backupReminder() {
     backupReminder(); $("#btnBackup").focus();
   } }));
 }
-function saveBackup(now) { download(JSON.stringify({ app: BACKUP, version: 1, saved: new Date().toISOString(), data: now.data }, null, 2), "sqcdp-backup-" + iso(new Date()) + ".json", "application/json"); }
+function backupText(now) { return JSON.stringify({ app: BACKUP, version: 1, saved: new Date().toISOString(), data: now.data }, null, 2); }
+function saveBackup(now) { download(backupText(now), "sqcdp-backup-" + iso(new Date()) + ".json", "application/json"); }
+
+/* ---------- auto-save the backup to a folder ----------
+   In browsers that let a page write to a folder (Chrome and Edge on a computer), the backup is written again a few seconds after
+   anything saved in this browser changes, on any page, while the board is open. One file a day, so a mistake today leaves yesterday's
+   file as it was; the last 14 are kept. Only files it named itself are ever replaced or removed. The folder is remembered in
+   IndexedDB, as localStorage cannot hold it. */
+var AUTO = { dir: null, state: "off", last: "", busy: false }, AUTO_EVERY = 3000, AUTO_KEEP = 14, AUTO_NAME = /^sqcdp-backup-\d{4}-\d{2}-\d{2}-auto\.json$/;
+function autoCan() { return typeof window.showDirectoryPicker === "function" && !!window.indexedDB; }
+/* Reads the remembered folder, or with an argument stores it (null forgets it). */
+function autoStore(dir) {
+  return new Promise(function (ok, no) {
+    var q = indexedDB.open("sqcdp_autosave", 1);
+    q.onupgradeneeded = function () { q.result.createObjectStore("folder"); };
+    q.onerror = function () { no(q.error); };
+    q.onsuccess = function () {
+      var db = q.result, t = db.transaction("folder", dir === undefined ? "readonly" : "readwrite"), o = t.objectStore("folder");
+      var g = dir === undefined ? o.get("dir") : dir ? o.put(dir, "dir") : o.delete("dir");
+      t.oncomplete = function () { db.close(); ok(g.result); };
+      t.onerror = t.onabort = function () { db.close(); no(t.error); };
+    };
+  });
+}
+function autoShow(state, text, button) {
+  AUTO.state = state; $("#autoNote").textContent = text;
+  var b = $("#btnAuto"); b.hidden = !button; b.textContent = button || "";
+}
+function autoTick() {
+  if (AUTO.state === "off" || AUTO.state === "paused" || AUTO.busy) return;
+  var day = iso(new Date()), raw = day;
+  try { SAVED.forEach(function (x) { raw += "\n" + localStorage.getItem(x[0]); }); } catch (e) { return; }
+  if (raw === AUTO.last) return;
+  var now = gatherAll(), dir = AUTO.dir;
+  /* Nothing saved, such as after the browser was cleared: today's file keeps what it has. */
+  if (!now.names.length) return;
+  AUTO.busy = true;
+  autoWrite(dir, "sqcdp-backup-" + day + "-auto.json", backupText(now)).then(function () {
+    if (AUTO.dir !== dir) return;
+    AUTO.last = raw;
+    setBackupLog({ last: day, mark: fingerprint(now.data) }); backupReminder();
+    autoShow("on", "Auto-saved to “" + dir.name + "” at " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + (now.bad.length ? ", without data that cannot be read: " + now.bad.join(", ") : "") + ".");
+  }, function (e) {
+    if (AUTO.dir !== dir) return;
+    if (e && e.name === "NotAllowedError") autoShow("paused", "Auto-save is paused: the browser needs your permission again.", "Resume auto-save");
+    else autoShow("error", "Auto-save could not write to “" + dir.name + "”. It will keep trying.", "Choose the folder again");
+  }).then(function () { AUTO.busy = false; });
+}
+async function autoWrite(dir, name, text) {
+  var f = await dir.getFileHandle(name, { create: true }), w = await f.createWritable();
+  await w.write(text); await w.close();
+  /* The backup is safe by now, so failing to tidy up is not an error. */
+  try {
+    var old = [];
+    for await (var n of dir.keys()) if (AUTO_NAME.test(n)) old.push(n);
+    old.sort(); old = old.slice(0, -AUTO_KEEP);
+    for (var i = 0; i < old.length; i++) await dir.removeEntry(old[i]);
+  } catch (e) {}
+}
+function autoStart(dir) { AUTO.dir = dir; AUTO.last = ""; autoShow("on", "Auto-save is on, to “" + dir.name + "”."); autoTick(); }
+function autoStop() { AUTO.dir = null; autoShow("off", ""); return autoStore(null).catch(function () {}); }
+/* Asks for a folder. Resolves to true if one was chosen. */
+function autoChoose() {
+  return window.showDirectoryPicker({ id: "sqcdp-backup", mode: "readwrite", startIn: "documents" }).then(function (dir) {
+    return autoStore(dir).then(function () { autoStart(dir); return true; });
+  }, function (e) { if (e && e.name === "AbortError") return false; throw e; });
+}
+function autoResume() {
+  return AUTO.dir.requestPermission({ mode: "readwrite" }).then(function (p) { if (p === "granted") autoStart(AUTO.dir); });
+}
+function autoLoad() {
+  if (!storageOK || !autoCan()) return;
+  autoStore().then(function (dir) {
+    if (!dir || AUTO.dir) return;
+    return dir.queryPermission({ mode: "readwrite" }).then(function (p) {
+      if (AUTO.dir) return;
+      if (p === "granted") autoStart(dir);
+      else { AUTO.dir = dir; autoShow("paused", "Auto-save is paused until you allow it again.", "Resume auto-save"); }
+    });
+  }).catch(function () {});
+  setInterval(autoTick, AUTO_EVERY);
+}
+/* The auto-save part of the backup dialog. */
+function autoPanel() {
+  var box = el("div", { id: "autoPanel" });
+  function draw(msg) {
+    box.textContent = "";
+    box.appendChild(el("h4", { text: "Auto-save" }));
+    if (!autoCan()) { box.appendChild(el("p", { class: "hint", text: "Saving to a folder by itself needs Chrome or Edge on a computer." })); return; }
+    var on = AUTO.state !== "off";
+    box.appendChild(el("p", { style: "margin:0 0 8px", text: on ? (AUTO.state === "paused" ? "Paused" : "On") + ". Folder: “" + AUTO.dir.name + "”." : "Choose a folder, and while this board is open a backup is written there a few seconds after anything changes on any page. One file a day, keeping the last " + AUTO_KEEP + "." }));
+    var row = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" });
+    function add(text, fn) { row.appendChild(el("button", { class: "btn small", type: "button", text: text, onclick: function () { fn().then(function () { draw(); var b = box.querySelector("button"); if (b) b.focus(); }, function () { draw("That did not work, so nothing was changed. Try another folder, such as a new one inside Documents."); }); } })); }
+    if (AUTO.state === "paused") add("Resume", autoResume);
+    add(on ? "Change folder" : "Choose a folder", autoChoose);
+    if (on) add("Turn off", autoStop);
+    box.appendChild(row);
+    if (msg) box.appendChild(el("p", { role: "alert", style: "color:var(--bad-ink);font-weight:600", text: msg }));
+  }
+  draw(); return box;
+}
 /* The entries of a backup file, or an error to show. */
 function readBackup(d) {
   if (!isBackup(d) || !d.data || typeof d.data !== "object") return { error: "That file is not a backup made with Back up everything, so nothing was changed." };
@@ -2846,6 +2948,7 @@ function openBackup(loaded) {
   if (now.bad.length) body.appendChild(el("p", {}, [statusEl("warn", "Cannot be read, so left out: " + now.bad.join(", "))]));
   if (dayOK(backupLog().last)) body.appendChild(el("p", { id: "lastBackup", text: "Last backup in this browser: " + fmtDate(backupLog().last) + "." }));
   body.appendChild(el("p", { class: "hint", text: "Keep the file somewhere safe, away from this device. It holds any names and photos you have added. Other tools in the portfolio are not included." }));
+  if (storageOK) body.appendChild(autoPanel());
   body.appendChild(out);
   function say(t) { out.textContent = ""; out.appendChild(el("p", { role: "alert", style: "color:var(--bad-ink);font-weight:600", text: t })); }
   function offer(d) {
@@ -2879,6 +2982,7 @@ function openBackup(loaded) {
   if (loaded) offer(loaded);
 }
 $("#btnBackup").addEventListener("click", function () { openBackup(); });
+$("#btnAuto").addEventListener("click", function () { (AUTO.state === "paused" ? autoResume() : autoChoose()).catch(function () {}); });
 $("#btnPrint").addEventListener("click", function () { window.print(); });
 $("#btnReset").addEventListener("click", function () {
   if (!confirm("Replace everything on this board with the example data? Export first if you want to keep your figures.")) return;
@@ -2899,6 +3003,7 @@ S = load();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
 startUp();
 backupReminder();
+autoLoad();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
 })();

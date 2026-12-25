@@ -113,6 +113,10 @@ test('which file is read, and what is said when it cannot be', async () => {
     put('notes.json', '{}');
     let r = (await c.call('sqcdp_overview')).data;
     assert.equal(r.pages.board.line, 'Newest');
+    // The board's auto-save, on the same day as a backup made by hand: the one written last is read.
+    put('sqcdp-backup-2026-12-01-auto.json', backup(board('Auto-saved')));
+    fs.utimesSync(path.join(d, 'sqcdp-backup-2026-12-01-auto.json'), new Date(), new Date(Date.now() + 5000));
+    assert.equal((await c.call('sqcdp_overview')).data.pages.board.line, 'Auto-saved');
     // A nearly empty board reports nothing recorded: not the example's figures, and not zeros.
     assert.equal(r.pages.board.oee_percent.latest, null); assert.equal(r.pages.board.days_since_last_accident, null); assert.equal(r.open_actions.open, 0);
     for (const section of Object.keys(view.BOARD)) assert.equal((await c.call('sqcdp_board', { section })).error, false, section);

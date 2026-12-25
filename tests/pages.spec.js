@@ -1882,6 +1882,86 @@ test.describe('board.html back up everything', () => {
     expect(errors).toEqual([]);
   });
 
+  /* The folder picker cannot be worked by a test, so it is given a folder in the browser's private storage, which behaves the same. */
+  const pickFolder = (page, name) => page.addInitScript((n) => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle(n, { create: true }); }, name);
+  const folder = (page, name) => page.evaluate(async (n) => {
+    const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n, { create: true });
+    /* A file can be swapped for its new version between being listed and being read: look again. */
+    for (let i = 0; ; i++) {
+      try { const out = {}; for await (const [k, h] of d.entries()) out[k] = await (await h.getFile()).text(); return out; }
+      catch (e) { if (!['NotFoundError', 'NotReadableError'].includes(e.name) || i === 20) throw e; await new Promise((r) => setTimeout(r, 50)); }
+    }
+  }, name);
+
+  test('auto-save writes a backup to a folder whenever something changes', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only Chrome and Edge can write to a folder');
+    test.slow();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.clock.setFixedTime(NOW);
+    /* The browser's private storage is only given to pages from a web address. */
+    await page.route('**/*', (r) => { const u = new URL(r.request().url()), f = path.join(ROOT, u.pathname); return u.host === 'localhost' && fs.existsSync(f) ? r.fulfill({ path: f }) : r.abort(); });
+    await pickFolder(page, 'My backups');
+    await page.goto('http://localhost/board.html');
+    const note = page.locator('#autoNote'), files = async () => Object.keys(await folder(page, 'My backups')).sort();
+    const today = async () => JSON.parse((await folder(page, 'My backups'))['sqcdp-backup-2026-12-01-auto.json'] || 'null');
+    await expect(note).toBeEmpty();
+    /* Files already there: 14 older auto-saves, and two it must never touch. */
+    await page.evaluate(async () => {
+      const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('My backups', { create: true });
+      for (const n of [...Array(14).keys()].map((i) => `sqcdp-backup-2026-11-${10 + i}-auto.json`).concat('sqcdp-backup-2020-01-01.json', 'notes.txt')) { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write('old'); await w.close(); }
+    });
+    await put(page, { sqcdp_board_v1: small('One') });
+    await page.reload();
+    await page.click('#btnBackup');
+    await page.locator('#autoPanel').getByRole('button', { name: 'Choose a folder' }).click();
+    await expect(page.locator('#autoPanel')).toContainText('On. Folder: “My backups”');
+    await expect(note).toContainText('Auto-saved to “My backups” at');
+    expect((await today()).data.sqcdp_board_v1.meta.title).toBe('One');
+    const now = await files();
+    expect(now).toHaveLength(16);
+    expect(now).toEqual(expect.arrayContaining(['sqcdp-backup-2020-01-01.json', 'notes.txt', 'sqcdp-backup-2026-11-11-auto.json']));
+    expect(now).not.toContain('sqcdp-backup-2026-11-10-auto.json');
+    expect((await all(page)).sqcdp_backup_v1).toContain('"last":"2026-12-01"');
+    /* It carries on after a reload, and picks up a change made by another page. */
+    await page.reload();
+    await page.evaluate(() => localStorage.setItem('sqcdp_fmea_v1', JSON.stringify({ meta: { title: 'F' }, rows: [] })));
+    await expect.poll(async () => Object.keys((await today()).data).sort(), { timeout: 10000 }).toEqual(['sqcdp_board_v1', 'sqcdp_fmea_v1']);
+    /* Clearing the browser does not empty today's file. */
+    await put(page, {});
+    await page.waitForTimeout(3500);
+    expect(Object.keys((await today()).data)).toHaveLength(2);
+    /* When the browser wants permission again it says so, writes nothing, and one click resumes it. */
+    await page.addInitScript(() => { FileSystemHandle.prototype.queryPermission = async () => 'prompt'; FileSystemHandle.prototype.requestPermission = async () => 'granted'; });
+    await put(page, { sqcdp_board_v1: small('Two') });
+    await page.reload();
+    await expect(note).toContainText('Auto-save is paused');
+    await page.waitForTimeout(3500);
+    expect((await today()).data.sqcdp_board_v1.meta.title).toBe('One');
+    await page.getByRole('button', { name: 'Resume auto-save' }).click();
+    await expect.poll(async () => (await today()).data.sqcdp_board_v1.meta.title).toBe('Two');
+    await expect(page.locator('#btnAuto')).toBeHidden();
+    /* Turned off, it stays off. */
+    await page.click('#btnBackup');
+    await page.locator('#autoPanel').getByRole('button', { name: 'Turn off' }).click();
+    await expect(page.locator('#autoPanel').getByRole('button', { name: 'Choose a folder' })).toBeFocused();
+    await page.reload();
+    await put(page, { sqcdp_board_v1: small('Three') });
+    await page.waitForTimeout(3500);
+    expect((await today()).data.sqcdp_board_v1.meta.title).toBe('Two');
+    await expect(note).toBeEmpty();
+    expect(errors).toEqual([]);
+  });
+
+  test('without a browser that can write to a folder, the dialog says so', async ({ page }) => {
+    await page.addInitScript(() => { delete window.showDirectoryPicker; });
+    const errors = await open(page, 'board');
+    await page.click('#btnBackup');
+    await expect(page.locator('#autoPanel')).toContainText('needs Chrome or Edge');
+    await expect(page.locator('#autoPanel button')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test('a file that is not a good backup changes nothing', async ({ page }) => {
     await open(page, 'board');
     await put(page, { sqcdp_board_v1: small('Now') });
