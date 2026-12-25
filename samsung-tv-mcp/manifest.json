@@ -1,0 +1,38 @@
+{
+  "manifest_version": "0.3",
+  "name": "samsung-tv",
+  "display_name": "Samsung TV",
+  "version": "1.0.0",
+  "description": "Control a Samsung smart TV on your home network: power, volume, apps, inputs and remote buttons.",
+  "author": { "name": "rmilburn1980" },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.cjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.cjs"],
+      "env": {
+        "SAMSUNG_TV_IP": "${user_config.tv_ip}",
+        "SAMSUNG_TV_MAC": "${user_config.tv_mac}"
+      }
+    }
+  },
+  "tools_generated": true,
+  "user_config": {
+    "tv_ip": {
+      "type": "string",
+      "title": "TV IP address",
+      "description": "Leave blank to find the TV automatically. Fill in if you have more than one Samsung TV or it can't be found.",
+      "required": false,
+      "default": ""
+    },
+    "tv_mac": {
+      "type": "string",
+      "title": "TV MAC address",
+      "description": "Leave blank unless the TV is wired and won't turn on.",
+      "required": false,
+      "default": ""
+    }
+  },
+  "compatibility": { "platforms": ["darwin", "win32", "linux"], "runtimes": { "node": ">=20.3" } }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "samsung-tv-mcp-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MCP server that lets Claude control a Samsung smart TV on your home network",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "build": "esbuild src/index.js --bundle --platform=node --target=node20 --format=cjs --outfile=build/extension/server/index.cjs && node -e \"fs.copyFileSync('manifest.json','build/extension/manifest.json')\"",
+    "pack": "npm run build && mcpb pack build/extension build/samsung-tv.mcpb"
+  },
+  "engines": {
+    "node": ">=20.3"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "ws": "^8.23.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "esbuild": "^0.28.2"
+  }
+}
