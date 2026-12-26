@@ -74,6 +74,10 @@ header h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 800; lett
 #backupNote > :first-child { flex: 1 1 260px; }
 #backupNote > :first-child > * { flex: none; }
 .banner { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+.feedbar { border: 1px dashed var(--brand); border-radius: 8px; background: var(--surface); padding: 10px 12px; margin-bottom: 12px; font-size: 14px; }
+.feedbar p { margin: 0 0 4px; } .feedbar p:last-child { margin: 0; } .feedbar a { display: inline-block; padding: 11px 0; }
+.fed { flex: none; font-size: 12px; color: var(--brand); border: 1px dashed var(--brand); border-radius: 8px; padding: 3px 8px; }
+.embed .hubbar, .embed .about, .embed .related, .embed .skip, .embed header .meta:not(#meta) { display: none; }
 
 /* Summary letters */
 .letters { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
@@ -610,7 +614,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
           <h3>Route to a site rollout</h3>
           <ol>
             <li><b>Shared data.</b> Move storage to SharePoint or a small database so the team leader's laptop and the shop-floor screen show the same board, with nothing lost when a browser is cleared.</li>
-            <li><b>Feeds from existing systems.</b> Pull output, OEE and downtime from MES or ERP, and cost from finance, so nobody retypes figures that already exist. Each feed has a named owner who checks automated figures before they reach the board. Any tool that reads or summarises the figures, AI included, supports the meeting but does not make safety decisions or sign anything off. This is <a href="index.html#rm-4d-h">Diligence in the 4D framework</a>.</li>
+            <li><b>Feeds from existing systems.</b> Pull output, OEE and downtime from MES or ERP, and cost from finance, so nobody retypes figures that already exist (the <a href="line.html">simulated line</a> shows how that looks). Each feed has a named owner who checks automated figures before they reach the board. Any tool that reads or summarises the figures, AI included, supports the meeting but does not make safety decisions or sign anything off. This is <a href="index.html#rm-4d-h">Diligence in the 4D framework</a>.</li>
             <li><b>Several lines and a site roll-up.</b> One board per line feeding an area and site view, to support tiered daily meetings.</li>
             <li><b>Sign-in and audit trail.</b> Record who changed what and when; link the safety cross to the site's incident reporting system rather than replacing it.</li>
             <li><b>Data protection.</b> Keep skill matrix names and kaizen photos on company-controlled storage under the site's data protection rules.</li>
@@ -646,6 +650,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
         <li class=""><a href="dmaic.html" style="color:var(--pc)">DMAIC project</a><br>Run a bigger improvement through Define, Measure, Analyse, Improve and Control, with tollgates and a before-and-after test.</li>
         <li class=""><a href="bowtie.html" style="color:var(--pc)">Bowtie</a><br>Every barrier around one serious hazard on one picture, with the weak paths flagged.</li>
         <li class=""><a href="moc.html" style="color:var(--pc)">Management of Change</a><br>Change control for a new machine, material, method, supplier or shift pattern, from request to close-out.</li>
+        <li class="p-d"><a href="line.html" style="color:var(--pc)">Simulated line feed</a><br>A demo of this board filled in by a live feed, from a made-up line you can stop, slow and fix.</li>
         <li class=""><a href="tool-guide.html" style="color:var(--pc)">Which tool should I use?</a><br>Two quick questions to choose between the Pareto, fishbone, 5 Whys, 8D and the tool pages.</li>
         <li class=""><a href="./" style="color:var(--pc)">SQCDP interview evidence dashboard</a><br>The results I led, organised on the same five measures.</li>
     </ul>
@@ -667,7 +672,10 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 <script>
 (function () {
 "use strict";
-var KEY = "sqcdp_board_v1";
+/* board.html?feed=demo shows the simulated line's figures (line.html). It keeps its own copy of the board and never
+   reads or changes the saved board, or the data of the other pages. */
+var DEMO = /[?&]feed=demo(&|$)/.test(location.search), EMBED = DEMO && window.parent !== window, FEED = null, FEED_KEY = "sqcdp_line_demo_feed";
+var KEY = DEMO ? "sqcdp_board_demo_v1" : "sqcdp_board_v1";
 
 /* ---------- helpers ---------- */
 function $(s, r) { return (r || document).querySelector(s); }
@@ -1135,7 +1143,7 @@ function renderLossTree(days) {
     s5.push(LOSSES[rank].fix + " ");
     s5.push(el("button", { class: "btn small", type: "button", text: "Start a fishbone: " + clip(rankRow.reason, 28), onclick: function () {
       var r = rankRow, L = LOSSES[rank];
-      editRCA(-1, { problem: r.reason + " (" + L.name + ", " + FACTORS[L.f].name.toLowerCase() + " loss): " + num(r.mins) + " min" + (r.stops !== undefined && r.stops !== "" ? " over " + num(r.stops) + (num(r.stops) === 1 ? " stop" : " stops") : "") + " in the period", pillar: "D",
+      editRCA(-1, { problem: r.reason + " (" + L.name + ", " + FACTORS[L.f].name.toLowerCase() + " loss): " + num(r.mins) + " min" + (r.stops !== undefined && r.stops !== "" ? " over " + num(r.stops) + (num(r.stops) === 1 ? " stop" : " stops") : "") + " in the period" + (FEED ? ". " + (r.note ? r.note + " " : "") + "Source: simulated line feed, " + fmtShort(FEED.date) + ", " + FEED.time + "." : ""), pillar: "D",
         causes: [{ cat: "machine", text: "", likely: "" }] });
     } }));
   } else s5.push("Then check the same figures, on the same definitions, show the loss stays removed.");
@@ -1348,6 +1356,7 @@ function skillCoverage() {
 
 /* ---------- render ---------- */
 function render() {
+  overlayFeed();
   var M = S.meta, days = S.days.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }), last = days[days.length - 1] || {};
   document.title = M.title || "SQCDP Production Board";
   $("header h1").textContent = M.title || "SQCDP Production Board";
@@ -2262,9 +2271,11 @@ $("#rcaDel").addEventListener("click", function () {
 
 /* ---------- send a row to the process FMEA ----------
    Rows wait in this browser's storage until the FMEA page is opened and they are added there. */
-var HANDOFF = "sqcdp_handoff_v1";
+var HANDOFF = "sqcdp_handoff_v1" + (DEMO ? "_demo" : "");
 function handoffQueue() { try { var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
+function demoOnly() { banner("This demo board does not send anything to the other pages, so no simulated data ends up in your own records. Your own board can.", [["Dismiss", function (b) { b.remove(); }]]); }
 function sendToFmea(title, hint, pre, from, source, onSent) {
+  if (DEMO) return demoOnly();
   var I = {}, f = el("div", { class: "fields" });
   [["step", "Process step"], ["func", "Function or requirement"], ["mode", "Failure mode"], ["effect", "Effect of the failure"], ["cause", "Cause"], ["prev", "Current prevention control"], ["det", "Current detection control"], ["action", "Recommended action"], ["owner", "Action owner"]].forEach(function (x) {
     I[x[0]] = inp("text", pre[x[0]] || ""); f.appendChild(el("label", { class: "f wide" }, [x[1], I[x[0]]]));
@@ -2294,7 +2305,7 @@ function send8dToFmea(r) {
 /* ---------- change requests ----------
    A request waits in the same queue until the Management of Change page adds it to its register. The register is only read
    here, to show the change raised from an AI initiative; it is found by the initiative's id. */
-var MOC_KEY = "sqcdp_moc_v1";
+var MOC_KEY = "sqcdp_moc_v1" + (DEMO ? "_demo" : "");
 function mocLinks(id) {
   var d = null, list = [];
   try { d = JSON.parse(localStorage.getItem(MOC_KEY)); } catch (e) {}
@@ -2308,6 +2319,7 @@ function mocLinks(id) {
 var MOC_TYPES = ["Process", "Equipment", "Material/supplier", "Product/design", "Software/controls", "People/organisation", "Facility"];
 /* pre: the starting text; ref: the id of the record it comes from; source: how the register names that record. */
 function raiseMoc(pre, ref, source, hint, onSent) {
+  if (DEMO) return demoOnly();
   var I = {}, f = el("div", { class: "fields" });
   I.title = inp("text", pre.title); f.appendChild(el("label", { class: "f wide" }, ["Title", I.title]));
   I.desc = el("textarea", { rows: "4" }); I.desc.value = pre.desc || ""; f.appendChild(el("label", { class: "f wide" }, ["What is changing", I.desc]));
@@ -2793,6 +2805,7 @@ function fingerprint(data) {
 }
 function markBackup(day) { setBackupLog({ last: day, mark: fingerprint(gatherAll().data) }); backupReminder(); }
 function backupReminder() {
+  if (DEMO) return;
   var box = $("#backupNote"); box.textContent = "";
   if (!storageOK) return;
   var now = gatherAll(); if (fingerprint(now.data) === fingerprint({})) return;
@@ -2894,11 +2907,86 @@ window.addEventListener("storage", function (e) {
   b.id = "tabWarn";
 });
 
+/* ---------- simulated line feed (demo mode only) ----------
+   line.html sends its figures by message when the board is inside that page, or through storage when the board is in its own tab.
+   Only Quality and Delivery figures are taken. They are laid over the board each time it is drawn, so Undo and edits cannot leave an old one showing. */
+var FED = { days: 1, downtime: 1 }, feedWaiting = null, busyUntil = 0, pointerDown = false;
+function readFeed(d) {
+  if (typeof d === "string") { try { d = JSON.parse(d); } catch (e) { return null; } }
+  if (!d || typeof d !== "object" || d.app !== "sqcdp-line-demo" || !dayOK(d.date) || !Array.isArray(d.days) || !Array.isArray(d.downtime)) return null;
+  var days = d.days.filter(function (x) { return x && dayOK(x.date); }).slice(-8).map(function (x) {
+    var o = { date: x.date }; ["actual", "target", "avail", "perf", "qual", "otd", "fpy"].forEach(function (k) { o[k] = Math.max(0, num(x[k])); }); return o;
+  });
+  if (!days.length) return null;
+  return { run: clip(d.run, 40), date: d.date, time: clip(d.time, 5), running: d.running === true, shift: clip(d.shift, 10), days: days,
+    downtime: d.downtime.filter(Boolean).slice(0, 12).map(function (x) { return { code: clip(x.code, 6), reason: clip(x.reason, 60), mins: Math.max(0, Math.round(num(x.mins))), stops: Math.max(0, Math.round(num(x.stops))), loss: LOSSES[x.loss] ? x.loss : "", note: clip(x.note, 200) }; }) };
+}
+function demoBoard() { var d = example(); d.meta.line = "Simulated line"; d.rca = { sel: 0, items: [] }; return d; }
+function overlayFeed() {
+  if (!FEED) return;
+  S.days = clone(FEED.days); S.downtime = clone(FEED.downtime); S.meta.date = FEED.date; S.meta.shift = FEED.shift;
+}
+function feedNote() {
+  var when = FEED ? fmtShort(FEED.date) + ", " + FEED.time : "";
+  $("#feedNote").textContent = FEED ? (FEED.running ? "Line running" : "Line paused") + ". Feed last updated " + when + " (line time)." : "Waiting for the line. Open the simulated line page to start the feed; until then every figure here is example data.";
+  Array.prototype.forEach.call(document.querySelectorAll(".fed"), function (n) { n.textContent = FEED ? "From the feed · " + when : "Example data"; });
+}
+/* Where the keyboard focus is, as a path of child positions, so it can be put back after the board is redrawn. */
+function focusPath() {
+  var n = document.activeElement, main = $("#board"), path = [];
+  if (!n || n === main || !main.contains(n)) return null;
+  for (var x = n; x !== main; x = x.parentNode) path.unshift(Array.prototype.indexOf.call(x.parentNode.children, x));
+  return { node: n, path: path };
+}
+function takeFeed(f) {
+  if (!f) return;
+  if (pointerDown || Date.now() < busyUntil || dlg.open) { feedWaiting = f; return; }   // do not redraw under a click, an open list or a dialog
+  feedWaiting = null;
+  if (S.run !== f.run) { S = demoBoard(); S.run = f.run; UNDO = []; }
+  FEED = f;
+  var at = focusPath(); render(); LAST = snapshot(); syncUndo(); feedNote();
+  if (at && !document.contains(at.node)) {
+    var n = $("#board"); at.path.forEach(function (i) { n = n && n.children[i]; });
+    if (n && n.tagName === at.node.tagName && n.focus) n.focus({ preventScroll: true });
+  }
+}
+function startDemo() {
+  document.body.classList.toggle("embed", EMBED);
+  $("header .kicker").textContent = "Demo board · Simulated line feed";
+  ["#btnExport", "label[for=fileImport]", "#btnBackup", "#btnReset", "#saveNote"].forEach(function (x) { $(x).hidden = true; $(x).style.display = "none"; });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"), function (b) { if (FED[b.getAttribute("data-edit")]) b.parentNode.replaceChild(el("span", { class: "fed" }), b); });
+  $("#banners").parentNode.insertBefore(el("section", { class: "feedbar", "aria-label": "Simulated line feed" }, [
+    el("p", null, [el("b", { text: "Simulated. " }), "Quality and Delivery come from the simulated line. Safety, Cost and People are example data. Your own board is separate and is not changed."]),
+    el("p", { id: "feedNote" }),
+    EMBED ? null : el("p", null, [el("a", { href: "line.html", text: "Open the simulated line" }), " · ", el("a", { href: "board.html", text: "Go to your own board" })])
+  ]), $("#banners"));
+  var up = function () { pointerDown = false; };
+  document.addEventListener("pointerdown", function (e) { pointerDown = true; if (e.target.tagName === "SELECT") busyUntil = Date.now() + 5000; }, true);
+  document.addEventListener("keydown", function (e) { if (e.target.tagName === "SELECT") busyUntil = Date.now() + 5000; }, true);
+  ["pointerup", "pointercancel"].forEach(function (t) { document.addEventListener(t, up, true); });
+  setInterval(function () { if (feedWaiting) takeFeed(feedWaiting); }, 300);
+  if (EMBED) {
+    // Links to other pages open in the whole window, not inside the frame.
+    document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a[href]"); if (a && a.getAttribute("href").charAt(0) !== "#") a.target = "_top"; }, true);
+    window.addEventListener("message", function (e) {
+      if (e.source !== window.parent || (location.protocol !== "file:" && e.origin !== location.origin)) return;
+      takeFeed(readFeed(e.data));
+    });
+    window.parent.postMessage("sqcdp-board-ready", location.protocol === "file:" ? "*" : location.origin);
+  } else {
+    window.addEventListener("storage", function (e) { if (e.key === FEED_KEY && e.newValue) takeFeed(readFeed(e.newValue)); });
+    var raw = null; try { raw = localStorage.getItem(FEED_KEY); } catch (e) {}
+    takeFeed(readFeed(raw));
+  }
+  feedNote();
+}
+
 /* ---------- start ---------- */
 S = load();
+if (DEMO && !S.run) S = demoBoard();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
 startUp();
-backupReminder();
+if (DEMO) startDemo(); else backupReminder();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
 })();

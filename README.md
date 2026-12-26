@@ -20,6 +20,8 @@ The project also has a working production board and a set of problem-solving and
 | [Bowtie](https://rmilburn1980.github.io/sqcdp-dashboard/bowtie.html) | Showing the barriers before and after one serious event, and which are weak | [Guide](docs/bowtie.md) |
 | [DMAIC project](https://rmilburn1980.github.io/sqcdp-dashboard/dmaic.html) | Running an improvement project through its five phases, with capability and before-and-after checks | [Guide](docs/dmaic.md) |
 
+To see the board filled in by a live feed, open the [simulated line](https://rmilburn1980.github.io/sqcdp-dashboard/line.html): stop it, slow it down or fix it and watch the board react. The figures are made up, and it does not change your own board. ([Guide](docs/line.md))
+
 Not sure where to start? [Which tool should I use?](https://rmilburn1980.github.io/sqcdp-dashboard/tool-guide.html) asks two quick questions and suggests one. There is also a [live demo](https://rmilburn1980.github.io/sqcdp-dashboard/tool-demo.html) and a [guide to how it works](docs/tool-guide.md).
 
 The tools are prototypes for one person in one browser, with no sign-in or shared access. They support a site's own procedures and do not replace them. The examples they open with are illustrative. The board's guide covers [its limits and the route to a site rollout](docs/board.md#prototype-and-route-to-a-site-rollout).
