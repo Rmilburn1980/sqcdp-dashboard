@@ -4,7 +4,7 @@
 
 [![SQCDP production board with status summary, safety cross, monthly accidents and near misses, trend charts and the OEE loss tree](board-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
 
-[`board.html`](../board.html) is a daily SQCDP production board for a line: a status summary for Safety, Quality, Cost, Delivery and People, then a safety cross, first pass yield, cost against budget, throughput, on-time delivery, OEE (availability × performance × quality), an OEE loss tree, a downtime Pareto, a skill matrix, suggestions and a kaizen before-and-after.
+[`board.html`](../board.html) is a daily SQCDP production board for a line: a status summary for Safety, Quality, Cost, Delivery and People, then a safety cross, first pass yield, cost against budget, throughput, on-time delivery, OEE (availability × performance × quality), an OEE loss tree, a downtime Pareto, a skill matrix, suggestions (an open one can be sent to the [5S audit](5s.md) as an action) and a kaizen before-and-after.
 
 The panels follow the same order, S to P, and each tile in the status summary links to its panels. A tile leads with the figure that sets its status: Delivery shows on-time delivery, throughput or OEE, whichever is furthest from its target.
 

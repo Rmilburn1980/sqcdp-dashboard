@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Which problem-solving tool? Live demo</title>
-<meta name="description" content="A live demo of the Which tool should I use? guide: fourteen example problems from one production line, each matched to a problem-solving tool in two questions, with a sketch of each tool and a map of all nineteen answers.">
+<meta name="description" content="A live demo of the Which tool should I use? guide: fourteen example problems from one production line, each matched to a problem-solving tool in two questions, with a sketch of each tool and a map of all twenty answers.">
 <link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
 <meta property="og:title" content="Which problem-solving tool? A live demo">
 <meta property="og:description" content="Fourteen problems from one production line, each matched to a tool in two questions: Pareto, fishbone, 5 Whys, 8D, Red X, SPC, FMEA, fault tree, bowtie, SMED, DMAIC and more.">
@@ -139,7 +139,7 @@ footer.band{color:var(--ink2);font-size:14px;padding-top:0}
 
 <section class="band map" aria-labelledby="mh">
   <div class="wrap">
-    <h2 id="mh">All nineteen answers</h2>
+    <h2 id="mh">All twenty answers</h2>
     <p class="lede">The first question picks a column; the second picks a tool in it. Select any tool to see its case.</p>
     <div class="cols" id="cols"></div>
   </div>
@@ -166,7 +166,7 @@ const Q1 = [
 const Q2 = {
   cause: ['2. What is the problem like?', [['simple', 'Simple, one clear chain'], ['many', 'Many possible causes'], ['serious', 'Serious or customer-facing'], ['stubborn', 'Stubborn variation'], ['incident', 'An accident or near miss'], ['shift', 'A measure has moved']]],
   prevent: ['2. What do you want to protect against?', [['steps', 'Any step of a process failing'], ['combine', 'One failure, several routes'], ['hazard', 'One major hazard'], ['register', 'The risks of a task or area']]],
-  improve: ['2. What do you want to improve?', [['yield', 'Yield, scrap or quality'], ['changeover', 'Changeover time'], ['bottleneck', 'Output held back by one step'], ['balance', 'Uneven work between stations'], ['waste', 'Waste in one job'], ['flow', 'A whole process, end to end']]]
+  improve: ['2. What do you want to improve?', [['yield', 'Yield, scrap or quality'], ['changeover', 'Changeover time'], ['bottleneck', 'Output held back by one step'], ['balance', 'Uneven work between stations'], ['waste', 'Waste in one job'], ['flow', 'A whole process, end to end'], ['tidy', 'An untidy or disorganised area']]]
 };
 // tool: [name, q1, q2, url, why, works well with]
 const T = {
@@ -188,6 +188,7 @@ const T = {
   balance: ['Line balancing', 'improve', 'balance', P + 'line-balancing.html', 'A yamazumi chart shows each station against takt, so work can move from the overloaded stations to the ones that wait.', 'Time the work first with Cycle Time and Waste.'],
   waste: ['Cycle time and waste', 'improve', 'waste', P + 'cycle-time-waste-tool.html', 'Times each step and splits value-added work from the eight wastes.', 'Set the better method as standard work.'],
   moc: ['Management of Change', 'change', '', S + 'moc.html', 'Takes a change from request to close-out, so the impact, the approvals and the pre-start actions are not skipped.', 'A high-risk change sends a row to the process FMEA.'],
+  fives: ['5S audit', 'improve', 'tidy', S + '5s.html', 'Scores the area on each of the five S\'s, so the team can see which one is holding it back and whether the last tidy-up has held.', 'Write the new method on a Standard Work Sheet.'],
   flow: ['SIPOC and value stream map', 'improve', 'flow', P + 'sipoc-vsm-tool.html', 'Shows where lead time is lost across the whole process, mostly waiting between steps.', 'Take the slowest step to the TOC simulator.']
 };
 // case: [place, title, story, facts, tool, reason 1, reason 2]
@@ -233,6 +234,8 @@ const M = {
   balance: () => [[60, 30], [80, 20], [40, 30], [70, 24], [96, 44]].map(([a, b], i) => box(30 + i * 56, 150 - a - b, 40, a, i === 4 ? 'r' : 'g') + box(30 + i * 56, 150 - b, 40, b, 'a')).join('') + ln(20, 150 - 118, 300, 150 - 118, 'as', 2) + '<text x="24" y="26">takt</text>',
   waste: () => [[60, 'a'], [44, 'g'], [30, 'r'], [52, 'g'], [26, 'r'], [40, 'a'], [28, 'g']].reduce((o, [w, c]) => { o.s += box(o.x, 60, w - 2, 40, c); o.x += w; return o; }, { x: 20, s: '' }).s + '<text x="24" y="50">value added</text><text x="110" y="124">waiting, walking, rework</text>',
   moc: () => [0, 1, 2, 3, 4, 5].map(i => box(8 + i * 52, 52, 46, 40, i === 4 ? 'r' : i < 4 ? 'a' : 'g', i + 1) + (i < 5 ? ln(54 + i * 52, 72, 60 + i * 52, 72, 'as', 2) : '')).join('') + '<text x="190" y="116" text-anchor="middle">blocked</text><text x="160" y="150" text-anchor="middle">six stages, from raised to closed</text>',
+  fives: () => { const p = (r) => r.map((v, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return `${(160 + Math.cos(a) * v).toFixed(1)},${(92 + Math.sin(a) * v).toFixed(1)}`; }).join(' ');
+    return [70, 47, 23].map(v => `<polygon points="${p([v, v, v, v, v])}" fill="none" class="gs" stroke-width="1.5"/>`).join('') + `<polygon points="${p([53, 46, 28, 46, 42])}" fill="none" class="as" stroke-width="3"/>` + '<text x="160" y="14" text-anchor="middle">Sort</text><text x="234" y="72">Set in order</text><text x="208" y="164">Shine</text><text x="112" y="164" text-anchor="end">Standardise</text><text x="86" y="72" text-anchor="end">Sustain</text>'; },
   flow: () => [0, 1, 2, 3].map(i => box(14 + i * 80, 30, 56, 34, 'g', 'step') + (i < 3 ? `<path d="M${76 + i * 80} 70 l9 -16 l9 16z" class="r"/>` : '')).join('') + '<polyline points="14,120 70,120 70,140 94,140 94,120 150,120 150,140 174,140 174,120 230,120 230,140 254,140 254,120 310,120" fill="none" class="as" stroke-width="2"/><text x="160" y="164" text-anchor="middle">waiting between steps</text>'
 };
 

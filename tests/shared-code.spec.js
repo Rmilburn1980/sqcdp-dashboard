@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const PAGES = ['board', 'fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc'];
+const PAGES = ['board', 'fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc', '5s'];
 const SRC = Object.fromEntries(PAGES.map((p) => [p, fs.readFileSync(path.join(ROOT, `${p}.html`), 'utf8')]));
 
 // Helpers every page shares. Page-specific functions (example, load, render, ...) are left out.
