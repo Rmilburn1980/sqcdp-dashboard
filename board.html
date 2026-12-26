@@ -311,12 +311,18 @@ dialog .wide { grid-column: 1 / -1; }
 .k-sum { margin: 0 0 10px; font-size: 14px; }
 .steps.k-steps { grid-template-columns: repeat(3, minmax(0,1fr)); }
 .steps.k-steps[hidden] { display: none; }
+.k-past { margin: 16px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--label); }
+dialog .k-sum { margin-top: 12px; }
 .pdca { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 3px; }
 .pdca i { font-style: normal; font-size: 12px; text-align: center; padding: 3px 0; border: 1px solid var(--line); border-radius: 4px; color: var(--ink-2); }
 .pdca i.past { border-color: var(--good); }
 .pdca i.at { border-color: var(--brand); color: var(--ink); font-weight: 700; background: color-mix(in srgb, var(--brand) 18%, transparent); }
 @media (max-width: 1000px) { .k-row { grid-template-columns: minmax(0,1fr); } }
-@media (max-width: 640px) { .steps.k-steps { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 640px) {
+  .steps.k-steps { grid-template-columns: minmax(0,1fr); }
+  /* The improvement and who changed it are under View. */
+  #tPast th:nth-child(2), #tPast td:nth-child(2), #tPast th:nth-child(3), #tPast td:nth-child(3) { display: none; }
+}
 @media (max-width: 520px) { .fish-list { grid-template-columns: 1fr; } }
 
 /* Tooltip */
@@ -557,12 +563,14 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
       </section>
 
       <section class="card span-12 p-p" aria-labelledby="h-kaizen">
-        <div class="head"><h2 id="h-kaizen"><span class="tag">P</span>Kaizen in six steps</h2><button class="btn small" type="button" data-edit="kaizen">Edit</button></div>
+        <div class="head"><h2 id="h-kaizen"><span class="tag">P</span>Kaizen in six steps</h2><div class="acts"><button class="btn small" type="button" id="kFile">File it and start the next</button><button class="btn small" type="button" data-edit="kaizen">Edit</button></div></div>
         <p class="desc" id="kTitle"></p>
         <div class="k-row">
           <div><p class="k-sum" id="kSum"></p><ol class="steps k-steps" id="kSteps" aria-label="Kaizen steps"></ol></div>
           <div><div class="kaizen" id="kaizen"></div><p style="margin:8px 0 0;font-size: 14px" id="kText"></p></div>
         </div>
+        <h3 class="k-past" id="kPastH">Past kaizens</h3>
+        <div class="scroll-x"><table class="data" id="tPast" aria-labelledby="kPastH"></table></div>
       </section>
 
       <!-- PROBLEM SOLVING -->
@@ -781,6 +789,17 @@ function example() {
         { status: "doing", owner: "Team leader", due: "2026-12-04", notes: "Photo of the standard is on show; the work instruction still needs updating." },
         { status: "todo", owner: "Team leader", due: "2026-12-28", notes: "" }
       ] },
+    pastKaizens: [
+      { id: "kz-example", filed: "2026-10-30", title: "Label rolls kept at the point of use", before: "Rolls fetched from the stores each time", after: "Two-bin rack beside station 5", improvement: "No walk to the stores at a label change.", by: "Op C", date: "2026-10-12", beforeImg: "", afterImg: "",
+        steps: [
+          { status: "done", owner: "Op C", due: "", notes: "The line waits while labels are fetched." },
+          { status: "done", owner: "Op C", due: "", notes: "Followed the walk to the stores and back." },
+          { status: "done", owner: "Team", due: "", notes: "Rack at the station, or a delivery each shift. Chose the rack." },
+          { status: "done", owner: "Op C", due: "", notes: "Tried with one label size, then all of them.", pdca: "act" },
+          { status: "done", owner: "Team leader", due: "", notes: "Refill added to the start-of-shift checks." },
+          { status: "done", owner: "Team leader", due: "", notes: "Still in use two weeks on. Next: tape rolls." }
+        ] }
+    ],
     rca: { sel: 0, items: [
       { id: "rca-press", problem: "Press at station 3 keeps stopping: 46 min of mechanical downtime this week, top of the breakdown Pareto", pillar: "C", owner: "Team leader", raised: "2026-11-27", status: "progress",
         causes: [
@@ -857,8 +876,8 @@ function banner(text, buttons) {
   (buttons || []).forEach(function (x) { row.appendChild(el("button", { class: "btn small", type: "button", text: x[0], onclick: function () { x[1](b); } })); });
   b.appendChild(row); $("#banners").appendChild(b); return b;
 }
-/* Fills in the parts a saved or imported board does not have. The register of AI tools starts empty, as the example's are not this line's. */
-function fillBoard(d) { return Object.assign(example(), { ai: { items: [] } }, d); }
+/* Fills in the parts a saved or imported board does not have. The register of AI tools and the list of past kaizens start empty, as the example's are not this line's. */
+function fillBoard(d) { return Object.assign(example(), { ai: { items: [] }, pastKaizens: [] }, d); }
 function load() {
   var raw = null;
   try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
@@ -1466,6 +1485,7 @@ function render() {
   renderSkills();
   renderSuggestions();
   renderKaizen();
+  showUnsaved();
   renderRCA();
   renderD8();
   renderAI();
@@ -1639,28 +1659,30 @@ function kaizenSteps(k) {
     return { status: D8_STATUS[st.status] ? st.status : "todo", owner: st.owner || "", due: st.due || "", notes: st.notes || "", pdca: i === 3 && PDCA[st.pdca] ? st.pdca : "" };
   });
 }
-function renderKaizen() {
-  var k = S.kaizen, box = $("#kaizen"), st = kaizenSteps(k), ol = $("#kSteps"), sum = $("#kSum"); box.textContent = ""; ol.textContent = ""; sum.textContent = "";
-  $("#kTitle").textContent = k.title || "";
+function kaizenDone(st) { return st.filter(function (x) { return x.status === "done"; }).length; }
+/* Fills in the photos, text and steps of one kaizen: the one on the card, or a past one in its dialog. */
+function drawKaizen(k, box, kt, sum, ol, past) {
+  var st = kaizenSteps(k); box.textContent = ""; ol.textContent = ""; sum.textContent = "";
   [["Before", k.beforeImg, k.before], ["After", k.afterImg, k.after]].forEach(function (p) {
     var ph = el("div", { class: "ph" });
     if (p[1]) ph.appendChild(el("img", { src: p[1], alt: p[0] + ": " + (p[2] || k.title || "") }));
-    else ph.textContent = "No photo yet. Add one with Edit.";
+    else ph.textContent = past ? "No photo." : "No photo yet. Add one with Edit.";
     box.appendChild(el("figure", null, [ph, el("figcaption", null, [el("b", { text: p[0] }), p[2] || ""])]));
   });
-  var done = st ? st.filter(function (x) { return x.status === "done"; }).length : 0, all = done === K_STEPS.length, cur = -1;
-  var kt = $("#kText"); kt.textContent = "";
+  var done = st ? kaizenDone(st) : 0, all = done === K_STEPS.length, cur = -1;
+  kt.textContent = "";
   if (k.improvement) kt.appendChild(document.createTextNode(k.improvement + " "));
   if (k.by || k.date) kt.appendChild(el("span", { style: "color:var(--ink-2)", text: (st && !all ? "Changed by " : "Completed by ") + (k.by || "–") + (k.date ? ", " + fmtDate(k.date) : "") + "." }));
   ol.hidden = !st;
-  if (!st) { sum.textContent = "The six steps have not been filled in for this kaizen. Select Edit to add them."; return; }
+  if (!st) { sum.textContent = "The six steps " + (past ? "were not filled in for this kaizen." : "have not been filled in for this kaizen. Select Edit to add them."); return; }
   st.forEach(function (x, i) { if (cur < 0 && x.status !== "done") cur = i; });
-  var late = st.filter(d8Late).length;
+  var late = past ? 0 : st.filter(d8Late).length;
   sum.appendChild(el("b", { text: done + " of " + K_STEPS.length + " steps done. " }));
-  sum.appendChild(document.createTextNode(all ? "Start the next one with Edit. " : "Now: " + K_STEPS[cur][0] + ". "));
+  sum.appendChild(document.createTextNode(past ? "" : all ? "File it to start the next one. " : "Now: " + K_STEPS[cur][0] + ". "));
   if (late) sum.appendChild(statusEl("bad", late + (late === 1 ? " step" : " steps") + " overdue"));
   st.forEach(function (x, i) {
-    var li = el("li", { class: "step " + (d8Late(x) ? "late" : x.status) + (i === cur ? " now" : ""), "aria-current": i === cur ? "step" : null }, [
+    if (past) x.due = "";
+    var now = !past && i === cur, li = el("li", { class: "step " + (d8Late(x) ? "late" : x.status) + (now ? " now" : ""), "aria-current": now ? "step" : null }, [
       el("span", { class: "dn", text: String(i + 1) }), el("span", { class: "nm", text: K_STEPS[i][0] }), stepStatusEl(x)]);
     if (i === 3) {
       var keys = ["plan", "do", "check", "act"], at = keys.indexOf(x.pdca);
@@ -1671,6 +1693,55 @@ function renderKaizen() {
     li.appendChild(x.notes ? el("span", { class: "nt", text: x.notes }) : el("span", { class: "sm", text: K_STEPS[i][1] }));
     ol.appendChild(li);
   });
+}
+function blankKaizen() { return { title: "", before: "", after: "", improvement: "", by: "", date: "", beforeImg: "", afterImg: "", steps: [] }; }
+function kaizenEmpty(k) {
+  return !["title", "before", "after", "improvement", "by", "date", "beforeImg", "afterImg"].some(function (f) { return k[f]; }) &&
+    !(kaizenSteps(k) || []).some(function (x) { return x.status !== "todo" || x.owner || x.due || x.notes || x.pdca; });
+}
+function kaizenName(k) { return k.title || "Untitled kaizen"; }
+function pastKaizens() { return (Array.isArray(S.pastKaizens) ? S.pastKaizens : []).filter(function (k) { return k && typeof k === "object"; }); }
+function renderKaizen() {
+  var k = S.kaizen, none = kaizenEmpty(k), t = $("#tPast"), tb = el("tbody"), list = pastKaizens();
+  drawKaizen(k, $("#kaizen"), $("#kText"), $("#kSum"), $("#kSteps"));
+  $("#kTitle").textContent = none ? "No kaizen on the card yet. Select Edit to start one." : kaizenName(k);
+  $("#kFile").disabled = none;
+  t.textContent = "";
+  t.appendChild(el("thead", null, [el("tr", null, ["Kaizen", "Improvement", "Changed by", "Steps done", "Filed", "Details"].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
+  if (!list.length) tb.appendChild(el("tr", null, [el("td", { colspan: 6, text: "None yet. A kaizen you file is listed here." })]));
+  list.forEach(function (p) {
+    var st = kaizenSteps(p);
+    tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:500", text: kaizenName(p) }), el("td", { text: p.improvement || "–" }), el("td", { text: p.by || "–" }),
+      el("td", { text: st ? kaizenDone(st) + " of " + K_STEPS.length : "Not recorded" }), el("td", { text: p.filed ? fmtDate(p.filed) : "–" }),
+      el("td", null, [el("button", { class: "btn small", type: "button", text: "View", "aria-label": "View kaizen: " + kaizenName(p), onclick: function () { viewKaizen(p); } })])]));
+  });
+  t.appendChild(tb);
+}
+/* save() only leaves a small note when it fails. Photos can fill the storage, so the board says it at the top too. */
+function showUnsaved() {
+  var failed = /^Could not save/.test($("#saveNote").textContent), b = document.getElementById("unsavedNote");
+  if (!failed) { if (b) b.remove(); return; }
+  if (!b) banner("Your last change is not saved: this browser's storage is full or blocked. Export your data now to keep it. If it is full, deleting past kaizens with photos frees the most space.", [["Dismiss", function (x) { x.remove(); }]]).id = "unsavedNote";
+}
+/* Puts the kaizen on the card at the top of the past list. */
+function fileKaizen() {
+  S.pastKaizens = [Object.assign({}, S.kaizen, { id: newId("kz"), filed: S.meta.date })].concat(pastKaizens());
+}
+function viewKaizen(p) {
+  var box = el("div", { class: "kaizen" }), kt = el("p", { style: "margin:8px 0 0;font-size: 14px" }), sum = el("p", { class: "k-sum" }), ol = el("ol", { class: "steps k-steps", "aria-label": "Kaizen steps" });
+  drawKaizen(p, box, kt, sum, ol, true);
+  function finish() { dlg.close(); commit(); $("[data-edit=kaizen]").focus(); }
+  function without() { S.pastKaizens = pastKaizens().filter(function (x) { return x !== p; }); }
+  openDialog(kaizenName(p), el("div", null, [box, kt, sum, ol]), function () {});
+  var f = $("#dlgFoot"); f.textContent = "";
+  f.appendChild(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () {
+    if (!confirm("Delete the past kaizen \"" + clip(kaizenName(p), 80) + "\" and its photos?")) return;
+    without(); finish();
+  } }));
+  f.appendChild(el("button", { class: "btn", type: "button", text: "Put back on the card", title: "Any kaizen on the card now is filed in its place", onclick: function () {
+    without(); if (!kaizenEmpty(S.kaizen)) fileKaizen();
+    S.kaizen = Object.assign({}, p); delete S.kaizen.id; delete S.kaizen.filed; finish();
+  } }));
 }
 
 function commit() { remember(); save(); render(); }
@@ -2979,6 +3050,11 @@ function openBackup(loaded) {
 }
 $("#btnBackup").addEventListener("click", function () { openBackup(); });
 $("#btnPrint").addEventListener("click", function () { window.print(); });
+$("#kFile").addEventListener("click", function () {
+  var k = S.kaizen, st = kaizenSteps(k), done = st ? kaizenDone(st) : K_STEPS.length;
+  if (done < K_STEPS.length && !confirm("Only " + done + " of " + K_STEPS.length + " steps are done on \"" + clip(kaizenName(k), 80) + "\". File it anyway?")) return;
+  fileKaizen(); S.kaizen = blankKaizen(); commit(); $("[data-edit=kaizen]").focus();
+});
 $("#btnReset").addEventListener("click", function () {
   if (!confirm("Replace everything on this board with the example data? Export first if you want to keep your figures.")) return;
   S = example(); commit();
