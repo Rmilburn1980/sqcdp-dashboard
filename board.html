@@ -259,7 +259,7 @@ footer .motto { font-weight: 700; color: var(--brand); letter-spacing: .14em; te
 dialog h4 { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); }
 dialog .wide { grid-column: 1 / -1; }
 @media (max-width: 900px) { .rca-grid { grid-template-columns: 1fr; } }
-/* 8D tracker */
+/* 8D tracker, and the kaizen steps */
 .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0,1fr)); gap: 8px; }
 .step { background: var(--surface-2); border: 1px solid var(--line); border-top: 4px solid var(--line); border-radius: 8px; padding: 8px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .step.done { border-top-color: var(--good); }
@@ -307,6 +307,16 @@ dialog .wide { grid-column: 1 / -1; }
 @media (max-width: 1180px) { .steps { grid-template-columns: repeat(4, minmax(0,1fr)); } }
 @media (max-width: 640px) { .steps { grid-template-columns: 1fr; } }
 @media print { .steps { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+.k-row { display: grid; grid-template-columns: minmax(0,7fr) minmax(0,4fr); gap: 16px; align-items: start; }
+.k-sum { margin: 0 0 10px; font-size: 14px; }
+.steps.k-steps { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.steps.k-steps[hidden] { display: none; }
+.pdca { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 3px; }
+.pdca i { font-style: normal; font-size: 12px; text-align: center; padding: 3px 0; border: 1px solid var(--line); border-radius: 4px; color: var(--ink-2); }
+.pdca i.past { border-color: var(--good); }
+.pdca i.at { border-color: var(--brand); color: var(--ink); font-weight: 700; background: color-mix(in srgb, var(--brand) 18%, transparent); }
+@media (max-width: 1000px) { .k-row { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 640px) { .steps.k-steps { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 520px) { .fish-list { grid-template-columns: 1fr; } }
 
 /* Tooltip */
@@ -541,16 +551,18 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
         <div class="pie-key" id="pieKey"></div>
       </section>
 
-      <section class="card span-7 p-p" aria-labelledby="h-sugg">
+      <section class="card span-12 p-p" aria-labelledby="h-sugg">
         <div class="head"><h2 id="h-sugg"><span class="tag">P</span>Suggestions</h2><button class="btn small" type="button" data-edit="suggestions">Edit</button></div>
         <div class="scroll-x"><table class="data" id="tSugg"></table></div>
       </section>
 
-      <section class="card span-5 p-p" aria-labelledby="h-kaizen">
-        <div class="head"><h2 id="h-kaizen"><span class="tag">P</span>Kaizen before and after</h2><button class="btn small" type="button" data-edit="kaizen">Edit</button></div>
+      <section class="card span-12 p-p" aria-labelledby="h-kaizen">
+        <div class="head"><h2 id="h-kaizen"><span class="tag">P</span>Kaizen in six steps</h2><button class="btn small" type="button" data-edit="kaizen">Edit</button></div>
         <p class="desc" id="kTitle"></p>
-        <div class="kaizen" id="kaizen"></div>
-        <p style="margin:8px 0 0;font-size: 14px" id="kText"></p>
+        <div class="k-row">
+          <div><p class="k-sum" id="kSum"></p><ol class="steps k-steps" id="kSteps" aria-label="Kaizen steps"></ol></div>
+          <div><div class="kaizen" id="kaizen"></div><p style="margin:8px 0 0;font-size: 14px" id="kText"></p></div>
+        </div>
       </section>
 
       <!-- PROBLEM SOLVING -->
@@ -760,7 +772,15 @@ function example() {
       { title: "5S shadow board for tools", owner: "Op E", raised: "2026-11-23", status: "review", due: "2026-12-07", benefit: "Find tools faster" },
       { title: "Repaint floor walkway markings", owner: "Op D", raised: "2026-11-24", status: "new", due: "2026-12-11", benefit: "Safer walkways" }
     ],
-    kaizen: { title: "Workbench 5S at station 2", before: "Cluttered station, tools stored loose", after: "Shadow board, labelled locations, clear access", improvement: "Tidy bench, 5S layout, clear access and labelling.", by: "Team", date: "2026-11-26", beforeImg: "", afterImg: "" },
+    kaizen: { title: "Workbench 5S at station 2", before: "Cluttered station, tools stored loose", after: "Shadow board, labelled locations, clear access", improvement: "Tidy bench, 5S layout, clear access and labelling.", by: "Team", date: "2026-11-26", beforeImg: "", afterImg: "",
+      steps: [
+        { status: "done", owner: "Op E", due: "", notes: "Tools stored loose, so time goes on looking for them at every job change." },
+        { status: "done", owner: "Team leader", due: "", notes: "Watched the job on two shifts and noted which tools are used, how often and where." },
+        { status: "done", owner: "Team", due: "", notes: "Tool trolley, drawer inserts or a shadow board. The team chose the board, as a gap shows at a glance." },
+        { status: "done", owner: "Op E", due: "", notes: "Tried on one shift, two tools moved closer, then fitted for all shifts.", pdca: "act" },
+        { status: "doing", owner: "Team leader", due: "2026-12-04", notes: "Photo of the standard is on show; the work instruction still needs updating." },
+        { status: "todo", owner: "Team leader", due: "2026-12-28", notes: "" }
+      ] },
     rca: { sel: 0, items: [
       { id: "rca-press", problem: "Press at station 3 keeps stopping: 46 min of mechanical downtime this week, top of the breakdown Pareto", pillar: "C", owner: "Team leader", raised: "2026-11-27", status: "progress",
         causes: [
@@ -1601,8 +1621,26 @@ function renderSuggestions() {
   });
   t.appendChild(tb);
 }
+/* The six steps of a kaizen: name, and what the step asks for. */
+var K_STEPS = [
+  ["Identify the problem or opportunity", "What is wrong, or could be better, and where?"],
+  ["Analyse the current process", "Go and see how the job is done now. Where is the waste?"],
+  ["Generate ideas for improvement", "Ask the people who do the job, then choose one to try."],
+  ["Implement the change (PDCA)", "Plan it, try it, check the result, then adopt or adjust it."],
+  ["Standardise and document", "Update the work instruction and show everyone the new way."],
+  ["Review and keep improving", "Has it held? What is the next improvement?"]
+];
+var PDCA = { "": "Not started", plan: "Plan", do: "Do", check: "Check", act: "Act" };
+/* A clean copy of the steps, or null for a kaizen saved before the board had them. Rendering never changes what is saved. */
+function kaizenSteps(k) {
+  if (!Array.isArray(k.steps)) return null;
+  return K_STEPS.map(function (d, i) {
+    var st = k.steps[i] && typeof k.steps[i] === "object" ? k.steps[i] : {};
+    return { status: D8_STATUS[st.status] ? st.status : "todo", owner: st.owner || "", due: st.due || "", notes: st.notes || "", pdca: i === 3 && PDCA[st.pdca] ? st.pdca : "" };
+  });
+}
 function renderKaizen() {
-  var k = S.kaizen, box = $("#kaizen"); box.textContent = "";
+  var k = S.kaizen, box = $("#kaizen"), st = kaizenSteps(k), ol = $("#kSteps"), sum = $("#kSum"); box.textContent = ""; ol.textContent = ""; sum.textContent = "";
   $("#kTitle").textContent = k.title || "";
   [["Before", k.beforeImg, k.before], ["After", k.afterImg, k.after]].forEach(function (p) {
     var ph = el("div", { class: "ph" });
@@ -1610,9 +1648,29 @@ function renderKaizen() {
     else ph.textContent = "No photo yet. Add one with Edit.";
     box.appendChild(el("figure", null, [ph, el("figcaption", null, [el("b", { text: p[0] }), p[2] || ""])]));
   });
+  var done = st ? st.filter(function (x) { return x.status === "done"; }).length : 0, all = done === K_STEPS.length, cur = -1;
   var kt = $("#kText"); kt.textContent = "";
   if (k.improvement) kt.appendChild(document.createTextNode(k.improvement + " "));
-  if (k.by || k.date) kt.appendChild(el("span", { style: "color:var(--ink-2)", text: "Completed by " + (k.by || "–") + (k.date ? ", " + fmtDate(k.date) : "") + "." }));
+  if (k.by || k.date) kt.appendChild(el("span", { style: "color:var(--ink-2)", text: (st && !all ? "Changed by " : "Completed by ") + (k.by || "–") + (k.date ? ", " + fmtDate(k.date) : "") + "." }));
+  ol.hidden = !st;
+  if (!st) { sum.textContent = "The six steps have not been filled in for this kaizen. Select Edit to add them."; return; }
+  st.forEach(function (x, i) { if (cur < 0 && x.status !== "done") cur = i; });
+  var late = st.filter(d8Late).length;
+  sum.appendChild(el("b", { text: done + " of " + K_STEPS.length + " steps done. " }));
+  sum.appendChild(document.createTextNode(all ? "Start the next one with Edit. " : "Now: " + K_STEPS[cur][0] + ". "));
+  if (late) sum.appendChild(statusEl("bad", late + (late === 1 ? " step" : " steps") + " overdue"));
+  st.forEach(function (x, i) {
+    var li = el("li", { class: "step " + (d8Late(x) ? "late" : x.status) + (i === cur ? " now" : ""), "aria-current": i === cur ? "step" : null }, [
+      el("span", { class: "dn", text: String(i + 1) }), el("span", { class: "nm", text: K_STEPS[i][0] }), stepStatusEl(x)]);
+    if (i === 3) {
+      var keys = ["plan", "do", "check", "act"], at = keys.indexOf(x.pdca);
+      li.appendChild(el("span", { class: "pdca", role: "img", "aria-label": at < 0 ? "PDCA cycle not started" : "PDCA cycle: at " + PDCA[x.pdca] }, keys.map(function (p, n) { return el("i", { class: n === at ? "at" : n < at ? "past" : "", text: PDCA[p] }); })));
+    }
+    var meta = [x.owner, x.due ? "Due " + fmtShort(x.due) : ""].filter(Boolean).join(" · ");
+    if (meta) li.appendChild(el("span", { class: "sm", text: meta }));
+    li.appendChild(x.notes ? el("span", { class: "nt", text: x.notes }) : el("span", { class: "sm", text: K_STEPS[i][1] }));
+    ol.appendChild(li);
+  });
 }
 
 function commit() { remember(); save(); render(); }
@@ -2035,7 +2093,7 @@ var editors = {
   },
   kaizen: function () {
     var k = S.kaizen, I = {}, f = el("div", { class: "fields" });
-    [["title", "Kaizen title", "text"], ["before", "Before (caption)", "text"], ["after", "After (caption)", "text"], ["improvement", "Improvement", "text"], ["by", "Completed by", "text"], ["date", "Date", "date"]]
+    [["title", "Kaizen title", "text"], ["before", "Before (caption)", "text"], ["after", "After (caption)", "text"], ["improvement", "Improvement", "text"], ["by", "Changed by", "text"], ["date", "Date changed", "date"]]
       .forEach(function (x) { I[x[0]] = inp(x[2], k[x[0]]); f.appendChild(field(x[1], I[x[0]])); });
     var imgs = { beforeImg: k.beforeImg, afterImg: k.afterImg };
     ["beforeImg", "afterImg"].forEach(function (key) {
@@ -2047,9 +2105,22 @@ var editors = {
       var rm = el("button", { class: "btn small", type: "button", text: "Remove photo", onclick: function () { imgs[key] = ""; status.textContent = "No photo."; fi.value = ""; } });
       f.appendChild(el("div", { class: "f", style: "display:flex;flex-direction:column;gap:3px;font-size: 14px;color:var(--ink-2)" }, [(key === "beforeImg" ? "Before" : "After") + " photo", fi, el("div", { style: "display:flex;gap:8px;align-items:center" }, [status, rm])]));
     });
-    var body = el("div", null, [el("p", { class: "hint", text: "Photos are shrunk and stored in this browser with the rest of the board." }), f]);
-    openDialog("Kaizen before and after", body, function () {
+    var had = kaizenSteps(k), rows = (had || kaizenSteps({ steps: [] })).map(function (st, i) {
+      var n = ", step " + (i + 1), R = { status: el("select", { "aria-label": "Status" + n }), owner: inp("text", st.owner, { "aria-label": "Owner" + n }), due: inp("date", st.due, { "aria-label": "Due" + n }), notes: el("textarea", { rows: "2", "aria-label": "Notes" + n, placeholder: K_STEPS[i][1] }) };
+      Object.keys(D8_STATUS).forEach(function (v) { var o = el("option", { value: v, text: D8_STATUS[v] }); if (st.status === v) o.selected = true; R.status.appendChild(o); });
+      R.notes.value = st.notes;
+      if (i === 3) { R.pdca = el("select", { "aria-label": "PDCA stage" + n }); Object.keys(PDCA).forEach(function (v) { var o = el("option", { value: v, text: PDCA[v] }); if (st.pdca === v) o.selected = true; R.pdca.appendChild(o); }); }
+      return R;
+    });
+    var steps = el("div", null, rows.map(function (R, i) {
+      return el("div", null, [el("h4", { text: (i + 1) + ". " + K_STEPS[i][0] }), el("div", { class: "fields" }, [field("Status", R.status), R.pdca ? field("PDCA stage", R.pdca) : null, field("Owner", R.owner), field("Due", R.due), el("label", { class: "f", style: "grid-column:1/-1" }, ["Notes", R.notes])])]);
+    }));
+    var body = el("div", null, [el("p", { class: "hint", text: "Photos are shrunk and stored in this browser with the rest of the board." }), f, steps]);
+    openDialog("Kaizen in six steps", body, function () {
       Object.keys(I).forEach(function (key) { k[key] = I[key].value; });
+      var now = rows.map(function (R) { var o = {}; Object.keys(R).forEach(function (key) { o[key] = R[key].value.trim(); }); return o; });
+      /* An older kaizen stays as it was until something is entered in its steps. */
+      if (had || now.some(function (o) { return o.status !== "todo" || o.owner || o.due || o.notes || o.pdca; })) k.steps = now;
       k.beforeImg = imgs.beforeImg; k.afterImg = imgs.afterImg;
     });
   }

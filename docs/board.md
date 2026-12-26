@@ -4,13 +4,15 @@
 
 [![SQCDP production board with status summary, safety cross, monthly accidents and near misses, trend charts and the OEE loss tree](board-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
 
-[`board.html`](../board.html) is a daily SQCDP production board for a line: a status summary for Safety, Quality, Cost, Delivery and People, then a safety cross, first pass yield, cost against budget, throughput, on-time delivery, OEE (availability × performance × quality), an OEE loss tree, a downtime Pareto, a skill matrix, suggestions (an open one can be sent to the [5S audit](5s.md) as an action) and a kaizen before-and-after.
+[`board.html`](../board.html) is a daily SQCDP production board for a line: a status summary for Safety, Quality, Cost, Delivery and People, then a safety cross, first pass yield, cost against budget, throughput, on-time delivery, OEE (availability × performance × quality), an OEE loss tree, a downtime Pareto, a skill matrix, suggestions (an open one can be sent to the [5S audit](5s.md) as an action) and a kaizen.
 
 The panels follow the same order, S to P, and each tile in the status summary links to its panels. A tile leads with the figure that sets its status: Delivery shows on-time delivery, throughput or OEE, whichever is furthest from its target.
 
 A problem-solving panel takes each problem through a fishbone (possible causes under People, Machine, Method, Material, Measurement and Environment, with the likely ones marked) and the 5 Whys to a root cause and a countermeasure with an owner and due date.
 
 An 8D tracker takes bigger problems, such as customer complaints, through the eight disciplines (D1 to D8), each step with a status, owner, due date and notes; its D4 root-cause step links to a fishbone and 5 Whys record, its D5 step can raise a change request for the corrective action, and its D7 step can send a row to the process FMEA, pre-filled with the root cause and the corrective action.
+
+The kaizen card takes one improvement through six steps: identify the problem or opportunity, analyse the current process, generate ideas, implement the change, standardise and document it, then review it and keep improving. Each step has a status, owner, due date and notes, and an overdue one is flagged. The implement step also shows where it is in the PDCA cycle (Plan, Do, Check, Act). Before and after photos sit beside the steps. The card holds one kaizen at a time.
 
 Every panel has an Edit button; the safety cross days and skill levels change when you select them.
 
