@@ -10,7 +10,7 @@ const { pathToFileURL } = require('url');
 const ROOT = path.resolve(__dirname, '..');
 const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc'];
 const EDITABLE = ['board', ...TOOLS];
-const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me'];
+const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me', 'line'];
 // The example data is dated around late 2026; freeze the clock there so
 // "overdue" and "days safe" figures do not drift as real time passes.
 const NOW = new Date('2026-12-01T09:00:00Z');
@@ -77,7 +77,7 @@ for (const name of PAGES) {
       const hrefs = await page.$$eval('a[href]', (as) => as.map((a) => a.getAttribute('href')));
       const local = [...new Set(hrefs.filter((h) => !/^(https?:|mailto:|tel:|javascript:)/.test(h) && h !== '#'))];
       for (const href of local) {
-        const [file, hash] = href.split('#');
+        const [file, hash] = href.replace(/\?[^#]*/, '').split('#');
         const target = file || `${name}.html`;
         expect(fs.existsSync(path.join(ROOT, target)), `${href} on ${name}.html`).toBe(true);
         if (hash && target.endsWith('.html')) {
@@ -2547,14 +2547,127 @@ test.describe('tool-demo.html', () => {
   });
 });
 
+test.describe('line.html', () => {
+  const board = (page) => page.frameLocator('#frame');
+  const feed = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_line_demo_feed')));
+
+  test('fills in the Quality and Delivery panels, and marks them as from the feed', async ({ page }) => {
+    const errors = await open(page, 'line');
+    const b = board(page);
+    await expect(b.locator('#feedNote')).toContainText('Line paused. Feed last updated 30 Nov, 09:00');
+    await expect(b.locator('.fed')).toHaveCount(6);
+    await expect(b.locator('.fed').first()).toContainText('From the feed');
+    const today = (await feed(page)).days.at(-1);
+    await expect(b.locator('#kThr')).toContainText(String(today.actual));
+    await page.locator('#endDay').click();
+    const done = (await feed(page)).days.at(-1);
+    expect(done.target).toBe(400);
+    await expect(b.locator('#kThr')).toContainText(String(done.actual));
+    await expect(b.locator('#meta')).toContainText('1 Dec 2026');
+    expect(errors).toEqual([]);
+  });
+
+  test('a breakdown stops the line and reaches the board', async ({ page }) => {
+    await open(page, 'line');
+    const mins = async () => (await feed(page)).downtime.find((r) => r.code === 'M1');
+    const before = await mins();
+    await page.locator('[data-fault=M1]').click();
+    await expect(page.locator('#stations .stop')).toContainText('Breakdown');
+    await expect(page.locator('#log tr').first()).toContainText('Press: breakdown');
+    await page.locator('#endDay').click();
+    const after = await mins();
+    expect(after.stops).toBeGreaterThan(before.stops);
+    expect(after.mins).toBeGreaterThanOrEqual(before.mins + 12);
+  });
+
+  for (const [kind, word, colour] of [['replace', 'It held', 'good'], ['adjust', 'It faded', 'bad']]) {
+    test(`four weeks after the "${kind}" fix, the counts say: ${word}`, async ({ page }) => {
+      await open(page, 'line');
+      await page.locator(`[data-fix=${kind}]`).click();
+      await expect(page.locator('#verdict')).toContainText('Too early to say');
+      await page.locator('#skip').click();
+      await expect(page.locator('#verdict')).toContainText(word);
+      await expect(page.locator('#verdict')).toHaveClass(`verdict ${colour}`);
+      await expect(board(page).locator('#meta')).toContainText('28 Dec 2026');
+    });
+  }
+
+  test('a fishbone starts with the feed as evidence, and Start again clears it', async ({ page }) => {
+    await open(page, 'line');
+    const b = board(page);
+    await b.getByRole('button', { name: /Start a fishbone: Feeder jams/ }).click();
+    await expect(b.locator('dialog input').first()).toHaveValue(/Feeder jams.* stops .*last 7 full shifts\. Source: simulated line feed, 30 Nov, 09:00/);
+    await b.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(b.locator('#rcaSel option')).toContainText(['Feeder jams']);
+    await page.locator('#endDay').click();
+    await expect(b.locator('#rcaSel option')).toContainText(['Feeder jams']);
+    await page.locator('#reset').click();
+    await expect(b.locator('#rcaSel option')).toHaveText('No problems yet');
+  });
+
+  test('an update waits while a dialog is open on the board', async ({ page }) => {
+    await open(page, 'line');
+    const b = board(page);
+    await b.locator('button.btn.primary').first().click();
+    await page.locator('#endDay').click();
+    await page.waitForTimeout(700);
+    await expect(b.locator('#feedNote')).toContainText('30 Nov, 09:00');
+    await page.locator('#frame').evaluate((f) => f.scrollIntoView());
+    await b.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(b.locator('#feedNote')).toContainText('1 Dec, 06:00');
+  });
+
+  test('leaves the real board and the other pages\' data alone', async ({ page }) => {
+    const own = JSON.stringify({ mine: 'untouched' });
+    const keys = ['sqcdp_board_v1', 'sqcdp_moc_v1', 'sqcdp_handoff_v1', 'sqcdp_backup_v1'];
+    for (const k of keys) await seed(page, k, own);
+    await open(page, 'line');
+    const b = board(page);
+    await b.locator('#sec-p button[data-k]').first().click();
+    await page.locator('#skip').click();
+    for (const id of ['#btnExport', 'label[for=fileImport]', '#btnBackup', '#btnReset']) await expect(b.locator(id)).toBeHidden();
+    const now = await page.evaluate((ks) => ks.map((k) => localStorage.getItem(k)), keys);
+    expect(now).toEqual(keys.map(() => own));
+  });
+
+  test('the demo board opened on its own says it is waiting, and ignores a feed it cannot read', async ({ page }) => {
+    await seed(page, 'sqcdp_line_demo_feed', '{"app":"sqcdp-line-demo","days":"x"}');
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+    await page.goto(url('board') + '?feed=demo');
+    await expect(page.locator('#feedNote')).toContainText('Waiting for the line');
+    await expect(page.locator('.feedbar a[href="line.html"]')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('still runs when the browser blocks storage', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { get() { throw new Error('storage blocked'); } });
+    });
+    const errors = await open(page, 'line');
+    await expect(board(page).locator('#feedNote')).toContainText('Feed last updated');
+    expect(errors).toEqual([]);
+  });
+
+  test('every button and link is easy to tap on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, 'line');
+    const small = await page.evaluate(() => [...document.querySelectorAll('a, button, select, summary')]
+      .filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim()));
+    expect(small).toEqual([]);
+  });
+});
+
 test.describe('work-with-me.html', () => {
   test('lists the guide, the demo and the tools, and every link is easy to tap', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const errors = await open(page, 'work-with-me');
     const tools = page.locator('ul.tools a');
-    await expect(tools).toHaveCount(8);
+    await expect(tools).toHaveCount(9);
     await expect(tools.nth(0)).toHaveAttribute('href', 'tool-guide.html');
     await expect(tools.nth(1)).toHaveAttribute('href', 'tool-demo.html');
+    await expect(tools.nth(3)).toHaveAttribute('href', 'line.html');
     await expect(page.locator('.hubtop a.hub').first()).toHaveAttribute('href', 'board.html');
     const small = await page.evaluate(() => [...document.querySelectorAll('a, summary')]
       .filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim()));

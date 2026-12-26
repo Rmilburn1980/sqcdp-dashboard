@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulated line feeding an SQCDP board</title>
+<meta name="description" content="A made-up production line that fills in an SQCDP board as it runs. Stop it, slow it down, fix the feeder and see whether the fix holds four weeks later.">
+<link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
+<meta property="og:title" content="A simulated line feeding an SQCDP board">
+<meta property="og:description" content="Stop the line, slow it down or fix the feeder, and watch the daily board fill itself in.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rmilburn1980.github.io/sqcdp-dashboard/line.html">
+<meta property="og:image" content="https://rmilburn1980.github.io/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:600;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-700-normal.woff2') format('woff2')}
+:root{color-scheme:dark;--bg:#070a1a;--panel:#12143a;--deep:#090b24;--line:#343a7a;--ink:#f2f1ff;--ink2:#bcbbdc;--acc:#22d3ee;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--focus:#ffd27a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Special Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+a{color:var(--acc)}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.hubtop{display:flex;flex-wrap:wrap;gap:8px;padding:10px 20px;background:#0b0e24;border-bottom:1px solid var(--line)}
+.hubtop a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #454b92;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px}
+.wrap{max-width:1480px;margin:0 auto;padding:16px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:8px 0}
+h2{font-size:18px;margin:0 0 4px}
+.lede,.hint{color:var(--ink2);max-width:75ch;margin:0 0 12px}
+.hint{font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 16px}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.b,select{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--deep);font-weight:600}
+.b:hover{border-color:var(--acc)}
+.b.main{background:var(--acc);border-color:var(--acc);color:#04201c;min-width:128px}
+.b:disabled{opacity:.5;cursor:default}
+.clock{font-weight:700;font-variant-numeric:tabular-nums;margin-right:6px}
+.stations{list-style:none;margin:14px 0 8px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.stations li{border:2px solid var(--line);border-radius:10px;background:var(--deep);padding:12px}
+.stations b{display:block}
+.stations span{font-size:14px;color:var(--ink2)}
+.stations .run span{color:var(--good)}
+.stations .stop{border-color:var(--bad)}.stations .stop span{color:var(--bad);font-weight:700}
+.stations .slow{border-color:var(--warn)}.stations .slow span{color:var(--warn);font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 12px;margin:12px 0 0}
+.nums div{display:flex;flex-direction:column}
+.nums dt{font-size:14px;color:var(--ink2);order:2}
+.nums dd{margin:0;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.two .card{margin:0}.two{margin-bottom:16px}
+.chart{display:flex;align-items:flex-end;gap:2px;height:130px;border-bottom:1px solid var(--line);margin:12px 0 4px;position:relative}
+.chart i{flex:1 1 0;max-width:28px;background:var(--acc);border-radius:3px 3px 0 0;min-height:1px}
+.chart i.after{background:var(--good)}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--ink2);margin:0 0 10px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--acc);margin-right:6px}
+.key .after i{background:var(--good)}
+.verdict{font-weight:700;margin:0 0 12px}
+.verdict.good{color:var(--good)}.verdict.warn{color:var(--warn)}.verdict.bad{color:var(--bad)}
+.boardhead{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between}
+.boardhead a,.tap{display:inline-flex;align-items:center;min-height:44px}
+iframe{display:block;width:100%;height:min(900px,85vh);border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+details summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--acc);font-weight:600}
+table{border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:4px 14px 4px 0;border-bottom:1px solid var(--line)}
+.scroll{max-height:220px;overflow:auto}
+ol.try{margin:0;padding-left:22px}ol.try li{margin-bottom:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.stations{grid-template-columns:minmax(0,1fr);gap:6px}.stations li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:12px}}
+</style>
+</head>
+<body>
+<nav class="hubtop" aria-label="Portfolio"><a href="board.html">Production board</a><a href="https://rmilburn1980.github.io/">Back to portfolio hub</a></nav>
+<main class="wrap">
+  <h1>Simulated line feeding the board</h1>
+  <p class="lede">A made-up line that fills in the production board as it runs, to show what a live feed would do. Nobody types in the Quality and Delivery figures. Your own board is separate and is not changed.</p>
+
+  <section class="card" aria-labelledby="h-line">
+    <h2 id="h-line">The line</h2>
+    <div class="row">
+      <span class="clock" id="clock"></span>
+      <button class="b main" type="button" id="run">Start the line</button>
+      <label class="row">Speed <select id="speed"><option value="2">1 shift in 4 minutes</option><option value="8">1 shift in 1 minute</option></select></label>
+      <button class="b" type="button" id="endDay">Finish this shift</button>
+      <button class="b" type="button" id="skip">Skip 4 weeks</button>
+      <button class="b" type="button" id="reset">Start again</button>
+    </div>
+    <div class="row" role="group" aria-labelledby="l-cause" id="faults" style="margin-top:10px"><b id="l-cause">Cause a problem</b></div>
+    <ul class="stations" id="stations"></ul>
+    <dl class="nums" id="nums"></dl>
+    <details class="tryit"><summary>A five-minute demo to try</summary><ol class="try">
+      <li>Start the line. The board's Quality and Delivery panels fill in below, once a second.</li>
+      <li>Press Breakdown. OEE falls, output slips behind, and the stop lands in the breakdown Pareto.</li>
+      <li>On the board, rank the Pareto by stops. Feeder jams are top. Under "From score to action", start a fishbone: the evidence is already filled in.</li>
+      <li>Below the board, choose a fix for the feeder, then skip 4 weeks.</li>
+      <li>See whether it held. Start again and try the other fix.</li>
+    </ol></details>
+    <p class="sr" id="say" role="status"></p>
+  </section>
+
+  <section aria-labelledby="h-board">
+    <div class="boardhead"><h2 id="h-board">The board, live</h2><a href="board.html?feed=demo" target="_blank" rel="noopener">Open this board in its own tab<span class="sr"> (opens a new tab)</span></a></div>
+    <iframe id="frame" title="Demo production board, filled in by the simulated line" src="board.html?feed=demo"></iframe>
+  </section>
+
+  <div class="two" style="margin-top:16px">
+    <section class="card" aria-labelledby="h-cause">
+      <h2 id="h-cause">Last events on the line</h2>
+      <p class="hint">Each stop is added to the totals the board receives.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Last events"><table><thead><tr><th>Time</th><th>Event</th></tr></thead><tbody id="log"></tbody></table></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-fix">
+      <h2 id="h-fix">Feeder jams: did the fix hold?</h2>
+      <p class="hint">Jams on each full shift. The answer comes from the counts, not from which fix you chose.</p>
+      <div class="chart" id="jams" role="img"></div>
+      <p class="key"><span><i></i>Before the fix</span><span class="after"><i></i>After the fix</span><span id="range"></span></p>
+      <p class="verdict" id="verdict"></p>
+      <div class="row" id="fixes"></div>
+      <details><summary>Show as a table</summary><div class="scroll" tabindex="0" role="region" aria-label="Feeder jams by shift"><table><thead><tr><th>Shift</th><th>Jams</th><th>Minutes lost</th><th>Fix</th></tr></thead><tbody id="jamRows"></tbody></table></div></details>
+    </section>
+  </div>
+
+
+  <section class="card" aria-labelledby="h-about">
+    <h2 id="h-about">What this is, and is not</h2>
+    <p class="hint">Every figure is made up. It is not connected to a machine, and it only sends figures one way: the board cannot control the line. Safety, Cost and People stay as example data, because people should record those. A real feed would need read-only access to the site's own system, agreed definitions for planned time and stops, and a named person who checks the figures.</p>
+    <p class="hint" style="margin:0">Closing or reloading this page starts the demo again. <a class="tap" href="https://github.com/rmilburn1980/sqcdp-dashboard/blob/main/docs/line.md">How the figures are worked out</a></p>
+  </section>
+</main>
+
+<script>
+(function () {
+"use strict";
+function $(s) { return document.querySelector(s); }
+function el(tag, attrs, kids) {
+  var n = document.createElement(tag);
+  for (var k in attrs || {}) { if (k === "text") n.textContent = attrs[k]; else if (k === "onclick") n.addEventListener("click", attrs[k]); else n.setAttribute(k, attrs[k]); }
+  (kids || []).forEach(function (c) { n.appendChild(c); });
+  return n;
+}
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function r1(n) { return Math.round(n * 10) / 10; }
+
+/* ---------- the model ----------
+   One step is 10 seconds of line time. A shift is 480 planned minutes from 06:00 and the ideal rate is one unit a minute.
+   The random numbers start from a fixed seed, so the demo opens the same way every time. */
+var TICKS = 6, SHIFT = 480 * TICKS, START = new Date(2026, 10, 23);
+var STOPS = {
+  M8: { at: 0, reason: "Feeder jams (short stops)", word: "Jammed", loss: "minor", rate: 30, min: 0.5, max: 1.7 },
+  M1: { at: 1, reason: "Mechanical", word: "Breakdown", loss: "breakdown", rate: 0.35, min: 12, max: 25 },
+  M3: { at: 1, reason: "Set-up / changeover", word: "Changeover", loss: "setup", rate: 0, min: 18, max: 18 },
+  M4: { at: 2, reason: "Material shortage", word: "No material", loss: "minor", rate: 0.4, min: 3, max: 6 }
+};
+var STATIONS = ["Feeder", "Press", "Assembly", "Test", "Pack"];
+var FIXES = {
+  replace: { name: "Replace the worn feeder track and add it to the PM check", left: function () { return 0.1; } },
+  adjust: { name: "Clean and re-adjust the feeder track", left: function (days) { return Math.min(1, 0.15 + 0.85 * days / 18); } }
+};
+var FAULTS = [["M8", "Feeder jam"], ["M1", "Breakdown"], ["M4", "No material"], ["slow", "Slow running"], ["bad", "Bad parts"]];
+var SIM, running = false, timer = null, last = 0, carry = 0, sentAt = 0;
+
+function newDay(n) { return { n: n, tick: 0, total: 0, good: 0, a: 0, due: 0, ontime: 0, stops: { M8: [0, 0], M1: [0, 0], M3: [0, 0], M4: [0, 0] } }; }
+function dateOf(n) { var d = new Date(START); d.setDate(d.getDate() + n); return d; }
+function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function short(n) { return dateOf(n).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
+function timeOf(tick) { var m = 360 + Math.floor(tick / TICKS); return pad(Math.floor(m / 60)) + ":" + pad(m % 60); }
+function rnd() { // mulberry32
+  var t = SIM.seed = (SIM.seed + 0x6D2B79F5) | 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function log(text) { SIM.log.unshift([short(SIM.day.n) + " " + timeOf(SIM.day.tick), text]); if (SIM.log.length > 8) SIM.log.pop(); }
+function begin(code) {
+  var s = STOPS[code], mins = s.min + (s.max - s.min) * rnd();
+  SIM.stop = { code: code, left: Math.max(1, Math.round(mins * TICKS)) };
+  SIM.day.stops[code][1]++;
+  log(STATIONS[s.at] + ": " + s.word.toLowerCase());
+}
+function start(kind) {
+  if (kind === "slow") { SIM.slow = 60 * TICKS; log("Line running slow, 60 min"); }
+  else if (kind === "bad") { SIM.bad = 45 * TICKS; log("Test: more rejects than normal, 45 min"); }
+  else begin(kind);
+}
+function step() {
+  var d = SIM.day;
+  if (!SIM.stop && SIM.queue.length) start(SIM.queue.shift());
+  if (!SIM.stop && d.tick >= SHIFT / 2 && !d.stops.M3[1]) begin("M3");
+  if (!SIM.stop) {
+    var left = SIM.fix ? FIXES[SIM.fix.kind].left(d.n - SIM.fix.day) : 1;
+    for (var c in STOPS) if (STOPS[c].rate && rnd() < STOPS[c].rate * (c === "M8" ? left : 1) / (430 * TICKS)) { begin(c); break; }
+  }
+  if (SIM.stop) {
+    d.stops[SIM.stop.code][0]++;
+    if (STOPS[SIM.stop.code].loss !== "minor") d.a++;
+    if (--SIM.stop.left <= 0) SIM.stop = null;
+  } else {
+    SIM.part += 0.97 * (SIM.slow > 0 ? 0.7 : 1) / TICKS;
+    if (SIM.part >= 1) { SIM.part--; d.total++; if (rnd() >= (SIM.bad > 0 ? 0.25 : 0.015)) d.good++; }
+    if (SIM.slow > 0) SIM.slow--;
+    if (SIM.bad > 0) SIM.bad--;
+  }
+  d.tick++;
+  // An order for 10 units leaves every 12 minutes, from the shift's good units and 14 in stock.
+  if (d.tick % (12 * TICKS) === 0) { d.due++; if (14 + d.good >= 10 * d.due) d.ontime++; }
+  if (d.tick >= SHIFT) { SIM.days.push(d); SIM.day = newDay(d.n + 1); }
+}
+function finishShift() { var n = SIM.day.n; while (SIM.day.n === n) step(); }
+function newSim() {
+  SIM = { run: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), seed: 20261130, days: [], day: newDay(0), stop: null, slow: 0, bad: 0, part: 0, queue: [], fix: null, log: [] };
+  while (SIM.day.n < 7) step();              // a week of history, so the board opens with a trend
+  while (SIM.day.tick < 180 * TICKS) step(); // and today is three hours in
+}
+
+/* ---------- the feed ---------- */
+function figures(d) {
+  var el = d.tick / TICKS, runMin = el - d.a / TICKS;
+  return { date: iso(dateOf(d.n)), actual: d.good, target: Math.round(400 * el / 480), avail: el ? r1(runMin / el * 100) : 0, perf: runMin > 0 ? r1(Math.min(1, d.total / runMin) * 100) : 0,
+    qual: d.total ? r1(d.good / d.total * 100) : 0, otd: d.due ? Math.round(d.ontime / d.due * 100) : 100, fpy: d.total ? r1(d.good / d.total * 100) : 0 };
+}
+// The last 8 shifts. Today joins once it has run for 15 minutes, so a figure is not judged on a handful of units.
+function shown() { return SIM.days.concat(SIM.day.tick >= 15 * TICKS ? [SIM.day] : []).slice(-8); }
+function feed() {
+  var days = shown(), full = days.filter(function (d) { return d.tick >= SHIFT; });
+  var jams = full.map(function (d) { return d.stops.M8[1]; });
+  return { app: "sqcdp-line-demo", run: SIM.run, date: iso(dateOf(SIM.day.n)), time: timeOf(SIM.day.tick), running: running, shift: "A", days: days.map(figures),
+    downtime: Object.keys(STOPS).map(function (c) {
+      var mins = 0, n = 0; days.forEach(function (d) { mins += d.stops[c][0] / TICKS; n += d.stops[c][1]; });
+      return { code: c, reason: STOPS[c].reason, mins: Math.round(mins), stops: n, loss: STOPS[c].loss,
+        note: c === "M8" && jams.length ? "Between " + Math.min.apply(null, jams) + " and " + Math.max.apply(null, jams) + " stops on each of the last " + jams.length + " full shifts." : "" };
+    }).filter(function (r) { return r.stops; }) };
+}
+function send() {
+  var f = feed(), frame = $("#frame").contentWindow;
+  sentAt = performance.now();
+  try { localStorage.setItem("sqcdp_line_demo_feed", JSON.stringify(f)); } catch (e) {}   // for a board in its own tab
+  if (frame) frame.postMessage(f, location.protocol === "file:" ? "*" : location.origin);
+}
+window.addEventListener("message", function (e) { if (e.source === $("#frame").contentWindow && e.data === "sqcdp-board-ready") send(); });
+
+/* ---------- did it hold? ----------
+   Compares the average of the 7 shifts before the fix with the first 7 and the last 7 after it. */
+function avg(list) { return list.reduce(function (s, d) { return s + d.stops.M8[1]; }, 0) / list.length; }
+function verdict() {
+  if (!SIM.fix) return ["", "No fix yet. The feeder jams about " + Math.round(avg(SIM.days.slice(-7))) + " times a shift."];
+  var before = avg(SIM.days.filter(function (d) { return d.n < SIM.fix.day; }).slice(-7)), after = SIM.days.filter(function (d) { return d.n > SIM.fix.day; });
+  var gone = SIM.day.n - SIM.fix.day;
+  if (gone < 28) return ["warn", "Too early to say: " + gone + " of 28 days since the fix" + (after.length ? ", " + r1(avg(after.slice(-7))) + " jams a shift against " + r1(before) + " before." : ".")];
+  var first = avg(after.slice(0, 7)), now = avg(after.slice(-7)), t = r1(now) + " jams a shift in the last week, against " + r1(before) + " before the fix.";
+  if (now <= before * 0.3) return ["good", "It held: " + t];
+  if (first <= before * 0.6) return ["bad", "It faded: " + t + " The first week looked good at " + r1(first) + "."];
+  return ["bad", "It did not work: " + t];
+}
+
+/* ---------- drawing ---------- */
+function put(sel, kids) { var n = $(sel); n.textContent = ""; kids.forEach(function (k) { n.appendChild(k); }); }
+function draw() {
+  var d = SIM.day, s = SIM.stop, at = s ? STOPS[s.code].at : -1, f = figures(d);
+  $("#clock").textContent = dateOf(d.n).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + timeOf(d.tick);
+  $("#run").textContent = running ? "Pause" : "Start the line";
+  put("#stations", STATIONS.map(function (name, i) {
+    var cls = "", word;
+    if (s) { cls = i === at ? "stop" : ""; word = i === at ? STOPS[s.code].word : i < at ? "Blocked" : "Waiting for parts"; }
+    else if (!running) word = "Paused";
+    else if (SIM.bad > 0 && i === 3) { cls = "slow"; word = "Rejecting parts"; }
+    else if (SIM.slow > 0) { cls = "slow"; word = "Running slow"; }
+    else { cls = "run"; word = "Running"; }
+    return el("li", { class: cls }, [el("b", { text: name }), el("span", { text: word })]);
+  }));
+  var stops = 0; for (var c in d.stops) stops += d.stops[c][1];
+  put("#nums", [["Good units today", d.good], ["OEE", d.total ? r1(f.avail * f.perf * f.qual / 10000) + "%" : "–"], ["First pass yield", d.total ? f.fpy + "%" : "–"], ["Orders on time", d.due ? d.ontime + " of " + d.due : "–"], ["Stops today", stops]].map(function (x) {
+    return el("div", {}, [el("dt", { text: x[0] }), el("dd", { text: String(x[1]) })]);
+  }));
+  put("#log", SIM.log.map(function (x) { return el("tr", {}, [el("td", { text: x[0] }), el("td", { text: x[1] })]); }));
+}
+// The parts that only change with a new shift or a fix, so a button is not replaced while it is being pressed.
+function drawFix() {
+  var days = SIM.days.slice(-42), max = Math.max.apply(null, days.map(function (d) { return d.stops.M8[1]; }).concat(1)), v = verdict();
+  function after(d) { return (SIM.fix && d.n >= SIM.fix.day); }
+  put("#jams", days.map(function (d) { return el("i", { class: after(d) ? "after" : "", style: "height:" + d.stops.M8[1] / max * 100 + "%", title: short(d.n) + ": " + d.stops.M8[1] + " jams" }); }));
+  $("#jams").setAttribute("aria-label", "Feeder jams on each of the last " + days.length + " full shifts, highest " + max + ". " + v[1]);
+  $("#range").textContent = short(days[0].n) + " to " + short(days[days.length - 1].n) + ", highest " + max;
+  $("#verdict").className = "verdict " + v[0]; $("#verdict").textContent = v[1];
+  put("#jamRows", days.slice().reverse().map(function (d) { return el("tr", {}, [short(d.n), d.stops.M8[1], Math.round(d.stops.M8[0] / TICKS), after(d) ? "After" : "Before"].map(function (t) { return el("td", { text: String(t) }); })); }));
+  put("#fixes", SIM.fix ? [el("p", { class: "hint", style: "margin:0", text: "Fix made " + short(SIM.fix.day) + ": " + FIXES[SIM.fix.kind].name + ". Start again to try the other one." })] :
+    Object.keys(FIXES).map(function (k) { return el("button", { class: "b", type: "button", "data-fix": k, text: FIXES[k].name, onclick: function () { fix(k); } }); }));
+}
+function say(t) { $("#say").textContent = t; }
+function refresh() { draw(); drawFix(); send(); }
+function fix(kind) { SIM.fix = { kind: kind, day: SIM.day.n }; log("Fix made: " + FIXES[kind].name); refresh(); $("#skip").focus(); say("Fix made. Skip 4 weeks to see whether it held."); }
+
+/* ---------- running ---------- */
+function loop() {
+  var now = performance.now(), n = SIM.day.n;
+  carry += Math.min(2, (now - last) / 1000) * Number($("#speed").value) * TICKS; last = now;   // a tab in the background still gets one turn a second
+  while (carry >= 1) { step(); carry--; }
+  draw(); if (SIM.day.n !== n) drawFix();
+  if (now - sentAt >= 950) send();
+}
+function setRunning(on) { running = on; clearInterval(timer); if (on) { last = performance.now(); carry = 0; timer = setInterval(loop, 250); } draw(); send(); }
+$("#run").addEventListener("click", function () { setRunning(!running); say(running ? "Line running." : "Line paused."); });
+$("#endDay").addEventListener("click", function () { finishShift(); refresh(); var f = figures(SIM.days[SIM.days.length - 1]); say("Shift finished: " + f.actual + " good units."); });
+$("#skip").addEventListener("click", function () { for (var i = 0; i < 28; i++) finishShift(); refresh(); say("Four weeks later. " + verdict()[1]); });
+$("#reset").addEventListener("click", function () { newSim(); setRunning(false); refresh(); say("Demo started again."); });
+FAULTS.forEach(function (x) {
+  $("#faults").appendChild(el("button", { class: "b", type: "button", "data-fault": x[0], text: x[1], onclick: function () {
+    if (SIM.queue.length < 3) SIM.queue.push(x[0]);
+    if (!running) setRunning(true);
+    say(x[1] + " started.");
+  } }));
+});
+newSim(); refresh();
+})();
+</script>
+</body>
+</html>
