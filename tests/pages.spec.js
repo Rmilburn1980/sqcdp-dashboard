@@ -2946,3 +2946,61 @@ test.describe('5s.html', () => {
     expect(await page.locator('#dlgBody').evaluate((b) => b.scrollWidth - b.clientWidth)).toBeLessThanOrEqual(0);
   });
 });
+
+test.describe('board.html kaizen in six steps', () => {
+  const step = (page, n) => page.locator('#kSteps > li').nth(n - 1);
+
+  test('shows the six steps, where the example has got to and its PDCA stage', async ({ page }) => {
+    const errors = await open(page, 'board');
+    await expect(page.locator('#kSteps > li .nm')).toHaveText([/^Identify/, /^Analyse/, /^Generate/, /^Implement/, /^Standardise/, /^Review/]);
+    await expect(page.locator('#kSum')).toHaveText(/^4 of 6 steps done\. Now: Standardise and document\./);
+    await expect(page.locator('#kSteps [aria-current=step]')).toHaveCount(1);
+    await expect(step(page, 5)).toHaveAttribute('aria-current', 'step');
+    await expect(step(page, 4).getByRole('img')).toHaveAttribute('aria-label', 'PDCA cycle: at Act');
+    await expect(page.locator('#kText')).toContainText('Changed by Team');
+    expect(errors).toEqual([]);
+  });
+
+  test('steps are edited, saved, flagged when overdue and undone', async ({ page }) => {
+    const errors = await open(page, 'board');
+    await page.locator('[data-edit=kaizen]').click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Due, step 5').fill('2026-11-01');
+    await dlg.getByLabel('PDCA stage, step 4').selectOption('check');
+    await dlg.getByLabel('Notes, step 6').fill('Next: <b>the trolley</b>');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('#kSum')).toContainText('1 step overdue');
+    await expect(step(page, 4).locator('.pdca .at')).toHaveText('Check');
+    await expect(step(page, 6)).toContainText('Next: <b>the trolley</b>');
+    await settle(page, 'sqcdp_board_v1');
+    await page.reload();
+    await expect(page.locator('#kSum')).toContainText('1 step overdue');
+    await page.locator('[data-edit=kaizen]').click();
+    for (const n of [5, 6]) await dlg.getByLabel(`Status, step ${n}`).selectOption('done');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('#kSum')).toContainText('6 of 6 steps done');
+    await expect(page.locator('#kText')).toContainText('Completed by Team');
+    await page.click('#btnUndo');
+    await expect(page.locator('#kSum')).toContainText('4 of 6 steps done');
+    expect(errors).toEqual([]);
+  });
+
+  test('a kaizen saved before the steps existed keeps its details and gains no made-up steps', async ({ page }) => {
+    await seed(page, 'sqcdp_board_v1', JSON.stringify({ meta: { date: '2026-11-30' }, days: [], kaizen: { title: 'My own kaizen', before: 'Was', after: 'Is', improvement: 'Better.', by: 'Op Z', date: '2026-10-01', beforeImg: '', afterImg: '' } }));
+    const errors = await open(page, 'board');
+    await expect(page.locator('#kTitle')).toHaveText('My own kaizen');
+    await expect(page.locator('#kSteps')).toBeHidden();
+    await expect(page.locator('#kSum')).toContainText('have not been filled in');
+    await expect(page.locator('#kText')).toContainText('Completed by Op Z');
+    const dlg = page.locator('dialog[open]');
+    await page.locator('[data-edit=kaizen]').click();
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('#kSteps')).toBeHidden();
+    await page.locator('[data-edit=kaizen]').click();
+    await dlg.getByLabel('Status, step 1').selectOption('done');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('#kSum')).toContainText('1 of 6 steps done');
+    await expect(page.locator('#kTitle')).toHaveText('My own kaizen');
+    expect(errors).toEqual([]);
+  });
+});
