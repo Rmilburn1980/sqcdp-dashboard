@@ -2950,6 +2950,12 @@ function takeFeed(f) {
     if (n && n.tagName === at.node.tagName && n.focus) n.focus({ preventScroll: true });
   }
 }
+/* The line page's tour shows the summary tiles, or the losses ranked by stops. Only this frame scrolls, not the page around it. */
+function tourTo(id) {
+  if ((id !== "loss" && id !== "letters") || dlg.open) return;
+  if (id === "loss") { PARETO_BY = "stops"; render(); }
+  window.scrollTo(0, $("#" + id).getBoundingClientRect().top + window.scrollY - 12);
+}
 function startDemo() {
   document.body.classList.toggle("embed", EMBED);
   $("header .kicker").textContent = "Demo board · Simulated line feed";
@@ -2970,6 +2976,7 @@ function startDemo() {
     document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a[href]"); if (a && a.getAttribute("href").charAt(0) !== "#") a.target = "_top"; }, true);
     window.addEventListener("message", function (e) {
       if (e.source !== window.parent || (location.protocol !== "file:" && e.origin !== location.origin)) return;
+      if (e.data && e.data.app === "sqcdp-line-tour") { tourTo(e.data.show); return; }
       takeFeed(readFeed(e.data));
     });
     window.parent.postMessage("sqcdp-board-ready", location.protocol === "file:" ? "*" : location.origin);

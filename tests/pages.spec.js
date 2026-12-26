@@ -2592,6 +2592,84 @@ test.describe('line.html', () => {
     });
   }
 
+  test('puts the lost time in pounds, and shows what a fix saved', async ({ page }) => {
+    await open(page, 'line');
+    const pounds = async (re) => Number((await page.locator('#costHead').innerText()).match(re)[1].replace(/,/g, ''));
+    await expect(page.locator('#costRows tr').first()).toContainText('Feeder jams');
+    const at12 = await pounds(/jams cost about £([\d,]+) a week/);
+    // Checked against the feed: jam minutes on the 7 full shifts, at 0.97 units a minute and the line's yield.
+    const f = await feed(page), jam = f.downtime.find((r) => r.code === 'M8');
+    expect(at12).toBeGreaterThan(jam.mins * 0.85 * 0.97 * 0.97 * 12);
+    expect(at12).toBeLessThan(jam.mins * 0.97 * 12);
+    await page.locator('#margin').fill('24');
+    expect(Math.abs((await pounds(/jams cost about £([\d,]+) a week/)) - at12 * 2)).toBeLessThanOrEqual(1);
+    await page.locator('#margin').fill('');
+    await expect(page.locator('#costHead')).toHaveText('Type in a margin to see the cost.');
+    await expect(page.locator('#cost')).not.toContainText('NaN');
+    await page.locator('#margin').fill('12');
+    await page.locator('[data-fix=replace]').click();
+    await expect(page.locator('#costHead')).toContainText('Before the fix');
+    await page.locator('#skip').click();
+    expect(await pounds(/now cost about £([\d,]+) a week/)).toBeLessThan(at12 * 0.3);
+    expect(await pounds(/against £([\d,]+) before/)).toBe(at12);
+    expect(await pounds(/Saved since the fix: about £([\d,]+)/)).toBeGreaterThan(at12 * 2);
+  });
+
+  test('the tour steps through the story, goes back, and closes', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open(page, 'line');
+    const title = page.locator('#tourTitle'), next = page.locator('#tourNext');
+    await page.locator('#margin').fill('20');
+    await page.locator('#tourGo').click();
+    await expect(title).toBeFocused();
+    await expect(page.locator('#tourBack')).toBeDisabled();
+    await next.click();
+    await expect(page.locator('#stations .stop')).toContainText('Breakdown');
+    await next.click();
+    await expect(board(page).locator('[data-rank=stops]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(board(page).locator('#loss')).toBeInViewport();
+    await next.click();
+    await expect(page.locator('#tourText')).toContainText('At £20 a unit');
+    await next.click();
+    await expect(page.locator('#tourText')).toContainText('It faded');
+    await next.click();
+    await expect(page.locator('#tourText')).toContainText('It held');
+    await page.locator('#tourBack').click();
+    await expect(page.locator('#tourText')).toContainText('It faded');
+    await next.click();
+    await next.click();
+    await expect(page.locator('#tourCount')).toHaveText('Step 7 of 7');
+    await expect(page.locator('#tourText')).toContainText('Saved since the fix');
+    await expect(next).toBeHidden();
+    await expect(page.locator('#tourLink')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#tour')).toBeHidden();
+    await expect(page.locator('#tourGo')).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
+  test('the tour fits a phone and keeps what was typed on the board', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, 'line');
+    await board(page).getByRole('button', { name: /Start a fishbone: Feeder jams/ }).click();
+    await page.locator('#frame').evaluate((f) => f.scrollIntoView());
+    await board(page).getByRole('button', { name: 'Save', exact: true }).click();
+    await page.locator('#tourGo').click();
+    for (let i = 1; i <= 7; i++) {
+      await expect(page.locator('#tourCount')).toHaveText(`Step ${i} of 7`);
+      const box = await page.locator('#tour').boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(390);
+      expect(box.height).toBeLessThan(844 / 2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      const small = await page.locator('#tour button, #tour a').evaluateAll((n) => n.filter((e) => e.checkVisibility() && e.getBoundingClientRect().height < 44).map((e) => e.textContent));
+      expect(small).toEqual([]);
+      if (i < 7) await page.locator('#tourNext').click();
+    }
+    await expect(board(page).locator('#rcaSel option')).toContainText(['Feeder jams']);
+  });
+
   test('a fishbone starts with the feed as evidence, and Start again clears it', async ({ page }) => {
     await open(page, 'line');
     const b = board(page);
@@ -2654,7 +2732,7 @@ test.describe('line.html', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, 'line');
     const small = await page.evaluate(() => [...document.querySelectorAll('a, button, select, summary')]
-      .filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim()));
+      .filter((e) => e.checkVisibility() && e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim()));
     expect(small).toEqual([]);
   });
 });

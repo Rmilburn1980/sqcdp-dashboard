@@ -6,13 +6,18 @@
 
 [`line.html`](../line.html) is a made-up production line that fills in the [production board](board.md) as it runs. It shows what a feed from a site's own systems would do for the daily meeting. Every figure is invented, and it is not connected to a machine.
 
-## A five-minute demo
+## The tour
+
+"Take the 2-minute tour" walks through the story in seven steps, for someone opening the page on their own: the line, a breakdown, what the board shows, the cost, a quick fix that fades, a fix that holds, and what it was worth. Each step sets the line up again, so Back and Next always show the same thing. It keeps the margin you typed in. Escape or "Close the tour" ends it, and the line stays as that step left it.
+
+## A five-minute demo to give yourself
 
 1. Start the line. The board's Quality and Delivery panels fill in below it, once a second.
 2. Press Breakdown. OEE falls, output slips behind, and the stop lands in the breakdown Pareto.
 3. On the board, rank the Pareto by stops. Feeder jams are top. Under "From score to action", start a fishbone: the minutes, stops and range per shift are already filled in.
-4. Choose a fix for the feeder, then skip 4 weeks.
-5. See whether it held. Start again and try the other fix.
+4. Below the board, type in the client's own margin on a unit to see what the jams cost a week.
+5. Choose a fix for the feeder, then skip 4 weeks.
+6. See whether it held, and what it saved. Start again and try the other fix.
 
 The demo opens with the same figures every time, so it can be rehearsed. To put the board on a second screen, use "Open this board in its own tab" and keep the line page open.
 
@@ -33,6 +38,17 @@ The demo opens with the same figures every time, so it can be rehearsed. To put 
 - **On-time delivery** is the share of orders that had enough good units when they were due. An order for 10 units leaves every 12 minutes, and each shift starts with 14 units in stock.
 - Today joins the board after 15 minutes, and its throughput target is for the time run so far.
 - **Did the fix hold?** compares the 7 full shifts before the fix with the last 7, once 28 days have passed. It held if jams are down by at least 70%. It faded if they fell by at least 40% in the first week but did not stay down. The answer uses the counts, not which fix was chosen.
+
+## What the lost time costs
+
+The margin on each unit starts at £12, which is only an example. Type in your own. It is not saved.
+
+- Minutes lost become the good units the line would have made at its usual rate (0.97 a minute, times its yield). Each reject counts as one unit.
+- "A week" is the last 7 full shifts.
+- "Saved since the fix" compares each full shift after the fix with the average of the 7 before it, for feeder jams only.
+- It is only real money if the extra units could be sold, or the same number made with less overtime. It leaves out scrapped material, repairs and the cost of the fix.
+
+The board's own cost panel is not changed by this, as it shows spend against budget.
 
 ## Your own board is separate
 

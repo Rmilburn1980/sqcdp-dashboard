@@ -66,10 +66,16 @@ details summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--acc);f
 table{border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:4px 14px 4px 0;border-bottom:1px solid var(--line)}
 .scroll{max-height:220px;overflow:auto}
-ol.try{margin:0;padding-left:22px}ol.try li{margin-bottom:4px}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+input{font:inherit;color:inherit;min-height:44px;width:120px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--deep)}
+.tour{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(760px,calc(100vw - 24px));z-index:20;background:#1b1f55;border:2px solid var(--acc);border-radius:12px;padding:14px 16px;box-shadow:0 12px 40px #000c}
+.tour p{margin:0 0 10px}.tour .hint{margin:0}.tour h2:focus{outline:none}
+.touring{padding-bottom:300px}
+.spot{outline:3px solid var(--acc);outline-offset:4px;border-radius:12px}
+@media print{.tour{display:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:680px){.stations{grid-template-columns:minmax(0,1fr);gap:6px}.stations li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:12px}}
+@media(max-width:680px){.tour{padding:10px 12px;font-size:15px}.stations{grid-template-columns:minmax(0,1fr);gap:6px}.stations li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:12px}}
 </style>
 </head>
 <body>
@@ -77,8 +83,9 @@ ol.try{margin:0;padding-left:22px}ol.try li{margin-bottom:4px}
 <main class="wrap">
   <h1>Simulated line feeding the board</h1>
   <p class="lede">A made-up line that fills in the production board as it runs, to show what a live feed would do. Nobody types in the Quality and Delivery figures. Your own board is separate and is not changed.</p>
+  <p class="row"><button class="b" type="button" id="tourGo">Take the 2-minute tour</button></p>
 
-  <section class="card" aria-labelledby="h-line">
+  <section class="card" aria-labelledby="h-line" id="line">
     <h2 id="h-line">The line</h2>
     <div class="row">
       <span class="clock" id="clock"></span>
@@ -91,29 +98,26 @@ ol.try{margin:0;padding-left:22px}ol.try li{margin-bottom:4px}
     <div class="row" role="group" aria-labelledby="l-cause" id="faults" style="margin-top:10px"><b id="l-cause">Cause a problem</b></div>
     <ul class="stations" id="stations"></ul>
     <dl class="nums" id="nums"></dl>
-    <details class="tryit"><summary>A five-minute demo to try</summary><ol class="try">
-      <li>Start the line. The board's Quality and Delivery panels fill in below, once a second.</li>
-      <li>Press Breakdown. OEE falls, output slips behind, and the stop lands in the breakdown Pareto.</li>
-      <li>On the board, rank the Pareto by stops. Feeder jams are top. Under "From score to action", start a fishbone: the evidence is already filled in.</li>
-      <li>Below the board, choose a fix for the feeder, then skip 4 weeks.</li>
-      <li>See whether it held. Start again and try the other fix.</li>
-    </ol></details>
+    <details><summary>Last events on the line</summary><div class="scroll" tabindex="0" role="region" aria-label="Last events"><table><thead><tr><th>Time</th><th>Event</th></tr></thead><tbody id="log"></tbody></table></div></details>
     <p class="sr" id="say" role="status"></p>
   </section>
 
-  <section aria-labelledby="h-board">
+  <section aria-labelledby="h-board" id="live">
     <div class="boardhead"><h2 id="h-board">The board, live</h2><a href="board.html?feed=demo" target="_blank" rel="noopener">Open this board in its own tab<span class="sr"> (opens a new tab)</span></a></div>
     <iframe id="frame" title="Demo production board, filled in by the simulated line" src="board.html?feed=demo"></iframe>
   </section>
 
   <div class="two" style="margin-top:16px">
-    <section class="card" aria-labelledby="h-cause">
-      <h2 id="h-cause">Last events on the line</h2>
-      <p class="hint">Each stop is added to the totals the board receives.</p>
-      <div class="scroll" tabindex="0" role="region" aria-label="Last events"><table><thead><tr><th>Time</th><th>Event</th></tr></thead><tbody id="log"></tbody></table></div>
+    <section class="card" aria-labelledby="h-cost" id="cost">
+      <h2 id="h-cost">What the lost time costs</h2>
+      <p class="hint">An estimate, from the last 7 full shifts. £12 is an example: type in your own margin.</p>
+      <label class="row">Margin on each unit (£) <input id="margin" type="number" min="0" max="100000" step="0.01" inputmode="decimal" value="12"></label>
+      <p class="verdict" id="costHead" style="margin-top:12px"></p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Cost of each loss"><table><thead><tr><th>Loss</th><th class="n">Units lost</th><th class="n">Cost a week</th></tr></thead><tbody id="costRows"></tbody></table></div>
+      <p class="hint" style="margin:10px 0 0">It is only real money if you could sell the extra units, or make the same number with less overtime. It leaves out scrapped material, repairs and the cost of the fix.</p>
     </section>
 
-    <section class="card" aria-labelledby="h-fix">
+    <section class="card" aria-labelledby="h-fix" id="fix">
       <h2 id="h-fix">Feeder jams: did the fix hold?</h2>
       <p class="hint">Jams on each full shift. The answer comes from the counts, not from which fix you chose.</p>
       <div class="chart" id="jams" role="img"></div>
@@ -131,6 +135,12 @@ ol.try{margin:0;padding-left:22px}ol.try li{margin-bottom:4px}
     <p class="hint" style="margin:0">Closing or reloading this page starts the demo again. <a class="tap" href="https://github.com/rmilburn1980/sqcdp-dashboard/blob/main/docs/line.md">How the figures are worked out</a></p>
   </section>
 </main>
+<section class="tour" id="tour" aria-labelledby="tourTitle" hidden>
+  <p class="hint" id="tourCount"></p>
+  <h2 id="tourTitle" tabindex="-1"></h2>
+  <p id="tourText"></p>
+  <div class="row"><button class="b" type="button" id="tourBack">Back</button><button class="b main" type="button" id="tourNext">Next</button><button class="b" type="button" id="tourEnd">Close the tour</button><a class="tap" id="tourLink" href="work-with-me.html" hidden>Work with me</a></div>
+</section>
 
 <script>
 (function () {
@@ -163,7 +173,7 @@ var FIXES = {
 var FAULTS = [["M8", "Feeder jam"], ["M1", "Breakdown"], ["M4", "No material"], ["slow", "Slow running"], ["bad", "Bad parts"]];
 var SIM, running = false, timer = null, last = 0, carry = 0, sentAt = 0;
 
-function newDay(n) { return { n: n, tick: 0, total: 0, good: 0, a: 0, due: 0, ontime: 0, stops: { M8: [0, 0], M1: [0, 0], M3: [0, 0], M4: [0, 0] } }; }
+function newDay(n) { return { n: n, tick: 0, total: 0, good: 0, a: 0, due: 0, ontime: 0, slow: 0, stops: { M8: [0, 0], M1: [0, 0], M3: [0, 0], M4: [0, 0] } }; }
 function dateOf(n) { var d = new Date(START); d.setDate(d.getDate() + n); return d; }
 function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
 function short(n) { return dateOf(n).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
@@ -198,9 +208,9 @@ function step() {
     if (STOPS[SIM.stop.code].loss !== "minor") d.a++;
     if (--SIM.stop.left <= 0) SIM.stop = null;
   } else {
-    SIM.part += 0.97 * (SIM.slow > 0 ? 0.7 : 1) / TICKS;
+    SIM.part += RATE * (SIM.slow > 0 ? 1 - SLOWED : 1) / TICKS;
     if (SIM.part >= 1) { SIM.part--; d.total++; if (rnd() >= (SIM.bad > 0 ? 0.25 : 0.015)) d.good++; }
-    if (SIM.slow > 0) SIM.slow--;
+    if (SIM.slow > 0) { SIM.slow--; d.slow++; }
     if (SIM.bad > 0) SIM.bad--;
   }
   d.tick++;
@@ -209,8 +219,8 @@ function step() {
   if (d.tick >= SHIFT) { SIM.days.push(d); SIM.day = newDay(d.n + 1); }
 }
 function finishShift() { var n = SIM.day.n; while (SIM.day.n === n) step(); }
-function newSim() {
-  SIM = { run: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), seed: 20261130, days: [], day: newDay(0), stop: null, slow: 0, bad: 0, part: 0, queue: [], fix: null, log: [] };
+function newSim(keep) {   // keep: the same run, so the board does not clear what was typed on it
+  SIM = { run: keep && SIM ? SIM.run : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), seed: 20261130, days: [], day: newDay(0), stop: null, slow: 0, bad: 0, part: 0, queue: [], fix: null, log: [] };
   while (SIM.day.n < 7) step();              // a week of history, so the board opens with a trend
   while (SIM.day.tick < 180 * TICKS) step(); // and today is three hours in
 }
@@ -239,7 +249,7 @@ function send() {
   try { localStorage.setItem("sqcdp_line_demo_feed", JSON.stringify(f)); } catch (e) {}   // for a board in its own tab
   if (frame) frame.postMessage(f, location.protocol === "file:" ? "*" : location.origin);
 }
-window.addEventListener("message", function (e) { if (e.source === $("#frame").contentWindow && e.data === "sqcdp-board-ready") send(); });
+window.addEventListener("message", function (e) { if (e.source === $("#frame").contentWindow && e.data === "sqcdp-board-ready") { send(); tourBoard(); } });
 
 /* ---------- did it hold? ----------
    Compares the average of the 7 shifts before the fix with the first 7 and the last 7 after it. */
@@ -254,6 +264,48 @@ function verdict() {
   if (first <= before * 0.6) return ["bad", "It faded: " + t + " The first week looked good at " + r1(first) + "."];
   return ["bad", "It did not work: " + t];
 }
+
+/* ---------- what it costs ----------
+   Lost minutes become the good units the line would have made at its usual rate, times the margin on each. Rejects count one unit each. */
+var RATE = 0.97, SLOWED = 0.3;
+function lost(days) { // units lost by reason, over these shifts
+  var total = 0, good = 0, out = {};
+  days.forEach(function (d) { total += d.total; good += d.good; });
+  var yieldPart = total ? good / total : 1;
+  Object.keys(STOPS).forEach(function (c) { out[STOPS[c].reason] = days.reduce(function (s, d) { return s + d.stops[c][0] / TICKS; }, 0) * RATE * yieldPart; });
+  out["Slow running"] = days.reduce(function (s, d) { return s + d.slow / TICKS; }, 0) * RATE * SLOWED * yieldPart;
+  out["Rejects"] = total - good;
+  return out;
+}
+var JAMS = STOPS.M8.reason;
+function margin() { var v = parseFloat($("#margin").value); return isFinite(v) && v >= 0 ? Math.min(v, 100000) : null; }
+function gbp(n) { return "£" + Math.round(n).toLocaleString("en-GB"); }
+function costs() {
+  var m = margin(), week = lost(SIM.days.slice(-7)), all = 0, c = { m: m, rows: [] };
+  Object.keys(week).forEach(function (k) { all += week[k]; if (week[k] > 0) c.rows.push([k, week[k]]); });
+  c.rows.sort(function (a, b) { return b[1] - a[1]; });
+  c.jams = week[JAMS] * m; c.all = all * m; c.units = all;
+  if (SIM.fix) {
+    var after = SIM.days.filter(function (d) { return d.n > SIM.fix.day; });
+    c.before = lost(SIM.days.filter(function (d) { return d.n < SIM.fix.day; }).slice(-7))[JAMS] * m;
+    c.shifts = after.length; c.saved = c.before / 7 * after.length - lost(after)[JAMS] * m;
+  }
+  return c;
+}
+function costText(c) {
+  if (c.m === null) return "Type in a margin to see the cost.";
+  if (!SIM.fix) return "Feeder jams cost about " + gbp(c.jams) + " a week, out of " + gbp(c.all) + " lost in all.";
+  if (c.shifts < 7) return "Before the fix, feeder jams cost about " + gbp(c.before) + " a week. A full week after it will show the difference.";
+  return "Feeder jams now cost about " + gbp(c.jams) + " a week, against " + gbp(c.before) + " before the fix. " + (c.saved >= 0 ? "Saved" : "Extra cost") + " since the fix: about " + gbp(Math.abs(c.saved)) + " over " + c.shifts + " shifts.";
+}
+function drawCost() {
+  var c = costs();
+  $("#costHead").textContent = costText(c);
+  put("#costRows", c.rows.concat([["Total", c.units]]).map(function (x) {
+    return el("tr", {}, [el("td", { text: x[0] }), el("td", { class: "n", text: String(Math.round(x[1])) }), el("td", { class: "n", text: c.m === null ? "–" : gbp(x[1] * c.m) })]);
+  }));
+}
+$("#margin").addEventListener("input", drawCost);
 
 /* ---------- drawing ---------- */
 function put(sel, kids) { var n = $(sel); n.textContent = ""; kids.forEach(function (k) { n.appendChild(k); }); }
@@ -289,7 +341,7 @@ function drawFix() {
     Object.keys(FIXES).map(function (k) { return el("button", { class: "b", type: "button", "data-fix": k, text: FIXES[k].name, onclick: function () { fix(k); } }); }));
 }
 function say(t) { $("#say").textContent = t; }
-function refresh() { draw(); drawFix(); send(); }
+function refresh() { draw(); drawFix(); drawCost(); send(); }
 function fix(kind) { SIM.fix = { kind: kind, day: SIM.day.n }; log("Fix made: " + FIXES[kind].name); refresh(); $("#skip").focus(); say("Fix made. Skip 4 weeks to see whether it held."); }
 
 /* ---------- running ---------- */
@@ -297,7 +349,7 @@ function loop() {
   var now = performance.now(), n = SIM.day.n;
   carry += Math.min(2, (now - last) / 1000) * Number($("#speed").value) * TICKS; last = now;   // a tab in the background still gets one turn a second
   while (carry >= 1) { step(); carry--; }
-  draw(); if (SIM.day.n !== n) drawFix();
+  draw(); if (SIM.day.n !== n) { drawFix(); drawCost(); }
   if (now - sentAt >= 950) send();
 }
 function setRunning(on) { running = on; clearInterval(timer); if (on) { last = performance.now(); carry = 0; timer = setInterval(loop, 250); } draw(); send(); }
@@ -312,6 +364,48 @@ FAULTS.forEach(function (x) {
     say(x[1] + " started.");
   } }));
 });
+
+/* ---------- the tour ----------
+   Each step sets the line up from the start, so Back and Next always show the same thing. */
+function brokeDown() { SIM.queue.push("M1"); do step(); while (SIM.stop || SIM.queue.length); }
+function fixed(kind) { SIM.fix = { kind: kind, day: SIM.day.n }; for (var i = 0; i < 28; i++) finishShift(); }
+function mins(code) { return Math.round(shown().reduce(function (s, d) { return s + d.stops[code][0]; }, 0) / TICKS); }
+var TOUR = [
+  { at: "#line", board: "letters", run: true, title: "A line that fills in its own board", text: function () { return "This made-up line makes about 400 units a shift. The board below gets its Quality and Delivery figures from it, so nobody types them in."; } },
+  { at: "#line", board: "letters", run: true, set: function () { SIM.queue.push("M1"); step(); }, title: "The press breaks down", text: function () { return "Everything stops, and everyone notices. The feeder is blocked, the stations after the press wait for parts, and OEE starts to fall."; } },
+  { at: "#live", board: "loss", set: brokeDown, title: "The loudest problem is not the biggest", text: function () { return "Over the days on the board, breakdowns cost " + mins("M1") + " minutes. Feeder jams of about a minute each cost " + mins("M8") + ". The board ranks them, so the meeting talks about the right one."; } },
+  { at: "#cost", set: brokeDown, title: "Put a price on it", text: function () { var c = costs(); return c.m === null ? "Type your own margin into the box to see what the jams cost." : "At " + ("£" + c.m.toLocaleString("en-GB")) + " a unit, the jams cost about " + gbp(c.jams) + " a week. Type your own margin into the box to change it."; } },
+  { at: "#fix", set: function () { fixed("adjust"); }, title: "A quick fix, four weeks later", text: function () { return "The team cleaned and re-adjusted the feeder. Checking again after four weeks shows what one good week hid. " + verdict()[1]; } },
+  { at: "#fix", set: function () { fixed("replace"); }, title: "A fix that removes the cause", text: function () { return "This time they asked why until they reached a worn track, replaced it and added it to the maintenance check. " + verdict()[1]; } },
+  { at: "#cost", set: function () { fixed("replace"); }, title: "What the fix was worth", text: function () { return costText(costs()) + " These figures are made up. Close the tour to try it yourself, or see how I can help on your line."; } }
+];
+var tourAt = -1;
+function tourBoard() {
+  var t = TOUR[tourAt], frame = $("#frame").contentWindow;
+  if (t && t.board && frame) frame.postMessage({ app: "sqcdp-line-tour", show: t.board }, location.protocol === "file:" ? "*" : location.origin);
+}
+function unspot() { var n = $(".spot"); if (n) n.classList.remove("spot"); }
+function tour(i) {
+  var t = TOUR[tourAt = i], calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  newSim(true); if (t.set) t.set();
+  setRunning(!!t.run); refresh(); tourBoard();
+  $("#tour").hidden = false; document.body.classList.add("touring");
+  $("#tourCount").textContent = "Step " + (i + 1) + " of " + TOUR.length;
+  $("#tourTitle").textContent = t.title; $("#tourText").textContent = t.text();
+  $("#tourBack").disabled = i === 0;
+  $("#tourNext").hidden = i === TOUR.length - 1; $("#tourLink").hidden = i !== TOUR.length - 1;
+  unspot(); $(t.at).classList.add("spot");
+  window.scrollTo({ top: $(t.at).getBoundingClientRect().top + window.scrollY - 12, behavior: calm ? "auto" : "smooth" });
+  $("#tourTitle").focus({ preventScroll: true });
+}
+function endTour() { tourAt = -1; $("#tour").hidden = true; document.body.classList.remove("touring"); unspot(); $("#tourGo").focus({ preventScroll: true }); }
+$("#tourGo").addEventListener("click", function () { tour(0); });
+$("#tourNext").addEventListener("click", function () { tour(tourAt + 1); });
+$("#tourBack").addEventListener("click", function () { tour(tourAt - 1); });
+$("#tourEnd").addEventListener("click", endTour);
+$("#margin").addEventListener("input", function () { if (tourAt >= 0) $("#tourText").textContent = TOUR[tourAt].text(); });
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" && tourAt >= 0) endTour(); });
+
 newSim(); refresh();
 })();
 </script>
