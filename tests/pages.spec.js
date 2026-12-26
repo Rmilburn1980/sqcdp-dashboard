@@ -2664,9 +2664,10 @@ test.describe('work-with-me.html', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const errors = await open(page, 'work-with-me');
     const tools = page.locator('ul.tools a');
-    await expect(tools).toHaveCount(8);
+    await expect(tools).toHaveCount(9);
     await expect(tools.nth(0)).toHaveAttribute('href', 'tool-guide.html');
     await expect(tools.nth(1)).toHaveAttribute('href', 'tool-demo.html');
+    await expect(tools.nth(3)).toHaveAttribute('href', 'line.html');
     await expect(page.locator('.hubtop a.hub').first()).toHaveAttribute('href', 'board.html');
     const small = await page.evaluate(() => [...document.querySelectorAll('a, summary')]
       .filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim()));
