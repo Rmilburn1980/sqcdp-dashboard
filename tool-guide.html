@@ -122,6 +122,7 @@ points you to the tool in my portfolio that fits the problem, and the tools it w
         <button type="button" class="opt" data-q="2" data-a="balance">Uneven work between stations<small>Some stations are overloaded against takt while others wait</small></button>
         <button type="button" class="opt" data-q="2" data-a="waste">Waste in one job<small>Walking, waiting or rework inside one operator's cycle</small></button>
         <button type="button" class="opt" data-q="2" data-a="flow">A whole process, end to end<small>Long lead time, and nobody can see where the time goes</small></button>
+        <button type="button" class="opt" data-q="2" data-a="tidy">An untidy or disorganised area<small>Time goes on looking for things, and tidying up does not last</small></button>
       </div>
     </fieldset>
 
@@ -141,6 +142,7 @@ points you to the tool in my portfolio that fits the problem, and the tools it w
       <li><strong>Red X, then the FMEA and DMAIC.</strong> The strongest clue from a Red X search goes to the FMEA as a new row, and the search and its B vs C result go to the DMAIC checklists.</li>
       <li><strong>DMAIC Control, then Management of Change.</strong> The new method goes live through a change request.</li>
       <li><strong>8D step D5, then Management of Change.</strong> A corrective action that changes the process is sent as a change request, to be approved before it goes in at D6.</li>
+      <li><strong>Suggestions on the board, then the 5S audit.</strong> An open suggestion is sent to the 5S page, where it becomes an action for the area you choose.</li>
       <li><strong>AI initiatives on the board, then Management of Change.</strong> Bringing in an AI tool is a change, so its request goes to the register to be assessed and approved.</li>
       <li><strong>Management of Change, then the Process FMEA.</strong> In the register, a high-risk change is sent to the FMEA to be rated.</li>
       <li><strong>FMEA, then the fault tree.</strong> A failure mode's cause can be sent to the fault tree as a basic event, to see how it combines with other causes.</li>
@@ -164,6 +166,7 @@ points you to the tool in my portfolio that fits the problem, and the tools it w
     <div class="card"><h3><a href="fmea.html">Process FMEA</a></h3><p>Rates how each process step could fail, and acts on the highest risks.</p><p class="when"><strong>Use when:</strong> you want to anticipate failures step by step.</p></div>
     <div class="card"><h3><a href="fta.html">Fault tree analysis</a></h3><p>Breaks one top event down into the combinations of causes that lead to it.</p><p class="when"><strong>Use when:</strong> one serious failure has several routes.</p></div>
     <div class="card"><h3><a href="moc.html">Management of Change</a></h3><p>Takes a change from request to close-out: impact, risk, approvals, pre-start actions and a review.</p><p class="when"><strong>Use when:</strong> a new machine, material, method, supplier or shift pattern must be introduced safely.</p></div>
+    <div class="card"><h3><a href="5s.html">5S audit</a></h3><p>Scores an area on Sort, Set in order, Shine, Standardise and Sustain, and turns low scores into actions.</p><p class="when"><strong>Use when:</strong> a work area is untidy, or good housekeeping does not last.</p></div>
     <div class="card"><h3><a href="bowtie.html">Bowtie</a></h3><p>Shows every barrier around one hazard, before and after it happens.</p><p class="when"><strong>Use when:</strong> one major hazard needs its controls on one picture.</p></div>
   </div>
 </section>
@@ -255,6 +258,11 @@ points you to the tool in my portfolio that fits the problem, and the tools it w
       why: 'A change to a machine, material, method, supplier or shift pattern can bring in a new risk. The register takes each change from request to close-out, so the assessment, approvals and pre-start actions are not skipped.',
       how: 'Raise the change, answer the impact questions and rate its risk, record who approves it, and finish the pre-start actions before it goes live.',
       next: 'Send a high-risk change to the process FMEA to be rated, and review it after go-live to check it worked.' },
+    fives: { name: '5S audit', href: '5s.html', page: 'the 5S audit page',
+      why: 'It scores the area on Sort, Set in order, Shine, Standardise and Sustain, so the team can see which one is holding it back and whether the last tidy-up has held.',
+      how: 'Walk the area with the team and score the 25 questions from 0 to 4; the page lists the low scores that need an action.',
+      next: 'Send an open suggestion from the board to it as an action, and write the new method down on a Standard Work Sheet.',
+      also: [['Standard Work Sheet', HUB + 'standard-work-sheet.html', 'to set the method once the area is in order']] },
     causal: { name: 'Causal Tree Builder', href: HUB + 'causal-tree-builder.html', page: 'the Causal Tree Builder',
       why: 'It traces the event back through immediate, underlying and root causes as a tree of facts, so the actions reach the management system and not only the person nearest the event.',
       how: 'Start from what happened and give each cause its evidence; the checks flag branches that stop early and causes with no evidence.',
@@ -295,7 +303,7 @@ points you to the tool in my portfolio that fits the problem, and the tools it w
   var SECOND = { cause: 'q2-cause', prevent: 'q2-prevent', improve: 'q2-improve' };
   var ANSWER = { simple: 'whys', many: 'fishbone', serious: 'd8', stubborn: 'redx', incident: 'causal', shift: 'spc',
     steps: 'fmea', combine: 'fta', hazard: 'bowtie', register: 'register',
-    yield: 'dmaic', changeover: 'smed', bottleneck: 'toc', balance: 'balance', waste: 'waste', flow: 'flow' };
+    yield: 'dmaic', changeover: 'smed', bottleneck: 'toc', balance: 'balance', waste: 'waste', flow: 'flow', tidy: 'fives' };
 
   var result = document.getElementById('result');
 

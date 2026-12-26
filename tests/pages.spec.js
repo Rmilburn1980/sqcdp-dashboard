@@ -8,7 +8,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 
 const ROOT = path.resolve(__dirname, '..');
-const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc'];
+const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc', '5s'];
 const EDITABLE = ['board', ...TOOLS];
 const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me', 'line'];
 // The example data is dated around late 2026; freeze the clock there so
@@ -1672,7 +1672,7 @@ test.describe('board.html sizes', () => {
 });
 
 test.describe('tool pages: tap sizes and tablet menus', () => {
-  for (const name of ['moc', 'fmea', 'fta', 'red-x', 'bowtie', 'dmaic']) {
+  for (const name of ['moc', 'fmea', 'fta', 'red-x', 'bowtie', 'dmaic', '5s']) {
     test(`${name}.html: 44px controls, and the File and data menu fits the screen`, async ({ page }) => {
       const errors = await open(page, name);
       for (const width of [390, 701, 768, 820, 880, 881, 1280]) {
@@ -1712,7 +1712,7 @@ test.describe('tool pages: tap sizes and tablet menus', () => {
 });
 
 test.describe('board.html back up everything', () => {
-  const KEYS = { moc: 'sqcdp_moc_v1', fmea: 'sqcdp_fmea_v1', fta: 'sqcdp_fta_v1', 'red-x': 'sqcdp_redx_v1', bowtie: 'sqcdp_bowtie_v1', dmaic: 'sqcdp_dmaic_v1', board: 'sqcdp_board_v1' };
+  const KEYS = { moc: 'sqcdp_moc_v1', fmea: 'sqcdp_fmea_v1', fta: 'sqcdp_fta_v1', 'red-x': 'sqcdp_redx_v1', bowtie: 'sqcdp_bowtie_v1', dmaic: 'sqcdp_dmaic_v1', '5s': 'sqcdp_5s_v1', board: 'sqcdp_board_v1' };
   const all = (page) => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
   const put = (page, o) => page.evaluate((v) => { localStorage.clear(); Object.entries(v).forEach(([k, x]) => localStorage.setItem(k, x)); }, o);
   const file = (o) => ({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)) });
@@ -1735,7 +1735,7 @@ test.describe('board.html back up everything', () => {
     await put(page, { ...saved, 'rmilburn-risk-register-v2': '{"private":1}' });
     await page.reload();
     await page.click('#btnBackup');
-    await expect(page.locator('#dlg li')).toHaveCount(10);
+    await expect(page.locator('#dlg li')).toHaveCount(11);
     const b = await save(page, 'Save the backup');
     expect(b.name).toBe('sqcdp-backup-2026-12-01.json');
     expect(Object.keys(b.d.data).sort()).toEqual(Object.keys(saved).sort());
@@ -2400,7 +2400,7 @@ test.describe('tool-guide.html', () => {
     await open(page, 'tool-guide');
     const hrefs = await page.$$eval('#glance a[href]', (as) => as.map((a) => a.getAttribute('href').split('#')[0]));
     for (const t of ['board', ...TOOLS]) expect(hrefs).toContain(`${t}.html`);
-    for (const [q1, q2s] of [['Find the cause', 6], ['Stop a problem', 4], ['Improve a process', 6]]) {
+    for (const [q1, q2s] of [['Find the cause', 6], ['Stop a problem', 4], ['Improve a process', 7]]) {
       await page.getByRole('button', { name: new RegExp('^' + q1) }).click();
       const opts = page.locator('fieldset:not([hidden]) .opt[data-q="2"]');
       await expect(opts).toHaveCount(q2s);
@@ -2432,6 +2432,9 @@ test.describe('tool-guide.html', () => {
       await expect(answer.locator('a.btn')).toHaveAttribute('href', HUB + href);
     }
     await page.getByRole('button', { name: /^Improve a process/ }).click();
+    await page.getByRole('button', { name: /^An untidy or disorganised area/ }).click();
+    await expect(answer.locator('.tool')).toHaveText('5S audit');
+    await expect(answer.locator('a.btn')).toHaveAttribute('href', '5s.html');
     await page.getByRole('button', { name: /^Yield, scrap or a quality measure/ }).click();
     await expect(answer.locator('.tool')).toHaveText('DMAIC project');
     await expect(answer.locator('ul.also a').first()).toHaveAttribute('href', HUB + 'dmaic-fpy-dashboard.html');
@@ -2533,7 +2536,7 @@ test.describe('tool-demo.html', () => {
     await expect(page.locator('#tool .name')).toHaveText('Red X search');
     await expect(page.locator('#q2 [aria-pressed=true]')).toHaveText('Stubborn variation');
     await expect(page.locator('#tool a.open')).toHaveAttribute('href', 'red-x.html');
-    await expect(page.locator('.leaf')).toHaveCount(19);
+    await expect(page.locator('.leaf')).toHaveCount(20);
     await page.locator('#own').click();
     await page.locator('.chip[data-q1="improve"]').click();
     await page.locator('.chip[data-q2="flow"]').click();
@@ -2755,7 +2758,7 @@ test.describe('work-with-me.html', () => {
 });
 
 test.describe('saved data that cannot be read', () => {
-  const KEYS = { index: 'sqcdp_richard_milburn_v1', board: 'sqcdp_board_v1', moc: 'sqcdp_moc_v1', fmea: 'sqcdp_fmea_v1', fta: 'sqcdp_fta_v1', 'red-x': 'sqcdp_redx_v1', bowtie: 'sqcdp_bowtie_v1', dmaic: 'sqcdp_dmaic_v1' };
+  const KEYS = { index: 'sqcdp_richard_milburn_v1', board: 'sqcdp_board_v1', moc: 'sqcdp_moc_v1', fmea: 'sqcdp_fmea_v1', fta: 'sqcdp_fta_v1', 'red-x': 'sqcdp_redx_v1', bowtie: 'sqcdp_bowtie_v1', dmaic: 'sqcdp_dmaic_v1', '5s': 'sqcdp_5s_v1' };
   for (const [name, key] of Object.entries(KEYS)) {
     test(`${name}.html: a warning shows, with 44px buttons, and a copy is kept`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
@@ -2781,5 +2784,165 @@ test.describe('saved data that cannot be read', () => {
     await warning.getByRole('button', { name: 'Dismiss' }).click();
     await expect(warning).toHaveCount(0);
     await expect(page.locator('#root h1').first()).toBeVisible();
+  });
+});
+
+test.describe('5s.html', () => {
+  const data = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_5s_v1')));
+  const tile = (page, name) => page.locator('#summary .tile', { hasText: name });
+  const pick = (dlg, q, v) => dlg.locator(`input[name="${q}"][value="${v}"]`).check();
+  const IDS = ['sort', 'order', 'shine', 'standard', 'sustain'].flatMap((s) => [1, 2, 3, 4, 5].map((n) => s + n));
+
+  test('shows the example scores, change, weakest S and actions', async ({ page }) => {
+    const errors = await open(page, '5s');
+    await expect(tile(page, 'Latest score')).toContainText('61%');
+    await expect(tile(page, 'Change since last audit')).toContainText('+8');
+    await expect(tile(page, 'Weakest S')).toContainText('Shine');
+    await expect(tile(page, 'Weakest S')).toContainText('40%');
+    await expect(tile(page, 'Low scores with no action')).toContainText('1');
+    await expect(tile(page, 'Overdue actions')).toContainText('1');
+    await expect(page.locator('#tAreas tbody tr')).toHaveCount(3);
+    await expect(page.locator('#tAreas tbody tr', { hasText: 'Packing' })).toContainText('overdue');
+    await expect(page.locator('#lows')).toContainText('Low last time too');
+    expect(errors).toEqual([]);
+  });
+
+  test('choosing an area shows its audits, and is not a change to undo', async ({ page }) => {
+    await open(page, '5s');
+    await page.locator('#tAreas').getByRole('button', { name: /^Station 2/ }).click();
+    await expect(tile(page, 'Latest score')).toContainText('79%');
+    await expect(page.locator('#tHist tbody tr')).toHaveCount(4);
+    await expect(page.locator('#btnUndo')).toBeDisabled();
+  });
+
+  test('a safety score of 2 needs an action even though other 2s do not', async ({ page }) => {
+    await open(page, '5s');
+    await page.locator('#tAreas').getByRole('button', { name: /^Packing/ }).click();
+    await expect(page.locator('#lows .low')).toHaveCount(1);
+    await expect(page.locator('#lows .low')).toContainText('Safety');
+    await expect(page.locator('#lows .low')).toContainText('Repaint the walkway');
+  });
+
+  test('a finished audit is scored, N/A is left out, and a low score becomes an action', async ({ page }) => {
+    const errors = await open(page, '5s');
+    await page.click('#btnAdd');
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg.getByLabel('Date')).toHaveValue('2026-12-01');
+    for (const q of IDS) await pick(dlg, q, q === 'sort2' ? 'na' : q === 'shine3' ? 0 : 4);
+    await dlg.locator('#n-shine3').fill('No brush <b>or</b> mop');
+    await expect(dlg.locator('#prog')).toContainText('25 of 25 scored');
+    await expect(dlg.locator('#prog')).toContainText('96%');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    /* 23 questions at 4 and one at 0, out of 24 scored: 92 / 96. */
+    await expect(tile(page, 'Latest score')).toContainText('96%');
+    await expect(page.locator('#lows .low')).toHaveCount(1);
+    await expect(page.locator('#lows')).toContainText('No brush <b>or</b> mop');
+    await page.locator('#lows').getByRole('button', { name: /^Add action/ }).click();
+    await dlg.getByLabel('Action', { exact: true }).fill('Fit a cleaning station');
+    await dlg.getByLabel('Owner').fill('Op C');
+    await dlg.getByLabel('Due', { exact: true }).fill('2026-12-15');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(tile(page, 'Low scores with no action')).toContainText('0');
+    const a = (await data(page)).actions.slice(-1)[0];
+    expect(a).toMatchObject({ area: 'press', q: 'shine3', text: 'Fit a cleaning station', owner: 'Op C', due: '2026-12-15', status: 'open' });
+    await page.click('#btnUndo');
+    await expect(tile(page, 'Low scores with no action')).toContainText('1');
+    expect(errors).toEqual([]);
+  });
+
+  test('an unfinished audit is kept but not counted, and can be carried on', async ({ page }) => {
+    await open(page, '5s');
+    await page.click('#btnAdd');
+    const dlg = page.locator('dialog[open]');
+    await pick(dlg, 'sort1', 4);
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(tile(page, 'Latest score')).toContainText('61%');
+    const row = page.locator('#tHist tbody tr').first();
+    await expect(row).toContainText('Not finished: 1 of 25');
+    await row.getByRole('button', { name: /^Carry on/ }).click();
+    await expect(dlg.locator('input[name="sort1"][value="4"]')).toBeChecked();
+  });
+
+  test('closing an audit without saving offers it back', async ({ page }) => {
+    await open(page, '5s');
+    await page.click('#btnAdd');
+    await pick(page.locator('dialog[open]'), 'sort1', 3);
+    await page.keyboard.press('Escape');
+    await page.locator('#lostAudit').getByRole('button', { name: 'Carry on' }).click();
+    await expect(page.locator('dialog[open] input[name="sort1"][value="3"]')).toBeChecked();
+    await expect(page.locator('#lostAudit')).toHaveCount(0);
+  });
+
+  test('refuses a future date, and an action with no wording', async ({ page }) => {
+    await open(page, '5s');
+    await page.click('#btnAdd');
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Date').fill('2027-01-01');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toBeVisible();
+    await dlg.getByRole('button', { name: 'Cancel' }).click();
+    await page.click('#btnAct');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toBeVisible();
+  });
+
+  test('an area with audits cannot be removed; a new one can be added', async ({ page }) => {
+    await open(page, '5s');
+    await page.click('#btnMeta');
+    const dlg = page.locator('dialog[open]');
+    await expect(dlg.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
+    await dlg.getByRole('button', { name: 'Add an area' }).click();
+    await dlg.getByLabel('Area name, row 4').fill('Goods in');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await page.locator('#tAreas').getByRole('button', { name: /^Goods in/ }).click();
+    await expect(page.locator('#main')).toContainText('No finished audit for this area yet');
+  });
+
+  test('a suggestion on the board is sent to the 5S page as an action, once', async ({ page }) => {
+    const errors = await open(page, 'board');
+    const row = page.locator('#tSugg tbody tr', { hasText: '5S shadow board' });
+    await row.getByRole('button', { name: /^Send to 5S/ }).click();
+    await expect(page.locator('#sentNote')).toContainText('Open the 5S audit page');
+    await expect(row.getByRole('button')).toHaveCount(0);
+    await expect(row).toContainText('Sent to 5S');
+    await expect(page.locator('#tSugg tbody tr', { hasText: 'In-line labelling' }).getByRole('button')).toHaveCount(0);
+    /* Editing the suggestions keeps the mark. */
+    await page.locator('[data-edit=suggestions]').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Save' }).click();
+    await expect(row).toContainText('Sent to 5S');
+    await settle(page, 'sqcdp_handoff_v1');
+    await page.goto(url('5s'));
+    const note = page.locator('#handoff');
+    await expect(note).toContainText('5S shadow board for tools');
+    await note.getByLabel('Area').selectOption({ label: 'Station 2 workbench' });
+    await note.getByRole('button', { name: 'Add to the actions' }).click();
+    const d = await data(page);
+    expect(d.actions.slice(-1)[0]).toMatchObject({ area: 'bench', text: '5S shadow board for tools', owner: 'Op E', due: '2026-12-07', status: 'open' });
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+    await expect(page.locator('#tAct')).toContainText('5S shadow board for tools');
+    expect(errors).toEqual([]);
+  });
+
+  test('the audits and actions download as CSV, with formulas made safe', async ({ page }) => {
+    await open(page, '5s');
+    await page.click('#btnAct');
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Action', { exact: true }).fill('=HYPERLINK("x")');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    const get = async (id) => { const [dl] = await Promise.all([page.waitForEvent('download'), page.locator(id).evaluate((b) => b.click())]); return fs.readFileSync(await dl.path(), 'utf8').replace(/^\ufeff/, '').split('\r\n'); };
+    const audits = await get('#btnCsv'), actions = await get('#btnCsvAct');
+    expect(audits[0]).toBe('Area,Date,Auditor,S,Question,Score (0 to 4),What was seen');
+    expect(audits).toHaveLength(1 + 8 * 25);
+    expect(actions[0]).toBe('Area,S,Question,Action,Owner,Due,Status,Done on,Sent from');
+    expect(actions.join('\n')).toContain('"\'=HYPERLINK(""x"")"');
+  });
+
+  test('the audit form fits a phone, with 44px score buttons', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await open(page, '5s');
+    await page.click('#btnAdd');
+    const bad = await page.$$eval('dialog[open] .q-opts label', (ls) => ls.map((l) => l.getBoundingClientRect()).filter((b) => b.width < 43.9 || b.height < 43.9 || b.right > 360).length);
+    expect(bad).toBe(0);
+    expect(await page.locator('#dlgBody').evaluate((b) => b.scrollWidth - b.clientWidth)).toBeLessThanOrEqual(0);
   });
 });

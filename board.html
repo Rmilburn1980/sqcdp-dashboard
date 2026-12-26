@@ -635,7 +635,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 
   <nav class="card related" aria-labelledby="h-related">
     <h2 id="h-related">Related tools</h2>
-    <p class="desc" style="margin:0">Each panel on this board has a fuller tool in my portfolio, and the management operating system shows where the board fits. They are separate pages. An 8D can send a row to the process FMEA, and an 8D or an AI initiative can raise a change on the Management of Change page. Each waits in this browser until you add it there.</p>
+    <p class="desc" style="margin:0">Each panel on this board has a fuller tool in my portfolio, and the management operating system shows where the board fits. They are separate pages. An 8D can send a row to the process FMEA, and an 8D or an AI initiative can raise a change on the Management of Change page. A suggestion can go to the 5S audit as an action. Each waits in this browser until you add it there.</p>
     <ul>
         <li class=""><a href="https://rmilburn1980.github.io/management-operating-system.html" style="color:var(--pc)">Management operating system</a><br>Where this board fits: which meeting uses it, and what sends a red mark up a tier.</li>
         <li class="p-s"><a href="https://rmilburn1980.github.io/incident-log.html" style="color:var(--pc)">Incident and Near-Miss Log</a><br>Record each incident and near miss in full. The safety cross only marks the day.</li>
@@ -650,6 +650,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
         <li class=""><a href="dmaic.html" style="color:var(--pc)">DMAIC project</a><br>Run a bigger improvement through Define, Measure, Analyse, Improve and Control, with tollgates and a before-and-after test.</li>
         <li class=""><a href="bowtie.html" style="color:var(--pc)">Bowtie</a><br>Every barrier around one serious hazard on one picture, with the weak paths flagged.</li>
         <li class=""><a href="moc.html" style="color:var(--pc)">Management of Change</a><br>Change control for a new machine, material, method, supplier or shift pattern, from request to close-out.</li>
+        <li class=""><a href="5s.html" style="color:var(--pc)">5S audit</a><br>Score an area on Sort, Set in order, Shine, Standardise and Sustain, and turn low scores into actions. An open suggestion can be sent there.</li>
         <li class="p-d"><a href="line.html" style="color:var(--pc)">Simulated line feed</a><br>A demo of this board filled in by a live feed, from a made-up line you can stop, slow and fix.</li>
         <li class=""><a href="tool-guide.html" style="color:var(--pc)">Which tool should I use?</a><br>Two quick questions to choose between the Pareto, fishbone, 5 Whys, 8D and the tool pages.</li>
         <li class=""><a href="./" style="color:var(--pc)">SQCDP interview evidence dashboard</a><br>The results I led, organised on the same five measures.</li>
@@ -1588,14 +1589,15 @@ function renderSkills() {
 var SUGG = { new: "New", review: "Under review", progress: "In progress", implemented: "Implemented", closed: "Closed", rejected: "Rejected" };
 function renderSuggestions() {
   var t = $("#tSugg"); t.textContent = "";
-  t.appendChild(el("thead", null, [el("tr", null, ["Suggestion", "Owner", "Raised", "Status", "Due", "Expected benefit"].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
+  t.appendChild(el("thead", null, [el("tr", null, ["Suggestion", "Owner", "Raised", "Status", "Due", "Expected benefit", "5S"].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
   var tb = el("tbody"), today = S.meta.date;
-  if (!S.suggestions.length) tb.appendChild(el("tr", null, [el("td", { colspan: 6, text: "No suggestions yet." })]));
+  if (!S.suggestions.length) tb.appendChild(el("tr", null, [el("td", { colspan: 7, text: "No suggestions yet." })]));
   S.suggestions.forEach(function (s) {
-    var late = s.due && s.due < today && ["new", "review", "progress"].indexOf(s.status) >= 0;
+    var open = ["new", "review", "progress"].indexOf(s.status) >= 0, late = s.due && s.due < today && open;
     tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:500", text: s.title }), el("td", { text: s.owner }), el("td", { text: fmtShort(s.raised) }),
       el("td", null, [el("span", { class: "chip " + s.status, text: SUGG[s.status] || s.status })]),
-      el("td", null, late ? [statusEl("bad", fmtShort(s.due) + " overdue")] : [fmtShort(s.due)]), el("td", { text: s.benefit })]));
+      el("td", null, late ? [statusEl("bad", fmtShort(s.due) + " overdue")] : [fmtShort(s.due)]), el("td", { text: s.benefit }),
+      el("td", null, s.sent5s ? ["Sent to 5S " + fmtShort(s.sent5s)] : open ? [el("button", { class: "btn small", type: "button", text: "Send to 5S", "aria-label": "Send to 5S: " + s.title, title: "Send this suggestion to the 5S audit page as an action", onclick: function () { sendTo5s(s); } })] : [])]));
   });
   t.appendChild(tb);
 }
@@ -2302,6 +2304,18 @@ function send8dToFmea(r) {
   }, "board", "8D: " + clip(r.title || "Untitled 8D", 80), function () { r.fmeaSent = iso(new Date()); });
 }
 
+/* An open suggestion waits in the same queue until the 5S audit page adds it to one area's actions. */
+function sendTo5s(s) {
+  if (DEMO) return demoOnly();
+  var q = handoffQueue(); q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), to: "5s", from: "board", source: "a suggestion on the board", sent: iso(new Date()), row: { title: s.title, owner: s.owner, due: s.due, status: s.status, area: S.meta.line || "" } });
+  try { localStorage.setItem(HANDOFF, JSON.stringify(q)); }
+  catch (e) { banner("This browser blocked storage, so the suggestion could not be sent. Add it on the 5S audit page by hand.", [["Dismiss", function (bb) { bb.remove(); }]]); return; }
+  s.sent5s = iso(new Date()); commit();
+  var old = document.getElementById("sentNote"); if (old) old.remove();
+  var b = banner("Sent to 5S: “" + s.title + "”. Open the 5S audit page in this browser to choose its area and add it as an action.", [["Open the 5S audit", function () { location.href = "5s.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]);
+  b.id = "sentNote";
+}
+
 /* ---------- change requests ----------
    A request waits in the same queue until the Management of Change page adds it to its register. The register is only read
    here, to show the change raised from an AI initiative; it is found by the initiative's id. */
@@ -2765,6 +2779,7 @@ var BACKUP = "sqcdp-backup", SAVED = [
   ["sqcdp_redx_v1", "Red X search", function (d) { return hasMeta(d) && Array.isArray(d.pc); }],
   ["sqcdp_bowtie_v1", "Bowtie", function (d) { return hasMeta(d) && Array.isArray(d.threats) && Array.isArray(d.cons); }],
   ["sqcdp_dmaic_v1", "DMAIC project", function (d) { return hasMeta(d) && Array.isArray(d.phases); }],
+  ["sqcdp_5s_v1", "5S audit", function (d) { return hasMeta(d) && Array.isArray(d.areas) && Array.isArray(d.audits) && Array.isArray(d.actions); }],
   ["sqcdp_richard_milburn_v1", "Evidence dashboard", function (d) { return !!d && typeof d === "object" && !Array.isArray(d); }],
   ["sqcdp_milburn_tweaks_v1", "Evidence dashboard settings", function (d) { return !!d && typeof d === "object" && !Array.isArray(d); }],
   [HANDOFF, "Items waiting to be added on another page", Array.isArray]

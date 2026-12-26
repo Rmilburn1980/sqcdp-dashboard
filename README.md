@@ -19,6 +19,7 @@ The project also has a working production board and a set of problem-solving and
 | [Red X search](https://rmilburn1980.github.io/sqcdp-dashboard/red-x.html) | Finding the main cause of a quality problem by comparing good and bad parts | [Guide](docs/red-x.md) |
 | [Bowtie](https://rmilburn1980.github.io/sqcdp-dashboard/bowtie.html) | Showing the barriers before and after one serious event, and which are weak | [Guide](docs/bowtie.md) |
 | [DMAIC project](https://rmilburn1980.github.io/sqcdp-dashboard/dmaic.html) | Running an improvement project through its five phases, with capability and before-and-after checks | [Guide](docs/dmaic.md) |
+| [5S audit](https://rmilburn1980.github.io/sqcdp-dashboard/5s.html) | Scoring how well each work area is organised, and acting on the low scores | [Guide](docs/5s.md) |
 
 To see the board filled in by a live feed, open the [simulated line](https://rmilburn1980.github.io/sqcdp-dashboard/line.html): stop it, slow it down or fix it, see what the lost time costs, or take the short tour. The figures are made up, and it does not change your own board. ([Guide](docs/line.md))
 
