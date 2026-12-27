@@ -3074,3 +3074,127 @@ test.describe('board.html past kaizens', () => {
     await expect(page.locator('#unsavedNote')).toHaveCount(0);
   });
 });
+
+test.describe('board.html run the meeting', () => {
+  const title = (page) => page.locator('#meetTitle');
+  const say = (page) => page.locator('#meetSay');
+  const next = (page) => page.click('#meetNext');
+  const begin = async (page) => { const errors = await open(page, 'board'); await page.click('#btnMeet'); return errors; };
+  const add = async (page, text, owner, due) => {
+    await page.locator('#meetForm').getByLabel('Action').fill(text);
+    await page.locator('#meetForm').getByLabel('Owner').fill(owner);
+    await page.locator('#meetForm').getByLabel('Due').fill(due);
+  };
+
+  test('goes from the start to the summary, and keeps the actions', async ({ page }) => {
+    const errors = await begin(page);
+    await expect(page.locator('.m-tile')).toHaveCount(5);
+    await expect(page.locator('#meetFacts')).toContainText('Agree the changeover sequence with planning');
+    await expect(page.locator('#meetFacts')).toContainText('Cost: Labour: 6.0% over budget');
+    await next(page);
+    await expect(title(page)).toHaveText('Safety');
+    await next(page);
+    await expect(title(page)).toHaveText('Safety');
+    await expect(say(page)).toContainText('Safety needs action and has no open action yet');
+    await add(page, 'Fit a guard <b>at station 4</b>', 'Op B', '2026-12-03');
+    await page.keyboard.press('Enter');
+    await expect(say(page)).toHaveText('Added for Op B.');
+    await expect(page.locator('#meetFacts')).toContainText('Fit a guard <b>at station 4</b>');
+    for (const t of ['Quality', 'Cost', 'Delivery']) { await next(page); await expect(title(page)).toHaveText(t); }
+    await page.locator('#meet').getByRole('button', { name: 'Mark done: Agree the changeover' }).click();
+    await expect(page.locator('#meetFacts')).not.toContainText('Agree the changeover');
+    await page.locator('#meetNav').getByRole('button', { name: 'Summary' }).click();
+    if (await title(page).textContent() === 'Delivery') await page.locator('#meetNav').getByRole('button', { name: 'Summary' }).click();
+    await expect(title(page)).toHaveText('Meeting summary');
+    await expect(page.locator('#meetFacts')).toContainText('Fit a guard <b>at station 4</b> (Safety). Op B, by 3 Dec 2026');
+    await expect(page.locator('#meetFacts')).toContainText('Agree the changeover sequence with planning for next week (Team leader)');
+    await next(page);
+    await expect(page.locator('#meet')).toBeHidden();
+    await expect(page.locator('#btnMeet')).toBeFocused();
+    await settle(page, 'sqcdp_board_v1');
+    await page.reload();
+    await expect(page.locator('#tActs tbody tr').filter({ hasText: 'Fit a guard' })).toContainText('Op B');
+    expect(errors).toEqual([]);
+  });
+
+  test('an action needs an owner and a date, and half-typed text is not lost', async ({ page }) => {
+    await begin(page); await next(page);
+    await page.locator('#meetForm').getByLabel('Action').fill('Check the guard');
+    await next(page);
+    await expect(title(page)).toHaveText('Safety');
+    await expect(page.locator('#meetForm').getByLabel('Action')).toHaveValue('Check the guard');
+    await page.setViewportSize({ width: 900, height: 700 });
+    await page.waitForTimeout(300);
+    await expect(page.locator('#meetForm').getByLabel('Action')).toHaveValue('Check the guard');
+    let asked = '';
+    page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
+    await page.click('#meetLeave');
+    expect(asked).toContain('has not been added');
+    await expect(page.locator('#meet')).toBeVisible();
+    await add(page, 'Check the guard', 'Op B', '2026-12-03');
+    await next(page);
+    await expect(title(page)).toHaveText('Quality');
+    expect(await page.locator('#tActs tbody tr').filter({ hasText: 'Check the guard' }).count()).toBe(1);
+  });
+
+  test('starts a 5 Whys for the letter and carries on where it was', async ({ page }) => {
+    const errors = await begin(page);
+    await page.locator('#meetNav').getByRole('button', { name: 'Quality' }).click();
+    await page.getByRole('button', { name: 'Start a 5 Whys' }).click();
+    await expect(page.locator('#dlg').getByLabel('Problem statement')).toHaveValue(/Quality: 97\.2% FPY/);
+    await page.locator('#dlg').getByRole('button', { name: 'Save' }).click();
+    await expect(title(page)).toHaveText('Quality');
+    await expect(page.locator('#meetFacts')).toContainText('Problem has no countermeasure yet: Quality: 97.2% FPY');
+    expect(errors).toEqual([]);
+  });
+
+  test('times each letter against the minutes chosen', async ({ page }) => {
+    await begin(page);
+    await page.getByLabel('Minutes for each letter').fill('3');
+    await next(page);
+    await expect(page.locator('#meetClock')).toHaveText('3:00 left');
+    await page.clock.setFixedTime(new Date(NOW.getTime ? NOW.getTime() + 200000 : new Date(NOW).getTime() + 200000));
+    await expect(page.locator('#meetClock')).toHaveText('0:20 over');
+  });
+
+  test('prints and copies the summary', async ({ page }) => {
+    await begin(page);
+    await page.locator('#meetNav').getByRole('button', { name: 'Summary' }).click();
+    await page.evaluate(() => { window.print = () => {}; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.copied = t; return Promise.resolve(); } } }); });
+    await page.getByRole('button', { name: 'Copy as text' }).click();
+    await expect(say(page)).toContainText('Copied');
+    expect(await page.evaluate(() => window.copied)).toContain('- Quality: Watch. 97.2% FPY.');
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); });
+    await page.getByRole('button', { name: 'Copy as text' }).click();
+    await expect(page.getByLabel('Meeting summary as text')).toHaveValue(/Still overdue/);
+    await page.locator('#meet').getByRole('button', { name: 'Print' }).click();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#meetPrint')).toBeVisible();
+    await expect(page.locator('.wrap')).toBeHidden();
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect(page.locator('#meetPrint')).toBeHidden();
+  });
+
+  test('every step fits a phone, with 44px controls', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await begin(page);
+    for (let i = 0; i < 7; i++) {
+      await page.locator('#meetNav button').nth(i).click();
+      if (await page.locator('#meetNav [aria-current]').evaluate((n, k) => n.parentNode !== n.closest('ol').children[k], i)) await page.locator('#meetNav button').nth(i).click();
+      const bad = await page.evaluate(() => {
+        const b = document.querySelector('#meetBody'), out = b.scrollWidth > b.clientWidth ? ['sideways scroll'] : [];
+        document.querySelectorAll('#meet button, #meet input').forEach((e) => { const r = e.getBoundingClientRect(); if (!e.closest('[inert]') && r.width && (r.height < 44 || r.width < 44)) out.push(e.textContent || e.type); });
+        return out;
+      });
+      expect(bad, `step ${i}`).toEqual([]);
+    }
+  });
+
+  test('a board saved before this starts with no actions', async ({ page }) => {
+    await seed(page, 'sqcdp_board_v1', JSON.stringify({ meta: { date: '2026-11-30' }, days: [] }));
+    const errors = await begin(page);
+    await expect(page.locator('#meetFacts')).toContainText('None overdue.');
+    await expect(page.locator('#tActs')).toContainText('None yet');
+    expect(errors).toEqual([]);
+  });
+});

@@ -14,6 +14,14 @@ An 8D tracker takes bigger problems, such as customer complaints, through the ei
 
 The kaizen card takes one improvement through six steps: identify the problem or opportunity, analyse the current process, generate ideas, implement the change, standardise and document it, then review it and keep improving. Each step has a status, owner, due date and notes, and an overdue one is flagged. The implement step also shows where it is in the PDCA cycle (Plan, Do, Check, Act). Before and after photos sit beside the steps. **File it and start the next** moves the kaizen into a list of past kaizens under the card and clears the card. **View** opens a past one with its photos and steps, where it can be deleted or put back on the card. The list is part of the board's data, so it is in exports and backups. If the browser's storage fills up, the board says that the change was not saved.
 
+**Run the meeting** leads the daily meeting on the whole screen, for a TV, laptop or tablet:
+
+1. **Start** shows the status of each letter, the actions overdue from earlier meetings and what needs attention: costs over budget, tasks with too few qualified people, and countermeasures, 8D steps, kaizen steps and suggestions that are overdue or have no owner. It warns if the board's date is not today. Set the minutes for each letter here (2 to begin with).
+2. **Safety, Quality, Cost, Delivery and People** each get their own step, with a timer, the figure that sets the status, what needs attention and the open actions. Add an action with an owner and a due date, mark one done, or start a 5 Whys with the problem filled in. If a letter needs action and has no open action, it asks once before moving on.
+3. **Summary** lists the statuses, the actions agreed and finished in the meeting, and what is still overdue. Print it, copy it as text or open it in an email.
+
+The actions are kept in the **Meeting actions** panel on the board, and in exports and backups. The summary is not kept once the meeting is closed, so print or copy it first.
+
 Every panel has an Edit button; the safety cross days and skill levels change when you select them.
 
 The safety cross can also be filled from an incident system's CSV export, such as SafetyQube's list of incidents: Edit on the safety cross, then Import incident export (CSV). You choose the month, and which departments count on the cross and which on the monthly trend (for example, only the line's own department on the trend); the choices are remembered for the next import; each day is marked with its most serious event (an accident as an incident, a hazard or near miss as a near miss), and the date of the last accident before that month is filled in.

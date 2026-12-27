@@ -441,6 +441,58 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 @media (max-width: 1180px) { .ls-steps { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (max-width: 900px) { .ltree { grid-template-columns: 1fr; } }
 @media (max-width: 520px) { .ls-steps, .leaves { grid-template-columns: 1fr; } }
+/* The meeting, on the whole screen, sized to be read from a few metres on a TV */
+.btn.run { background-image: linear-gradient(90deg, var(--violet), var(--brand)); border-color: transparent; color: #06061a; font-weight: 700; }
+#meet { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; font-size: clamp(16px, 1.3vw, 24px); }
+#meet[open] { display: flex; flex-direction: column; }
+#meet .m-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 12px clamp(16px, 3vw, 48px); border-bottom: 1px solid var(--line); }
+#meet .m-bar.foot { border-bottom: 0; border-top: 1px solid var(--line); }
+#meetNav { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
+#meetNav .btn { font-weight: 700; color: var(--pc); }
+#meetNav .btn:not([class*="p-"]) { --pc: var(--brand); }
+#meetNav .btn[aria-current] { background: color-mix(in srgb, var(--pc) 22%, transparent); border-color: var(--pc); color: var(--ink); }
+#meetBody { flex: 1; overflow: auto; padding: clamp(12px, 2vw, 32px) clamp(16px, 3vw, 48px); }
+#meetTitle { margin: 0; font-size: clamp(26px, 3.4vw, 60px); line-height: 1.1; color: var(--pc); outline: none; }
+#meet h3 { margin: 1.2em 0 .4em; font-size: 1em; color: var(--label); }
+.m-top { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.m-clock { font-size: clamp(20px, 2.2vw, 40px); font-weight: 700; font-variant-numeric: tabular-nums; }
+.m-clock.over { color: var(--bad-ink); }
+.m-head.pic { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: center; }
+.m-val { font-size: clamp(30px, 4.6vw, 84px); font-weight: 900; line-height: 1.1; }
+.m-sub, .m-none { color: var(--ink-2); margin: 0; }
+.m-pic svg { display: block; width: 100%; height: auto; }
+.m-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.m-list li { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding: 10px 14px; border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 8px; background: var(--surface-2); overflow-wrap: anywhere; }
+.m-list li > :nth-child(2):not(.btn) { flex: 1 1 220px; min-width: 0; }
+.m-list li.bad { border-left-color: var(--bad); }
+.m-list li:not(.bad):not(.warn) { border-left-color: var(--line); }
+.m-what { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; }
+.m-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.m-tile { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line); border-top: 4px solid var(--pc); border-radius: 8px; background: var(--surface-2); }
+.m-l { font-size: 2em; font-weight: 900; line-height: 1; color: var(--pc); }
+#meet .status, #meet .m-form label.f, #meet label.f { font-size: .9em; }
+#meet .m-form { max-height: none; margin-top: 1.2em; padding: 4px 16px 16px; border: 1px solid var(--pc); border-radius: 12px; }
+#meet .m-form .fields { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr); }
+.m-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+#meetSay { flex: 1 1 240px; margin: 0; font-weight: 600; }
+#meetForm textarea { margin-top: 12px; }
+#meetForm > .fields { margin-top: 1.2em; }
+#meetPrint { display: none; }
+@media (max-width: 760px) {
+  .m-head.pic, #meet .m-form .fields { grid-template-columns: minmax(0, 1fr); }
+  .m-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .m-tile:last-child { grid-column: span 2; }
+  #meet .m-bar { padding-top: 8px; padding-bottom: 8px; }
+  #meetBig { display: none; }
+  #meetNav { gap: 2px; }
+  #meetNav .btn { padding: 6px 4px; font-size: 14px; }
+  #meetSay { order: -1; flex: 1 1 100%; }
+  #meetSay:empty { display: none; }
+}
+@media print {
+  .print-meeting > *:not(#meetPrint), .print-meeting #meet[open] { display: none !important; }
+  .print-meeting #meetPrint { display: block; font-size: 14px; }
+}
 @media print { .ls-steps { grid-template-columns: repeat(5, minmax(0,1fr)); } .ltree { grid-template-columns: repeat(3, minmax(0,1fr)); } }
 </style>
 </head>
@@ -459,6 +511,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
   </header>
 
   <div class="toolbar" role="toolbar" aria-label="Board tools">
+    <button class="btn run" type="button" id="btnMeet">Run the meeting</button>
     <button class="btn primary" type="button" data-edit="meta">Board details and targets</button>
     <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
     <button class="btn" type="button" id="btnExport">Export data</button>
@@ -573,6 +626,13 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
         <div class="scroll-x"><table class="data" id="tPast" aria-labelledby="kPastH"></table></div>
       </section>
 
+      <!-- MEETING ACTIONS -->
+      <section class="card span-12" aria-labelledby="h-acts" id="acts">
+        <div class="head"><h2 id="h-acts"><span class="tag" aria-hidden="true">✓</span>Meeting actions</h2><button class="btn small" type="button" data-edit="actions">Edit</button></div>
+        <p class="desc">What the team agreed to do, by whom and by when. Run the meeting adds to this list.</p>
+        <div class="scroll-x"><table class="data" id="tActs"></table></div>
+      </section>
+
       <!-- PROBLEM SOLVING -->
       <section class="card span-12" aria-labelledby="h-rca" id="rca">
         <div class="head"><h2 id="h-rca"><span class="tag" aria-hidden="true">?</span>Problem solving: fishbone and 5 Whys</h2></div>
@@ -623,6 +683,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
           <ul>
             <li><b>Status from rules, not opinion.</b> Each S, Q, C, D and P tile is worked out from the data: cost is on target up to 5% over budget, caution at 5–10% and over beyond 10%; a task is flagged when fewer people are qualified than the minimum you set; delivery and OEE are compared with their targets.</li>
             <li><b>Marked up like a physical board.</b> Select a safety cross day or a skill circle and the whole board updates.</li>
+            <li><b>It runs the daily meeting.</b> Run the meeting takes the team through each letter on the whole screen, with a timer, what needs attention and what is overdue. Actions get an owner and a date there and then, and it ends with a summary to print, copy or email.</li>
             <li><b>Problems worked through on the board.</b> A fishbone lists the possible causes of a problem and marks the likely ones; the 5 Whys follows those to a root cause, a countermeasure, an owner and a due date. An overdue countermeasure is flagged. Bigger problems go through an 8D tracker, whose D4 step links to that root-cause work.</li>
             <li><b>AI initiatives tracked like any other change.</b> Each AI tool has a stage, an owner, an approver, a risk assessment, a named person who checks its output and a result measured against a baseline. One that acts on its own without those is flagged red.</li>
             <li><b>Readable by everyone.</b> Status always has an icon and a word as well as a colour, every chart can be read as a table, and it works with a keyboard and in light or dark.</li>
@@ -689,6 +750,12 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
   <div class="d-body" id="dlgBody"></div>
   <div class="d-foot" id="dlgFoot"></div>
 </form></dialog>
+<dialog id="meet" aria-labelledby="meetTitle">
+  <div class="m-bar"><ol id="meetNav" aria-label="Meeting steps"></ol><div class="m-acts" style="margin:0"><button class="btn" type="button" id="meetBig">Full screen</button><button class="btn" type="button" id="meetLeave">Leave</button></div></div>
+  <div id="meetBody"><div class="m-top"><h2 id="meetTitle" tabindex="-1"></h2><div class="m-clock" id="meetClock" role="timer"></div></div><div id="meetFacts"></div><div id="meetForm"></div></div>
+  <div class="m-bar foot"><button class="btn" type="button" id="meetBack">Back</button><p id="meetSay" role="status"></p><button class="btn run" type="button" id="meetNext"></button></div>
+</dialog>
+<div id="meetPrint"></div>
 
 <script>
 (function () {
@@ -789,6 +856,11 @@ function example() {
         { status: "doing", owner: "Team leader", due: "2026-12-04", notes: "Photo of the standard is on show; the work instruction still needs updating." },
         { status: "todo", owner: "Team leader", due: "2026-12-28", notes: "" }
       ] },
+    actions: [
+      { id: "act-ex1", pillar: "D", text: "Agree the changeover sequence with planning for next week", owner: "Team leader", due: "2026-11-27", raised: "2026-11-25", status: "open", closed: "" },
+      { id: "act-ex2", pillar: "P", text: "Book changeover training for Op E and Op F", owner: "Supervisor", due: "2026-12-04", raised: "2026-11-26", status: "open", closed: "" },
+      { id: "act-ex3", pillar: "S", text: "Repaint the walkway line at station 2", owner: "Op B", due: "2026-11-26", raised: "2026-11-20", status: "done", closed: "2026-11-26" }
+    ],
     pastKaizens: [
       { id: "kz-example", filed: "2026-10-30", title: "Label rolls kept at the point of use", before: "Rolls fetched from the stores each time", after: "Two-bin rack beside station 5", improvement: "No walk to the stores at a label change.", by: "Op C", date: "2026-10-12", beforeImg: "", afterImg: "",
         steps: [
@@ -876,8 +948,8 @@ function banner(text, buttons) {
   (buttons || []).forEach(function (x) { row.appendChild(el("button", { class: "btn small", type: "button", text: x[0], onclick: function () { x[1](b); } })); });
   b.appendChild(row); $("#banners").appendChild(b); return b;
 }
-/* Fills in the parts a saved or imported board does not have. The register of AI tools and the list of past kaizens start empty, as the example's are not this line's. */
-function fillBoard(d) { return Object.assign(example(), { ai: { items: [] }, pastKaizens: [] }, d); }
+/* Fills in the parts a saved or imported board does not have. The register of AI tools, the past kaizens and the meeting actions start empty, as the example's are not this line's. */
+function fillBoard(d) { return Object.assign(example(), { ai: { items: [] }, pastKaizens: [], actions: [] }, d); }
 function load() {
   var raw = null;
   try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
@@ -1485,6 +1557,7 @@ function render() {
   renderSkills();
   renderSuggestions();
   renderKaizen();
+  renderActions();
   showUnsaved();
   renderRCA();
   renderD8();
@@ -1497,9 +1570,9 @@ function render() {
   // Delivery: the tile leads with the measure that sets its status, so the headline never contradicts it.
   var units = fmtN(num(last.actual)) + "/" + fmtN(num(last.target)) + " units";
   var dM = [
-    { level: vsTarget(num(last.otd), num(T.otd), 2), val: fmtN(num(last.otd)) + "% on time", sub: "Target " + fmtN(num(T.otd)) + "% · " + units + " · OEE " + fmtN(lo, 1) + "%" },
-    { level: vsTarget(thrPct, 100, 3), val: units, sub: fmtN(thrPct) + "% of target · " + fmtN(num(last.otd)) + "% on time · OEE " + fmtN(lo, 1) + "%" },
-    { level: vsTarget(lo, num(T.oee), 3), val: "OEE " + fmtN(lo, 1) + "%", sub: "Target " + fmtN(num(T.oee)) + "% · " + fmtN(num(last.otd)) + "% on time · " + units }
+    { chart: "#cOtd", level: vsTarget(num(last.otd), num(T.otd), 2), val: fmtN(num(last.otd)) + "% on time", sub: "Target " + fmtN(num(T.otd)) + "% · " + units + " · OEE " + fmtN(lo, 1) + "%" },
+    { chart: "#cThr", level: vsTarget(thrPct, 100, 3), val: units, sub: fmtN(thrPct) + "% of target · " + fmtN(num(last.otd)) + "% on time · OEE " + fmtN(lo, 1) + "%" },
+    { chart: "#cOee", level: vsTarget(lo, num(T.oee), 3), val: "OEE " + fmtN(lo, 1) + "%", sub: "Target " + fmtN(num(T.oee)) + "% · " + fmtN(num(last.otd)) + "% on time · " + units }
   ];
   var dLevel = ["bad", "warn"].filter(function (lv) { return dM.some(function (x) { return x.level === lv; }); })[0] || "good";
   var dLead = dM.filter(function (x) { return x.level === dLevel; })[0];
@@ -1511,6 +1584,7 @@ function render() {
     ["D", "Delivery", dLead.val, dLead.sub, dLevel],
     ["P", "People", covOK + "/" + cov.length + " tasks covered", open + " open suggestion" + (open === 1 ? "" : "s"), pLevel]
   ];
+  LETTERS = letters; MEASURES = [dLead].concat(dM.filter(function (x) { return x !== dLead; })); drawMeeting();
   var LW = $("#letters"); LW.textContent = "";
   letters.forEach(function (l) {
     var word = l[4] === "good" ? "On target" : l[4] === "warn" ? "Watch" : "Action needed";
@@ -1781,6 +1855,250 @@ function startUp() {
     ["Download the copy", function () { download(raw || "", "unreadable-data.json", "application/json"); }],
     ["Dismiss", function (b) { b.remove(); }]]);
 }
+
+/* ---------- meeting actions, and the meeting itself ---------- */
+var ACT_STATUS = { open: "Open", done: "Done" };
+function actions() {
+  if (!Array.isArray(S.actions)) S.actions = [];
+  S.actions = S.actions.filter(function (a) { return a && typeof a === "object"; });
+  S.actions.forEach(function (a) { if (!a.id) a.id = newId("act"); if (!PILLARS[a.pillar]) a.pillar = "P"; if (!ACT_STATUS[a.status]) a.status = "open"; });
+  return S.actions;
+}
+function isLate(due) { return !!due && due < S.meta.date; }
+function setAction(id, status) {
+  actions().forEach(function (a) { if (a.id === id) { a.status = status; a.closed = status === "done" ? S.meta.date : ""; } });
+  commit();
+}
+function dueEl(a) { return a.status === "done" ? statusEl("good", "Done" + (a.closed ? " " + fmtShort(a.closed) : "")) : isLate(a.due) ? statusEl("bad", fmtShort(a.due) + " overdue") : el("span", { text: a.due ? fmtShort(a.due) : "No date" }); }
+function renderActions() {
+  var t = $("#tActs"), tb = el("tbody"), list = actions().slice().sort(function (a, b) {
+    return (a.status === "done") - (b.status === "done") || (String(a.due || "9") < String(b.due || "9") ? -1 : 1);
+  });
+  t.textContent = "";
+  t.appendChild(el("thead", null, [el("tr", null, ["Action", "Measure", "Owner", "Due", "Finished?"].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
+  if (!list.length) tb.appendChild(el("tr", null, [el("td", { colspan: 5, text: "None yet. Actions agreed in the meeting are listed here." })]));
+  list.forEach(function (a) {
+    var done = a.status === "done";
+    tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:500", text: a.text || "Untitled action" }), el("td", { text: PILLARS[a.pillar] }), el("td", { text: a.owner || "No owner" }), el("td", null, [dueEl(a)]),
+      el("td", null, [el("button", { class: "btn small", type: "button", text: done ? "Reopen" : "Mark done", "aria-label": (done ? "Reopen: " : "Mark done: ") + a.text, onclick: function () { setAction(a.id, done ? "open" : "done"); $("[data-edit=actions]").focus(); } })])]));
+  });
+  t.appendChild(tb);
+}
+/* What the meeting should talk about, as { p: letter, level, text }. The letters' own statuses are kept apart, in LETTERS. */
+var LETTERS = [], MEASURES = [];
+function talkingPoints() {
+  var out = [], min = num(S.meta.minQualified, 3);
+  function add(p, level, text) { out.push({ p: PILLARS[p] ? p : "P", level: level, text: text }); }
+  costRows().forEach(function (r) { if (r.level !== "good") add("C", r.level, r.cat + ": " + fmtN(r.pct, 1) + "% over budget"); });
+  MEASURES.slice(1).forEach(function (m) { if (m.level !== "good") add("D", m.level, m.val + ", " + m.sub.split(" · ")[0].replace("Target", "target")); });
+  skillCoverage().forEach(function (c) { if (!c.ok) add("P", "warn", c.task + ": " + c.q + " qualified, " + min + " needed"); });
+  S.suggestions.forEach(function (s) {
+    if (["new", "review", "progress"].indexOf(s.status) < 0) return;
+    if (isLate(s.due)) add("P", "bad", "Suggestion overdue since " + fmtShort(s.due) + ": " + s.title);
+    else if (!s.owner) add("P", "warn", "Suggestion has no owner: " + s.title);
+  });
+  rcaState().items.forEach(function (it) {
+    if (it.status === "closed") return;
+    var name = it.problem || "Untitled problem";
+    if (isLate(it.due) && it.status !== "check") add(it.pillar, "bad", "Countermeasure overdue since " + fmtShort(it.due) + ": " + name);
+    else if (!it.action) add(it.pillar, "warn", "Problem has no countermeasure yet: " + name);
+    else if (!it.actionOwner || !it.due) add(it.pillar, "warn", "Countermeasure has no " + (it.actionOwner ? "due date" : "owner") + ": " + name);
+  });
+  d8State().items.forEach(function (r) {
+    r.steps.forEach(function (st, i) { if (d8Late(st)) add(r.pillar, "bad", "8D step " + D8_STEPS[i][0] + " overdue since " + fmtShort(st.due) + ": " + (r.title || "Untitled 8D")); });
+  });
+  (kaizenSteps(S.kaizen) || []).forEach(function (st, i) { if (d8Late(st)) add("P", "bad", "Kaizen step " + (i + 1) + " overdue since " + fmtShort(st.due) + ": " + kaizenName(S.kaizen)); });
+  return out.sort(function (a, b) { return (a.level === "bad" ? 0 : 1) - (b.level === "bad" ? 0 : 1); });
+}
+var meet = $("#meet"), MT = null, M_LETTERS = ["S", "Q", "C", "D", "P"], M_STEPS = ["Start"].concat(M_LETTERS, ["Summary"]);
+function meetSecs() { return Math.max(1, Math.min(60, num(S.meta.meetMins, 2))) * 60; }
+function clock(s) { return Math.floor(s / 60) + ":" + pad(s % 60); }
+function stepSecs(i) { return Math.round(((MT.spent[i] || 0) + (i === MT.at ? Date.now() - MT.since : 0)) / 1000); }
+function letterOf(p) { return LETTERS.filter(function (l) { return l[0] === p; })[0]; }
+function word(level) { return level === "good" ? "On target" : level === "warn" ? "Watch" : "Action needed"; }
+function pointList(list, none) {
+  if (!list.length) return el("p", { class: "m-none", text: none });
+  return el("ul", { class: "m-list" }, list.map(function (x) { return el("li", { class: x.level }, [statusEl(x.level, x.level === "bad" ? "Act" : "Watch"), el("span", { text: x.text })]); }));
+}
+function openActions(p) { return actions().filter(function (a) { return a.status !== "done" && (!p || a.pillar === p); }); }
+function actionList(list, none) {
+  if (!list.length) return el("p", { class: "m-none", text: none });
+  return el("ul", { class: "m-list" }, list.map(function (a) {
+    return el("li", { class: isLate(a.due) ? "bad" : "" }, [el("span", { class: "m-what" }, [el("b", { text: a.text }), el("span", null, [(a.owner || "No owner") + " · ", dueEl(a)])]),
+      el("button", { class: "btn", type: "button", text: "Mark done", "aria-label": "Mark done: " + a.text, onclick: function () { MT.closed.push(a.id); setAction(a.id, "done"); $("#meetTitle").focus(); } })]);
+  }));
+}
+/* A picture of a panel for the big screen: it cannot be selected, and drops the ids so none is used twice. */
+function picture(sel) {
+  var src = $(sel); if (!src) return null;
+  var c = src.cloneNode(true); c.removeAttribute("id");
+  Array.prototype.forEach.call(c.querySelectorAll("[id]"), function (n) { n.removeAttribute("id"); });
+  return el("div", { class: "m-pic chart", inert: "", "aria-hidden": "true" }, [c]);
+}
+function meetPicture(p) {
+  if (p === "S") return picture("#cross");
+  if (p === "Q") return picture("#cFpy svg");
+  if (p === "D") return picture(MEASURES[0] && MEASURES[0].chart + " svg");
+  return null;
+}
+/* The part that follows the board's figures. The add-an-action form is left alone, so a redraw never loses what is being typed. */
+function drawMeeting() {
+  if (!MT) return;
+  var box = $("#meetFacts"), pts = talkingPoints(), step = M_STEPS[MT.at]; box.textContent = "";
+  if (step === "Start") {
+    var today = iso(new Date());
+    if (S.meta.date !== today) box.appendChild(el("p", null, [statusEl("warn", "The board is set to " + fmtDate(S.meta.date) + ", not today. Overdue items are worked out from that date.")]));
+    box.appendChild(el("div", { class: "m-tiles" }, LETTERS.map(function (l) {
+      return el("div", { class: "m-tile p-" + l[0].toLowerCase() }, [el("span", { class: "m-l", "aria-hidden": "true", text: l[0] }), el("b", { text: l[1] }), statusEl(l[4], word(l[4])), el("span", { text: l[2] })]);
+    })));
+    var late = openActions().filter(function (a) { return isLate(a.due); });
+    box.appendChild(el("h3", { text: "Actions overdue from earlier meetings" }));
+    box.appendChild(actionList(late, "None overdue."));
+    box.appendChild(el("h3", { text: "What needs attention" }));
+    box.appendChild(pointList(pts.map(function (x) { return { level: x.level, text: PILLARS[x.p] + ": " + x.text }; }), "Nothing else is flagged."));
+  } else if (step === "Summary") {
+    box.appendChild(meetSummary());
+  } else {
+    var l = letterOf(step), pic = meetPicture(step);
+    box.appendChild(el("div", { class: "m-head" + (pic ? " pic" : "") }, [el("div", null, [statusEl(l[4], word(l[4])), el("div", { class: "m-val", text: l[2] }), el("div", { class: "m-sub", text: l[3] })]), pic]));
+    box.appendChild(el("h3", { text: "What needs attention" }));
+    box.appendChild(pointList(pts.filter(function (x) { return x.p === step; }), l[4] === "good" ? "Nothing else is flagged." : "Nothing more than the figure above."));
+    box.appendChild(el("h3", { text: "Open actions" }));
+    box.appendChild(actionList(openActions(step), "None open."));
+  }
+}
+function meetFacts() {
+  var ids = MT.added, all = actions();
+  return {
+    added: all.filter(function (a) { return ids.indexOf(a.id) >= 0; }),
+    closed: all.filter(function (a) { return MT.closed.indexOf(a.id) >= 0 && a.status === "done"; }),
+    late: openActions().filter(function (a) { return isLate(a.due) && ids.indexOf(a.id) < 0; }),
+    mins: Math.max(1, Math.round(M_STEPS.reduce(function (s, x, i) { return s + (x === "Summary" ? 0 : stepSecs(i)); }, 0) / 60))
+  };
+}
+function actionLine(a) { return a.text + " (" + PILLARS[a.pillar] + "). " + (a.owner || "No owner") + (a.due ? ", by " + fmtDate(a.due) : ", no date"); }
+function meetSections() {
+  var f = meetFacts();
+  return [
+    ["Status", LETTERS.map(function (l) { return l[1] + ": " + word(l[4]) + ". " + l[2] + "."; })],
+    ["Actions agreed today", f.added.map(actionLine)],
+    ["Finished today", f.closed.map(function (a) { return a.text + " (" + (a.owner || "No owner") + ")"; })],
+    ["Still overdue", f.late.map(actionLine)]
+  ];
+}
+function meetTitleLine() { return (S.meta.line || S.meta.title || "SQCDP") + " meeting, " + fmtDate(S.meta.date) + (S.meta.shift ? ", shift " + S.meta.shift : ""); }
+function meetSummary() {
+  return el("div", null, [el("p", { class: "m-sub", text: meetTitleLine() + ". It took about " + meetFacts().mins + " min." })].concat(meetSections().map(function (x) {
+    return el("div", null, [el("h3", { text: x[0] }), x[1].length ? el("ul", null, x[1].map(function (t) { return el("li", { text: t }); })) : el("p", { class: "m-none", text: "None." })]);
+  })));
+}
+function meetText() {
+  return [meetTitleLine()].concat(meetSections().map(function (x) { return "\n" + x[0] + "\n" + (x[1].length ? x[1].map(function (t) { return "- " + t; }).join("\n") : "None."); })).join("\n");
+}
+function say(t) { $("#meetSay").textContent = t; }
+function drawStep() {
+  var step = M_STEPS[MT.at], box = $("#meetForm"), nav = $("#meetNav"), l = letterOf(step); box.textContent = ""; say("");
+  meet.className = l ? "p-" + step.toLowerCase() : "";
+  $("#meetTitle").textContent = step === "Start" ? "Before you start" : step === "Summary" ? "Meeting summary" : PILLARS[step];
+  nav.textContent = "";
+  M_STEPS.forEach(function (s, i) {
+    nav.appendChild(el("li", null, [el("button", { type: "button", class: "btn" + (PILLARS[s] ? " p-" + s.toLowerCase() : ""), "aria-label": PILLARS[s] || s, "aria-current": i === MT.at ? "step" : null, text: s, onclick: function () { goStep(i); } })]));
+  });
+  $("#meetBack").disabled = MT.at === 0;
+  $("#meetNext").textContent = step === "Start" ? "Start with Safety" : step === "P" ? "See the summary" : step === "Summary" ? "Finish" : "Next: " + PILLARS[M_STEPS[MT.at + 1]];
+  if (step === "Start") {
+    var mins = inp("number", meetSecs() / 60, { min: 1, max: 60, step: 1 });
+    mins.addEventListener("change", function () { S.meta.meetMins = Math.max(1, Math.min(60, Math.round(num(mins.value, 2)))); mins.value = S.meta.meetMins; commit(); });
+    box.appendChild(el("div", { class: "fields" }, [field("Minutes for each letter", mins)]));
+  } else if (step === "Summary") {
+    var txt = el("textarea", { rows: 6, readonly: "", hidden: "", "aria-label": "Meeting summary as text" });
+    box.appendChild(el("div", { class: "m-acts" }, [
+      el("button", { class: "btn", type: "button", text: "Print", onclick: printMeeting }),
+      el("button", { class: "btn", type: "button", text: "Copy as text", onclick: function () {
+        function byHand() { txt.value = meetText(); txt.hidden = false; txt.focus(); txt.select(); say("Copying was blocked. The text is selected, so copy it from here."); }
+        if (!navigator.clipboard) { byHand(); return; }
+        navigator.clipboard.writeText(meetText()).then(function () { say("Copied. Paste it into an email or chat."); }, byHand);
+      } }),
+      el("button", { class: "btn", type: "button", text: "Email", onclick: function () { location.href = "mailto:?subject=" + encodeURIComponent(meetTitleLine()) + "&body=" + encodeURIComponent(meetText().replace(/\n/g, "\r\n")); } })]));
+    box.appendChild(txt);
+  } else {
+    var I = { text: inp("text", "", { required: "" }), owner: inp("text", "", { required: "" }), due: inp("date", "", { required: "" }) };
+    var f = el("form", { class: "m-form" }, [el("h3", { text: l[4] === "good" ? "Add an action" : PILLARS[step] + (l[4] === "bad" ? " needs action." : " needs watching.") + " Who will do what, and by when?" }),
+      el("div", { class: "fields" }, [field("Action", I.text), field("Owner", I.owner), field("Due", I.due)]),
+      el("div", { class: "m-acts" }, [el("button", { class: "btn", type: "submit", text: "Add action" }),
+        el("button", { class: "btn", type: "button", text: "Start a 5 Whys", onclick: function () { editRCA(-1, { pillar: step, problem: l[4] === "good" ? "" : l[1] + ": " + l[2] + " (" + l[3] + ")" }); } })])]);
+    f.addEventListener("submit", function (e) { e.preventDefault(); addFromForm(); });
+    box.appendChild(f); MT.form = { el: f, I: I, p: step };
+  }
+  drawMeeting(); tick();
+}
+function draft() { var F = MT && MT.form; return !!F && [F.I.text, F.I.owner, F.I.due].some(function (n) { return n.value.trim(); }); }
+/* Adds what is in the form. False when something is missing, with the browser pointing at the box to fill in. */
+function addFromForm() {
+  var F = MT.form, I = F.I;
+  ["text", "owner"].forEach(function (k) { I[k].value = I[k].value.trim(); });
+  if (!F.el.reportValidity()) return false;
+  var a = { id: newId("act"), pillar: F.p, text: I.text.value, owner: I.owner.value, due: I.due.value, raised: S.meta.date, status: "open", closed: "" };
+  actions().push(a); MT.added.push(a.id);
+  F.el.reset(); commit(); say("Added for " + a.owner + "."); I.text.focus();
+  return true;
+}
+function goStep(i) {
+  if (i === MT.at) return;
+  if (draft() && !addFromForm()) return;
+  var p = M_STEPS[MT.at], l = letterOf(p);
+  if (l && l[4] === "bad" && i > MT.at && !openActions(p).length && MT.asked !== p) {
+    MT.asked = p; say(PILLARS[p] + " needs action and has no open action yet. Add one above, or go on again to leave it."); return;
+  }
+  MT.spent[MT.at] = (MT.spent[MT.at] || 0) + Date.now() - MT.since; MT.since = Date.now();
+  MT.at = i; MT.form = null; MT.asked = "";
+  drawStep(); $("#meetBody").scrollTop = 0; $("#meetTitle").focus();
+}
+function tick() {
+  if (!MT) return;
+  var c = $("#meetClock"), on = !!PILLARS[M_STEPS[MT.at]], left = meetSecs() - stepSecs(MT.at);
+  c.hidden = !on; if (!on) return;
+  c.className = "m-clock" + (left < 0 ? " over" : ""); c.textContent = left < 0 ? clock(-left) + " over" : clock(left) + " left";
+}
+function startMeeting() {
+  MT = { at: 0, since: Date.now(), spent: {}, added: [], closed: [], form: null, asked: "" };
+  drawStep(); meet.showModal(); $("#meetTitle").focus(); MT.timer = setInterval(tick, 500);
+}
+function leaveMeeting() {
+  var last = MT.at === M_STEPS.length - 1;
+  if (draft() && !confirm("Leave the meeting? The action you are typing has not been added.")) return;
+  if (!last && MT.at > 0 && !draft() && !confirm("Leave the meeting before the summary? Actions already added are kept.")) return;
+  meet.close();
+}
+function bigScreen() {
+  if (document.fullscreenElement) { document.exitFullscreen(); return; }
+  document.documentElement.requestFullscreen().then(function () {
+    if (!MT) return;
+    // The browser puts whatever opened last on top, so the meeting is opened again over the full-screen page.
+    MT.moving = true; meet.close(); meet.showModal(); $("#meetBig").focus();
+  }, function () { say("This browser does not allow full screen here."); });
+}
+function printMeeting() {
+  var p = $("#meetPrint"); p.textContent = "";
+  p.appendChild(el("h1", { text: S.meta.title || "SQCDP Production Board" })); p.appendChild(meetSummary());
+  document.body.classList.add("print-meeting"); window.print();
+}
+window.addEventListener("afterprint", function () { document.body.classList.remove("print-meeting"); $("#meetPrint").textContent = ""; });
+document.addEventListener("fullscreenchange", function () { $("#meetBig").textContent = document.fullscreenElement ? "Leave full screen" : "Full screen"; });
+meet.addEventListener("cancel", function (e) { if (e.target !== meet) return; e.preventDefault(); leaveMeeting(); });
+meet.addEventListener("close", function () {
+  if (!MT) return;
+  if (MT.moving) { MT.moving = false; return; }
+  clearInterval(MT.timer); MT = null;
+  if (document.fullscreenElement) document.exitFullscreen();
+  $("#btnMeet").focus();
+});
+$("#meetBig").hidden = !document.fullscreenEnabled;
+$("#meetBig").addEventListener("click", bigScreen);
+$("#meetLeave").addEventListener("click", leaveMeeting);
+$("#meetBack").addEventListener("click", function () { goStep(MT.at - 1); });
+$("#meetNext").addEventListener("click", function () { if (MT.at === M_STEPS.length - 1) meet.close(); else goStep(MT.at + 1); });
+$("#btnMeet").addEventListener("click", startMeeting);
 
 /* ---------- incident export import (safety cross) ---------- */
 // Reads an incident system's CSV export (one row per event, such as SafetyQube's) and marks the
@@ -2161,6 +2479,14 @@ var editors = {
     var ed = rowEditor([{ key: "title", label: "Suggestion", width: "180px" }, { key: "owner", label: "Owner" }, { key: "raised", label: "Raised", type: "date" }, { key: "status", label: "Status", options: SUGG }, { key: "due", label: "Due", type: "date" }, { key: "benefit", label: "Expected benefit" }],
       S.suggestions, function () { return { title: "", owner: "", raised: S.meta.date, status: "new", due: "", benefit: "" }; });
     openDialog("Suggestions", ed.node, function () { S.suggestions = ed.get().filter(function (s) { return s.title; }); });
+  },
+  actions: function () {
+    var ed = rowEditor([{ key: "text", label: "Action", width: "260px" }, { key: "pillar", label: "Measure", options: PILLARS }, { key: "owner", label: "Owner" }, { key: "due", label: "Due", type: "date" }, { key: "status", label: "Status", options: ACT_STATUS }],
+      actions(), function () { return { id: newId("act"), pillar: "S", text: "", owner: "", due: "", raised: S.meta.date, status: "open", closed: "" }; });
+    openDialog("Meeting actions", ed.node, function () {
+      S.actions = ed.get().filter(function (a) { return a.text && a.text.trim(); });
+      S.actions.forEach(function (a) { if (a.status === "done") a.closed = a.closed || S.meta.date; else a.closed = ""; });
+    });
   },
   kaizen: function () {
     var k = S.kaizen, I = {}, f = el("div", { class: "fields" });
@@ -3102,7 +3428,7 @@ function focusPath() {
 }
 function takeFeed(f) {
   if (!f) return;
-  if (pointerDown || Date.now() < busyUntil || dlg.open) { feedWaiting = f; return; }   // do not redraw under a click, an open list or a dialog
+  if (pointerDown || Date.now() < busyUntil || dlg.open || meet.open) { feedWaiting = f; return; }   // do not redraw under a click, an open list or a dialog
   feedWaiting = null;
   if (S.run !== f.run) { S = demoBoard(); S.run = f.run; UNDO = []; }
   FEED = f;
