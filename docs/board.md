@@ -20,7 +20,14 @@ The kaizen card takes one improvement through six steps: identify the problem or
 2. **Safety, Quality, Cost, Delivery and People** each get their own step, with a timer, the figure that sets the status, what needs attention and the open actions. Add an action with an owner and a due date, mark one done, or start a 5 Whys with the problem filled in. If a letter needs action and has no open action, it asks once before moving on.
 3. **Summary** lists the statuses, the actions agreed and finished in the meeting, and what is still overdue. Print it, copy it as text or open it in an email.
 
-The actions are kept in the **Meeting actions** panel on the board, and in exports and backups. The summary is not kept once the meeting is closed, so print or copy it first.
+The actions are kept in the board's action list, and in exports and backups. The summary is not kept once the meeting is closed, so print or copy it first.
+
+The **Action list** gathers every action with an owner or a date in one place:
+
+- **From this board:** the meeting, countermeasures from problem solving, 8D steps, kaizen steps, and suggestions that have a due date or are in progress.
+- **From other pages saved in this browser:** the 5S audit, the Process FMEA and Management of Change. A page still showing its example has saved nothing, so it adds nothing. Changes rejected or withdrawn before going live are left out. The bowtie, fault tree, Red X and DMAIC pages do not hold actions with an owner and a due date.
+
+It counts what is open, overdue, missing an owner or a date, and finished. Show the open, overdue or finished ones, pick one person or one source, and download what is shown as CSV. Meeting actions can be marked done in the list. The rest have a button that goes to where they are kept, as the list only reads the other pages and never changes them. Overdue means before the board's date. Overdue actions, and other pages' actions with no owner, also come up in the meeting under the measure they belong to.
 
 Every panel has an Edit button; the safety cross days and skill levels change when you select them.
 

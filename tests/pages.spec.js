@@ -3194,7 +3194,80 @@ test.describe('board.html run the meeting', () => {
     await seed(page, 'sqcdp_board_v1', JSON.stringify({ meta: { date: '2026-11-30' }, days: [] }));
     const errors = await begin(page);
     await expect(page.locator('#meetFacts')).toContainText('None overdue.');
-    await expect(page.locator('#tActs')).toContainText('None yet');
+    await expect(page.locator('#tActs')).not.toContainText('Agree the changeover');
+    await expect(page.locator('#actFrom')).not.toContainText('Meeting');
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('board.html action list', () => {
+  const rows = (page) => page.locator('#tActs tbody tr');
+  const TOOLS = {
+    sqcdp_5s_v1: { meta: {}, areas: [], audits: [], actions: [{ text: 'Fit a tray <b>x</b>', owner: 'op b', due: '2026-11-27', status: 'progress' }, { text: 'Label the bins', owner: 'Op E', due: '2026-11-20', status: 'done', done: '2026-11-19' }] },
+    sqcdp_fmea_v1: { meta: {}, rows: [{ action: 'Add a locating pin', mode: 'Loaded rotated', owner: '', due: '2026-12-18', act: 'open' }, { action: 'Only an idea', act: 'none' }] },
+    sqcdp_moc_v1: { meta: {}, changes: [
+      { id: 'MOC-009', impacts: { quality: { a: 'yes' } }, actions: [{ text: 'Prove the press depth', owner: 'S. Whitfield', due: '2026-11-25' }] },
+      { id: 'MOC-010', approvals: [{ decision: 'rejected' }], actions: [{ text: 'Never needed', owner: 'A', due: '2026-11-01' }] }] },
+  };
+  const withTools = async (page) => { for (const k of Object.keys(TOOLS)) await seed(page, k, JSON.stringify(TOOLS[k])); return open(page, 'board'); };
+
+  test('gathers the other pages\' actions, says what is overdue or has no owner, and leaves their data alone', async ({ page }) => {
+    const errors = await withTools(page);
+    const row = (t) => rows(page).filter({ hasText: t });
+    await expect(row('Fit a tray <b>x</b>')).toContainText('5S audit');
+    await expect(row('Fit a tray')).toContainText('27 Nov overdue');
+    await expect(row('Add a locating pin (Loaded rotated)')).toContainText('No owner');
+    await expect(row('Prove the press depth')).toContainText('Quality');
+    await expect(row('Prove the press depth').getByRole('link')).toHaveAttribute('href', 'moc.html#MOC-009');
+    for (const t of ['Never needed', 'Only an idea', 'Label the bins']) await expect(row(t)).toHaveCount(0);
+    await expect(page.locator('#actNote')).toHaveText('');
+    await page.click('[data-acts=done]');
+    await expect(row('Label the bins')).toContainText('19 Nov');
+    for (const k of Object.keys(TOOLS)) expect(await page.evaluate((x) => JSON.parse(localStorage.getItem(x)), k)).toEqual(TOOLS[k]);
+    expect(errors).toEqual([]);
+  });
+
+  test('filters by owner whatever the capitals, and the counts follow', async ({ page }) => {
+    await withTools(page);
+    await page.locator('#actOwner').selectOption('op b');
+    // "op b" on the 5S page and "Op B" on a board suggestion and a finished meeting action are one person.
+    await expect(rows(page)).toHaveText([/Fit a tray/, /Ergonomic handle/]);
+    await expect(page.locator('#actSum')).toContainText('2 open');
+    await expect(page.locator('#actSum')).toContainText('1 of 3 finished');
+    await page.locator('#actOwner').selectOption('');
+    await page.locator('#actFrom').selectOption('Management of Change');
+    await expect(rows(page)).toHaveCount(1);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('[data-csv=tActs]').click()]);
+    const csv = fs.readFileSync(await dl.path(), 'utf8');
+    expect(csv).toContain('Action,From,Measure,Owner,Due');
+    expect(csv).toContain('Prove the press depth (MOC-009),Management of Change,Quality,S. Whitfield,25 Nov overdue');
+  });
+
+  test('marks a meeting action done, and shows where the others are kept', async ({ page }) => {
+    const errors = await open(page, 'board');
+    await expect(page.locator('#actNote')).toContainText('5S audit, Process FMEA, Management of Change');
+    await rows(page).filter({ hasText: 'Agree the changeover' }).getByRole('button').click();
+    await expect(rows(page).filter({ hasText: 'Agree the changeover' })).toHaveCount(0);
+    await rows(page).filter({ hasText: '8D' }).first().getByRole('button').click();
+    await expect(page.locator('#d8')).toBeInViewport();
+    expect(errors).toEqual([]);
+  });
+
+  test('overdue actions from the other pages come up in the meeting', async ({ page }) => {
+    await withTools(page);
+    await page.click('#btnMeet');
+    await page.locator('#meetNav').getByRole('button', { name: 'Quality' }).click();
+    await expect(page.locator('#meetFacts')).toContainText('Management of Change action overdue since 25 Nov: Prove the press depth (MOC-009)');
+    await expect(page.locator('#meetFacts')).toContainText('Process FMEA action has no owner: Add a locating pin');
+    await page.locator('#meetNav').getByRole('button', { name: 'Summary' }).click();
+    await expect(page.locator('#meetFacts')).toContainText('Fit a tray <b>x</b> (5S audit, People). op b, by 27 Nov 2026');
+  });
+
+  test('damaged data from another page is ignored', async ({ page }) => {
+    await seed(page, 'sqcdp_5s_v1', '{oops');
+    await seed(page, 'sqcdp_fmea_v1', JSON.stringify({ meta: {}, rows: [null, 5, { action: { a: 1 }, act: 'open', due: 'soon' }] }));
+    const errors = await open(page, 'board');
+    await expect(rows(page).filter({ hasText: 'Agree the changeover' })).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 });
