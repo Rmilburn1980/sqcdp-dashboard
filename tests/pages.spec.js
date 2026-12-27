@@ -3004,3 +3004,73 @@ test.describe('board.html kaizen in six steps', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('board.html past kaizens', () => {
+  const rows = (page) => page.locator('#tPast tbody tr');
+  const dlg = (page) => page.locator('dialog[open]');
+
+  test('a kaizen is filed, viewed, survives a reload and goes back on the card', async ({ page }) => {
+    const errors = await open(page, 'board');
+    await expect(rows(page)).toHaveCount(1);
+    let asked = '';
+    page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
+    await page.click('#kFile');
+    expect(asked).toContain('Only 4 of 6 steps are done');
+    await expect(rows(page)).toHaveCount(1);
+    page.once('dialog', (d) => d.accept());
+    await page.click('#kFile');
+    await expect(rows(page)).toHaveCount(2);
+    await expect(rows(page).first()).toContainText('Workbench 5S at station 2');
+    await expect(rows(page).first()).toContainText('4 of 6');
+    await expect(page.locator('#kTitle')).toContainText('No kaizen on the card yet');
+    await expect(page.locator('#kFile')).toBeDisabled();
+    await settle(page, 'sqcdp_board_v1');
+    await page.reload();
+    await expect(rows(page)).toHaveCount(2);
+    await page.getByRole('button', { name: 'View kaizen: Workbench 5S at station 2' }).click();
+    await expect(dlg(page).locator('.step')).toHaveCount(6);
+    await expect(dlg(page)).toContainText('Shadow board, labelled locations');
+    await dlg(page).getByRole('button', { name: 'Put back on the card' }).click();
+    await expect(page.locator('#kTitle')).toHaveText('Workbench 5S at station 2');
+    await expect(page.locator('#kSum')).toContainText('4 of 6 steps done');
+    await expect(rows(page)).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('putting one back files the one on the card, and a delete can be undone', async ({ page }) => {
+    const errors = await open(page, 'board');
+    await rows(page).first().getByRole('button').click();
+    await dlg(page).getByRole('button', { name: 'Put back on the card' }).click();
+    await expect(page.locator('#kTitle')).toHaveText('Label rolls kept at the point of use');
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page)).toContainText('Workbench 5S at station 2');
+    page.once('dialog', (d) => d.accept());
+    await rows(page).first().getByRole('button').click();
+    await dlg(page).getByRole('button', { name: 'Delete' }).click();
+    await expect(rows(page)).toContainText('None yet');
+    await page.click('#btnUndo');
+    await expect(rows(page)).toContainText('Workbench 5S at station 2');
+    expect(errors).toEqual([]);
+  });
+
+  test('a board saved before the list existed starts with none, and unsafe text stays text', async ({ page }) => {
+    await seed(page, 'sqcdp_board_v1', JSON.stringify({ meta: { date: '2026-11-30' }, days: [], kaizen: { title: '<img src=x onerror=alert(1)>', improvement: 'Better.', by: 'Op Z' } }));
+    const errors = await open(page, 'board');
+    await expect(rows(page)).toContainText('None yet');
+    await page.click('#kFile');
+    await expect(rows(page)).toContainText('<img src=x onerror=alert(1)>');
+    await expect(rows(page)).toContainText('Not recorded');
+    expect(errors).toEqual([]);
+  });
+
+  test('says so when the browser is too full to save, and clears once it can', async ({ page }) => {
+    await open(page, 'board');
+    await page.evaluate(() => { window.realSet = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('full'); }; });
+    page.on('dialog', (d) => d.accept());
+    await page.click('#kFile');
+    await expect(page.locator('#unsavedNote')).toContainText('not saved');
+    await page.evaluate(() => { Storage.prototype.setItem = window.realSet; });
+    await page.click('#btnUndo');
+    await expect(page.locator('#unsavedNote')).toHaveCount(0);
+  });
+});
