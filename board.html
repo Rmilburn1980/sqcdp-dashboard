@@ -482,6 +482,16 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 .fx-a { font-size: 20px; color: var(--ink-2); }
 .fx-b { display: flex; gap: 8px; margin-top: auto; }
 .act-btns { display: flex; gap: 6px; }
+/* Money saved */
+.sv-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; margin-bottom: 12px; }
+.sv-sum > div { display: flex; flex-direction: column; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: 14px; color: var(--ink-2); }
+.sv-sum .main { border-color: var(--good); }
+.sv-sum b { font-size: 26px; color: var(--ink); }
+.sv-why { display: block; font-weight: 400; font-size: 13px; color: var(--ink-2); }
+@media (max-width: 640px) {
+  .sv-sum { grid-template-columns: 1fr 1fr; }
+  #tSave { min-width: 760px; }
+}
 /* The meeting, on the whole screen, sized to be read from a few metres on a TV */
 .btn.run { background-image: linear-gradient(90deg, var(--violet), var(--brand)); border-color: transparent; color: #06061a; font-weight: 700; }
 #meet { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; font-size: clamp(16px, 1.3vw, 24px); }
@@ -689,6 +699,14 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
         <ul id="fixList"></ul>
       </section>
 
+      <!-- MONEY SAVED -->
+      <section class="card span-12" aria-labelledby="h-saved" id="saved">
+        <div class="head"><h2 id="h-saved"><span class="tag" aria-hidden="true">Σ</span>Money saved</h2><div class="acts"><button class="btn small" type="button" data-csv="tSave" data-name="savings" aria-label="Download the savings as CSV">CSV</button><button class="btn small" type="button" id="saveNew">Add a saving</button></div></div>
+        <p class="desc">What fixes and kaizens have saved up to the board date. Each one counts for its first 12 months, and only confirmed savings go in the total.</p>
+        <div class="sv-sum" id="saveSum"></div>
+        <div class="scroll-x"><table class="data" id="tSave" aria-labelledby="h-saved"></table></div>
+      </section>
+
       <!-- PROBLEM SOLVING -->
       <section class="card span-12" aria-labelledby="h-rca" id="rca">
         <div class="head"><h2 id="h-rca"><span class="tag" aria-hidden="true">?</span>Problem solving: fishbone and 5 Whys</h2></div>
@@ -742,6 +760,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
             <li><b>It runs the daily meeting.</b> Run the meeting takes the team through each letter on the whole screen, with a timer, what needs attention and what is overdue. Actions get an owner and a date there and then, and it ends with a summary to print, copy or email.</li>
             <li><b>One list of actions.</b> The action list gathers what has been promised in the meeting, on this board and on the 5S, FMEA and Management of Change pages, with what is overdue, what has no owner and how much gets finished.</li>
             <li><b>It checks whether fixes worked.</b> Mark a fix and the board compares the days before with the days after, says when the difference could be chance, and flags a gain that slips back.</li>
+            <li><b>It adds up what improvements save.</b> Put a value on a fix or a kaizen and the board keeps a running total, with confirmed savings kept apart from estimates.</li>
             <li><b>Problems worked through on the board.</b> A fishbone lists the possible causes of a problem and marks the likely ones; the 5 Whys follows those to a root cause, a countermeasure, an owner and a due date. An overdue countermeasure is flagged. Bigger problems go through an 8D tracker, whose D4 step links to that root-cause work.</li>
             <li><b>AI initiatives tracked like any other change.</b> Each AI tool has a stage, an owner, an approver, a risk assessment, a named person who checks its output and a result measured against a baseline. One that acts on its own without those is flagged red.</li>
             <li><b>Readable by everyone.</b> Status always has an icon and a word as well as a colour, every chart can be read as a table, and it works with a keyboard and in light or dark.</li>
@@ -923,6 +942,10 @@ function example() {
       { id: "fix-ex1", date: "2026-11-26", measure: "fpy", text: "Station 4 torque drivers checked and recalibrated" },
       { id: "fix-ex2", date: "2026-11-28", measure: "avail", text: "Strip guide on the station 3 press re-aligned" }
     ],
+    savings: [
+      { id: "sav-ex1", ref: "kz-example", text: "Label rolls kept at the point of use", amount: 180, per: "month", cost: 120, date: "2026-10-30", end: "", status: "confirmed", by: "Finance", basis: "Line waiting time saved, at the labour rate" },
+      { id: "sav-ex2", ref: "fix-ex1", text: "Station 4 torque drivers checked and recalibrated", amount: 350, per: "month", cost: 90, date: "2026-11-26", end: "", status: "estimate", by: "", basis: "Less rework at station 4" }
+    ],
     pastKaizens: [
       { id: "kz-example", filed: "2026-10-30", title: "Label rolls kept at the point of use", before: "Rolls fetched from the stores each time", after: "Two-bin rack beside station 5", improvement: "No walk to the stores at a label change.", by: "Op C", date: "2026-10-12", beforeImg: "", afterImg: "",
         steps: [
@@ -1010,8 +1033,8 @@ function banner(text, buttons) {
   (buttons || []).forEach(function (x) { row.appendChild(el("button", { class: "btn small", type: "button", text: x[0], onclick: function () { x[1](b); } })); });
   b.appendChild(row); $("#banners").appendChild(b); return b;
 }
-/* Fills in the parts a saved or imported board does not have. The register of AI tools, the past kaizens, the meeting actions and the fixes start empty, as the example's are not this line's. */
-function fillBoard(d) { return Object.assign(example(), { ai: { items: [] }, pastKaizens: [], actions: [], fixes: [] }, d); }
+/* Fills in the parts a saved or imported board does not have. The register of AI tools, the past kaizens, the meeting actions, the fixes and the savings start empty, as the example's are not this line's. */
+function fillBoard(d) { return Object.assign(example(), { ai: { items: [] }, pastKaizens: [], actions: [], fixes: [], savings: [] }, d); }
 function load() {
   var raw = null;
   try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
@@ -1623,6 +1646,7 @@ function render() {
   renderKaizen();
   renderActions();
   renderFixes();
+  renderSavings();
   showUnsaved();
   renderRCA();
   renderD8();
@@ -1852,7 +1876,7 @@ function renderKaizen() {
     var st = kaizenSteps(p);
     tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:500", text: kaizenName(p) }), el("td", { text: p.improvement || "–" }), el("td", { text: p.by || "–" }),
       el("td", { text: st ? kaizenDone(st) + " of " + K_STEPS.length : "Not recorded" }), el("td", { text: p.filed ? fmtDate(p.filed) : "–" }),
-      el("td", null, [el("button", { class: "btn small", type: "button", text: "View", "aria-label": "View kaizen: " + kaizenName(p), onclick: function () { viewKaizen(p); } })])]));
+      el("td", null, [el("div", { class: "act-btns" }, [el("button", { class: "btn small", type: "button", text: "View", "aria-label": "View kaizen: " + kaizenName(p), onclick: function () { viewKaizen(p); } }), savingButton(p.id, kaizenName(p), p.date || p.filed)])])]));
   });
   t.appendChild(tb);
 }
@@ -2100,7 +2124,7 @@ function renderFixes() {
       el("div", { class: "fx-w" }, [fixWord(r), el("span", { text: r.M.name + ", fixed " + fmtDate(f.date) })]),
       el("div", { class: "fx-v" }, [el("span", null, [el("small", { text: "Before, " + r.nb + (r.nb === 1 ? " day" : " days") }), el("b", { text: r.before })]), el("span", { "aria-hidden": "true", class: "fx-a", text: "→" }), el("span", null, [el("small", { text: "After, " + r.na + (r.na === 1 ? " day" : " days") }), el("b", { text: r.after })]), r.diff ? el("span", null, [el("small", { text: "Change" }), el("b", { text: r.diff })]) : null]),
       el("p", { text: r.why + (r.also.length ? " Fix " + r.also.join(" and ") + " was made in the same days, so the change may not be down to this one alone." : "") }),
-      el("div", { class: "fx-b" }, [el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit fix: " + f.text, onclick: function () { editFix(f); } }),
+      el("div", { class: "fx-b" }, [savingButton(f.id, f.text, f.date), el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit fix: " + f.text, onclick: function () { editFix(f); } }),
         el("button", { class: "btn small", type: "button", text: "Delete", "aria-label": "Delete fix: " + f.text, onclick: function () {
           if (!confirm("Delete the fix \"" + clip(f.text, 80) + "\"? The daily figures are kept.")) return;
           S.fixes = fixes().filter(function (x) { return x.id !== f.id; }); commit(); $("#fixNew").focus();
@@ -2128,6 +2152,81 @@ function checkButton(a) {
   var has = fixes().some(function (f) { return f.text === a.text; });
   return el("button", { class: "btn small", type: "button", text: has ? "See result" : "Did it work?", "aria-label": (has ? "See result: " : "Did it work? ") + a.text, onclick: function () {
     if (has) goTo("worked", "#fixNew"); else editFix(null, { text: a.text, date: a.closed && dayOK(a.closed) ? a.closed : S.meta.date, measure: { Q: "fpy", D: "otd", C: "avail" }[a.p] || "oee" });
+  } });
+}
+/* ---------- money saved ----------
+   A saving is { id, ref, text, amount, per, cost, date, end, status, by, basis }; ref is the fix or past kaizen it came from.
+   One that repeats builds up day by day and counts for its first 12 months, so an old saving does not grow for ever.
+   Confirmed savings and estimates are never added together. */
+var PER = { month: "a month", year: "a year", once: "one-off" };
+function savings() {
+  S.savings = objs(S.savings).filter(function (v) { return dayOK(v.date) && PER[v.per] && num(v.amount) > 0; });
+  S.savings.forEach(function (v) { if (!v.id) v.id = newId("sav"); });
+  return S.savings;
+}
+function money(n) { n = Math.round(n); return (n < 0 ? "−" : "") + (S.meta.currency || "£") + fmtN(Math.abs(n)); }
+function savedSoFar(v) {
+  var to = v.end && dayOK(v.end) && v.end < S.meta.date ? v.end : S.meta.date;
+  if (v.date > S.meta.date) return 0;
+  if (v.per === "once") return num(v.amount);
+  var days = Math.max(0, Math.min(365, Math.round((parseISO(to) - parseISO(v.date)) / 864e5)));
+  return num(v.amount) * (v.per === "month" ? 12 : 1) * days / 365;
+}
+function savingFix(v) { var f = fixes().filter(function (x) { return x.id === v.ref; })[0]; return f ? fixResult(f) : null; }
+function savingTotals() {
+  var t = { ok: 0, est: 0, cost: 0, n: 0, m: 0 };
+  savings().forEach(function (v) {
+    if (v.status === "confirmed") { t.n++; t.ok += savedSoFar(v); if (v.date <= S.meta.date) t.cost += num(v.cost); } else { t.m++; t.est += savedSoFar(v); }
+  });
+  t.net = t.ok - t.cost; return t;
+}
+function renderSavings() {
+  var t = $("#tSave"), tb = el("tbody"), sum = $("#saveSum"), T = savingTotals();
+  sum.textContent = ""; t.textContent = "";
+  [[T.ok, "Confirmed so far", T.n === 1 ? "1 saving" : T.n + " savings", "main"], [T.cost, "Cost of those changes", "What they took to put in"], [T.net, "Confirmed, less cost", T.net < 0 ? "Not paid back yet" : T.n ? "Paid back" : "None confirmed yet"], [T.est, "Estimated so far", "Not confirmed, so not in the total"]].forEach(function (x) {
+    sum.appendChild(el("div", { class: x[3] || "" }, [el("span", { text: x[1] }), el("b", { text: money(x[0]) }), el("small", { text: x[2] })]));
+  });
+  t.appendChild(el("thead", null, [el("tr", null, ["Saving", "Worth", "Since", "So far", "Cost", "Status", "Did it work?", ""].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
+  if (!savings().length) tb.appendChild(el("tr", null, [el("td", { colspan: 8, text: "None yet. Select Add a saving, or Add saving beside a fix or a past kaizen." })]));
+  savings().slice().sort(function (a, b) { return savedSoFar(b) - savedSoFar(a); }).forEach(function (v) {
+    var r = savingFix(v);
+    tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:500" }, [v.text || "Untitled saving", v.basis ? el("span", { class: "sv-why", text: v.basis }) : null]),
+      el("td", { text: money(num(v.amount)) + " " + PER[v.per] }), el("td", { text: fmtDate(v.date) + (v.end ? " to " + fmtDate(v.end) : "") }), el("td", { class: "num", text: money(savedSoFar(v)) }), el("td", { class: "num", text: money(num(v.cost)) }),
+      el("td", null, [v.status === "confirmed" ? statusEl("good", "Confirmed by " + v.by) : fixWord({ word: "Estimate" })]), el("td", null, [r ? fixWord(r) : "–"]),
+      el("td", null, [el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit saving: " + v.text, onclick: function () { editSaving(v); } })])]));
+  });
+  t.appendChild(tb);
+}
+function editSaving(v, preset) {
+  var x = Object.assign({ id: newId("sav"), ref: "", text: "", amount: "", per: "month", cost: "", date: S.meta.date, end: "", status: "estimate", by: "", basis: "" }, v || preset || {}), cur = S.meta.currency || "£";
+  function pickOne(opts, now) { var s = el("select"); Object.keys(opts).forEach(function (k) { var o = el("option", { value: k, text: opts[k] }); if (k === now) o.selected = true; s.appendChild(o); }); return s; }
+  var I = { text: inp("text", x.text, { required: "" }), amount: inp("number", x.amount, { required: "", min: "0.01", step: "any" }), per: pickOne(PER, x.per), cost: inp("number", x.cost, { min: "0", step: "any" }),
+    date: inp("date", x.date, { required: "" }), end: inp("date", x.end), status: pickOne({ estimate: "Estimate", confirmed: "Confirmed" }, x.status), by: inp("text", x.by), basis: inp("text", x.basis, { placeholder: "For example: 15 minutes a day at the hourly rate" }) };
+  openDialog(v ? "Edit saving" : "Add a saving", el("div", null, [
+    el("p", { class: "hint", text: "A saving that repeats builds up day by day for its first 12 months. Only confirmed savings go in the total, so name the person who checked the figure, such as someone in finance." }),
+    el("div", { class: "fields" }, [el("label", { class: "f wide" }, ["What saves the money", I.text]), field("Amount saved (" + cur + ")", I.amount), field("How often", I.per), field("Cost to put in (" + cur + ")", I.cost), field("Saving since", I.date), field("Stopped on, if it has", I.end), field("Status", I.status), field("Confirmed by", I.by), el("label", { class: "f wide" }, ["How it was worked out", I.basis])])
+  ]), function () {
+    I.text.value = I.text.value.trim(); I.by.value = I.by.value.trim();
+    I.by.setCustomValidity(I.status.value === "confirmed" && !I.by.value ? "Say who confirmed it, or leave it as an estimate." : "");
+    I.end.setCustomValidity(I.end.value && I.end.value < I.date.value ? "This is before the saving began." : "");
+    var bad = Object.keys(I).filter(function (k) { return !I[k].checkValidity(); })[0];
+    if (bad) { I[bad].reportValidity(); return false; }
+    var n = { id: x.id, ref: x.ref }; Object.keys(I).forEach(function (k) { n[k] = I[k].value.trim(); });
+    n.amount = num(n.amount); n.cost = num(n.cost);
+    S.savings = v ? savings().map(function (y) { return y.id === x.id ? n : y; }) : savings().concat([n]);
+    setTimeout(function () { goTo("saved", "#saveNew"); });
+  });
+  I.by.addEventListener("input", function () { I.by.setCustomValidity(""); }); I.status.addEventListener("change", function () { I.by.setCustomValidity(""); }); I.end.addEventListener("input", function () { I.end.setCustomValidity(""); });
+  if (v) $("#dlgFoot").insertBefore(el("button", { class: "btn", type: "button", text: "Delete saving", onclick: function () {
+    if (!confirm("Delete the saving \"" + clip(v.text, 80) + "\"?")) return;
+    S.savings = savings().filter(function (y) { return y.id !== v.id; }); dlg.close(); commit(); $("#saveNew").focus();
+  } }), $("#dlgFoot").firstChild);
+}
+/* The button beside a fix or a past kaizen: put a value on it once, then go to it. */
+function savingButton(ref, text, date) {
+  var has = savings().some(function (v) { return (ref && v.ref === ref) || v.text === text; });
+  return el("button", { class: "btn small", type: "button", text: has ? "See saving" : "Add saving", "aria-label": (has ? "See saving: " : "Add saving: ") + text, onclick: function () {
+    if (has) goTo("saved", "#saveNew"); else editSaving(null, { ref: ref || "", text: text, date: date && dayOK(date) ? date : S.meta.date });
   } });
 }
 /* What the meeting should talk about, as { p: letter, level, text }. The letters' own statuses are kept apart, in LETTERS. */
@@ -2160,6 +2259,7 @@ function talkingPoints() {
     else if (!a.owner) add(a.p, "warn", a.from + " action has no owner: " + a.text);
   });
   fixes().forEach(function (f) { var x = fixResult(f); if (x.level === "bad") add(x.M.p, "bad", x.word + ": " + f.text + ". " + x.M.name + " " + x.before + " before, " + x.after + " after"); });
+  savings().forEach(function (v) { var x = savingFix(v); if (x && x.level === "bad" && !v.end) add("C", "warn", "Check the saving from " + v.text + ". Did it work? now says: " + x.word); });
   return out.sort(function (a, b) { return (a.level === "bad" ? 0 : 1) - (b.level === "bad" ? 0 : 1); });
 }
 var meet = $("#meet"), MT = null, M_LETTERS = ["S", "Q", "C", "D", "P"], M_STEPS = ["Start"].concat(M_LETTERS, ["Summary"]);
@@ -2235,13 +2335,13 @@ function meetFacts() {
 }
 function actionLine(a) { return a.text + " (" + (a.from && a.from !== "Meeting" ? a.from + ", " : "") + PILLARS[a.pillar || a.p] + "). " + (a.owner || "No owner") + (a.due ? ", by " + fmtDate(a.due) : ", no date"); }
 function meetSections() {
-  var f = meetFacts();
+  var f = meetFacts(), T = savingTotals();
   return [
     ["Status", LETTERS.map(function (l) { return l[1] + ": " + word(l[4]) + ". " + l[2] + "."; })],
     ["Actions agreed today", f.added.map(actionLine)],
     ["Finished today", f.closed.map(function (a) { return a.text + " (" + (a.owner || "No owner") + ")"; })],
     ["Still overdue", f.late.map(actionLine)]
-  ];
+  ].concat(savings().length ? [["Money saved", [money(T.ok) + " confirmed so far, " + money(T.net) + " after costs.", money(T.est) + " more is estimated, not confirmed."]]] : []);
 }
 function meetTitleLine() { return (S.meta.line || S.meta.title || "SQCDP") + " meeting, " + fmtDate(S.meta.date) + (S.meta.shift ? ", shift " + S.meta.shift : ""); }
 function meetSummary() {
@@ -2357,6 +2457,7 @@ $("#meetBack").addEventListener("click", function () { goStep(MT.at - 1); });
 $("#meetNext").addEventListener("click", function () { if (MT.at === M_STEPS.length - 1) meet.close(); else goStep(MT.at + 1); });
 $("#btnMeet").addEventListener("click", startMeeting);
 $("#fixNew").addEventListener("click", function () { editFix(null); });
+$("#saveNew").addEventListener("click", function () { editSaving(null); });
 $("#acts").addEventListener("click", function (e) { var b = e.target.closest("[data-acts]"); if (b) { AL.view = b.getAttribute("data-acts"); renderActions(); } });
 $("#actOwner").addEventListener("change", function () { AL.owner = this.value; renderActions(); });
 $("#actFrom").addEventListener("change", function () { AL.from = this.value; renderActions(); });
@@ -3672,7 +3773,7 @@ function readFeed(d) {
   return { run: clip(d.run, 40), date: d.date, time: clip(d.time, 5), running: d.running === true, shift: clip(d.shift, 10), days: days,
     downtime: d.downtime.filter(Boolean).slice(0, 12).map(function (x) { return { code: clip(x.code, 6), reason: clip(x.reason, 60), mins: Math.max(0, Math.round(num(x.mins))), stops: Math.max(0, Math.round(num(x.stops))), loss: LOSSES[x.loss] ? x.loss : "", note: clip(x.note, 200) }; }) };
 }
-function demoBoard() { var d = example(); d.meta.line = "Simulated line"; d.rca = { sel: 0, items: [] }; d.fixes = []; return d; }
+function demoBoard() { var d = example(); d.meta.line = "Simulated line"; d.rca = { sel: 0, items: [] }; d.fixes = []; d.savings = []; return d; }
 function overlayFeed() {
   if (!FEED) return;
   S.days = clone(FEED.days); S.downtime = clone(FEED.downtime); S.meta.date = FEED.date; S.meta.shift = FEED.shift;

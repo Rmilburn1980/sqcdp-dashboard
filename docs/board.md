@@ -42,6 +42,15 @@ It counts what is open, overdue, missing an owner or a date, and finished. Show 
 
 It compares up to 20 days each side and leaves out the day of the fix and days with no figure (0). The usual variation is judged with Welch's t-test at 95%, which treats each day as separate, so take care where one day's result carries over to the next. It shows that a figure changed, not why; when another fix to a measure on the same chart falls in the same days, it says so. Keep the older rows in the daily figures, as removing them removes the comparison. Fixes that are worse or have slipped back come up in the meeting.
 
+**Money saved** keeps a running total of what improvements are worth. Select **Add a saving**, or **Add saving** beside a fix or a past kaizen, and enter the amount, how often it is saved, what the change cost and the day the saving began.
+
+- **Confirmed or estimate.** A saving is confirmed only when you name who checked it. The total counts confirmed savings; estimates are shown beside it and never added in.
+- **So far.** A monthly or yearly saving builds up day by day to the board's date and stops after 12 months, or on the day it stopped if you enter one. A one-off counts in full from its date. One that has not begun counts as nothing.
+- **Less cost.** The cost of the confirmed changes is taken off to show whether they have paid back.
+- **Did it work?** A saving added from a fix shows that fix's result. If the fix is worse or has slipped back, the meeting asks you to check the saving under Cost; the total does not change until you edit it.
+
+The board adds up the amounts entered; it does not work them out. If two savings come from the same improvement, enter it once, or it is counted twice. The total is also in the meeting summary, using the currency from the board details.
+
 Every panel has an Edit button; the safety cross days and skill levels change when you select them.
 
 The safety cross can also be filled from an incident system's CSV export, such as SafetyQube's list of incidents: Edit on the safety cross, then Import incident export (CSV). You choose the month, and which departments count on the cross and which on the monthly trend (for example, only the line's own department on the trend); the choices are remembered for the next import; each day is marked with its most serious event (an accident as an incident, a hazard or near miss as a near miss), and the date of the last accident before that month is filled in.
