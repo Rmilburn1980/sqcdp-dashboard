@@ -3271,3 +3271,96 @@ test.describe('board.html action list', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('board.html did it work?', () => {
+  // Days from 2 November, one a day, with the given first pass yields. The fix goes in on the day marked x.
+  const board = (before, after, extra) => {
+    const vals = [...before, 90, ...after], day = (i) => new Date(Date.UTC(2026, 10, 2 + i)).toISOString().slice(0, 10);
+    return { meta: { date: '2026-11-30' }, days: vals.map((v, i) => ({ date: day(i), actual: 400, target: 400, avail: 90, perf: 90, qual: 97, otd: 95, fpy: v })),
+      fixes: [{ id: 'f1', date: day(before.length), measure: 'fpy', text: 'New <b>guide</b>' }].concat(extra || []) };
+  };
+  const start = async (page, b) => { await seed(page, 'sqcdp_board_v1', JSON.stringify(b)); return open(page, 'board'); };
+  const low = [95, 95.4, 94.8, 95.2, 95.1], high = [98, 98.3, 97.8, 98.1];
+  for (const [name, before, after, word, figs] of [
+    ['a clear gain', low, high, 'Better so far', '+3.0 points'],
+    ['a gain that lasts', low, [...high, 98, 98.2], 'Better, and holding', '+3.0 points'],
+    ['a gain that is lost', low, [...high, ...high, 95, 94.9, 95], 'Slipped back', 'last 3 days average 95.0%'],
+    ['a difference that could be chance', [95, 97, 93, 96], [96, 94, 97, 96], 'No clear change', '+0.5 points'],
+    ['a clear drop', high, low, 'Worse since', '−3.0 points'],
+    ['too few days after', low, [98, 98], 'Too early to say', 'has 2'],
+    ['too few days before', [95, 95], high, 'Cannot compare', 'has 2'],
+    ['days not filled in', low, [98, 0, 98, 0], 'Too early to say', 'has 2'],
+    ['no variation at all', [95, 95, 95], [96, 96, 96], 'Better so far', '+1.0 points'],
+  ]) {
+    test(`${name}: ${word}`, async ({ page }) => {
+      const errors = await start(page, board(before, after));
+      const fx = page.locator('#fixList .fx');
+      await expect(fx).toHaveCount(1);
+      await expect(fx).toContainText(word);
+      await expect(fx).toContainText(figs);
+      await expect(fx).toContainText('New <b>guide</b>');
+      await expect(page.locator('#cFpy .fixmark text')).toHaveText('1');
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('says when another fix was made in the same days', async ({ page }) => {
+    await start(page, board(low, high, [{ id: 'f2', date: '2026-11-09', measure: 'fpy', text: 'New driver' }]));
+    await expect(page.locator('#fixList .fx').first()).toContainText('Fix 2 was made in the same days');
+  });
+
+  test('a fix is started from a finished action, edited, kept and deleted', async ({ page }) => {
+    const errors = await open(page, 'board');
+    const fx = page.locator('#fixList .fx'), dlg = page.locator('#dlg');
+    await expect(fx).toHaveCount(2);
+    await page.click('[data-acts=done]');
+    await page.getByRole('button', { name: 'Did it work? Repaint the walkway line' }).click();
+    await expect(dlg.getByLabel('Day it was in place')).toHaveValue('2026-11-26');
+    await dlg.getByLabel('Measure it should improve').selectOption('actual');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(fx).toHaveCount(3);
+    await expect(page.locator('#cThr .fixmark')).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'See result: Repaint the walkway line' })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Edit fix: Repaint' }).click();
+    await dlg.getByLabel('Fix', { exact: true }).fill('');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toBeVisible();
+    await dlg.getByLabel('Fix', { exact: true }).fill('Walkway repainted');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await settle(page, 'sqcdp_board_v1');
+    await page.reload();
+    await expect(fx.filter({ hasText: 'Walkway repainted' })).toHaveCount(1);
+    page.once('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: 'Delete fix: Walkway repainted' }).click();
+    await expect(fx).toHaveCount(2);
+    expect(errors).toEqual([]);
+  });
+
+  test('the meeting raises a fix that slipped back, and shows one that worked', async ({ page }) => {
+    const b = board(low, [...high, ...high, 95, 94.9, 95], [{ id: 'f2', date: '2026-11-06', measure: 'otd', text: 'Delivery fix' }]);
+    b.days.forEach((d) => { if (d.date < '2026-11-06') d.otd = 92; });
+    await start(page, b);
+    await page.click('#btnMeet');
+    // Delivery first: the meeting stops once before moving on from a red letter with no open action, but not going back.
+    await page.locator('#meetNav').getByRole('button', { name: 'Delivery' }).click();
+    await expect(page.locator('#meetFacts li.good').filter({ hasText: 'Delivery fix. On-time delivery 92.0% before, 95.0% after' })).toContainText('Better, and holding');
+    await page.locator('#meetNav').getByRole('button', { name: 'Quality' }).click();
+    await expect(page.locator('#meetFacts .m-list .bad, #meetFacts li.bad').filter({ hasText: 'Slipped back: New <b>guide</b>' })).toHaveCount(1);
+  });
+
+  test('only finished actions that change something offer the check', async ({ page }) => {
+    await open(page, 'board');
+    await page.click('[data-acts=done]');
+    const row = (t) => page.locator('#tActs tbody tr').filter({ hasText: t });
+    for (const t of ['D3 Contain it', 'Implement the change', 'In-line labelling']) await expect(row(t).getByRole('button', { name: /^Did it work/ })).toHaveCount(1);
+    for (const t of ['D1 Form the team', 'Analyse the current process']) {
+      await expect(row(t)).toHaveCount(1);
+      await expect(row(t).getByRole('button', { name: /^Did it work/ })).toHaveCount(0);
+    }
+  });
+
+  test('a board saved before this starts with no fixes', async ({ page }) => {
+    await start(page, { meta: { date: '2026-11-30' }, days: [] });
+    await expect(page.locator('#fixList')).toContainText('No fixes marked yet');
+  });
+});

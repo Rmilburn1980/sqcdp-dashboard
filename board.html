@@ -115,6 +115,10 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .chart .series { stroke: var(--pc); stroke-width: 2; fill: none; }
 .chart .dot { fill: var(--pc); stroke: var(--surface); stroke-width: 2; }
 .chart .bar { fill: var(--pc); }
+.chart .fixmark { pointer-events: none; }
+.chart .fixmark line { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 3; }
+.chart .fixmark rect { fill: var(--ink); }
+.chart .fixmark text { fill: var(--surface); font-weight: 700; }
 .chart .bar.miss { fill: var(--miss); }
 .chart .bar.acc { fill: var(--bad); } .chart .bar.nearm { fill: var(--warn); }
 .chart .bar.best { stroke: var(--ink); stroke-width: 2; }
@@ -462,6 +466,22 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
   #tActs td:nth-child(2), #tActs td:nth-child(3) { display: none; }
 }
 #tActs .btn { white-space: nowrap; }
+/* Did it work? */
+#fixList { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 12px; }
+.fx { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-top: 4px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+.fx.good { border-top-color: var(--good); } .fx.warn { border-top-color: var(--warn); } .fx.bad { border-top-color: var(--bad); }
+.fx p { margin: 0; color: var(--ink-2); }
+.fx-none { color: var(--ink-2); font-size: 14px; }
+.fx-t { display: flex; gap: 8px; align-items: flex-start; }
+.fx-n { flex: none; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--ink); color: var(--surface); font-weight: 700; font-size: 12px; line-height: 20px; text-align: center; }
+.fx-w { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--ink-2); }
+.fx-v { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: flex-end; }
+.fx-v > span { display: flex; flex-direction: column; }
+.fx-v small { color: var(--ink-2); font-size: 12px; }
+.fx-v b { font-size: 20px; }
+.fx-a { font-size: 20px; color: var(--ink-2); }
+.fx-b { display: flex; gap: 8px; margin-top: auto; }
+.act-btns { display: flex; gap: 6px; }
 /* The meeting, on the whole screen, sized to be read from a few metres on a TV */
 .btn.run { background-image: linear-gradient(90deg, var(--violet), var(--brand)); border-color: transparent; color: #06061a; font-weight: 700; }
 #meet { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; font-size: clamp(16px, 1.3vw, 24px); }
@@ -487,6 +507,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 .m-list li > :nth-child(2):not(.btn) { flex: 1 1 220px; min-width: 0; }
 .m-list li.bad { border-left-color: var(--bad); }
 .m-list li:not(.bad):not(.warn) { border-left-color: var(--line); }
+.m-list li.good { border-left-color: var(--good) !important; }
 .m-what { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; }
 .m-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .m-tile { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line); border-top: 4px solid var(--pc); border-radius: 8px; background: var(--surface-2); }
@@ -661,6 +682,13 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
         <p class="desc" id="actNote" style="margin:8px 0 0"></p>
       </section>
 
+      <!-- DID IT WORK? -->
+      <section class="card span-12" aria-labelledby="h-worked" id="worked">
+        <div class="head"><h2 id="h-worked"><span class="tag" aria-hidden="true">↗</span>Did it work?</h2><button class="btn small" type="button" id="fixNew">Mark a fix</button></div>
+        <p class="desc">Mark the day a fix went in and the board compares the days before with the days after. Each number is also on the measure's chart. It shows whether the figure changed, not what changed it.</p>
+        <ul id="fixList"></ul>
+      </section>
+
       <!-- PROBLEM SOLVING -->
       <section class="card span-12" aria-labelledby="h-rca" id="rca">
         <div class="head"><h2 id="h-rca"><span class="tag" aria-hidden="true">?</span>Problem solving: fishbone and 5 Whys</h2></div>
@@ -713,6 +741,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
             <li><b>Marked up like a physical board.</b> Select a safety cross day or a skill circle and the whole board updates.</li>
             <li><b>It runs the daily meeting.</b> Run the meeting takes the team through each letter on the whole screen, with a timer, what needs attention and what is overdue. Actions get an owner and a date there and then, and it ends with a summary to print, copy or email.</li>
             <li><b>One list of actions.</b> The action list gathers what has been promised in the meeting, on this board and on the 5S, FMEA and Management of Change pages, with what is overdue, what has no owner and how much gets finished.</li>
+            <li><b>It checks whether fixes worked.</b> Mark a fix and the board compares the days before with the days after, says when the difference could be chance, and flags a gain that slips back.</li>
             <li><b>Problems worked through on the board.</b> A fishbone lists the possible causes of a problem and marks the likely ones; the 5 Whys follows those to a root cause, a countermeasure, an owner and a due date. An overdue countermeasure is flagged. Bigger problems go through an 8D tracker, whose D4 step links to that root-cause work.</li>
             <li><b>AI initiatives tracked like any other change.</b> Each AI tool has a stage, an owner, an approver, a risk assessment, a named person who checks its output and a result measured against a baseline. One that acts on its own without those is flagged red.</li>
             <li><b>Readable by everyone.</b> Status always has an icon and a word as well as a colour, every chart can be read as a table, and it works with a keyboard and in light or dark.</li>
@@ -890,6 +919,10 @@ function example() {
       { id: "act-ex2", pillar: "P", text: "Book changeover training for Op E and Op F", owner: "Supervisor", due: "2026-12-04", raised: "2026-11-26", status: "open", closed: "" },
       { id: "act-ex3", pillar: "S", text: "Repaint the walkway line at station 2", owner: "Op B", due: "2026-11-26", raised: "2026-11-20", status: "done", closed: "2026-11-26" }
     ],
+    fixes: [
+      { id: "fix-ex1", date: "2026-11-26", measure: "fpy", text: "Station 4 torque drivers checked and recalibrated" },
+      { id: "fix-ex2", date: "2026-11-28", measure: "avail", text: "Strip guide on the station 3 press re-aligned" }
+    ],
     pastKaizens: [
       { id: "kz-example", filed: "2026-10-30", title: "Label rolls kept at the point of use", before: "Rolls fetched from the stores each time", after: "Two-bin rack beside station 5", improvement: "No walk to the stores at a label change.", by: "Op C", date: "2026-10-12", beforeImg: "", afterImg: "",
         steps: [
@@ -977,8 +1010,8 @@ function banner(text, buttons) {
   (buttons || []).forEach(function (x) { row.appendChild(el("button", { class: "btn small", type: "button", text: x[0], onclick: function () { x[1](b); } })); });
   b.appendChild(row); $("#banners").appendChild(b); return b;
 }
-/* Fills in the parts a saved or imported board does not have. The register of AI tools, the past kaizens and the meeting actions start empty, as the example's are not this line's. */
-function fillBoard(d) { return Object.assign(example(), { ai: { items: [] }, pastKaizens: [], actions: [] }, d); }
+/* Fills in the parts a saved or imported board does not have. The register of AI tools, the past kaizens, the meeting actions and the fixes start empty, as the example's are not this line's. */
+function fillBoard(d) { return Object.assign(example(), { ai: { items: [] }, pastKaizens: [], actions: [], fixes: [] }, d); }
 function load() {
   var raw = null;
   try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
@@ -1086,6 +1119,7 @@ function lineChart(id, opt) {
   svg.appendChild(sv("path", { class: "series", d: vals.map(function (v, i) { return (i ? "L" : "M") + x(i) + " " + y(v); }).join(" ") }));
   var xh = sv("line", { class: "xhair", x1: 0, x2: 0, y1: m.t, y2: H - m.b, visibility: "hidden" }); svg.appendChild(xh);
   vals.forEach(function (v, i) { svg.appendChild(sv("circle", { class: "dot", cx: x(i), cy: y(v), r: i === n - 1 ? 5 : 4 })); });
+  drawMarks(svg, opt.marks, x, m.t, H - m.b);
   // last value direct label
   svg.appendChild(sv("text", { x: Math.min(x(n - 1), W - m.r), y: y(vals[n - 1]) - 9, "text-anchor": "end", style: "fill:var(--ink);font-weight:700" }, fmtN(vals[n - 1], opt.dp) + opt.unit));
   var hit = sv("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent", tabindex: 0, "aria-label": opt.aria + ". Use the left and right arrow keys to read each day." });
@@ -1112,7 +1146,7 @@ function lineChart(id, opt) {
 }
 
 // Throughput bars, target as dashed step line
-function barChart(id, days) {
+function barChart(id, days, marks) {
   var b = chartBox(id), W = b.w, H = 170, m = { l: 34, r: 10, t: 14, b: 24 }, n = days.length;
   if (!n) { b.c.textContent = "No data yet."; return; }
   var mx = Math.max.apply(null, days.map(function (d) { return Math.max(num(d.actual), num(d.target)); })) * 1.12;
@@ -1142,6 +1176,7 @@ function barChart(id, days) {
     if ((i % ev === 0 && n - 1 - i >= ev) || i === n - 1) svg.appendChild(sv("text", { x: cx, y: H - 7, "text-anchor": "middle" }, fmtDay(d.date)));
   });
   svg.insertBefore(sv("line", { class: "baseline", x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }), svg.firstChild.nextSibling);
+  drawMarks(svg, marks, function (i) { return m.l + slot * (i + 0.5); }, m.t, H - m.b);
   var tpath = sv("path", { class: "target", d: tp }); tpath.style.pointerEvents = "none"; svg.appendChild(tpath);
   b.c.appendChild(svg);
   b.c.appendChild(el("div", { class: "legend" }, [
@@ -1543,7 +1578,7 @@ function render() {
 
   // Quality
   var T = S.targets;
-  lineChart("cFpy", { values: days.map(function (d) { return num(d.fpy); }), labels: days.map(function (d) { return fmtDay(d.date); }), full: days.map(function (d) { return fmtDate(d.date); }), target: num(T.fpy), unit: "%", dp: 1, ceil: 100, name: "FPY", aria: "First pass yield by day against goal" });
+  lineChart("cFpy", { marks: fixMarks("fpy", days), values: days.map(function (d) { return num(d.fpy); }), labels: days.map(function (d) { return fmtDay(d.date); }), full: days.map(function (d) { return fmtDate(d.date); }), target: num(T.fpy), unit: "%", dp: 1, ceil: 100, name: "FPY", aria: "First pass yield by day against goal" });
   var fpyGap = num(last.fpy) - num(T.fpy), fpyL = vsTarget(num(last.fpy), num(T.fpy), 1);
   kpi("kFpy", "Latest", fmtN(num(last.fpy), 1) + "%", "Goal " + fmtN(num(T.fpy), 1) + "%", fpyL, (fpyGap >= 0 ? "+" : "") + fmtN(fpyGap, 1) + " pts");
 
@@ -1560,13 +1595,13 @@ function render() {
   tc.appendChild(el("tfoot", null, [el("tr", null, [el("td", { text: "Total" }), el("td", { class: "num", text: cur + fmtN(ta) }), el("td", { class: "num", text: cur + fmtN(tbu) }), el("td", { class: "num", text: (tv > 0 ? "+" : tv < 0 ? "−" : "") + cur + fmtN(Math.abs(tv)) }), el("td", null, [statusEl(tl, (tpct > 0 ? "+" : "") + fmtN(tpct, 1) + "%")])])]));
 
   // Delivery
-  barChart("cThr", days);
+  barChart("cThr", days, fixMarks("thr", days));
   var thrPct = num(last.target) ? num(last.actual) / num(last.target) * 100 : 0;
   kpi("kThr", "Latest", fmtN(num(last.actual)), "Target " + fmtN(num(last.target)), vsTarget(thrPct, 100, 3), fmtN(thrPct) + "% of target");
-  lineChart("cOtd", { values: days.map(function (d) { return num(d.otd); }), labels: days.map(function (d) { return fmtDay(d.date); }), full: days.map(function (d) { return fmtDate(d.date); }), target: num(T.otd), unit: "%", dp: 0, ceil: 100, name: "On-time delivery", aria: "On-time delivery by day against target" });
+  lineChart("cOtd", { marks: fixMarks("otd", days), values: days.map(function (d) { return num(d.otd); }), labels: days.map(function (d) { return fmtDay(d.date); }), full: days.map(function (d) { return fmtDate(d.date); }), target: num(T.otd), unit: "%", dp: 0, ceil: 100, name: "On-time delivery", aria: "On-time delivery by day against target" });
   kpi("kOtd", "Latest", fmtN(num(last.otd)) + "%", "Target " + fmtN(num(T.otd)) + "%", vsTarget(num(last.otd), num(T.otd), 2), num(last.otd) >= num(T.otd) ? "On target" : "Below target");
   var oees = days.map(oeeOf);
-  lineChart("cOee", { values: oees, labels: days.map(function (d) { return fmtDay(d.date); }), full: days.map(function (d) { return fmtDate(d.date); }), target: num(T.oee), unit: "%", dp: 1, ceil: 100, name: "OEE", aria: "OEE by day against target",
+  lineChart("cOee", { marks: fixMarks("oee", days), values: oees, labels: days.map(function (d) { return fmtDay(d.date); }), full: days.map(function (d) { return fmtDate(d.date); }), target: num(T.oee), unit: "%", dp: 1, ceil: 100, name: "OEE", aria: "OEE by day against target",
     extra: function (i) { var d = days[i]; return [{ value: num(d.avail) + "%", label: "Availability" }, { value: num(d.perf) + "%", label: "Performance" }, { value: num(d.qual) + "%", label: "Quality" }]; } });
   var lo = oeeOf(last);
   kpi("kOee", "Latest", fmtN(lo, 1) + "%", "Target " + fmtN(num(T.oee)) + "%", vsTarget(lo, num(T.oee), 3), lo >= num(T.oee) ? "On target" : "Below target");
@@ -1587,6 +1622,7 @@ function render() {
   renderSuggestions();
   renderKaizen();
   renderActions();
+  renderFixes();
   showUnsaved();
   renderRCA();
   renderD8();
@@ -1924,11 +1960,11 @@ function allActions() {
   });
   d8State().items.forEach(function (r, i) {
     r.steps.forEach(function (st, n) {
-      if (st.owner || st.due) put({ from: "8D", p: r.pillar, text: D8_STEPS[n][0] + " " + D8_STEPS[n][1] + ": " + (r.title || "Untitled 8D"), owner: st.owner, due: st.due, done: st.status === "done", go: show("d8", function () { S.d8.sel = i; }) });
+      if (st.owner || st.due) put({ from: "8D", step: [2, 5, 6].indexOf(n) < 0, p: r.pillar, text: D8_STEPS[n][0] + " " + D8_STEPS[n][1] + ": " + (r.title || "Untitled 8D"), owner: st.owner, due: st.due, done: st.status === "done", go: show("d8", function () { S.d8.sel = i; }) });
     });
   });
   (kaizenSteps(S.kaizen) || []).forEach(function (st, n) {
-    if (st.owner || st.due) put({ from: "Kaizen", p: "P", text: K_STEPS[n][0] + ": " + kaizenName(S.kaizen), owner: st.owner, due: st.due, done: st.status === "done", go: show("sec-kaizen") });
+    if (st.owner || st.due) put({ from: "Kaizen", step: n !== 3, p: "P", text: K_STEPS[n][0] + ": " + kaizenName(S.kaizen), owner: st.owner, due: st.due, done: st.status === "done", go: show("sec-kaizen") });
   });
   S.suggestions.forEach(function (s) {
     // One sent to the 5S page is listed from there, once that page has added it.
@@ -1979,11 +2015,120 @@ function renderActions() {
       a.go ? el("button", { class: "btn small", type: "button", text: "Show", "aria-label": "Show in " + a.from + ": " + a.text, onclick: a.go }) :
       el("button", { class: "btn small", type: "button", text: a.done ? "Reopen" : "Mark done", "aria-label": (a.done ? "Reopen: " : "Mark done: ") + a.text, onclick: function () { setAction(a.id, a.done ? "open" : "done"); $("[data-edit=actions]").focus(); } });
     tb.appendChild(el("tr", null, [el("th", { scope: "row", style: "font-weight:500", text: a.text }), el("td", { text: a.from }), el("td", { text: PILLARS[a.p] }), el("td", null, a.owner || a.done ? [a.owner || "–"] : [statusEl("warn", "No owner")]),
-      el("td", null, [a.done ? (a.closed ? fmtShort(a.closed) : "Yes") : a.late ? statusEl("bad", fmtShort(a.due) + " overdue") : a.due ? fmtShort(a.due) : statusEl("warn", "No date")]), el("td", null, [b])]));
+      el("td", null, [a.done ? (a.closed ? fmtShort(a.closed) : "Yes") : a.late ? statusEl("bad", fmtShort(a.due) + " overdue") : a.due ? fmtShort(a.due) : statusEl("warn", "No date")]), el("td", null, [a.done && !a.step ? el("div", { class: "act-btns" }, [checkButton(a), b]) : b])]));
   });
   t.appendChild(tb);
   var none = TOOLS.filter(function (x, i) { return !savedTool(i); }).map(function (x) { return x[1]; });
   $("#actNote").textContent = DEMO ? "The demo board lists its own actions only." : none.length ? "Nothing is saved in this browser yet by: " + none.join(", ") + ". Actions there are listed here once you use the page." : "";
+}
+/* ---------- did it work? ----------
+   A fix is { id, date, measure, text }. Its measure's daily figures are averaged before and after the day it was made. */
+var MEAS = {
+  fpy: { name: "First pass yield", p: "Q", dp: 1, chart: "fpy" }, otd: { name: "On-time delivery", p: "D", dp: 1, chart: "otd" },
+  actual: { name: "Units made", p: "D", dp: 0, chart: "thr", units: true }, oee: { name: "OEE", p: "D", dp: 1, chart: "oee" },
+  avail: { name: "Availability", p: "D", dp: 1, chart: "oee" }, perf: { name: "Performance", p: "D", dp: 1, chart: "oee" }, qual: { name: "Quality (OEE)", p: "Q", dp: 1, chart: "oee" }
+};
+var FIX_MIN = 3, FIX_MAX = 20;
+/* Student's t, 95% two-sided, for 1 to 20 degrees of freedom; 2.09 is used above that, which is slightly strict. */
+var T95 = [12.71, 4.3, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23, 2.2, 2.18, 2.16, 2.14, 2.13, 2.12, 2.11, 2.1, 2.09, 2.09];
+function fixes() {
+  S.fixes = objs(S.fixes).filter(function (f) { return dayOK(f.date) && MEAS[f.measure]; });
+  S.fixes.forEach(function (f) { if (!f.id) f.id = newId("fix"); });
+  return S.fixes.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+}
+function mean(v) { return v.reduce(function (s, x) { return s + x; }, 0) / v.length; }
+function variance(v) { var m = mean(v); return v.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (v.length - 1); }
+/* 1 or -1 when the averages differ by more than day-to-day variation explains (Welch's t-test at 95%), else 0. */
+function clearChange(a, b) {
+  var d = mean(b) - mean(a), va = variance(a) / a.length, vb = variance(b) / b.length, se2 = va + vb;
+  if (Math.abs(d) < 1e-9) return 0;
+  if (se2 > 1e-12) {
+    var df = se2 * se2 / (va * va / (a.length - 1) + vb * vb / (b.length - 1));
+    if (Math.abs(d) / Math.sqrt(se2) < T95[Math.max(1, Math.min(20, Math.floor(df))) - 1]) return 0;
+  }
+  return d > 0 ? 1 : -1;
+}
+function fixResult(f) {
+  var M = MEAS[f.measure], pts = S.days.filter(function (d) { return dayOK(d.date); }).map(function (d) { return { date: d.date, v: f.measure === "oee" ? oeeOf(d) : num(d[f.measure]) }; })
+    .filter(function (x) { return x.v > 0; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+  var before = pts.filter(function (x) { return x.date < f.date; }).slice(-FIX_MAX), all = pts.filter(function (x) { return x.date > f.date; }), after = all.slice(0, FIX_MAX);
+  function vals(l) { return l.map(function (x) { return x.v; }); }
+  function fig(v) { return fmtN(v, M.dp) + (M.units ? "" : "%"); }
+  var r = { M: M, before: before.length ? fig(mean(vals(before))) : "–", after: after.length ? fig(mean(vals(after))) : "–", nb: before.length, na: after.length, diff: "", also: [] };
+  var from = before.length ? before[0].date : f.date, to = after.length ? after[after.length - 1].date : f.date;
+  fixes().forEach(function (x, i) { if (x.id !== f.id && MEAS[x.measure].chart === M.chart && x.date >= from && x.date <= to) r.also.push(i + 1); });
+  function out(level, word, why) { r.level = level; r.word = word; r.why = why; return r; }
+  if (before.length && after.length) { var d = mean(vals(after)) - mean(vals(before)); r.diff = (d < 0 ? "−" : "+") + fmtN(Math.abs(d), M.dp) + (M.units ? " units a day" : " points"); }
+  if (before.length < FIX_MIN) return out("", "Cannot compare", "It needs at least " + FIX_MIN + " days of figures before the fix and has " + before.length + ".");
+  if (after.length < FIX_MIN) return out("", "Too early to say", "It needs at least " + FIX_MIN + " days of figures after the fix and has " + after.length + ".");
+  var c = clearChange(vals(before), vals(after));
+  if (c < 0) return out("bad", "Worse since", "The drop is bigger than the usual day-to-day variation.");
+  if (!c) return out("warn", "No clear change", "The difference is within the usual day-to-day variation, so it could be chance.");
+  if (all.length >= 2 * FIX_MIN) {
+    var last = mean(vals(all.slice(-FIX_MIN)));
+    if (last <= mean(vals(before))) return out("bad", "Slipped back", "It improved at first, but the last " + FIX_MIN + " days average " + fig(last) + ", no better than before the fix.");
+    return out("good", "Better, and holding", "The gain is bigger than the usual day-to-day variation, and the last " + FIX_MIN + " days average " + fig(last) + ".");
+  }
+  return out("good", "Better so far", "The gain is bigger than the usual day-to-day variation. " + 2 * FIX_MIN + " days of figures are needed to see if it holds.");
+}
+function fixWord(r) { return r.level ? statusEl(r.level, r.word) : el("span", { class: "todo-st" }, [el("span", { class: "ic", "aria-hidden": "true" }), r.word]); }
+/* Where the fixes go on a chart: the first day on or after each one, with its number in the list. */
+function fixMarks(chart, days) {
+  var at = {};
+  fixes().forEach(function (f, n) {
+    if (MEAS[f.measure].chart !== chart || !days.length || f.date < days[0].date) return;
+    for (var i = 0; i < days.length; i++) if (days[i].date >= f.date) { (at[i] = at[i] || []).push(n + 1); return; }
+  });
+  return Object.keys(at).map(function (i) { return { i: +i, text: at[i].join(", ") }; });
+}
+function drawMarks(svg, marks, x, top, bottom) {
+  (marks || []).forEach(function (k) {
+    var w = 10 + 7 * k.text.length, g = sv("g", { class: "fixmark" });
+    g.appendChild(sv("line", { x1: x(k.i), x2: x(k.i), y1: top, y2: bottom }));
+    g.appendChild(sv("rect", { x: x(k.i) - w / 2, y: top - 8, width: w, height: 16, rx: 8 }));
+    g.appendChild(sv("text", { x: x(k.i), y: top + 4, "text-anchor": "middle" }, k.text));
+    svg.appendChild(g);
+  });
+}
+function renderFixes() {
+  var box = $("#fixList"), list = fixes(); box.textContent = "";
+  if (!list.length) box.appendChild(el("li", { class: "fx-none", text: "No fixes marked yet. Select Mark a fix, or Did it work? beside a finished action in the action list." }));
+  list.forEach(function (f, i) {
+    var r = fixResult(f);
+    box.appendChild(el("li", { class: "fx " + r.level }, [
+      el("div", { class: "fx-t" }, [el("span", { class: "fx-n", "aria-label": "Fix " + (i + 1), text: String(i + 1) }), el("b", { text: f.text || "Untitled fix" })]),
+      el("div", { class: "fx-w" }, [fixWord(r), el("span", { text: r.M.name + ", fixed " + fmtDate(f.date) })]),
+      el("div", { class: "fx-v" }, [el("span", null, [el("small", { text: "Before, " + r.nb + (r.nb === 1 ? " day" : " days") }), el("b", { text: r.before })]), el("span", { "aria-hidden": "true", class: "fx-a", text: "→" }), el("span", null, [el("small", { text: "After, " + r.na + (r.na === 1 ? " day" : " days") }), el("b", { text: r.after })]), r.diff ? el("span", null, [el("small", { text: "Change" }), el("b", { text: r.diff })]) : null]),
+      el("p", { text: r.why + (r.also.length ? " Fix " + r.also.join(" and ") + " was made in the same days, so the change may not be down to this one alone." : "") }),
+      el("div", { class: "fx-b" }, [el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit fix: " + f.text, onclick: function () { editFix(f); } }),
+        el("button", { class: "btn small", type: "button", text: "Delete", "aria-label": "Delete fix: " + f.text, onclick: function () {
+          if (!confirm("Delete the fix \"" + clip(f.text, 80) + "\"? The daily figures are kept.")) return;
+          S.fixes = fixes().filter(function (x) { return x.id !== f.id; }); commit(); $("#fixNew").focus();
+        } })])]));
+  });
+}
+function editFix(f, preset) {
+  var x = Object.assign({ id: newId("fix"), date: S.meta.date, measure: "fpy", text: "" }, f || preset || {});
+  var I = { text: inp("text", x.text, { required: "", placeholder: "What was changed" }), measure: el("select"), date: inp("date", x.date, { required: "" }) };
+  Object.keys(MEAS).forEach(function (k) { var o = el("option", { value: k, text: MEAS[k].name }); if (k === x.measure) o.selected = true; I.measure.appendChild(o); });
+  openDialog(f ? "Edit fix" : "Mark a fix", el("div", null, [
+    el("p", { class: "hint", text: "The fix is marked on the chart, and the daily figures before and after it are compared. Choose the measure it was meant to improve and the day it was in place." }),
+    el("div", { class: "fields" }, [el("label", { class: "f wide" }, ["Fix", I.text]), field("Measure it should improve", I.measure), field("Day it was in place", I.date)])
+  ]), function () {
+    I.text.value = I.text.value.trim();
+    if (!I.text.reportValidity() || !I.date.reportValidity()) return false;
+    var n = { id: x.id, date: I.date.value, measure: I.measure.value, text: I.text.value };
+    S.fixes = fixes().filter(function (y) { return y.id !== x.id; }).concat([n]);
+    setTimeout(function () { goTo("worked", "#fixNew"); });
+  });
+}
+/* The button beside a finished action: start a check, or go to the one there is. Steps that change nothing on the line,
+   such as forming the team, are marked step in the list and do not get one. */
+function checkButton(a) {
+  var has = fixes().some(function (f) { return f.text === a.text; });
+  return el("button", { class: "btn small", type: "button", text: has ? "See result" : "Did it work?", "aria-label": (has ? "See result: " : "Did it work? ") + a.text, onclick: function () {
+    if (has) goTo("worked", "#fixNew"); else editFix(null, { text: a.text, date: a.closed && dayOK(a.closed) ? a.closed : S.meta.date, measure: { Q: "fpy", D: "otd", C: "avail" }[a.p] || "oee" });
+  } });
 }
 /* What the meeting should talk about, as { p: letter, level, text }. The letters' own statuses are kept apart, in LETTERS. */
 var LETTERS = [], MEASURES = [];
@@ -2014,6 +2159,7 @@ function talkingPoints() {
     if (a.late) add(a.p, "bad", a.from + " action overdue since " + fmtShort(a.due) + ": " + a.text);
     else if (!a.owner) add(a.p, "warn", a.from + " action has no owner: " + a.text);
   });
+  fixes().forEach(function (f) { var x = fixResult(f); if (x.level === "bad") add(x.M.p, "bad", x.word + ": " + f.text + ". " + x.M.name + " " + x.before + " before, " + x.after + " after"); });
   return out.sort(function (a, b) { return (a.level === "bad" ? 0 : 1) - (b.level === "bad" ? 0 : 1); });
 }
 var meet = $("#meet"), MT = null, M_LETTERS = ["S", "Q", "C", "D", "P"], M_STEPS = ["Start"].concat(M_LETTERS, ["Summary"]);
@@ -2071,6 +2217,11 @@ function drawMeeting() {
     box.appendChild(pointList(pts.filter(function (x) { return x.p === step; }), l[4] === "good" ? "Nothing else is flagged." : "Nothing more than the figure above."));
     box.appendChild(el("h3", { text: "Open actions" }));
     box.appendChild(actionList(openActions(step), "None open."));
+    var tried = fixes().map(function (f) { return { f: f, r: fixResult(f) }; }).filter(function (x) { return x.r.M.p === step && x.r.level !== "bad"; });
+    if (tried.length) {
+      box.appendChild(el("h3", { text: "Did it work?" }));
+      box.appendChild(el("ul", { class: "m-list" }, tried.map(function (x) { return el("li", { class: x.r.level === "good" ? "good" : "" }, [fixWord(x.r), el("span", { text: x.f.text + ". " + x.r.M.name + " " + x.r.before + " before, " + x.r.after + " after" })]); })));
+    }
   }
 }
 function meetFacts() {
@@ -2205,6 +2356,7 @@ $("#meetLeave").addEventListener("click", leaveMeeting);
 $("#meetBack").addEventListener("click", function () { goStep(MT.at - 1); });
 $("#meetNext").addEventListener("click", function () { if (MT.at === M_STEPS.length - 1) meet.close(); else goStep(MT.at + 1); });
 $("#btnMeet").addEventListener("click", startMeeting);
+$("#fixNew").addEventListener("click", function () { editFix(null); });
 $("#acts").addEventListener("click", function (e) { var b = e.target.closest("[data-acts]"); if (b) { AL.view = b.getAttribute("data-acts"); renderActions(); } });
 $("#actOwner").addEventListener("change", function () { AL.owner = this.value; renderActions(); });
 $("#actFrom").addEventListener("change", function () { AL.from = this.value; renderActions(); });
@@ -3520,7 +3672,7 @@ function readFeed(d) {
   return { run: clip(d.run, 40), date: d.date, time: clip(d.time, 5), running: d.running === true, shift: clip(d.shift, 10), days: days,
     downtime: d.downtime.filter(Boolean).slice(0, 12).map(function (x) { return { code: clip(x.code, 6), reason: clip(x.reason, 60), mins: Math.max(0, Math.round(num(x.mins))), stops: Math.max(0, Math.round(num(x.stops))), loss: LOSSES[x.loss] ? x.loss : "", note: clip(x.note, 200) }; }) };
 }
-function demoBoard() { var d = example(); d.meta.line = "Simulated line"; d.rca = { sel: 0, items: [] }; return d; }
+function demoBoard() { var d = example(); d.meta.line = "Simulated line"; d.rca = { sel: 0, items: [] }; d.fixes = []; return d; }
 function overlayFeed() {
   if (!FEED) return;
   S.days = clone(FEED.days); S.downtime = clone(FEED.downtime); S.meta.date = FEED.date; S.meta.shift = FEED.shift;

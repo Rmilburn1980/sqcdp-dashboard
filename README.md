@@ -12,7 +12,7 @@ The project also has a working production board and a set of problem-solving and
 
 | Open | What it is for | Full guide |
 | --- | --- | --- |
-| [Production board](https://rmilburn1980.github.io/sqcdp-dashboard/board.html) | Daily SQCDP meetings for one line, with a step-by-step meeting mode and one action list: safety cross, quality, cost, delivery, OEE losses, skills, fishbone and 5 Whys, 8D and AI initiatives | [Guide](docs/board.md) |
+| [Production board](https://rmilburn1980.github.io/sqcdp-dashboard/board.html) | Daily SQCDP meetings for one line, with a step-by-step meeting mode, one action list and a check on whether fixes worked: safety cross, quality, cost, delivery, OEE losses, skills, fishbone and 5 Whys, 8D and AI initiatives | [Guide](docs/board.md) |
 | [Management of Change](https://rmilburn1980.github.io/sqcdp-dashboard/moc.html) | Raising, assessing, approving and reviewing a change to a process, machine, material or the organisation | [Guide](docs/moc.md) |
 | [Process FMEA](https://rmilburn1980.github.io/sqcdp-dashboard/fmea.html) | Rating how each process step could fail, and which risks need action first | [Guide](docs/fmea.md) |
 | [Fault tree analysis](https://rmilburn1980.github.io/sqcdp-dashboard/fta.html) | Working out which combinations of failures could cause one serious outcome, and how likely it is | [Guide](docs/fta.md) |

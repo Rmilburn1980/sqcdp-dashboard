@@ -29,6 +29,19 @@ The **Action list** gathers every action with an owner or a date in one place:
 
 It counts what is open, overdue, missing an owner or a date, and finished. Show the open, overdue or finished ones, pick one person or one source, and download what is shown as CSV. Meeting actions can be marked done in the list. The rest have a button that goes to where they are kept, as the list only reads the other pages and never changes them. Overdue means before the board's date. Overdue actions, and other pages' actions with no owner, also come up in the meeting under the measure they belong to.
 
+**Did it work?** checks a fix against the daily figures. Mark the day it was in place and the measure it should improve (first pass yield, on-time delivery, units made, OEE, availability, performance or OEE quality), or select **Did it work?** beside a finished action in the action list. The fix gets a number on that measure's chart, and one of these results:
+
+| Result | What it means |
+| --- | --- |
+| Better so far | The average is up by more than the usual day-to-day variation |
+| Better, and holding | The same, with at least 6 days since and the last 3 still better than before |
+| Slipped back | It improved, but the last 3 days are no better than before the fix |
+| No clear change | The difference is within the usual day-to-day variation, so it could be chance |
+| Worse since | The average is down by more than the usual day-to-day variation |
+| Too early to say, or Cannot compare | There are fewer than 3 days of figures after or before the fix |
+
+It compares up to 20 days each side and leaves out the day of the fix and days with no figure (0). The usual variation is judged with Welch's t-test at 95%, which treats each day as separate, so take care where one day's result carries over to the next. It shows that a figure changed, not why; when another fix to a measure on the same chart falls in the same days, it says so. Keep the older rows in the daily figures, as removing them removes the comparison. Fixes that are worse or have slipped back come up in the meeting.
+
 Every panel has an Edit button; the safety cross days and skill levels change when you select them.
 
 The safety cross can also be filled from an incident system's CSV export, such as SafetyQube's list of incidents: Edit on the safety cross, then Import incident export (CSV). You choose the month, and which departments count on the cross and which on the monthly trend (for example, only the line's own department on the trend); the choices are remembered for the next import; each day is marked with its most serious event (an accident as an incident, a hazard or near miss as a near miss), and the date of the last accident before that month is filled in.
