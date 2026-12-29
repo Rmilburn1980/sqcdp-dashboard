@@ -20,6 +20,7 @@ The project also has a working production board and a set of problem-solving and
 | [Bowtie](https://rmilburn1980.github.io/sqcdp-dashboard/bowtie.html) | Showing the barriers before and after one serious event, and which are weak | [Guide](docs/bowtie.md) |
 | [DMAIC project](https://rmilburn1980.github.io/sqcdp-dashboard/dmaic.html) | Running an improvement project through its five phases, with capability and before-and-after checks | [Guide](docs/dmaic.md) |
 | [5S audit](https://rmilburn1980.github.io/sqcdp-dashboard/5s.html) | Scoring how well each work area is organised, and acting on the low scores | [Guide](docs/5s.md) |
+| [Shift handover](https://rmilburn1980.github.io/sqcdp-dashboard/handover.html) | Passing problems, dangers and next steps to the next shift with a code they scan and read in their own language, then read back. Translations are drafts | [Guide](docs/handover.md) |
 | [Watermelon check](https://rmilburn1980.github.io/sqcdp-dashboard/watermelon.html) | Testing whether a green measure can be trusted, by looking for rounded, copied, nudged or missing daily figures. In ten languages | [Guide](docs/watermelon.md) |
 
 To see the board filled in by a live feed, open the [simulated line](https://rmilburn1980.github.io/sqcdp-dashboard/line.html): stop it, slow it down or fix it, see what the lost time costs, or take the short tour. The figures are made up, and it does not change your own board. ([Guide](docs/line.md))

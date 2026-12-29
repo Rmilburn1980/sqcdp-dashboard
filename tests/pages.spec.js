@@ -11,7 +11,7 @@ const http = require('http');
 const ROOT = path.resolve(__dirname, '..');
 const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc', '5s'];
 const EDITABLE = ['board', ...TOOLS];
-const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me', 'line', 'watermelon'];
+const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me', 'line', 'watermelon', 'handover'];
 // The example data is dated around late 2026; freeze the clock there so
 // "overdue" and "days safe" figures do not drift as real time passes.
 const NOW = new Date('2026-12-01T09:00:00Z');
@@ -3786,5 +3786,147 @@ test.describe('watermelon.html', () => {
     await expect(page.locator('#facts')).toContainText('24');
     expect(await page.evaluate(() => localStorage.getItem('sqcdp_board_v1'))).toBe(board);
     expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual(keys);
+  });
+});
+
+test.describe('handover.html', () => {
+  const tap = async (page, part, ...names) => { for (const n of names) await page.locator(`[data-part=${part}]`).getByRole('button', { name: n, exact: true }).click(); };
+  const button = (page, name) => page.getByRole('button', { name, exact: true });
+  const start = async (page) => { const errors = await open(page, 'handover'); await button(page, 'English').click(); return errors; };
+  const fillItem = async (page) => {
+    await button(page, '+ Add something').click();
+    await tap(page, 'place', 'Machine'); await page.locator('#num').fill('3-b');
+    await tap(page, 'state', 'Stopped'); await tap(page, 'prob', 'Breakdown', 'Oil leak'); await tap(page, 'risk', 'Guard is off or open');
+    await tap(page, 'tried', 'Called maintenance'); await tap(page, 'next', 'Do not start it');
+  };
+  const MINS = Math.floor(NOW / 60000);
+  const RISKY = { place: 1, label: '3B', state: 14, prob: [29], risk: [51, 58], tried: [75], next: [80, 81] }, FINE = { place: 5, label: '2', state: 11, prob: [21], risk: [50], tried: [72], next: [82] };
+  const codeOf = (page, items, mins) => page.evaluate(([i, m]) => window.handover.encode(i, m), [items, mins]);
+  const receive = async (page, code) => { await page.evaluate((c) => { location.hash = 'h=' + c; }, code); };
+
+  test('a handover is written, scanned, read in another language and read back', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = await start(page);
+    await fillItem(page); await button(page, 'Save').click();
+    await expect(page.locator('.item h2')).toHaveText('Machine 3B');
+    await button(page, 'Show the code').click();
+    await expect(page.locator('#qr svg path')).toHaveAttribute('d', /^M0 0/);
+    const code = await page.evaluate((m) => window.handover.encode(JSON.parse(localStorage.getItem('sqcdp_handover_draft_v1')), m), MINS);
+    const other = await page.context().newPage();
+    await open(other, 'handover'); await receive(other, code); await button(other, 'Polski').click();
+    await expect(other.locator('.item')).toContainText('Osłona zdjęta lub otwarta');
+    await expect(other.locator('.item')).toContainText('Guard is off or open');
+    await expect(other.locator('#draftNote')).toBeVisible();
+    await expect(other.locator('#end')).toBeHidden();
+    await button(other, 'Mam pytanie').click();
+    await expect(other.locator('.item')).toContainText('Zapytaj teraz');
+    await expect(other.locator('#end')).toBeHidden();
+    await button(other, 'Rozumiem').click();
+    const four = await other.locator('.code').textContent();
+    expect(four).toMatch(/^\d{4}$/);
+    await page.locator('#receipt').fill(four);
+    await expect(page.locator('#matched')).toHaveText('Matches: they have read every item.');
+    await page.locator('#receipt').fill(String((+four + 1) % 10000).padStart(4, '0'));
+    await expect(page.locator('#matched')).toContainText('Does not match');
+    expect(errors).toEqual([]);
+  });
+
+  test('every question needs an answer, and answers that disagree are refused', async ({ page }) => {
+    await start(page);
+    await fillItem(page);
+    await tap(page, 'risk', 'Guard is off or open'); await button(page, 'Save').click();
+    await expect(page.locator('#say')).toHaveText('Answer every question first.');
+    await tap(page, 'risk', 'Hot surface', 'Nothing unsafe that I know of');
+    await expect(page.locator('[data-part=risk] [aria-pressed=true]')).toHaveCount(1);
+    await tap(page, 'state', 'Running'); await button(page, 'Save').click();
+    await expect(page.locator('#say')).toContainText('These answers do not agree');
+    await tap(page, 'state', 'Stopped'); await button(page, 'Save').click();
+    await expect(page.locator('.item')).toHaveCount(1);
+  });
+
+  test('damaged, unknown and old codes are not trusted', async ({ page }) => {
+    const errors = await start(page);
+    const good = await codeOf(page, [RISKY], MINS);
+    for (let i = 0; i < good.length; i++) { // any one changed character is noticed
+      const c = good.slice(0, i) + (good[i] === '1' ? '2' : '1') + good.slice(i + 1);
+      expect(await page.evaluate((x) => window.handover.decode(x), c), c).toBeNull();
+    }
+    for (const c of ['', 'x', good.slice(0, -4), '<img src=x onerror=alert(1)>', await codeOf(page, [{ ...RISKY, state: 11 }], MINS), await codeOf(page, [{ ...RISKY, label: '<B>' }], MINS)]) {
+      await receive(page, c);
+      await expect(page.locator('#view'), c).toContainText('This code is damaged');
+      await expect(page.locator('.item')).toHaveCount(0);
+    }
+    await receive(page, await codeOf(page, [FINE, { ...RISKY, risk: [51, 69] }], MINS));
+    await expect(page.locator('#view')).toContainText('old phrase list');
+    await expect(page.locator('.item')).toHaveCount(0);
+    await receive(page, await codeOf(page, [FINE], MINS - 17 * 60));
+    await expect(page.locator('#old')).toBeVisible();
+    await receive(page, await codeOf(page, [FINE, RISKY], MINS - 60));
+    await expect(page.locator('#old')).toHaveCount(0);
+    await expect(page.locator('.item h2').first()).toHaveText('Machine 3B'); // dangers first
+    expect(errors).toEqual([]);
+  });
+
+  test('every phrase is in every language, no two phrases read the same, and unchecked languages say so', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await start(page);
+    const { P, T } = await page.evaluate(() => ({ P: window.handover.P, T: window.handover.T }));
+    for (const w of [...Object.values(P), ...Object.values(T)]) { expect(w).toHaveLength(4); expect(w.every((x) => x.trim())).toBe(true); }
+    for (const [a, b] of [[1, 6], [11, 14], [20, 39], [50, 61], [70, 76], [80, 89]]) for (let l = 0; l < 4; l++) {
+      const words = Object.keys(P).filter((n) => n >= a && n <= b).map((n) => P[n][l]);
+      expect(new Set(words).size, words.join(', ')).toBeGreaterThanOrEqual(words.length - (a === 1 ? 1 : 0)); // Polish and others may share a word for area and line
+    }
+    await receive(page, await codeOf(page, [RISKY, FINE], MINS));
+    for (const [l, draft] of [['English', false], ['Polski', true], ['Română', true], ['Español', true]]) {
+      await button(page, l).click();
+      await expect(page.locator('#draftNote')).toBeVisible({ visible: draft });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), l).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('items carry into the next handover, and a damaged draft is dropped', async ({ page }) => {
+    await seed(page, 'sqcdp_handover_draft_v1', JSON.stringify([FINE, { place: 1 }, null, { ...RISKY, state: 11 }]));
+    await start(page);
+    await expect(page.locator('.item')).toHaveCount(1);
+    await receive(page, await codeOf(page, [FINE, RISKY], MINS));
+    await button(page, 'Start my handover with these').click();
+    await expect(page.locator('.item')).toHaveCount(2);
+    expect(await page.evaluate(() => location.hash)).toBe('');
+  });
+
+  test('items sent to the board become actions once', async ({ page }) => {
+    await start(page);
+    await receive(page, await codeOf(page, [FINE, RISKY], MINS));
+    await button(page, 'Send to the production board').click();
+    await button(page, 'Send to the production board').click();
+    await expect(page.locator('#say')).toContainText('Sent.');
+    await settle(page, 'sqcdp_handoff_v1');
+    await page.goto(url('board'));
+    await expect(page.locator('#fromHandover')).toContainText('2 items were sent from a shift handover');
+    await page.locator('#fromHandover').getByRole('button', { name: 'Add to the actions' }).click();
+    const added = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).actions.filter((a) => a.ref));
+    expect(added.map((a) => [a.pillar, a.status, a.text])).toEqual([['D', 'open', 'Conveyor 2: It keeps jamming. Next: Check it every hour'],
+      ['S', 'open', 'Machine 3B: Maintenance not finished; Guard is off or open; It could move or release pressure without warning. Next: Do not start it; Wait for maintenance']]);
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+  });
+
+  test('opens with no signal once it has been opened with one', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Checked in one browser: it needs a web server and an offline copy');
+    const server = require('http').createServer((q, r) => {
+      const f = path.join(ROOT, path.basename(q.url.split('?')[0])), v = path.join(ROOT, 'vendor', path.basename(f)), file = fs.existsSync(f) && fs.statSync(f).isFile() ? f : v;
+      if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { r.writeHead(404); return r.end(); }
+      r.writeHead(200, { 'content-type': file.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8' }); r.end(fs.readFileSync(file));
+    });
+    await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+    const base = `http://127.0.0.1:${server.address().port}/handover.html`;
+    try {
+      await page.route(/github\.io/, (r) => r.abort());
+      await page.goto(base);
+      await expect(page.locator('#offline')).toBeVisible();
+    } finally { server.closeAllConnections(); await new Promise((ok) => server.close(ok)); }
+    const code = await codeOf(page, [RISKY], Math.floor(Date.now() / 60000));
+    const other = await page.context().newPage();
+    await other.goto(`${base}#h=${code}`);
+    await expect(other.locator('.item')).toHaveCount(1);
   });
 });
