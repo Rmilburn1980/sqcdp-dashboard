@@ -4821,6 +4821,23 @@ test.describe('strategy.html', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the demo video is there, and is not downloaded until it is played', async ({ page }) => {
+    const asked = [];
+    page.on('request', (q) => asked.push(q.url()));
+    const errors = await open(page, 'strategy');
+    const video = page.locator('#demo video');
+    await expect(video).toBeHidden();
+    await page.getByText('Watch the demo').click();
+    await expect(video).toBeVisible();
+    await page.getByText('Read what it says').click();
+    await expect(page.locator('#demo')).toContainText('Priya answers for it');
+    expect(asked.filter((u) => u.endsWith('.mp4'))).toEqual([]);
+    for (const k of ['src', 'poster']) expect(fs.existsSync(path.join(ROOT, await video.getAttribute(k)))).toBe(true);
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    expect(errors).toEqual([]);
+  });
+
   test('costs and savings add up, and nothing is claimed that the figures do not show', async ({ page }) => {
     const p = (id, more) => ({ id, obj: 'o1', text: id, owner: 'Ann', due: '2027-03-01', m: 'oee', other: '', status: 'doing', next: '', cost: '', save: '', got: '', ...more });
     await seed(page, 'sqcdp_strategy_v1', own({ projects: [p('Van', { cost: '6000', save: '12000', got: '3000' }), p('Guards', { cost: '1500' }), p('Oven', { cost: '9999', save: '9999', status: 'stop' }), p('Plain', { owner: 'Bob' })] }));

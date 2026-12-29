@@ -84,6 +84,7 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
 .sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 14px}
 .sums div{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 .sums b{display:block;font-size:24px;line-height:1.3}
+#demo video{display:block;width:100%;max-width:960px;height:auto;margin:8px 0;border-radius:10px;background:#05071a}
 .stripe{height:5px;background:linear-gradient(90deg,#00e68a 20%,#00d9c0 20% 40%,#ffb800 40% 60%,#b57af9 60% 80%,#ff3d9a 80%)}
 #sheet .stripe{height:6px;margin-bottom:.8em;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 #sheet svg{display:block;margin:0 auto;max-width:100%;max-height:250mm;width:auto;height:auto;print-color-adjust:exact;-webkit-print-color-adjust:exact}
@@ -110,6 +111,12 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
 <main class="wrap">
   <h1>Strategy to shop floor</h1>
   <p class="lede">Write down where you are going, the projects that get you there, and the board measure each one should move. The page then shows what needs sorting out, such as an objective behind plan or a problem nobody is working on.</p>
+  <details class="card" id="demo">
+    <summary>Watch the demo (1 min 33 s, with captions)</summary>
+    <video controls playsinline preload="none" width="1280" height="720" poster="docs/strategy-demo.jpg" src="docs/strategy-demo.mp4" aria-label="Demo: a made-up bakery's plan, from an empty page to a picture"><a href="docs/strategy-demo.mp4">Download the demo video</a></video>
+    <p class="hint">A made-up bakery. The voice is computer-generated.</p>
+    <details><summary>Read what it says</summary><p>This is Strategy to shop floor. It links where a business is going to the work being done today. I'll show you with a made-up bakery.</p><p>First, the name, the vision and the mission.</p><p>Next, an objective. This bakery wants to cut its waste in half. Priya answers for it, and it has an end date.</p><p>Now the numbers. Waste was 800 kilos a week. The target is 400, and it is 700 today.</p><p>The page works out where waste should be by now, and says it is behind plan.</p><p>An objective needs a project. This one fixes a machine that cuts loaves short. Sam owns it, and it should improve the overall equipment effectiveness.</p><p>It costs four thousand pounds, and should save fifteen thousand a year.</p><p>The project is in trouble, so I'll mark it at risk.</p><p>Straight away, the page asks for a next step. This button takes me to the right box.</p><p>This list shows everything that needs sorting out, with problems in the figures first.</p><p>Each month, you review the objective. Waste is down to 590 kilos, so I enter that, choose keep going, and say why.</p><p>The objective is now on plan, and the review is kept.</p><p>I've added two more projects, to show costs and savings. The page adds up what they cost, what they should save, and what has been confirmed.</p><p>The whole plan also becomes a picture, ready for a slide or a noticeboard. There are nine layouts.</p><p>To share the plan, save it as a file and send it. There are no logins, so one person should keep the master copy.</p><p>That is Strategy to shop floor. The plan stays in your browser, unless you choose to share it.</p></details>
+  </details>
   <div class="card row">
     <span class="hint" id="made" style="flex:1 1 260px;max-width:none">This is a made-up example. You can try things out in it, but start empty for your own: the example never shows your board's figures.</span>
     <button class="b" type="button" id="btnEmpty">Start empty</button><button class="b" type="button" id="btnExample">Show the example</button>
@@ -784,6 +791,7 @@ window.addEventListener("beforeprint", function () { NOW = readBoard(); if (ASPI
 window.addEventListener("afterprint", function () { ASPIC = false; });
 
 /* ---------- buttons ---------- */
+$("#demo").addEventListener("toggle", function () { if (!this.open) this.querySelector("video").pause(); });
 $("#btnPrint").addEventListener("click", function () { ASPIC = false; sheet(); window.print(); });
 $("#btnPrintPic").addEventListener("click", function () { ASPIC = true; printPic(); window.print(); });
 $("#btnPics").addEventListener("click", function () { drawPic(); $("#h-pics").focus({ preventScroll: true }); $("#h-pics").scrollIntoView({ block: "start" }); });
