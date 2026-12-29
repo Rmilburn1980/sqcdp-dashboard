@@ -1529,6 +1529,34 @@ function kpi(id, label, value, target, level, sub) {
 
 /* ---------- derived figures ---------- */
 function oeeOf(d) { return num(d.avail) * num(d.perf) * num(d.qual) / 10000; }
+/* The marks of the months the cross is not showing: { "2026-11": { days, events } }. */
+function pastCrosses() {
+  var p = S.safety.past;
+  if (!p || typeof p !== "object" || Array.isArray(p)) p = S.safety.past = {};
+  Object.keys(p).forEach(function (m) { if (!/^\d{4}-\d{2}$/.test(m) || !p[m] || typeof p[m].days !== "object" || !p[m].days) delete p[m]; });
+  return p;
+}
+/* Shows another month on the cross. The marks of the month it leaves are kept, and come back with that month. */
+function setCrossMonth(m) {
+  if (!m || m === S.safety.month) return;
+  var p = pastCrosses(), to = p[m] || { days: {} };
+  if (Object.keys(S.safety.days || {}).length) p[S.safety.month] = { days: S.safety.days, events: S.safety.events };
+  delete p[m];
+  S.safety.month = m; S.safety.days = to.days;
+  if (to.events) S.safety.events = to.events; else delete S.safety.events;
+}
+/* Real records are coming in, so the example's marks are not kept as if they were a past month of this line. */
+function dropExampleCross() {
+  var ex = example().safety, same = JSON.stringify(ex.days), p = pastCrosses();
+  if (S.safety.month === ex.month && JSON.stringify(S.safety.days) === same) S.safety.days = {};
+  if (p[ex.month] && JSON.stringify(p[ex.month].days) === same) delete p[ex.month];
+}
+/* Marks one day, on the cross or in the kept month it belongs to. An export's counts no longer match once a day is changed by hand. */
+function markDay(date, status) {
+  var m = date.slice(0, 7), d = parseISO(date).getDate(), p = pastCrosses();
+  var on = m === S.safety.month ? S.safety : p[m] || (p[m] = { days: {} });
+  on.days[d] = status; delete on.events;
+}
 /* One day's percentages from its counts. Quality is the share made right first time, so it is also the first pass yield. */
 function dayFigures(o) {
   function pct(a, b) { return b ? Math.round(a / b * 1000) / 10 : 0; }
@@ -1575,6 +1603,8 @@ function lastAccident(ss) {
   (S.safety.accidentDates || []).forEach(function (d) { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d <= bIso) dates[d] = 1; });
   if (S.safety.lastIncidentDate && S.safety.lastIncidentDate <= bIso) dates[S.safety.lastIncidentDate] = 1;
   for (var d = 1; d <= ss.lastDay; d++) if (S.safety.days[d] === "incident") dates[ss.y + "-" + pad(ss.mo) + "-" + pad(d)] = 1;
+  var past = pastCrosses();
+  Object.keys(past).forEach(function (m) { Object.keys(past[m].days).forEach(function (d) { var x = m + "-" + pad(+d); if (past[m].days[d] === "incident" && x <= bIso) dates[x] = 1; }); });
   var list = Object.keys(dates).sort(); if (!list.length) return null;
   var last = list[list.length - 1], gap = function (a, b) { return Math.round((parseISO(b) - parseISO(a)) / 864e5); };
   var out = { date: last, days: gap(last, bIso), count: list.length, longest: null, recordsTo: "", laterMonth: "" };
@@ -1584,6 +1614,7 @@ function lastAccident(ss) {
     var cover = S.safety.recordsTo, lastMarked = 0;
     Object.keys(S.safety.days || {}).forEach(function (k) { if (S.safety.days[k] && +k <= ss.lastDay) lastMarked = Math.max(lastMarked, +k); });
     if (lastMarked) { var ce = ss.y + "-" + pad(ss.mo) + "-" + pad(lastMarked); if (ce > cover) cover = ce; }
+    Object.keys(past).forEach(function (m) { Object.keys(past[m].days).forEach(function (d) { var x = m + "-" + pad(+d); if (past[m].days[d] && x <= bIso && x > cover) cover = x; }); });
     if (cover < bIso) out.recordsTo = cover;
   }
   (S.safety.monthly || []).forEach(function (r) { if (r.month > last.slice(0, 7) && r.month <= bIso.slice(0, 7) && num(r.accidents) > 0 && (!out.laterMonth || r.month > out.laterMonth)) out.laterMonth = r.month; });
@@ -2761,7 +2792,7 @@ function importIncidents(txt) {
   openDialog("Import incident export", body, function () {
     if (data.hasDept && (!picked("cross").length || !picked("trend").length)) { alert("Tick at least one department for the cross and one for the trend."); return false; }
     var p = plan();
-    S.safety.month = p.month; S.safety.days = p.days; S.safety.lastIncidentDate = p.lastBefore;
+    dropExampleCross(); setCrossMonth(p.month); S.safety.days = p.days; S.safety.lastIncidentDate = p.lastBefore;
     S.safety.events = { month: p.month, incident: p.n.incident, near: p.n.near, obs: p.n.obs };
     S.safety.monthly = monthlyFrom(chosen("trend"), ev);
     if (data.hasDept) S.safety.importDepts = { cross: picked("cross"), trend: picked("trend") };
@@ -2832,7 +2863,9 @@ var editors = {
     I.t_obs = inp("number", T.obs || "", { min: 0, step: 1 }); f.appendChild(field("Safety observations per month, at least (blank for none)", I.t_obs));
     I.t_accidents = inp("number", T.accidents === null || T.accidents === undefined ? "" : T.accidents, { min: 0, step: 1 }); f.appendChild(field("Accidents per month, at most (blank for none)", I.t_accidents));
     openDialog("Board details and targets", f, function () {
+      var from = M.date;
       ["title", "line", "shift", "date", "owner", "currency", "motto"].forEach(function (k) { M[k] = I[k].value; });
+      if (M.date > from && M.date.slice(0, 7) > S.safety.month) setCrossMonth(M.date.slice(0, 7));
       M.minQualified = Math.max(1, Math.round(num(I.minQualified.value, 3)));
       ["oee", "otd", "fpy"].forEach(function (k) { T[k] = num(I["t_" + k].value); });
       var nm = I.t_nearMiss.value.trim(); T.nearMiss = nm === "" ? null : Math.max(0, Math.round(num(nm)));
@@ -2843,13 +2876,13 @@ var editors = {
   /* One day's figures from the counts a team has at the end of the shift. The day keeps its counts, so it can be opened and corrected. */
   today: function () {
     var I = {}, f = el("div", { class: "fields" }), live = el("p", { class: "hint", id: "todayLive", role: "status" }), err = el("p", { id: "todayErr", role: "alert", style: "color:var(--bad-ink);font-weight:600" });
-    var cross = el("select", { id: "todayCross", "aria-label": "Safety today" }), crossField = field("Safety today", cross), crossNote = el("p", { class: "hint" });
+    var cross = el("select", { id: "todayCross", "aria-label": "Safety today" }), crossNote = el("p", { class: "hint" });
     [["date", "Date", "date"], ["planned", "Planned running time (minutes)"], ["stopped", "Time stopped (minutes)"], ["rate", "Ideal rate (units an hour)"], ["target", "Unit target"], ["made", "Units made"],
       ["good", "Units right first time"], ["due", "Orders due"], ["ontime", "Orders shipped on time"]].forEach(function (x) {
       I[x[0]] = inp(x[2] || "number", "", x[2] ? null : { min: 0, step: x[0] === "rate" ? "any" : 1, inputmode: "decimal" }); f.appendChild(field(x[1], I[x[0]]));
     });
     [["", "Leave as it is"], ["ok", "No incident"], ["near", "Near miss"], ["incident", "Incident"], ["obs", "Safety observation"]].forEach(function (o) { cross.appendChild(el("option", { value: o[0], text: o[1] })); });
-    f.appendChild(crossField);
+    f.appendChild(field("Safety today", cross));
     function fill() {
       var d = I.date.value, day = S.days.filter(function (x) { return x.date === d; })[0];
       var before = S.days.filter(function (x) { return x.date < d; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0] || {};
@@ -2857,8 +2890,9 @@ var editors = {
       ["planned", "rate"].forEach(function (k) { I[k].value = usual[k] === undefined ? "" : usual[k]; });
       ["stopped", "good", "due", "ontime"].forEach(function (k) { I[k].value = c ? c[k] : ""; });
       I.made.value = day ? num(day.actual) : ""; I.target.value = day ? num(day.target) : before.target === undefined ? "" : num(before.target);
-      cross.value = ""; crossField.hidden = d.slice(0, 7) !== S.safety.month; crossField.style.display = crossField.hidden ? "none" : "";
-      crossNote.textContent = d && crossField.hidden ? "The safety cross is on " + fmtMonth(S.safety.month, true) + ", so mark this day there once its month is changed." : "";
+      var m = d.slice(0, 7), on = S.safety.month; cross.value = "";
+      crossNote.textContent = !d || m === on ? "" : m > on ? "Saving moves the safety cross on to " + fmtMonth(m, true) + ". The marks for " + fmtMonth(on, true) + " are kept." :
+        "The safety cross stays on " + fmtMonth(on, true) + ". A mark for this day is kept with " + fmtMonth(m, true) + ".";
       err.textContent = ""; show();
     }
     function read() { var o = { date: I.date.value }; Object.keys(I).forEach(function (k) { if (k !== "date") o[k] = I[k].value.trim() === "" ? null : num(I[k].value); }); return o; }
@@ -2874,7 +2908,8 @@ var editors = {
       var o = read(), bad = dayError(o);
       if (bad) { err.textContent = bad[1]; I[bad[0]].focus(); return false; }
       S.days = S.days.filter(function (x) { return x.date !== o.date; }).concat([dayFigures(o)]).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-      if (cross.value && !crossField.hidden) S.safety.days[parseISO(o.date).getDate()] = cross.value;
+      if (o.date.slice(0, 7) > S.safety.month) setCrossMonth(o.date.slice(0, 7));
+      if (cross.value) markDay(o.date, cross.value);
       if (o.date > S.meta.date) S.meta.date = o.date;
     });
     I.planned.focus();
@@ -2904,7 +2939,7 @@ var editors = {
     var f = el("div", { class: "fields" }), month = inp("month", S.safety.month), last = inp("date", S.safety.lastIncidentDate || "");
     f.appendChild(field("Month shown on the cross", month));
     f.appendChild(field("Date of last incident before this month (optional)", last));
-    var body = el("div", null, [el("p", { class: "hint", text: "Change a day's status by selecting it on the cross. Changing the month starts a blank cross; the previous month's marks are cleared." }), f]);
+    var body = el("div", null, [el("p", { class: "hint", text: "Change a day's status by selecting it on the cross. Changing the month keeps the marks of the month you leave: choose that month again to see them. Incidents marked in earlier months still count in the days since the last one." }), f]);
     var clear = el("button", { class: "btn", type: "button", text: "Clear all days" });
     clear.addEventListener("click", function () { if (confirm("Clear every day on the safety cross?")) { S.safety.days = {}; delete S.safety.events; dlg.close(); commit(); } });
     var file = el("input", { type: "file", accept: ".csv,text/csv", hidden: "hidden", id: "incidentFile" });
@@ -2915,7 +2950,7 @@ var editors = {
       f.text().then(function (txt) { dlg.close(); importIncidents(txt); });
     });
     openDialog("Safety cross", body, function () {
-      if (month.value && month.value !== S.safety.month) { S.safety.month = month.value; S.safety.days = {}; delete S.safety.events; }
+      setCrossMonth(month.value);
       S.safety.lastIncidentDate = last.value || "";
     }, [file, imp, clear]);
   },
