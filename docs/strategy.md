@@ -45,6 +45,11 @@ A smaller miss shows as "Close to target" and is not listed as a missing link. F
 
 Under each objective, choose keep going, change it or stop it, and say why. The review keeps the figures from that day, so you can look back at what you knew. An action can go to the production board, which offers to add it. The made-up example never sends anything.
 
+## Sharing it
+
+- **Print one page** gives a summary: the vision and mission, each objective with its projects, the missing links and the measures. The browser's own print command gives the same. The text shrinks to fit one sheet of A4 or US Letter, but not below 7 pt, so a very long plan can run on to a second.
+- **Copy as text** gives the same chain for an email or meeting notes, with the latest review of each objective.
+
 ## Limits
 
 - It checks that the links are there, not that the strategy is a good one.

@@ -78,7 +78,19 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
 .tap{display:inline-flex;align-items:center;min-height:44px;margin-right:16px}
 @media(max-width:900px){.cols{display:block}}
 @media(max-width:560px){.wrap{padding:12px}.pair{grid-template-columns:minmax(0,1fr)}.projs{padding-left:8px}}
-@media print{:root{color-scheme:light;--bg:#fff;--panel:#fff;--deep:#fff;--ink:#000;--ink2:#333;--acc:#0b6b80;--line:#999;--good:#0a7a50;--warn:#8a5a00;--bad:#b3261e}.hubtop,.b,.noprint{display:none!important}.cols{display:block}.proj,.meas li{break-inside:avoid}}
+#sheet{display:none}
+#sheet.fit{display:block;position:absolute;left:0;top:0;width:186mm;visibility:hidden}
+#sheet{font-size:10.5pt;line-height:1.35}
+#sheet p,#sheet ul{margin:0 0 .5em}
+#sheet ul{padding-left:1.3em}
+#sheet .t{font-size:1.7em;font-weight:700;line-height:1.2;margin:0}
+#sheet h2{font-size:1.15em;margin:.8em 0 .3em}
+#sheet table{width:100%;border-collapse:collapse;table-layout:fixed}
+#sheet th,#sheet td{text-align:left;vertical-align:top;padding:.22em .5em .22em 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#sheet tr{break-inside:avoid}
+#sheet .o th{border-top:2px solid var(--ink);padding-top:.4em}
+#sheet .o span{font-weight:400}
+@media print{@page{size:portrait;margin:12mm}:root{color-scheme:light;--bg:#fff;--panel:#fff;--deep:#fff;--ink:#000;--ink2:#333;--acc:#0b6b80;--line:#999;--good:#0a7a50;--warn:#8a5a00;--bad:#b3261e}.hubtop,main>:not(#sheet){display:none!important}.wrap{max-width:none;padding:0}#sheet{display:block}}
 </style>
 </head>
 <body>
@@ -86,7 +98,7 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
 <main class="wrap">
   <h1>Strategy to shop floor</h1>
   <p class="lede">Write down where you are going, the projects that get you there, and the board measure each one should move. The page then looks for missing links, such as an objective with no project or a problem nobody is working on.</p>
-  <div class="card row noprint">
+  <div class="card row">
     <span class="hint" id="made" style="flex:1 1 260px;max-width:none">This is a made-up example. You can try things out in it, then start empty for your own.</span>
     <button class="b" type="button" id="btnEmpty">Start empty</button><button class="b" type="button" id="btnExample">Show the example</button>
   </div>
@@ -95,7 +107,7 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
       <h2 id="h-gaps">Missing links</h2>
       <div role="status"><p class="verdict" id="verdict"></p><p id="why"></p></div>
       <ul class="gaps" id="gaps"></ul>
-      <button class="b" type="button" id="btnCopy">Copy as text</button> <span class="hint" id="copySay" role="status"></span>
+      <button class="b" type="button" id="btnCopy">Copy as text</button> <button class="b" type="button" id="btnPrint">Print one page</button> <span class="hint" id="copySay" role="status"></span>
     </section>
     <div id="chain">
       <section class="card" aria-labelledby="h-top">
@@ -115,7 +127,7 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
       <h2 id="h-meas">Measures on the board</h2>
       <p class="hint" id="from"></p>
       <ul class="meas" id="meas"></ul>
-      <a class="tap noprint" href="board.html">Open the production board</a>
+      <a class="tap" href="board.html">Open the production board</a>
     </section>
   </div>
   <section class="card">
@@ -128,6 +140,7 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
     <p class="hint" id="saved">Saved in this browser only. Nothing is sent.</p>
     <a class="tap" href="https://github.com/rmilburn1980/sqcdp-dashboard/blob/main/docs/strategy.md">About this page</a><a class="tap" href="dmaic.html">Run a project with DMAIC</a>
   </section>
+  <div id="sheet"></div>
 </main>
 <script>
 "use strict";
@@ -310,7 +323,7 @@ function drawReview(o) {
     SAY[o.id] = "Review saved." + (!act ? "" : S.made ? " This is the made-up example, so its action was not sent to the board." : send(o, act, D.owner.trim()) ? " The action was sent to your board." : " This browser blocked storage, so the action was not sent.");
     delete DRAFT[o.id]; redraw("rev-" + o.id);
   });
-  var d = el("details", { class: "noprint" }, [el("summary", { id: "rev-" + o.id }), past, undo, el("div", { style: "margin-top:12px" }, [calls, note("why", "Why?"), el("div", { class: "pair" }, [note("act", "Action for the board (optional)"), note("owner", "Who will do it?")]), b, say])]);
+  var d = el("details", {}, [el("summary", { id: "rev-" + o.id }), past, undo, el("div", { style: "margin-top:12px" }, [calls, note("why", "Why?"), el("div", { class: "pair" }, [note("act", "Action for the board (optional)"), note("owner", "Who will do it?")]), b, say])]);
   past.hidden = !o.reviews.length; d.open = !!OPEN[o.id]; d.addEventListener("toggle", function () { OPEN[o.id] = d.open; });
   return d;
 }
@@ -354,7 +367,7 @@ function draw() {
   v.className = "verdict " + (!begun ? "none" : !G.length ? "good" : G.some(function (g) { return g.bad; }) ? "bad" : "warn");
   v.textContent = !begun ? "Nothing here yet" : !G.length ? "None found" : G.length === 1 ? "1 to sort out" : G.length + " to sort out";
   $("#why").textContent = !begun ? "Start with the vision, then your first objective." : !G.length ? "Every open project has an objective, an owner, a measure and an end date." + (NOW && Object.keys(NOW.F).length ? " Every measure off target has a project under way." : "") : "Problems on the board come first.";
-  $("#btnCopy").hidden = !begun;
+  $("#btnCopy").hidden = $("#btnPrint").hidden = !begun;
   G.forEach(function (g) {
     var full = g.m && S.projects.length >= MAX_PROJ, b = el("button", { class: "b", type: "button", text: g.m ? "Add a project" : "Go to it", "aria-label": (g.m ? "Add a project: " : "Go to it: ") + g.text }); b.disabled = !!full;
     b.addEventListener("click", function () { if (!g.m) { go(g.go); return; } var p = blankProj(S.objectives.length === 1 ? S.objectives[0].id : "", g.m); S.projects.push(p); redraw("name-" + p.id); });
@@ -381,7 +394,43 @@ function draw() {
   $("#from").textContent = S.made ? "Made-up figures, the same as the board's example." : !NOW ? "Your board has no saved figures in this browser yet. Enter some there and they show here." : "Read from your board" + (NOW.line ? ", " + NOW.line : "") + (NOW.to ? ". Daily figures up to " + fmtDate(NOW.to) + (old > 7 ? ", " + old + " days ago" : "") : "") + ".";
 }
 
+/* ---------- the printed page ----------
+   Printing gives a summary in place of the boxes. The text shrinks, down to 7 pt, until it fits one sheet of A4 or US Letter. */
+function sheet() {
+  var X = $("#sheet"), G = started() ? findGaps() : [], add = function (e) { X.appendChild(e); }; X.textContent = "";
+  function td(t, c) { return el("td", { text: t, class: c || null }); }
+  function rows(P) {
+    return P.map(function (p) {
+      var f = NOW && NOW.F[p.m];
+      return el("tr", {}, [td(p.text.trim() || "Project with no name"), td(p.owner.trim() || "No owner", p.owner.trim() || !live(p) ? "" : "bad"), td(p.due ? fmtDate(p.due) : "No end date"), td(STATUS.filter(function (x) { return x[0] === p.status; })[0][1]), td(f ? mText(p.m) + ": " + WORD[f[2]].toLowerCase() : mName(p) || "No measure", f ? f[2] : "")]);
+    });
+  }
+  function cols(w) { return el("colgroup", {}, w.map(function (x) { return el("col", { style: "width:" + x + "%" }); })); }
+  add(el("p", { class: "t", text: "Strategy to shop floor" }));
+  add(el("p", { text: [S.made ? "Made-up example" : NOW && NOW.line, "Printed " + fmtDate(day()), NOW && NOW.to ? "Daily figures up to " + fmtDate(NOW.to) : ""].filter(Boolean).join(" · ") }));
+  [["Vision", S.vision], ["Mission", S.mission]].forEach(function (x) { if (x[1].trim()) add(el("p", {}, [el("b", { text: x[0] + ": " }), x[1].trim()])); });
+  var T = el("table", {}, [cols([31, 15, 13, 12, 29]), el("thead", {}, [el("tr", {}, ["Project", "Owner", "End date", "Status", "Measure it should move"].map(function (h) { return el("th", { scope: "col", text: h }); }))])]), some = false;
+  function group(title, note, P, none) {
+    some = true;
+    T.appendChild(el("tbody", {}, [el("tr", { class: "o" }, [el("th", { colspan: 5, scope: "rowgroup" }, [title, note ? el("span", { text: note }) : null])])].concat(P.length ? rows(P) : [el("tr", {}, [el("td", { colspan: 5, class: none ? "bad" : null, text: "No project" })])])));
+  }
+  S.objectives.forEach(function (o, i) {
+    var P = under(o), k = lastCall(o); if (!o.text.trim() && !P.length) return;
+    group((i + 1) + ". " + (o.text.trim() || "Objective with no wording"), (o.by.trim() ? " · " + o.by.trim() : "") + (k ? " · Reviewed " + fmtDate(k.date) + ": " + CALLS[k.call].toLowerCase() : " · Not reviewed yet"), P, !stopped(o));
+  });
+  var loose = S.projects.filter(function (p) { return !p.obj; }); if (loose.length) group("Projects that serve no objective", "", loose);
+  if (some) add(T);
+  if (started()) { add(el("h2", { text: G.length ? "Missing links: " + G.length + " to sort out" : "Missing links: none found" })); if (G.length) add(el("ul", {}, G.map(function (g) { return el("li", { class: g.bad ? "bad" : null, text: g.text }); }))); }
+  var has = MEAS.filter(function (m) { return NOW && NOW.F[m[0]]; });
+  if (has.length) { add(el("h2", { text: "Measures on the board" })); add(el("table", {}, [cols([40, 35, 25]), el("tbody", {}, has.map(function (m) { var f = NOW.F[m[0]]; return el("tr", {}, [td(m[1]), td(f[0] + ", target " + f[1]), td(WORD[f[2]], f[2])]); }))])); }
+  var pt = 10.5, room = 250 / 25.4 * 96; X.className = "fit";
+  do { X.style.fontSize = pt + "pt"; pt -= 0.5; } while (X.offsetHeight > room && pt >= 7);
+  X.className = "";
+}
+window.addEventListener("beforeprint", function () { NOW = readBoard(); sheet(); });
+
 /* ---------- buttons ---------- */
+$("#btnPrint").addEventListener("click", function () { sheet(); window.print(); });
 ["vision", "mission"].forEach(function (k) { var x = byId(k); x.addEventListener("input", function () { S[k] = x.value; grow(x); changed(); }); });
 $("#btnObj").addEventListener("click", function () { var o = blankObj(); S.objectives.push(o); redraw("text-" + o.id); });
 function swap(to, ask) { if (started() && !confirm(ask)) return; S = to; DRAFT = {}; SAY = {}; OPEN = {}; redraw("h-top"); }

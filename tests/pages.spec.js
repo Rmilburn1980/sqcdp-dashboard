@@ -4633,6 +4633,31 @@ test.describe('strategy.html', () => {
     expect(errors).toEqual([]);
   });
 
+  test('it prints as a one-page summary, not as the boxes', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    await page.evaluate(() => { window.print = () => { window.printed = true; }; });
+    await page.locator('#btnPrint').click();
+    expect(await page.evaluate(() => window.printed)).toBe(true);
+    await expect(page.locator('#sheet')).toBeHidden();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#sheet')).toBeVisible();
+    await expect(page.locator('#chain')).toBeHidden();
+    await expect(page.locator('#sheet')).toContainText('Made-up example');
+    await expect(page.locator('#sheet')).toContainText('Missing links: 4 to sort out');
+    await expect(page.locator('#sheet tbody').first().locator('tr')).toHaveCount(3);
+    await expect(page.locator('#sheet')).toContainText('OEE 77.7% (target 85%): off target');
+    // a longer plan: 5 objectives and 15 projects still fit the printed width and height
+    const tall = await page.evaluate(() => {
+      S.objectives.push({ id: 'n5', text: 'Use less energy for every unit we make', by: '2028', since: day(), reviews: [] });
+      for (let i = 0; i < 10; i++) S.projects.push({ id: 'n' + (i + 10), obj: S.objectives[i % 5].id, text: 'Another project with a fairly long name', owner: 'Maintenance lead', due: day(50), m: 'oee', other: '', status: 'doing' });
+      dispatchEvent(new Event('beforeprint'));
+      const x = document.querySelector('#sheet'); x.style.width = '186mm';
+      return x.offsetHeight / 96 * 25.4;
+    });
+    expect(tall).toBeLessThanOrEqual(252);
+    expect(errors).toEqual([]);
+  });
+
   test('the board\'s backup includes it', async ({ page }) => {
     await seed(page, 'sqcdp_strategy_v1', own());
     await open(page, 'board');
