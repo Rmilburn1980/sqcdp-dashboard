@@ -16,6 +16,8 @@ Finally, a B vs C test checks the fix: if every part made the new way beats ever
 
 Every section can be edited, and data is saved in the browser; the File and data menu saves and loads a JSON backup, saving yours first before anything replaces it. On phones each paired comparison is a card with its end count and confidence, the clues first.
 
+Readings can be typed with a decimal comma when there is a space between them, as in 35,01 35,02. A comma alone between whole numbers separates two readings.
+
 The example follows the under-pressed bearing from the FMEA and fault tree, and its readings are illustrative.
 
 Red X® and the Shainin System™ are trademarks of Shainin LLC; this page is an independent learning tool and is not made, approved or endorsed by them.

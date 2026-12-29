@@ -259,7 +259,7 @@ table.rmx .ax { font-size: 11px; color: var(--label); text-transform: uppercase;
 .rkey { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); margin-top: 8px; align-items: center; }
 .band { display: inline-block; padding: 1px 7px; border-radius: 10px; font-weight: 700; font-size: 11.5px; white-space: nowrap; color: var(--ink); }
 .band.low { background: color-mix(in srgb, var(--good) 50%, var(--surface)); }
-.band.med { background: color-mix(in srgb, #EAB308 58%, var(--surface)); }
+.band.med { background: color-mix(in srgb, #EAB308 46%, var(--surface)); }
 .band.high { background: color-mix(in srgb, #F97316 66%, var(--surface)); }
 .band.vhigh { background: color-mix(in srgb, var(--bad) 74%, var(--surface)); }
 #tRisk .status .ic { flex: none; }
@@ -768,6 +768,7 @@ function render() {
   renderSummary(); renderDef(); drawBowtie(); renderInspect(); renderBtList(); renderPaths(); renderRisk(); renderReg();
 }
 function sideTile(name, list, noun, nouns) {
+  nouns = nouns || noun + "s";
   var info = list.map(pathInfo), ok = info.filter(function (x) { return x.lvl === "good"; }).length;
   var bad = info.filter(function (x) { return x.lvl === "bad"; }).length, warn = info.filter(function (x) { return x.lvl === "warn"; }).length;
   if (!list.length) return [name, "None yet", "Add " + nouns + " to the diagram", null, ""];
@@ -1098,7 +1099,7 @@ function renderRisk() {
 }
 function renderReg() {
   var only = $("#onlyAttn").checked, t = $("#tReg"); t.textContent = "";
-  t.appendChild(el("thead", null, [el("tr", null, ["Barrier", "Path", "Status", "Owner", "Last checked", "Escalation factors", ""].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
+  t.appendChild(el("thead", null, [el("tr", null, ["Barrier", "Path", "Status", "Owner", "Last checked", "Escalation factors", ""].map(function (h) { return el("th", { scope: "col", text: h, "aria-label": h ? null : "Edit" }); }))]));
   var order = { failed: 0, degraded: 1, effective: 2 }, list = allBarriers().filter(function (x) { return !only || needsAttention(x.b); });
   list.sort(function (a, c) { var d = order[a.b.status] - order[c.b.status]; if (d) return d; var oa = c.b.esc.filter(efOpen).length - a.b.esc.filter(efOpen).length; if (oa) return oa; return 0; });
   var tb = el("tbody");

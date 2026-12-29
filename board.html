@@ -171,7 +171,7 @@ table.data tfoot td { font-weight: 700; border-bottom: 0; }
 .cross button { border: 1px solid var(--line); border-radius: 5px; background: var(--empty); font-size: 14px; font-weight: 700; padding: 0; position: relative; color: var(--ink-2); }
 .cross button.ok { background: var(--good); color: #04140d; border-color: var(--good); }
 .cross button.near { background: var(--warn); color: #0b0b0b; border-color: var(--warn); }
-.cross button.incident { background: var(--bad); color: #fff; border-color: var(--bad); }
+.cross button.incident { background: #D92626; color: #fff; border-color: var(--bad); }
 .cross button.obs { background: var(--obs); color: #06061a; border-color: var(--obs); }
 .cross button.future { opacity: .45; cursor: default; }
 .cross button.today { outline: 2px solid var(--brand); outline-offset: 1px; }
@@ -626,7 +626,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
       <section class="card span-6 p-c" aria-labelledby="h-cost" id="sec-c">
         <div class="head"><h2 id="h-cost"><span class="tag">C</span>Cost matrix</h2><button class="btn small" type="button" data-edit="cost">Edit</button></div>
         <p class="desc">Spend against budget for the period.</p>
-        <div class="scroll-x"><table class="data" id="tCost"></table></div>
+        <div class="scroll-x" tabindex="0" role="region" aria-label="Cost against budget table"><table class="data" id="tCost"></table></div>
         <div class="key"><span class="status good"><span class="ic">✓</span>On target (≤ 5% over)</span><span class="status warn"><span class="ic">!</span>Caution (5–10%)</span><span class="status bad"><span class="ic">✕</span>Over (&gt; 10%)</span></div>
       </section>
 
@@ -1204,7 +1204,7 @@ function lineChart(id, opt) {
   drawMarks(svg, opt.marks, x, m.t, H - m.b);
   // last value direct label
   svg.appendChild(sv("text", { x: Math.min(x(n - 1), W - m.r), y: y(vals[n - 1]) - 9, "text-anchor": "end", style: "fill:var(--ink);font-weight:700" }, fmtN(vals[n - 1], opt.dp) + opt.unit));
-  var hit = sv("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent", tabindex: 0, "aria-label": opt.aria + ". Use the left and right arrow keys to read each day." });
+  var hit = sv("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent", tabindex: 0, role: "img", "aria-label": opt.aria + ". Use the left and right arrow keys to read each day." });
   var cur = n - 1;
   function at(i, evt) {
     cur = i; xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
@@ -1232,6 +1232,7 @@ function barChart(id, days, marks) {
   var b = chartBox(id), W = b.w, H = 170, m = { l: 34, r: 10, t: 14, b: 24 }, n = days.length;
   if (!n) { b.c.textContent = "No data yet."; return; }
   var mx = Math.max.apply(null, days.map(function (d) { return Math.max(num(d.actual), num(d.target)); })) * 1.12;
+  if (!(mx > 0)) mx = 1;
   var tk = ticks(0, mx, 4); mx = Math.max(mx, tk[tk.length - 1]);
   var y = function (v) { return m.t + (1 - v / mx) * (H - m.t - m.b); };
   var slot = (W - m.l - m.r) / n, bw = Math.min(28, slot * 0.62);
@@ -1246,7 +1247,7 @@ function barChart(id, days, marks) {
     var top = y(a), h = Math.max(0, H - m.b - top), r = Math.min(4, h, bw / 2);
     var path = "M" + (cx - bw / 2) + " " + (H - m.b) + "V" + (top + r) + "Q" + (cx - bw / 2) + " " + top + " " + (cx - bw / 2 + r) + " " + top + "H" + (cx + bw / 2 - r) + "Q" + (cx + bw / 2) + " " + top + " " + (cx + bw / 2) + " " + (top + r) + "V" + (H - m.b) + "Z";
     var bar = sv("path", { class: "bar" + (miss ? " miss" : ""), d: path });
-    var hit = sv("rect", { class: "hit", x: cx - slot / 2, y: m.t, width: slot, height: H - m.t - m.b, tabindex: 0, "aria-label": shownLabel(d) + ": " + a + " units, target " + t });
+    var hit = sv("rect", { class: "hit", x: cx - slot / 2, y: m.t, width: slot, height: H - m.t - m.b, tabindex: 0, role: "img", "aria-label": shownLabel(d) + ": " + a + " units, target " + t });
     var rows = [{ head: shownFull(d) }, { key: "line", color: miss ? "var(--miss)" : null, value: fmtN(a) + " units", label: miss ? "Actual (below target)" : "Actual" }, { key: "dash", value: fmtN(t), label: "Target" }];
     hit.addEventListener("pointermove", function (e) { bar.classList.add("on"); showTip(e, rows); });
     hit.addEventListener("focus", function (e) { bar.classList.add("on"); showTip(e, rows); });
@@ -1289,7 +1290,7 @@ function paretoChart(id, rows, by) {
     svg.appendChild(bar);
     svg.appendChild(sv("text", { x: labW + w + 6, y: y0 + bh / 2 + 4 }, unit(v)));
     var c = Math.round(cum / total * 100), L = LOSSES[lossOf(r)];
-    var hit = sv("rect", { class: "hit", x: 0, y: y0 - 3, width: W, height: rowH, tabindex: 0, "aria-label": r.reason + ": " + unit(v) + ", " + Math.round(v / total * 100) + "% of " + noun + (L ? ", " + L.name : "") });
+    var hit = sv("rect", { class: "hit", x: 0, y: y0 - 3, width: W, height: rowH, tabindex: 0, role: "img", "aria-label": r.reason + ": " + unit(v) + ", " + Math.round(v / total * 100) + "% of " + noun + (L ? ", " + L.name : "") });
     var tipRows = [{ head: (r.code ? r.code + " · " : "") + r.reason }, { key: "line", value: unit(v), label: Math.round(v / total * 100) + "% of total" }, { value: c + "%", label: "cumulative" }];
     if (key === "stops") tipRows.push({ value: num(r.mins) + " min", label: "lost" }); else if (r.stops !== undefined && r.stops !== "") tipRows.push({ value: num(r.stops) + (num(r.stops) === 1 ? " stop" : " stops"), label: "logged" });
     if (L) tipRows.push({ value: L.f, label: L.name });
@@ -1479,7 +1480,7 @@ function monthBars(id, rows, key, name, cls, target, bestMonth, band) {
     svg.appendChild(bar);
     if (slot >= 14 || best) svg.appendChild(sv("text", { x: cx, y: top - 4, "text-anchor": "middle", style: v === null ? "fill:var(--ink-2)" : "fill:var(--ink)" + (best ? ";font-weight:700" : "") }, v === null ? "–" : String(v) + (best ? " ★" : "")));
     var tipRows = [{ head: fmtMonth(r.month, true) + (best ? " · record" : "") }, { value: v === null ? "not recorded" : String(v), label: name }].concat(target ? [{ key: "dash", value: tWord, label: "Target" }] : []);
-    var hit = sv("rect", { class: "hit", x: cx - slot / 2, y: m.t, width: slot, height: H - m.t - m.b, tabindex: 0, "aria-label": fmtMonth(r.month, true) + ": " + (v === null ? name.toLowerCase() + " not recorded" : v + " " + name.toLowerCase()) });
+    var hit = sv("rect", { class: "hit", x: cx - slot / 2, y: m.t, width: slot, height: H - m.t - m.b, tabindex: 0, role: "img", "aria-label": fmtMonth(r.month, true) + ": " + (v === null ? name.toLowerCase() + " not recorded" : v + " " + name.toLowerCase()) });
     hit.addEventListener("pointermove", function (e) { bar.classList.add("on"); showTip(e, tipRows); });
     hit.addEventListener("focus", function (e) { bar.classList.add("on"); showTip(e, tipRows); });
     function off() { bar.classList.remove("on"); hideTip(); }
@@ -1696,8 +1697,8 @@ function lastAccident(ss) {
 }
 function costRows() {
   return S.cost.map(function (r) {
-    var a = num(r.actual), b = num(r.budget), v = a - b, pct = b ? v / b * 100 : 0;
-    return { cat: r.cat, a: a, b: b, v: v, pct: pct, level: pct <= 5 ? "good" : pct <= 10 ? "warn" : "bad" };
+    var a = num(r.actual), b = num(r.budget), v = a - b, pct = b ? v / b * 100 : 0, none = !b && a > 0;   // spending with no budget is over it, though no percentage can say by how much
+    return { cat: r.cat, a: a, b: b, v: v, pct: pct, none: none, level: none ? "bad" : pct <= 5 ? "good" : pct <= 10 ? "warn" : "bad" };
   });
 }
 function skillCoverage() {
@@ -1771,12 +1772,12 @@ function render() {
   var tb = el("tbody"), ta = 0, tbu = 0;
   cr.forEach(function (r) {
     ta += r.a; tbu += r.b;
-    tb.appendChild(el("tr", null, [el("th", { scope: "row", text: r.cat }), el("td", { class: "num", text: cur + fmtN(r.a) }), el("td", { class: "num", text: cur + fmtN(r.b) }), el("td", { class: "num", text: (r.v > 0 ? "+" : r.v < 0 ? "−" : "") + cur + fmtN(Math.abs(r.v)) }), el("td", null, [statusEl(r.level, (r.pct > 0 ? "+" : "") + fmtN(r.pct, 1) + "%")])]));
+    tb.appendChild(el("tr", null, [el("th", { scope: "row", text: r.cat }), el("td", { class: "num", text: cur + fmtN(r.a) }), el("td", { class: "num", text: cur + fmtN(r.b) }), el("td", { class: "num", text: (r.v > 0 ? "+" : r.v < 0 ? "−" : "") + cur + fmtN(Math.abs(r.v)) }), el("td", null, [statusEl(r.level, r.none ? "No budget" : (r.pct > 0 ? "+" : "") + fmtN(r.pct, 1) + "%")])]));
   });
   if (!cr.length) tb.appendChild(el("tr", null, [el("td", { colspan: 5, text: "No costs yet. Select Edit to add the first one." })]));
   tc.appendChild(tb);
-  var tv = ta - tbu, tpct = tbu ? tv / tbu * 100 : 0, tl = tpct <= 5 ? "good" : tpct <= 10 ? "warn" : "bad";
-  if (cr.length) tc.appendChild(el("tfoot", null, [el("tr", null, [el("td", { text: "Total" }), el("td", { class: "num", text: cur + fmtN(ta) }), el("td", { class: "num", text: cur + fmtN(tbu) }), el("td", { class: "num", text: (tv > 0 ? "+" : tv < 0 ? "−" : "") + cur + fmtN(Math.abs(tv)) }), el("td", null, [statusEl(tl, (tpct > 0 ? "+" : "") + fmtN(tpct, 1) + "%")])])]));
+  var tv = ta - tbu, tpct = tbu ? tv / tbu * 100 : 0, noBud = !tbu && ta > 0, tl = noBud ? "bad" : tpct <= 5 ? "good" : tpct <= 10 ? "warn" : "bad";
+  if (cr.length) tc.appendChild(el("tfoot", null, [el("tr", null, [el("td", { text: "Total" }), el("td", { class: "num", text: cur + fmtN(ta) }), el("td", { class: "num", text: cur + fmtN(tbu) }), el("td", { class: "num", text: (tv > 0 ? "+" : tv < 0 ? "−" : "") + cur + fmtN(Math.abs(tv)) }), el("td", null, [statusEl(tl, noBud ? "No budget" : (tpct > 0 ? "+" : "") + fmtN(tpct, 1) + "%")])])]));
 
   // Delivery
   barChart("cThr", shown, fixMarks("thr", shown));
@@ -1835,7 +1836,7 @@ function render() {
   var letters = [
     ["S", "Safety", ss.since === null ? (ss.counts.incident ? "–" : "No incidents") : ss.since + " days safe", monthEventsText(ss), sL],
     ["Q", "Quality", fmtN(num(last.fpy), 1) + "% FPY", "Goal " + fmtN(num(T.fpy), 1) + "%", fpyL],
-    ["C", "Cost", (tpct > 0 ? "+" : "") + fmtN(tpct, 1) + "% vs budget", cur + fmtN(Math.abs(tv)) + (tv > 0 ? " over" : " under") + " · " + dtTotal + " min downtime", tl],
+    ["C", "Cost", noBud ? "No budget set" : (tpct > 0 ? "+" : "") + fmtN(tpct, 1) + "% vs budget", cur + fmtN(Math.abs(tv)) + (tv > 0 ? " over" : " under") + " · " + dtTotal + " min downtime", tl],
     ["D", "Delivery", dLead.val, dLead.sub, dLevel],
     ["P", "People", covOK + "/" + cov.length + " tasks covered", open + " open suggestion" + (open === 1 ? "" : "s"), pLevel]
   ];
@@ -2070,7 +2071,7 @@ function viewKaizen(p) {
   drawKaizen(p, box, kt, sum, ol, true);
   function finish() { dlg.close(); commit(); $("[data-edit=kaizen]").focus(); }
   function without() { S.pastKaizens = pastKaizens().filter(function (x) { return x !== p; }); }
-  openDialog(kaizenName(p), el("div", null, [box, kt, sum, ol]), function () {});
+  openDialog(kaizenName(p), el("div", { tabindex: "0", role: "group", "aria-label": "Kaizen details" }, [box, kt, sum, ol]), function () {});
   var f = $("#dlgFoot"); f.textContent = "";
   f.appendChild(el("button", { class: "btn", type: "button", text: "Delete", onclick: function () {
     if (!confirm("Delete the past kaizen \"" + clip(kaizenName(p), 80) + "\" and its photos?")) return;
@@ -2217,7 +2218,7 @@ function renderActions() {
   var list = AL.view === "done" ? mine.filter(function (a) { return a.done; }) : AL.view === "late" ? late : open;
   list.sort(function (a, b) { return AL.view === "done" ? (b.closed || b.due).localeCompare(a.closed || a.due) : (a.due || "9").localeCompare(b.due || "9"); });
   t.textContent = "";
-  t.appendChild(el("thead", null, [el("tr", null, ["Action", "From", "Measure", "Owner", AL.view === "done" ? "Finished" : "Due", ""].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
+  t.appendChild(el("thead", null, [el("tr", null, ["Action", "From", "Measure", "Owner", AL.view === "done" ? "Finished" : "Due", ""].map(function (h) { return el("th", { scope: "col", text: h, "aria-label": h ? null : "Actions" }); }))]));
   if (!list.length) tb.appendChild(el("tr", null, [el("td", { colspan: 6, text: AL.view === "late" ? "Nothing overdue." : AL.view === "done" ? "None finished yet." : "None open." })]));
   list.forEach(function (a) {
     var b = a.href ? el("a", { class: "btn small", href: a.href, text: "Open", "aria-label": "Open in " + a.from + ": " + a.text }) :
@@ -2371,7 +2372,7 @@ function renderSavings() {
   [[T.ok, "Confirmed so far", T.n === 1 ? "1 saving" : T.n + " savings", "main"], [T.cost, "Cost of those changes", "What they took to put in"], [T.net, "Confirmed, less cost", T.net < 0 ? "Not paid back yet" : T.n ? "Paid back" : "None confirmed yet"], [T.est, "Estimated so far", "Not confirmed, so not in the total"]].forEach(function (x) {
     sum.appendChild(el("div", { class: x[3] || "" }, [el("span", { text: x[1] }), el("b", { text: money(x[0]) }), el("small", { text: x[2] })]));
   });
-  t.appendChild(el("thead", null, [el("tr", null, ["Saving", "Worth", "Since", "So far", "Cost", "Status", "Did it work?", ""].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
+  t.appendChild(el("thead", null, [el("tr", null, ["Saving", "Worth", "Since", "So far", "Cost", "Status", "Did it work?", ""].map(function (h) { return el("th", { scope: "col", text: h, "aria-label": h ? null : "Actions" }); }))]));
   if (!savings().length) tb.appendChild(el("tr", null, [el("td", { colspan: 8, text: "None yet. Select Add a saving, or Add saving beside a fix or a past kaizen." })]));
   savings().slice().sort(function (a, b) { return savedSoFar(b) - savedSoFar(a); }).forEach(function (v) {
     var r = savingFix(v);
@@ -2419,7 +2420,7 @@ var LETTERS = [], MEASURES = [];
 function talkingPoints() {
   var out = [], min = num(S.meta.minQualified, 3);
   function add(p, level, text) { out.push({ p: PILLARS[p] ? p : "P", level: level, text: text }); }
-  costRows().forEach(function (r) { if (r.level !== "good") add("C", r.level, r.cat + ": " + fmtN(r.pct, 1) + "% over budget"); });
+  costRows().forEach(function (r) { if (r.level !== "good") add("C", r.level, r.cat + ": " + (r.none ? "spending with no budget" : fmtN(r.pct, 1) + "% over budget")); });
   MEASURES.slice(1).forEach(function (m) { if (m.level === "warn" || m.level === "bad") add("D", m.level, m.val + ", " + m.sub.split(" · ")[0].replace("Target", "target")); });
   skillCoverage().forEach(function (c) { if (!c.ok) add("P", "warn", c.task + ": " + c.q + " qualified, " + min + " needed"); });
   S.suggestions.forEach(function (s) {
@@ -2915,7 +2916,7 @@ function rowEditor(cols, rows, blank, hint) {
   var wrap = el("div"), data = clone(rows);
   if (hint) wrap.appendChild(el("p", { class: "hint", text: hint }));
   var t = el("table", { class: "edit" }), tb = el("tbody");
-  var hr = el("tr"); cols.forEach(function (c) { hr.appendChild(el("th", { scope: "col", text: c.label })); }); hr.appendChild(el("th"));
+  var hr = el("tr"); cols.forEach(function (c) { hr.appendChild(el("th", { scope: "col", text: c.label })); }); hr.appendChild(el("th", { "aria-label": "Remove" }));
   t.appendChild(el("thead", null, [hr])); t.appendChild(tb);
   function draw() {
     tb.textContent = "";
@@ -2984,7 +2985,7 @@ var editors = {
     function read() { var o = { date: I.date.value }; Object.keys(I).forEach(function (k) { if (k !== "date") o[k] = I[k].value.trim() === "" ? null : num(I[k].value); }); return o; }
     function show() {
       var o = read(), w = dayError(o) ? null : dayFigures(o);
-      live.textContent = w ? "OEE " + fmtN(oeeOf(w), 1) + "% = availability " + w.avail + "% × performance " + w.perf + "% × quality " + w.qual + "%. First pass yield " + w.fpy + "%, on time " + w.otd + "%." : "Fill in every box to see the OEE.";
+      live.textContent = w ? "OEE " + fmtN(oeeOf(w), 1) + "% = availability " + w.avail + "% × performance " + w.perf + "% × quality " + w.qual + "%. First pass yield " + w.fpy + "%, on time " + w.otd + (w.counts.due ? "%." : "% as no orders were due.") : "Fill in every box to see the OEE.";
     }
     f.addEventListener("input", function (e) { if (e.target !== I.date) { err.textContent = ""; show(); } });
     I.date.addEventListener("change", fill);
@@ -3761,7 +3762,7 @@ function renderAI() {
   fl.appendChild(fs); roll.appendChild(fl);
 
   t.appendChild(el("caption", { class: "skip", text: "AI initiatives" }));
-  t.appendChild(el("thead", null, [el("tr", null, ["Initiative", "SQCDP", "Stage", "Change", "Autonomy", "Approved and checked", "Result", "Finance review", "Next review", "Flags", ""].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
+  t.appendChild(el("thead", null, [el("tr", null, ["Initiative", "SQCDP", "Stage", "Change", "Autonomy", "Approved and checked", "Result", "Finance review", "Next review", "Flags", ""].map(function (h) { return el("th", { scope: "col", text: h, "aria-label": h ? null : "Actions" }); }))]));
   var tb = el("tbody");
   if (!items.length) tb.appendChild(el("tr", null, [el("td", { colspan: 11, text: "No AI initiatives yet. Select New initiative to add one." })]));
   items.forEach(function (r, i) {

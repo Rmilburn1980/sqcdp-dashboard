@@ -742,7 +742,8 @@ function andersonDarling(x) {
   }
   a2 = -n - a2 / n;
   var a = a2 * (1 + 0.75 / n + 2.25 / (n * n)), p;
-  if (a >= 0.6) p = Math.exp(1.2937 - 5.709 * a + 0.0186 * a * a);
+  if (a >= 13) p = 0;   // the fitted curve turns back up far beyond this, which made very uneven data look normal
+  else if (a >= 0.6) p = Math.exp(1.2937 - 5.709 * a + 0.0186 * a * a);
   else if (a >= 0.34) p = Math.exp(0.9177 - 4.279 * a - 1.38 * a * a);
   else if (a >= 0.2) p = 1 - Math.exp(-8.318 + 42.796 * a - 59.938 * a * a);
   else p = 1 - Math.exp(-13.436 + 101.14 * a - 223.73 * a * a);
@@ -883,7 +884,7 @@ function drawRun() {
   });
   var every = Math.ceil(pts.length / Math.max(2, Math.floor((W - m.l - m.r) / 48)));
   pts.forEach(function (p, i) {
-    var d = sv("circle", { class: "pt " + p.period, cx: x(i), cy: y(p.value), r: 4.5, tabindex: 0, "aria-label": (p.label || "Result " + (i + 1)) + ": " + u(p.value, decs()) + (p.period === "after" ? ", after the change" : ", baseline") });
+    var d = sv("circle", { class: "pt " + p.period, cx: x(i), cy: y(p.value), r: 4.5, tabindex: 0, role: "img", "aria-label": (p.label || "Result " + (i + 1)) + ": " + u(p.value, decs()) + (p.period === "after" ? ", after the change" : ", baseline") });
     var tr = [{ head: (p.label || "Result " + (i + 1)) + " · " + (p.period === "after" ? "after the change" : "baseline") }, { value: u(p.value, decs()), label: "" }];
     d.addEventListener("pointermove", function (e) { showTip(e, tr); }); d.addEventListener("focus", function (e) { showTip(e, tr); });
     d.addEventListener("pointerleave", hideTip); d.addEventListener("blur", hideTip);
@@ -899,7 +900,7 @@ function drawRun() {
 }
 function renderStats() {
   var t = $("#tStats"); t.textContent = "";
-  t.appendChild(el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "" }), el("th", { scope: "col", class: "num", text: "Baseline" }), el("th", { scope: "col", class: "num", text: "After" })])]));
+  t.appendChild(el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "Measure" }), el("th", { scope: "col", class: "num", text: "Baseline" }), el("th", { scope: "col", class: "num", text: "After" })])]));
   var tb = el("tbody"), d = decs();
   function rng(a) { return a.length ? u(Math.min.apply(null, a), d) + " – " + u(Math.max.apply(null, a), d) : "–"; }
   [["Results", String(R.base.length), String(R.after.length)], ["Mean", u(R.mb), u(R.ma)], ["Standard deviation", u(sd(R.base)), u(sd(R.after))], ["Lowest – highest", rng(R.base), rng(R.after)]].forEach(function (r) {
@@ -925,7 +926,7 @@ function renderCap() {
   function adText(R) { return !R.ok ? "–" : !R.ad ? "Needs 8 or more" : (R.ad.p < 0.005 ? "< 0.005" : fmtN(R.ad.p, R.ad.p < 0.1 ? 3 : 2)) + (R.ad.p < 0.05 ? ", not normal" : ""); }
   if (!B.ok && !A.ok) { v.textContent = "No measurements yet. Select Edit data to add subgroups of the characteristic before and after the change."; }
   else if (C.lsl === null && C.usl === null) { v.textContent = "Add at least one specification limit to work out capability."; }
-  t.appendChild(el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "" }), el("th", { scope: "col", class: "num", text: "Baseline" }), el("th", { scope: "col", class: "num", text: "After" })])]));
+  t.appendChild(el("thead", null, [el("tr", null, [el("th", { scope: "col", text: "Measure" }), el("th", { scope: "col", class: "num", text: "Baseline" }), el("th", { scope: "col", class: "num", text: "After" })])]));
   var tb = el("tbody");
   [["Measurements", B.ok ? B.n + " in " + B.k + " subgroups" : "–", A.ok ? A.n + " in " + A.k + " subgroups" : "–"],
    ["Mean", B.ok ? f(B.mean, dp + 1) + un : "–", A.ok ? f(A.mean, dp + 1) + un : "–"],
@@ -989,7 +990,7 @@ function drawCap(B, A) {
 }
 function renderCP() {
   var t = $("#tCp"); t.textContent = "";
-  t.appendChild(el("thead", null, [el("tr", null, ["What is controlled", "How it is checked", "Limit", "How often", "Owner", "If it goes wrong", ""].map(function (h) { return el("th", { scope: "col", text: h }); }))]));
+  t.appendChild(el("thead", null, [el("tr", null, ["What is controlled", "How it is checked", "Limit", "How often", "Owner", "If it goes wrong", ""].map(function (h) { return el("th", { scope: "col", text: h, "aria-label": h ? null : "Edit" }); }))]));
   var tb = el("tbody");
   if (!S.control.length) tb.appendChild(el("tr", null, [el("td", { colspan: 7, class: "note", text: "No rows yet. Select Add row." })]));
   S.control.forEach(function (r, i) {
@@ -1051,6 +1052,8 @@ function editData() {
   function parse(ta, period) {
     var out = [], badLine = false;
     ta.value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean).forEach(function (l) {
+      if (/^-?\d+,\d+\s*%?$/.test(l)) { badLine = true; return; }   // "4,6" could be 4.6, or a label and a value
+      l = l.replace(/([,;\t]\s*-?\d+),(\d+\s*%?)$/, "$1.$2");   // "Wk 34, 4,6" can only be 4.6
       var m = l.match(/^(.*?)[,;\t]\s*(-?[\d.]+)\s*%?$/) || l.match(/^()(-?[\d.]+)\s*%?$/);
       if (!m || !isFinite(parseFloat(m[2]))) { badLine = true; return; }
       out.push({ label: m[1].trim(), value: parseFloat(m[2]), period: period });
@@ -1058,8 +1061,8 @@ function editData() {
     return badLine ? null : out;
   }
   openDialog("CTQ results", el("div", null, [el("p", { class: "hint", text: "One result per line, oldest first: a label, a comma, then the value (for example \"Wk 34, 4.6\"). The label can be left out." }), fl]), function () {
-    var b = parse(I.base, "base"); if (!b) return bad(I.base, "Each line needs a number at the end, after a comma.");
-    var a = parse(I.after, "after"); if (!a) return bad(I.after, "Each line needs a number at the end, after a comma.");
+    var b = parse(I.base, "base"); if (!b) return bad(I.base, "Each line needs a number at the end, after a comma and a space. Use a point for decimals, as in 4.6.");
+    var a = parse(I.after, "after"); if (!a) return bad(I.after, "Each line needs a number at the end, after a comma and a space. Use a point for decimals, as in 4.6.");
     S.data = b.concat(a);
   });
 }
@@ -1081,22 +1084,32 @@ function editCap() {
   function parse(ta) {
     var out = [], badLine = false;
     ta.value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean).forEach(function (l) {
-      var vals = l.split(/[\s,;]+/).filter(Boolean).map(Number);
+      var vals = parseList(l);
       if (!vals.length || vals.some(function (x) { return !isFinite(x); })) badLine = true; else out.push(vals);
     });
+    // One value such as "12,01" on every line could be a decimal comma or two readings, so ask rather than guess.
+    var ls = ta.value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    if (ls.length && ls.every(function (l) { return /^[-+]?\d+,\d+$/.test(l); })) badLine = true;
     return badLine ? null : out;
   }
   function opt(inpEl) { return inpEl.value === "" ? null : +inpEl.value; }
   var body = el("div", null, [el("p", { class: "hint", text: "One subgroup per line: consecutive parts measured together, separated by spaces or commas (for example \"12.01 11.98 12.00 11.99 12.02\"). Use the same subgroup size throughout, or one value per line for individual readings." }), fl,
     el("h4", { text: "Gauge R&R result" }), gf]);
   openDialog("Capability and measurement system", body, function () {
-    var b = parse(I.base); if (!b) return bad(I.base, "Each line needs numbers only, separated by spaces or commas.");
-    var a = parse(I.after); if (!a) return bad(I.after, "Each line needs numbers only, separated by spaces or commas.");
+    var b = parse(I.base); if (!b) return bad(I.base, "Each line needs numbers only, with a space between them. Use a point for decimals, as in 12.01.");
+    var a = parse(I.after); if (!a) return bad(I.after, "Each line needs numbers only, with a space between them. Use a point for decimals, as in 12.01.");
     var lsl = opt(I.lsl), usl = opt(I.usl);
     if (lsl !== null && usl !== null && lsl >= usl) return bad(I.usl, "The upper limit must be above the lower limit.");
     S.cap = normCap({ name: I.name.value.trim(), unit: I.unit.value.trim(), lsl: lsl, usl: usl, target: opt(I.target), base: b, after: a,
       grr: { pct: opt(I.pct), ndc: opt(I.ndc), date: I.gdate.value, study: I.study.value.trim() } });
   });
+}
+/* Numbers separated by spaces, commas, semicolons or new lines. "35,01 35,02" can only be decimal commas, as each number has one
+   and a space already separates them; "35, 36" and "35,36" stay lists of two. */
+function parseList(t) {
+  var p = String(t || "").split(/[\s;]+/).filter(Boolean), one = /^[-+]?\d+,\d+$/;
+  if (p.length > 1 && p.some(function (x) { return one.test(x); }) && p.every(function (x) { return one.test(x) || /^[-+]?\d+$/.test(x); })) return p.map(function (x) { return Number(x.replace(",", ".")); });
+  return p.join(" ").split(/[\s,]+/).filter(Boolean).map(Number);
 }
 function editCP(i) {
   var isNew = i < 0, r = isNew ? { what: "", how: "", spec: "", freq: "", owner: "", react: "" } : S.control[i], I = {}, fl = el("div", { class: "fields" });

@@ -604,8 +604,13 @@ function nextCode() {
   var mx = 0; S.nodes.forEach(function (n) { var m = /^B(\d+)$/i.exec(String(n.code || "").trim()); if (m) mx = Math.max(mx, +m[1]); });
   return "B" + (mx + 1);
 }
+/* A comma marks thousands in 1,500 and decimals in 0,05, 2,5 or 1,234e-6. */
+function plainNum(t) {
+  t = String(t === undefined || t === null ? "" : t).trim();
+  return t.replace(/\d[\d,]*,\d+(?:\.\d+)?/g, function (x, at) { return /^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(x) && !/^e/i.test(t.slice(at + x.length)) ? x.replace(/,/g, "") : x.replace(",", "."); });
+}
 function parseP(t) {
-  t = String(t === undefined || t === null ? "" : t).trim().replace(/,/g, "");
+  t = plainNum(t);
   if (!t) return NaN;
   var m = /^1\s*(?:in|\/)\s*([\d.e+-]+)$/i.exec(t); if (m) return 1 / parseFloat(m[1]);
   m = /^([\d.e+-]+)\s*%$/.exec(t); if (m) return parseFloat(m[1]) / 100;
@@ -1145,7 +1150,7 @@ function editNode(id) {
     var g = I.ccf.value.trim().toUpperCase(); betaF.style.display = b && g ? "" : "none";
     if (g && S.ccf[g] && document.activeElement !== I.beta && I.ccf === document.activeElement) I.beta.value = S.ccf[g].beta;
     if (!b) { pHint.textContent = (ks.length ? ks.length + " input" + (ks.length === 1 ? "" : "s") + ". Use the buttons below to add more." : "This event needs at least one input. Add one with the buttons below.") + (I.gate.value === "vote" ? " A voting gate happens when at least k of its inputs do; k of 1 is an OR gate and k equal to the number of inputs is an AND gate." : ""); return; }
-    var p = byRate ? rateP(parseP(I.rate.value), Number(I.hours.value.replace(/,/g, ""))) : parseP(I.p.value), code = I.code.value.trim().toUpperCase();
+    var p = byRate ? rateP(parseP(I.rate.value), Number(plainNum(I.hours.value))) : parseP(I.p.value), code = I.code.value.trim().toUpperCase();
     if (byRate && (!I.rate.value.trim() || !I.hours.value.trim())) p = NaN;
     var same = code && S.nodes.filter(function (o) { return o.id !== n.id && o.kind === "basic" && String(o.code || "").trim().toUpperCase() === code; })[0];
     pHint.textContent = (byRate ? (okP(p) ? "P = 1 − e^(−rate × time) = " + fmtP(p) + (oneIn(p) ? ", " + oneIn(p) : "") + "." : "Enter a failure rate per hour and an exposure time in hours, both 0 or more.") + " Use this for a part that fails at a steady rate, such as a pump over a year of running." :
@@ -1158,7 +1163,7 @@ function editNode(id) {
   function apply() {
     if (!I.label.value.trim()) { I.label.focus(); I.label.setCustomValidity("Describe the event."); I.label.reportValidity(); I.label.addEventListener("input", function () { I.label.setCustomValidity(""); }, { once: true }); return false; }
     if (kind() === "basic") {
-      var byRate = I.mode.value === "rate", rate = parseP(I.rate.value), hours = Number(I.hours.value.replace(/,/g, "")), p = byRate ? rateP(rate, hours) : parseP(I.p.value);
+      var byRate = I.mode.value === "rate", rate = parseP(I.rate.value), hours = Number(plainNum(I.hours.value)), p = byRate ? rateP(rate, hours) : parseP(I.p.value);
       if (byRate && !(I.rate.value.trim() && rate >= 0 && isFinite(rate))) { I.rate.focus(); I.rate.setCustomValidity("Enter a failure rate per hour of 0 or more, such as 2e-6."); I.rate.reportValidity(); I.rate.addEventListener("input", function () { I.rate.setCustomValidity(""); }, { once: true }); return false; }
       if (byRate && !(I.hours.value.trim() && hours >= 0 && isFinite(hours))) { I.hours.focus(); I.hours.setCustomValidity("Enter an exposure time in hours of 0 or more, such as 8760."); I.hours.reportValidity(); I.hours.addEventListener("input", function () { I.hours.setCustomValidity(""); }, { once: true }); return false; }
       if (!okP(p)) { I.p.focus(); I.p.setCustomValidity("Enter a probability between 0 and 1, such as 0.002, 1 in 500 or 0.2%."); I.p.reportValidity(); I.p.addEventListener("input", function () { I.p.setCustomValidity(""); }, { once: true }); return false; }
