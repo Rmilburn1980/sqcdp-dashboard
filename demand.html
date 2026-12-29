@@ -103,6 +103,12 @@ input[aria-invalid=true]{border-color:var(--bad);border-width:2px}
       <p class="hint">Cycle time is the seconds to finish one unit when nothing goes wrong. Leave stops and scrap empty if there are none.</p>
       <div id="stations"></div>
       <button class="b" type="button" id="btnAdd">+ Add a station</button>
+      <h3 style="margin:16px 0 4px">Do stops spread? (optional)</h3>
+      <p class="hint">With little space between stations, a stop at one soon holds up the others. Fill in both boxes to include this.</p>
+      <div class="pair">
+        <label class="f"><span>Units that fit between two stations, 0 if none</span><input id="space" inputmode="numeric" autocomplete="off"></label>
+        <label class="f"><span>How long a typical stop lasts, minutes</span><input id="stopMin" inputmode="decimal" autocomplete="off"></label>
+      </div>
       <p class="hint" style="margin:12px 0 0" id="saved">Saved in this browser only. Nothing is sent.</p>
       <a class="peek" id="peek" href="#h-out"><span id="peekSay"></span><u>See why</u></a>
     </section>
@@ -133,7 +139,7 @@ input[aria-invalid=true]{border-color:var(--bad);border-width:2px}
         <ul class="fair">
           <li>Takt = working time ÷ units needed. The line goes as fast as its slowest station, after stops and scrap.</li>
           <li>The wait = units ordered but not delivered ÷ units finished each day. It is an average, and needs a fairly steady flow of orders.</li>
-          <li>It assumes a stop at one station does not hold up the others. With little stock between stations it does, so the real output will be lower.</li>
+          <li>If you leave the space between stations empty, it assumes a stop never holds up the others. If you fill it in, it runs your line with random stops to estimate the loss. That is an estimate, usually within about 1%.</li>
           <li>Changeovers are not worked out. Add them to the planned stops.</li>
         </ul>
         <a class="tap" href="https://github.com/rmilburn1980/sqcdp-dashboard/blob/main/docs/demand.md">About this page</a><a class="tap" href="https://rmilburn1980.github.io/line-balancing.html">Balance the stations</a><a class="tap" href="https://rmilburn1980.github.io/cycle-time-waste-tool.html">Time a cycle and find the waste</a><a class="tap" href="https://rmilburn1980.github.io/sipoc-vsm-tool.html">Map where lead time goes</a>
@@ -145,7 +151,7 @@ input[aria-invalid=true]{border-color:var(--bad);border-width:2px}
 "use strict";
 var KEY = "sqcdp_demand_v1", HANDOFF = "sqcdp_handoff_v1", MAX = 12;
 var ROOM = 0.05;   // less spare capacity than this is called "only just"
-var TOP = ["demand", "shifts", "shiftMin", "breakMin", "waiting"], PART = ["name", "cycle", "n", "stops", "scrap"];
+var TOP = ["demand", "shifts", "shiftMin", "breakMin", "waiting", "space", "stopMin"], PART = ["name", "cycle", "n", "stops", "scrap"];
 function $(s) { return document.querySelector(s); }
 function el(tag, at, kids) {
   var e = document.createElement(tag);
@@ -154,14 +160,14 @@ function el(tag, at, kids) {
   return e;
 }
 function example() {
-  return { v: 1, made: true, demand: "210", shifts: "1", shiftMin: "480", breakMin: "60", waiting: "840", stations: [
+  return { v: 1, made: true, demand: "210", shifts: "1", shiftMin: "480", breakMin: "60", waiting: "840", space: "", stopMin: "", stations: [
     { name: "Cut", cycle: "85", n: "1", stops: "3", scrap: "" },
     { name: "Weld", cycle: "110", n: "1", stops: "8", scrap: "1" },
     { name: "Assemble", cycle: "112", n: "1", stops: "", scrap: "2" },
     { name: "Test and pack", cycle: "98", n: "1", stops: "2", scrap: "" }] };
 }
 function blank() { return { name: "", cycle: "", n: "1", stops: "", scrap: "" }; }
-function empty() { return { v: 1, made: false, demand: "", shifts: "1", shiftMin: "", breakMin: "", waiting: "", stations: [blank()] }; }
+function empty() { return { v: 1, made: false, demand: "", shifts: "1", shiftMin: "", breakMin: "", waiting: "", space: "", stopMin: "", stations: [blank()] }; }
 
 /* ---------- reading figures ----------
    A comma marks thousands in 1,500 and decimals in 2,5 or 0,125. */
@@ -203,8 +209,67 @@ function read(S) {
       stops: get("stops-" + i, s.stops, pc, name + ": stops must be from 0 to under 100%.", "", 0),
       scrap: get("scrap-" + i, s.scrap, pc, name + ": scrap must be from 0 to under 100%.", "", 0) });
   });
+  M.space = get("space", S.space, function (x) { return x <= 1e6 && x % 1 === 0; }, "Units that fit between two stations must be a whole number, 0 or more.");
+  M.stopMin = get("stopMin", S.stopMin, function (x) { return x > 0 && x <= 10000; }, "A typical stop must be longer than 0 minutes.");
+  if (!need && !bad.length && spreads(M)) {
+    if (M.space !== null && M.stopMin === null) need = "Enter how long a typical stop lasts, or clear the space between stations.";
+    if (M.space === null && M.stopMin !== null) need = "Enter how many units fit between two stations, or clear the length of a stop.";
+  }
   return { M: M, bad: bad, need: need };
 }
+
+/* ---------- stops that spread ----------
+   With little room between stations, a stop starves the station after it and blocks the one before. This runs the line with
+   random stops and returns the share of the slowest station's output that is left. Every run uses the same random numbers,
+   so two versions of a line are compared fairly. Scrap is spread evenly, by giving each good unit a little more time.
+   st: [{ c: seconds of work for each good unit on one machine, n: machines, p: share of time stopped }]; slow: index of the slowest. */
+function runLine(st, slow, room, stop, batch, events) {
+  var k = st.length, q = [], idle = [], held = [], end = [], own = [], work = [], left = [], rnd = [], i, j, out = 0, at0 = 0, t = 0, sum = 0, cnt = 0, first = [];
+  for (j = 0; j < k; j++) { q.push(0); idle.push([]); held.push([]); first.push(end.length); for (i = 0; i < st[j].n; i++) { own.push(j); end.push(Infinity); rnd.push((end.length * 7919 + 12345) % 2147483647); left.push(0); } }
+  function ex(s) { rnd[s] = rnd[s] * 48271 % 2147483647; return -Math.log(rnd[s] / 2147483647); }
+  function start(s) {
+    var a = st[own[s]], w = a.c * batch, d = w, up = stop * (1 - a.p) / a.p;
+    if (a.p && w > 30 * up) {   // many stops in each unit: only their total matters, so draw that once (a bell curve)
+      var m = w / up; d += stop * Math.max(0, m + Math.sqrt(2 * m) * Math.sqrt(2 * ex(s)) * Math.cos(2 * Math.PI * Math.exp(-ex(s))));
+    } else if (a.p) { while (left[s] < w) { d += ex(s) * stop; left[s] += ex(s) * up; } left[s] -= w; }
+    end[s] = t + d; if (own[s] === slow) { sum += d; cnt++; }
+  }
+  function feed(s) {   // give a free machine its next unit, and let a blocked one behind it move on
+    var j = own[s], u;
+    if (j === 0) { start(s); return; }
+    if (q[j] > 0) { q[j]--; start(s); if (held[j - 1].length) { u = held[j - 1].shift(); q[j]++; feed(u); } }
+    else if (held[j - 1].length) { u = held[j - 1].shift(); start(s); feed(u); }
+    else idle[j].push(s);
+  }
+  for (i = 0; i < end.length; i++) { for (j = 0; j < 5; j++) ex(i); if (st[own[i]].p) left[i] = ex(i) * stop * (1 - st[own[i]].p) / st[own[i]].p; }
+  for (i = end.length - 1; i >= 0; i--) feed(i);
+  var warm = Math.floor(events / 10);
+  for (var e = 0; e < events; e++) {
+    var s = 0; for (i = 1; i < end.length; i++) if (end[i] < end[s]) s = i;
+    t = end[s]; j = own[s]; end[s] = Infinity;
+    if (e === warm) { at0 = t; out = 0; }
+    if (j === k - 1) { out++; feed(s); }
+    else if (idle[j + 1].length) { start(idle[j + 1].shift()); feed(s); }
+    else if (q[j + 1] < room) { q[j + 1]++; feed(s); }
+    else held[j].push(s);
+  }
+  return out / (t - at0) * (sum / cnt) / st[slow].n;   // against what the slowest station managed with the same stops
+}
+var FLOW = {};
+function flow(st, slow, room, stop) {
+  if (st.length < 2 || !st.some(function (a) { return a.p; })) return 1;
+  st = st.map(function (a) { var n = Math.min(a.n, 6); return { c: a.c * n / a.n, n: n, p: a.p }; });
+  var key = JSON.stringify([st, slow, room, stop]); if (FLOW[key]) return FLOW[key];
+  if (Object.keys(FLOW).length > 300) FLOW = {};
+  /* A fast line is run in small batches, each a small part of a stop, so that enough stops are seen. */
+  var one = st[slow].c / st[slow].n / (1 - st[slow].p), big = Math.max(1, stop / 25 / one), N = Math.min(400000, 50000 * st.length + 50000), r;
+  if (big === 1) r = runLine(st, slow, Math.floor(room), stop, 1, N);
+  else if (room >= big) { var b = Math.min(Math.round(room / big), 1e6); r = runLine(st, slow, b, stop, room / b, N); }
+  else { var f = room / big; r = (1 - f) * runLine(st, slow, 0, stop, big, N) + (f ? f * runLine(st, slow, 1, stop, big, N) : 0); }
+  return FLOW[key] = Math.min(1, r > 0.995 ? 1 : r);
+}
+/* Whether a stop at one station could hold up another. */
+function spreads(M) { return M.stations.length > 1 && M.stations.some(function (s) { return s.stops; }); }
 
 /* ---------- the sums ----------
    A unit scrapped later on still used this station, so each station is measured in good units off the end of the line. */
@@ -213,10 +278,12 @@ function solve(M) {
   for (var i = M.stations.length - 1; i >= 0; i--) {
     var s = M.stations[i]; good *= 1 - s.scrap / 100;
     var cap = avail * s.n * (1 - s.stops / 100) / s.cycle * good;
-    R.stations[i] = { name: s.name, cap: cap, pure: s.cycle / s.n, each: avail / cap, needs: s.cycle * cap / M.demand };
+    R.stations[i] = { name: s.name, cap: cap, pure: s.cycle / s.n, each: avail / cap, good: good, needs: s.cycle * cap / M.demand };
   }
   R.slow = R.stations.reduce(function (b, s, k) { return s.cap < R.stations[b].cap * (1 - 1e-9) ? k : b; }, 0);
-  R.cap = R.stations[R.slow].cap;
+  R.base = R.stations[R.slow].cap;
+  R.kept = M.space === null || !M.stopMin ? 1 : flow(M.stations.map(function (s, k) { return { c: s.cycle / R.stations[k].good, n: s.n, p: s.stops / 100 }; }), R.slow, M.space, M.stopMin * 60);
+  R.cap = R.base * R.kept;
   R.room = R.cap / M.demand - 1;
   R.level = R.room < -1e-9 ? "bad" : R.room < ROOM ? "warn" : "good";
   R.out = Math.min(R.cap, M.demand);
@@ -243,11 +310,13 @@ function verdict(M, R) {
   return "Yes, with " + fmt(Math.floor(R.room * 100 + 1e-6)) + "% to spare";
 }
 function reason(M, R) {
-  var s = M.stations[R.slow], r = R.stations[R.slow], t = "The line can finish " + U(units(R.cap)) + " good units a day and " + U(M.demand) + " are needed. ";
+  var s = M.stations[R.slow], r = R.stations[R.slow], t = "The line can finish " + (R.kept < 1 ? "about " : "") + U(units(R.cap)) + " good units a day and " + U(M.demand) + " are needed. ";
   if (M.stations.length > 1) t += s.name + " is the slowest station. ";
-  if (R.level === "bad" && r.pure < R.takt * (1 - 1e-9)) t += (s.n > 1 ? "With " + s.n + " side by side it could finish one every " + secs(r.pure) + ", which beats" : "Its cycle time of " + full(s.cycle) + " s beats") + " the takt of " + secs(R.takt) + ", but stops and scrap use up the difference. ";
+  var lost = units(R.base) - units(R.cap);
+  if (R.kept < 1 && lost > 0) t += "With " + (M.space ? "room for only " + U(M.space) + (M.space === 1 ? " unit" : " units") : "no room") + " between stations, stops hold up the others and cost about " + U(Math.round(lost * 100) / 100) + " units a day. ";
+  if (R.base < M.demand * (1 - 1e-9) && r.pure < R.takt * (1 - 1e-9)) t += (s.n > 1 ? "With " + s.n + " side by side it could finish one every " + secs(r.pure) + ", which beats" : "Its cycle time of " + full(s.cycle) + " s beats") + " the takt of " + secs(R.takt) + ", but stops and scrap use up the difference. ";
   if (R.level === "bad") t += "Every day, " + U(short(M, R)) + " more units are left waiting, so the customer's wait keeps growing.";
-  if (R.level === "warn" && M.stations.length > 1 && M.stations.some(function (x) { return x.stops; })) t += "If there is little stock between stations, stops will spread and it may fall short.";
+  if (R.level !== "bad" && M.space === null && spreads(M)) t += "This assumes a stop never holds up the next station. Enter the space between stations to check.";
   return t.trim();
 }
 
@@ -260,6 +329,10 @@ function ideas(M, R) {
   if (s.stops) add("stops-" + b, "Halve the stops at " + s.name + ", from " + full(s.stops) + "% to " + full(s.stops / 2) + "%", "D", function (m) { m.stations[b].stops /= 2; });
   var w = -1; M.stations.forEach(function (x, i) { if (i >= b && x.scrap && (w < 0 || x.scrap > M.stations[w].scrap)) w = i; });   // scrap before the slowest station does not slow it
   if (w >= 0) add("scrap-" + w, "Halve the scrap at " + M.stations[w].name + ", from " + full(M.stations[w].scrap) + "% to " + full(M.stations[w].scrap / 2) + "%", "Q", function (m) { m.stations[w].scrap /= 2; });
+  if (R.kept < 1) {
+    var cover = Math.ceil(M.stopMin * 60 / R.takt), more = cover > M.space ? cover : M.space * 2;
+    add("space", "Make room for " + U(more) + " units between stations, up from " + U(M.space) + (more === cover ? ". That covers a typical stop" : ""), "D", function (m) { m.space = more; });
+  }
   add("n-" + b, "Add one more person or machine at " + s.name, "D", function (m) { m.stations[b].n += 1; });
   if (M.shifts * (M.shiftMin + 30) <= 1440) add("time", "Work 30 minutes longer each shift", "D", function (m) { m.shiftMin += 30; });
   if (M.waiting >= 2) add("waiting", "Halve the units waiting, from " + U(M.waiting) + " to " + U(Math.floor(M.waiting / 2)), "D", function (m) { m.waiting = Math.floor(m.waiting / 2); });
@@ -270,7 +343,7 @@ function effect(M, R, x) {
   var r = solve(apply(M, [x]));
   if (x.key === "waiting") return "Wait: " + days(R.wait) + " → " + days(r.wait);
   var a = units(R.cap), b = units(r.cap);
-  return a === b ? "No real change to output" : "Can make: " + U(a) + " → " + U(b) + " a day" + (r.slow !== R.slow ? ", then " + r.stations[r.slow].name + " is slowest" : "");
+  return b <= a ? "No real change to output" : "Can make: " + U(a) + " → " + U(b) + " a day" + (r.slow !== R.slow ? ", then " + r.stations[r.slow].name + " is slowest" : "");
 }
 
 /* ---------- drawing ---------- */
@@ -297,8 +370,10 @@ function drawInputs() {
   });
   $("#btnAdd").disabled = S.stations.length >= MAX;
 }
-function changed() { S.made = false; save(); draw(); }
+var LATER = 0;
+function changed() { S.made = false; save(); clearTimeout(LATER); if (S.space) LATER = setTimeout(draw, 250); else draw(); }   // the simulation waits for a pause in the typing
 function draw() {
+  clearTimeout(LATER);
   $("#made").hidden = !S.made; $("#btnExample").hidden = S.made; $("#copySay").textContent = ""; $("#boardSay").textContent = "";
   var q = read(S), bad = {}; q.bad.forEach(function (b) { bad[b[0]] = 1; });
   TOP.concat([].concat.apply([], S.stations.map(function (s, i) { return PART.map(function (k) { return k + "-" + i; }); }))).forEach(function (id) {
@@ -321,7 +396,7 @@ function draw() {
     if (s.each > s.pure * (1 + 1e-9)) tr.appendChild(el("i", { class: "loss", style: "left:" + (s.pure / mx * 100).toFixed(2) + "%;width:" + ((s.each - s.pure) / mx * 100).toFixed(2) + "%" }));
     tr.appendChild(el("u", { style: "left:" + (R.takt / mx * 100).toFixed(2) + "%" }));
     var li = el("li", {}, [el("div", { class: "head" }, [el("b", { text: s.name }), el("span", { class: late ? "bad" : "", text: secs(s.each) + (late ? (secs(s.each) === secs(R.takt) ? ", only just slower than takt" : ", slower than takt") : "") + (i === R.slow && R.stations.length > 1 ? " · slowest" : "") })]), tr]);
-    if (late) li.appendChild(el("p", { class: "hint", text: "To keep up, its cycle time needs to be " + atMost(s.needs, M.stations[i].cycle) + " seconds or less with the same stops and scrap. Now: " + full(M.stations[i].cycle) + "." }));
+    if (late) li.appendChild(el("p", { class: "hint", text: "To keep up, its cycle time needs to be " + atMost(s.needs, M.stations[i].cycle) + " seconds or less with the same stops and scrap. Now: " + full(M.stations[i].cycle) + "." + (R.kept < 1 ? " Stops that spread mean it has to be a little faster still." : "") }));
     bars.appendChild(li);
   });
   var box = $("#ideas"), keep = {}; box.textContent = "";

@@ -4136,9 +4136,41 @@ test.describe('demand.html', () => {
     await page.locator('#try-scrap-1').check();
     await expect(page.locator('#after')).toContainText('80 → 90 a day');
     await page.locator('#stops-1').fill('5');
-    await expect(page.locator('#why')).not.toContainText('may fall short');
+    await expect(page.locator('#why')).not.toContainText('Enter the space between stations');
     await page.locator('#demand').fill('78'); // keeps up on paper, with 2% to spare
-    await expect(page.locator('#why')).toContainText('If there is little stock between stations, stops will spread and it may fall short.');
+    await expect(page.locator('#why')).toContainText('This assumes a stop never holds up the next station. Enter the space between stations to check.');
+  });
+
+  test('little space between stations costs output, and more space wins it back', async ({ page }) => {
+    const errors = await open(page, 'demand');
+    await fill(page, { demand: '5000', shifts: '2', shiftMin: '480', breakMin: '45' }, [{ cycle: '9', stops: '6', scrap: '0.5' }, { cycle: '8.5' }, { cycle: '19', n: '2', stops: '4', scrap: '1' }, { cycle: '9.5', stops: '3' }]);
+    const made = async () => Number((await page.locator('#why').innerText()).match(/finish (?:about )?([\d,]+) good/)[1].replace(',', ''));
+    await expect(page.locator('#verdict')).toContainText('Only just');
+    expect(await made()).toBe(5222);
+    await page.locator('#space').fill('5');
+    await expect(page.locator('#why')).toHaveText('Enter how long a typical stop lasts, or clear the space between stations.');
+    await page.locator('#stopMin').fill('10');
+    await expect(page.locator('#why')).toContainText('With room for only 5 units between stations, stops hold up the others and cost about');
+    await expect(page.locator('#verdict')).toContainText('No:');
+    const tight = await made();
+    expect(Math.abs(tight / 4855 - 1)).toBeLessThan(0.02); // a separate unit-by-unit simulation gives 4,855
+    await page.locator('#try-space').check();
+    await expect(page.locator('#after')).toContainText('Only just');
+    await page.locator('#space').fill('100000');
+    await expect.poll(made).toBe(5222);
+    await page.locator('#space').fill('5');
+    await expect.poll(made).toBe(tight); // the same figures always give the same answer
+    expect(errors).toEqual([]);
+  });
+
+  test('a line with no space and fast units matches the exact formula', async ({ page }) => {
+    await open(page, 'demand');
+    const kept = (k, p) => page.evaluate(([a, b]) => flow(Array.from({ length: a }, () => ({ c: 1, n: 1, p: b })), 0, 0, 600), [k, p]);
+    for (const [k, p] of [[2, 0.05], [4, 0.05], [8, 0.1]]) expect(Math.abs((await kept(k, p)) - 1 / (1 + k * p / (1 - p)) / (1 - p))).toBeLessThan(0.03);
+    expect(await kept(3, 0)).toBe(1);
+    // thousands of tiny stops in every unit must not freeze the page
+    const ms = await page.evaluate(() => { const t = performance.now(); flow([{ c: 20000, n: 1, p: 0.9 }, { c: 20000, n: 1, p: 0.9 }], 0, 1, 6); return performance.now() - t; });
+    expect(ms).toBeLessThan(3000);
   });
 
   test('a wrong or missing figure is named and gives no answer', async ({ page }) => {
