@@ -1,11 +1,12 @@
 // Smoke tests for every page: loads cleanly, fits a phone screen, rejects bad
 // imports, keeps its links working, and still shows the example's headline
-// figures. Pages are opened from disk and outside requests (the portfolio
-// theme and fonts) are blocked, so the tests do not depend on the network.
-const { test, expect } = require('@playwright/test');
+// figures. Pages are served from this folder on a spare port and outside
+// requests (the portfolio theme and fonts) are blocked, so the tests do not
+// depend on the network.
+const { test: base, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { pathToFileURL } = require('url');
+const http = require('http');
 
 const ROOT = path.resolve(__dirname, '..');
 const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc', '5s'];
@@ -15,13 +16,34 @@ const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me', 
 // "overdue" and "days safe" figures do not drift as real time passes.
 const NOW = new Date('2026-12-01T09:00:00Z');
 
-const url = (name) => pathToFileURL(path.join(ROOT, `${name}.html`)).href;
+// Served like the live site, not opened as files: between file pages Chromium sometimes gives the
+// next page an old copy of storage, however long the write is given to land, so tests failed at random.
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+let site;
+const test = base.extend({
+  // One small server for each worker, started before its first test.
+  website: [async ({}, use) => {
+    const server = http.createServer((q, r) => {
+      const file = path.join(ROOT, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html'));
+      if (!file.startsWith(ROOT + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { r.statusCode = 404; r.end(); return; }
+      r.setHeader('content-type', TYPES[path.extname(file)] || 'application/octet-stream');
+      r.end(fs.readFileSync(file));
+    });
+    await new Promise((done) => server.listen(0, '127.0.0.1', done));
+    site = `http://127.0.0.1:${server.address().port}/`;
+    await use(site);
+    server.closeAllConnections();
+    await new Promise((done) => server.close(done));
+  }, { scope: 'worker', auto: true }],
+});
+const url = (name) => `${site}${name}.html`;
+const onlySite = (r) => (/^(blob|data):/.test(r.request().url()) || r.request().url().startsWith(site) ? r.continue() : r.abort());
 
 async function open(page, name) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.clock.setFixedTime(NOW);
-  await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+  await page.route('**/*', onlySite);
   await page.goto(url(name));
   await page.waitForLoadState('load');
   await page.waitForTimeout(name === 'index' ? 1000 : 200);
@@ -40,12 +62,11 @@ async function seed(page, key, value) {
   }, [key, value]);
 }
 
-// Waits until a write the page made to storage can be seen from another tab. Navigating straight
-// after a write can otherwise load the next page before the write has reached the browser's store.
+// Waits until a write the page made to storage can be seen from another tab, before moving to the next page.
 async function settle(page, key) {
   const want = await page.evaluate((k) => localStorage.getItem(k), key);
   const probe = await page.context().newPage();
-  await probe.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+  await probe.route('**/*', onlySite);
   await probe.goto(url('fta'));
   await expect.poll(() => probe.evaluate((k) => localStorage.getItem(k), key)).toBe(want);
   await probe.close();
@@ -2730,7 +2751,7 @@ test.describe('line.html', () => {
     await seed(page, 'sqcdp_line_demo_feed', '{"app":"sqcdp-line-demo","days":"x"}');
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+    await page.route('**/*', onlySite);
     await page.goto(url('board') + '?feed=demo');
     await expect(page.locator('#feedNote')).toContainText('Waiting for the line');
     await expect(page.locator('.feedbar a[href="line.html"]')).toBeVisible();
@@ -3091,9 +3112,7 @@ test.describe('5s.html', () => {
     await settle(page, 'sqcdp_handoff_v1');
     await page.goto(url('5s'));
     const note = page.locator('#handoff');
-    // This has failed once in CI and could not be repeated, so a failure says what the page could see.
-    const seen = await page.evaluate(() => JSON.stringify({ url: location.href, queue: localStorage.getItem('sqcdp_handoff_v1'), keys: Object.keys(localStorage), heading: (document.querySelector('h1') || {}).textContent }));
-    await expect(note, 'The page saw ' + seen).toContainText('5S shadow board for tools');
+    await expect(note).toContainText('5S shadow board for tools');
     await note.getByLabel('Area').selectOption({ label: 'Station 2 workbench' });
     await note.getByRole('button', { name: 'Add to the actions' }).click();
     const d = await data(page);
