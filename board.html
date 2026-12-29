@@ -660,7 +660,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
       </section>
 
       <section class="card span-5 p-d" aria-labelledby="h-dt" id="pareto">
-        <div class="head"><h2 id="h-dt"><span class="tag">D</span>Breakdown Pareto</h2><div class="acts"><div class="seg" role="group" aria-label="Rank the Pareto by"><button class="btn small" type="button" data-rank="mins" aria-pressed="true">Minutes</button><button class="btn small" type="button" data-rank="stops" aria-pressed="false">Stops</button></div><button class="btn small" type="button" data-edit="downtime">Edit</button></div></div>
+        <div class="head"><h2 id="h-dt"><span class="tag">D</span>Breakdown Pareto</h2><div class="acts"><div class="seg" role="group" aria-label="Rank the Pareto by"><button class="btn small" type="button" data-rank="mins" aria-pressed="true">Minutes</button><button class="btn small" type="button" data-rank="stops" aria-pressed="false">Stops</button></div><button class="btn small" type="button" data-edit="stop">Log a stop</button><button class="btn small" type="button" data-edit="downtime">Edit</button></div></div>
         <p class="desc" id="dtDesc">Downtime minutes by reason code, largest first.</p>
         <div class="chart-row"><div class="chart" id="cDt"></div><div class="kpi" id="kDt"></div></div>
       </section>
@@ -2965,6 +2965,45 @@ var editors = {
       rows, { code: "", reason: "", mins: 0, stops: "", loss: "" }, "Downtime for the period, by reason code: the minutes lost, how many times it stopped the line, and which of the six big losses it is. The OEE loss tree adds them up under availability, performance and quality.");
     openDialog("Breakdown downtime", ed.node, function () { S.downtime = ed.get().filter(function (r) { return r.reason || r.code; }); });
   },
+  /* Adds one stop, or several short ones, to a reason's totals, so nobody has to add up by hand. */
+  stop: function () {
+    var pick = el("select", { id: "stopReason", "aria-label": "Reason" }), mins = inp("number", "", { min: 0, step: "any", inputmode: "decimal" }), count = inp("number", 1, { min: 1, step: 1, inputmode: "numeric" });
+    var name = inp("text", "", { maxlength: 60 }), loss = el("select", { "aria-label": "Loss" }), picked = false;
+    var live = el("p", { class: "hint", id: "stopLive", role: "status" }), err = el("p", { id: "stopErr", role: "alert", style: "color:var(--bad-ink);font-weight:600" });
+    S.downtime.forEach(function (x, i) { pick.appendChild(el("option", { value: String(i), text: [x.code, x.reason].filter(Boolean).join(" ") })); });
+    pick.appendChild(el("option", { value: "new", text: "A new reason" }));
+    Object.keys(LOSS_OPTS).forEach(function (k) { loss.appendChild(el("option", { value: k, text: LOSS_OPTS[k] })); });
+    var extra = el("div", { class: "fields", id: "stopNew", style: "margin-top:12px" }, [field("New reason", name), field("Loss", loss)]);
+    /* A new reason already on the list goes to that row, so it is not counted twice. */
+    function row() {
+      if (pick.value !== "new") return S.downtime[+pick.value];
+      var t = name.value.trim().toLowerCase();
+      return t ? S.downtime.filter(function (x) { return String(x.reason || "").trim().toLowerCase() === t; })[0] : undefined;
+    }
+    function total(a, b) { return Math.round((num(a) + num(b)) * 10) / 10; }
+    function show() {
+      extra.style.display = pick.value === "new" ? "" : "none";
+      var x = row() || { mins: 0, stops: 0 }, m = num(mins.value), n = num(count.value), t = total(x.mins, m), k = total(x.stops, n);
+      live.textContent = m > 0 && n >= 1 ? "New total for this reason: " + fmtN(t, t % 1 ? 1 : 0) + " min over " + k + (k === 1 ? " stop." : " stops.") : "";
+    }
+    var body = el("div", null, [el("p", { class: "hint", text: "Pick why the line stopped and for how long. It is added to that reason's totals. For several short stops, enter the minutes for all of them together." }),
+      el("div", { class: "fields" }, [field("Reason", pick), field("Minutes stopped", mins), field("Number of stops", count)]), extra, live, err]);
+    function changed() { err.textContent = ""; show(); }
+    loss.addEventListener("change", function () { picked = true; });
+    name.addEventListener("input", function () { if (!picked) loss.value = guessLoss(name.value); });
+    body.addEventListener("input", changed); body.addEventListener("change", changed);
+    show();
+    openDialog("Log a stop", body, function () {
+      function no(text, input) { err.textContent = text; input.focus(); return false; }
+      var m = num(mins.value), n = num(count.value), x;
+      if (pick.value === "new" && !name.value.trim()) return no("Type the new reason.", name);
+      if (!(m > 0)) return no("Enter how many minutes the line was stopped.", mins);
+      if (!(n >= 1) || n % 1) return no("Enter the number of stops as a whole number, 1 or more.", count);
+      x = row(); if (!x) { x = { code: "", reason: name.value.trim(), mins: 0, stops: 0, loss: loss.value }; S.downtime.push(x); }
+      x.mins = total(x.mins, m); x.stops = total(x.stops, n);
+    });
+    pick.focus();
+  },
   cost: function () {
     var ed = rowEditor([{ key: "cat", label: "Category", width: "160px" }, { key: "actual", label: "Actual", type: "number" }, { key: "budget", label: "Budget", type: "number" }], S.cost, { cat: "", actual: 0, budget: 0 }, "Spend for the period. Status: on target up to 5% over budget, caution 5 to 10% over, over budget beyond 10%.");
     openDialog("Manufacturing cost", ed.node, function () { S.cost = ed.get().filter(function (r) { return r.cat; }); });
@@ -3995,7 +4034,7 @@ function tourTo(id) {
 function startDemo() {
   document.body.classList.toggle("embed", EMBED);
   $("header .kicker").textContent = "Demo board · Simulated line feed";
-  ["#btnToday", "#btnExport", "label[for=fileImport]", "#btnBackup", "#btnEmpty", "#btnReset", "#saveNote"].forEach(function (x) { $(x).hidden = true; $(x).style.display = "none"; });
+  ["#btnToday", "[data-edit=stop]", "#btnExport", "label[for=fileImport]", "#btnBackup", "#btnEmpty", "#btnReset", "#saveNote"].forEach(function (x) { $(x).hidden = true; $(x).style.display = "none"; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"), function (b) { if (FED[b.getAttribute("data-edit")]) b.parentNode.replaceChild(el("span", { class: "fed" }), b); });
   $("#banners").parentNode.insertBefore(el("section", { class: "feedbar", "aria-label": "Simulated line feed" }, [
     el("p", null, [el("b", { text: "Simulated. " }), "Quality and Delivery come from the simulated line. Safety, Cost and People are example data. Your own board is separate and is not changed."]),
