@@ -22,6 +22,7 @@ The project also has a working production board and a set of problem-solving and
 | [5S audit](https://rmilburn1980.github.io/sqcdp-dashboard/5s.html) | Scoring how well each work area is organised, and acting on the low scores | [Guide](docs/5s.md) |
 | [Shift handover](https://rmilburn1980.github.io/sqcdp-dashboard/handover.html) | Passing problems, dangers and next steps to the next shift with a code they scan and read in their own language, then read back. Translations are drafts | [Guide](docs/handover.md) |
 | [Watermelon check](https://rmilburn1980.github.io/sqcdp-dashboard/watermelon.html) | Testing whether a green measure can be trusted, by looking for rounded, copied, nudged or missing daily figures. In ten languages | [Guide](docs/watermelon.md) |
+| [Can we meet demand?](https://rmilburn1980.github.io/sqcdp-dashboard/demand.html) | Comparing takt, cycle and lead time: whether a line can keep up, which station holds it back, how long the customer waits and what would help | [Guide](docs/demand.md) |
 
 To see the board filled in by a live feed, open the [simulated line](https://rmilburn1980.github.io/sqcdp-dashboard/line.html): stop it, slow it down or fix it, see what the lost time costs, or take the short tour. The figures are made up, and it does not change your own board. ([Guide](docs/line.md))
 
