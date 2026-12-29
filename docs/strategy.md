@@ -11,7 +11,7 @@ A strategy often stops at a slide, and a daily board often has no link to it. [`
 - The name of the business or site, if you want it on what you print and save.
 - The vision and the mission, in a sentence or two each.
 - Up to 8 objectives. Three to five is usually plenty, and the page says so above five. Each has one person who answers for it, an end date, and a result to count: the starting figure, the target and the latest figure.
-- Projects, up to 40 in all. Each has an owner, an end date, a status (including "At risk"), a next step, the objective it serves and the measure it should move. If the measure is not on the board, choose "Something not on the board" and name it.
+- Projects, up to 40 in all. Each has an owner, an end date, a status (including "At risk"), a next step, the objective it serves and the measure it should move. You can add what it costs and what it should save. If the measure is not on the board, choose "Something not on the board" and name it.
 
 Everything is saved in your browser, and "Back up everything" on the [production board](board.md) includes it.
 
@@ -25,6 +25,17 @@ The page draws a straight line from the starting figure on the start date to the
 
 Real progress is rarely a straight line, so ask why before you act.
 
+## Costs and savings
+
+Each project can have a cost, an expected saving a year and the saving a year confirmed so far. The page adds them up and works out the payback, which is the cost divided by the expected saving a year. Choose pounds, euros or dollars.
+
+- Stopped projects are left out.
+- An empty box means not known, which is not the same as 0.
+- The total payback is given only when every project with a saving also has a cost. Otherwise it would look better than it is.
+- A project with a cost and no saving is not marked as a problem. Some work, such as safety, is worth doing anyway.
+
+The figures are the ones you type. Two projects can claim the same saving, so agree them with whoever keeps the accounts.
+
 ## What it lists to sort out
 
 - A measure off target with no project working on it, or only projects that have not started. These come first, with the next one.
@@ -34,6 +45,7 @@ Real progress is rarely a straight line, so ask why before you act.
 - A project that serves no objective.
 - A project with no name, owner, measure or end date, or past its end date.
 - A project at risk with no next step.
+- A finished project whose expected saving nobody has confirmed.
 - One person who owns more than three open projects.
 - An objective not reviewed for more than 35 days.
 - An objective that was stopped while projects under it are still open.
@@ -64,7 +76,7 @@ Under each objective, choose keep going, change it or stop it, and say why. You 
 
 [![The strategic pyramid filled in with the example: vision, mission, objectives, projects, action and results](strategy-pyramid.png)](https://rmilburn1980.github.io/sqcdp-dashboard/strategy.html)
 
-Eight layouts are filled in from the plan and the board as you type: deployment framework, pyramid, alignment model, management cycle, objectives and projects, strategy and plan, three levels, and at a glance.
+Nine layouts are filled in from the plan and the board as you type: deployment framework, pyramid, alignment model, management cycle, objectives and projects, strategy and plan, three levels, costs and savings, and at a glance.
 
 - **Save as an image** gives a PNG for a slide, a noticeboard or a post.
 - **Print this picture** prints it on white, to save ink.
@@ -84,6 +96,6 @@ A long list is cut to the first few, with a count of the rest. Long names may be
 - Linking a project to a measure does not prove that it moves it. "Did it work?" on the board compares before and after.
 - It is not a shared company system. There are no logins and no record of who changed what, and two people cannot edit one plan at once. Agree who keeps the master file.
 - It holds one plan and reads one line's board at a time.
-- It does not add up costs, savings or people's hours.
+- It does not add up people's hours.
 
 The idea is standard strategy deployment, often called Hoshin Kanri. I left out the usual X-matrix because it is hard to read on a phone. The example is made up.

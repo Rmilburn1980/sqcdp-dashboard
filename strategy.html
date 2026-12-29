@@ -81,6 +81,9 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .chips [aria-pressed=true]{background:linear-gradient(90deg,#a78bfa,#22d3ee);border-color:transparent;color:#06061a}
 #pic svg{display:block;width:100%;height:auto;max-width:760px;margin:0 auto 14px;border-radius:12px;border:1px solid var(--line)}
+.sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 14px}
+.sums div{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.sums b{display:block;font-size:24px;line-height:1.3}
 .stripe{height:5px;background:linear-gradient(90deg,#00e68a 20%,#00d9c0 20% 40%,#ffb800 40% 60%,#b57af9 60% 80%,#ff3d9a 80%)}
 #sheet .stripe{height:6px;margin-bottom:.8em;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 #sheet svg{display:block;margin:0 auto;max-width:100%;max-height:250mm;width:auto;height:auto;print-color-adjust:exact;-webkit-print-color-adjust:exact}
@@ -143,9 +146,17 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
       <a class="tap" href="board.html">Open the production board</a>
     </section>
   </div>
+  <section class="card" id="money" aria-labelledby="h-money">
+    <h2 id="h-money">Costs and savings</h2>
+    <p id="moneySay"></p>
+    <div class="sums" id="sums"></div>
+    <ul class="meas" id="moneyList"></ul>
+    <label class="f" style="max-width:200px"><span>Currency</span><select id="cur"><option>£</option><option>€</option><option>$</option></select></label>
+    <p class="hint">Payback is the cost divided by the expected saving a year. Stopped projects are left out. Not every project should save money: guarding a press is worth doing anyway.</p>
+  </section>
   <section class="card" id="pics" aria-labelledby="h-pics">
     <h2 id="h-pics" tabindex="-1">Your plan as a picture</h2>
-    <p class="hint">Eight layouts, filled in from what you typed and your board. Save one as an image for a slide, a noticeboard or a post.</p>
+    <p class="hint">Nine layouts, filled in from what you typed and your board. Save one as an image for a slide, a noticeboard or a post.</p>
     <div class="chips" id="chips" role="group" aria-label="Layout"></div>
     <div id="pic"></div>
     <div class="row"><button class="b main" type="button" id="btnSave">Save as an image</button><button class="b" type="button" id="btnPrintPic">Print this picture</button> <span class="hint" id="picSay" role="status"></span></div>
@@ -156,6 +167,7 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
       <li>It checks that the links are there. It cannot tell you whether the strategy is a good one.</li>
       <li>The figures are the latest on your board and use the board's own limits. One bad day can put a measure off target, so look at the trend before you act.</li>
       <li>“On plan” compares an objective's latest figure with a straight line from its start to its target. Real progress is rarely a straight line, so ask why before you act.</li>
+      <li>Savings are what you type in. The page cannot check them, and two projects can claim the same saving, so agree the figures with whoever keeps the accounts.</li>
       <li>A project linked to a measure may not be what moves it. The board's “Did it work?” check compares before and after.</li>
     </ul>
     <p class="hint" id="saved">Saved in this browser only. Nothing is sent. To share the plan, save it as a file and send that. If two people change their own copies, nothing joins them up, so agree who keeps the master.</p>
@@ -187,23 +199,23 @@ function fmtDate(s) { var p = s.split("-"); return new Date(+p[0], p[1] - 1, +p[
 function clip(t, n) { t = String(t).trim().replace(/\s+/g, " "); return t.length > n ? t.slice(0, n - 1).trim() + "…" : t; }
 
 function blankObj() { return { id: newId(), text: "", owner: "", due: "", by: "", since: day(), added: day(), what: "", unit: "", from: "", goal: "", now: "", nowOn: "", reviews: [] }; }
-function blankProj(obj, m) { return { id: newId(), obj: obj || "", text: "", owner: "", due: "", m: m || "", other: "", status: "todo", next: "" }; }
-function empty() { return { v: 1, made: false, org: "", vision: "", mission: "", shared: null, objectives: [blankObj()], projects: [] }; }
+function blankProj(obj, m) { return { id: newId(), obj: obj || "", text: "", owner: "", due: "", m: m || "", other: "", status: "todo", next: "", cost: "", save: "", got: "" }; }
+function empty() { return { v: 1, made: false, org: "", cur: "£", vision: "", mission: "", shared: null, objectives: [blankObj()], projects: [] }; }
 /* Dates are counted from today, so the example does not go out of date. */
 function example() {
   function rev(ago, call, why, figs) { return { date: day(-ago), call: call, why: why, act: "", figs: figs }; }
-  return { v: 1, made: true, org: "", vision: "The supplier customers call first, because the order is right and on time.", mission: "We assemble safety-critical parts for people who cannot afford a failure.", shared: null,
+  return { v: 1, made: true, org: "", cur: "£", vision: "The supplier customers call first, because the order is right and on time.", mission: "We assemble safety-critical parts for people who cannot afford a failure.", shared: null,
     objectives: [
       { id: "ex-o1", text: "Deliver every order on time, without overtime", owner: "Site manager", due: day(700), by: "", since: day(-200), added: day(-200), what: "Overtime a month", unit: "hours", from: "420", goal: "0", now: "310", nowOn: day(-18), reviews: [rev(47, "change", "Overtime hid the problem. Moved the effort to changeovers.", "OEE 74.9% (target 85%)"), rev(18, "keep", "Changeovers are 9 minutes shorter on two of five products.", "OEE 77.1% (target 85%)")] },
       { id: "ex-o2", text: "Halve the cost of poor quality", owner: "Quality manager", due: day(365), by: "", since: day(-200), added: day(-200), what: "Cost of poor quality a month", unit: "£", from: "12000", goal: "6000", now: "10900", nowOn: day(-18), reviews: [rev(18, "keep", "Torque failures have stopped. Label faults are next.", "First pass yield 97.3% (target 98%)")] },
       { id: "ex-o3", text: "Nobody gets hurt", owner: "Site manager", due: day(365), by: "", since: day(-200), added: day(-200), what: "Accidents in the last 12 months", unit: "", from: "4", goal: "0", now: "2", nowOn: day(-18), reviews: [rev(18, "keep", "Guard design agreed. Waiting for a start date.", "Accidents this month 1 (target 0)")] },
       { id: "ex-o4", text: "Grow our own skilled people", owner: "HR manager", due: day(700), by: "", since: day(-20), added: day(-20), what: "People signed off on three or more jobs", unit: "", from: "6", goal: "18", now: "6", nowOn: day(-18), reviews: [] }],
     projects: [
-      { id: "ex-p1", obj: "ex-o1", text: "Cut changeover time on all five products", owner: "Maintenance lead", due: day(95), m: "oee", other: "", status: "doing", next: "Agree the new tool trolley layout with nights" },
-      { id: "ex-p2", obj: "ex-o1", text: "Weekly order review with the top three customers", owner: "Materials planner", due: day(60), m: "otd", other: "", status: "doing", next: "Set the January dates" },
-      { id: "ex-p3", obj: "ex-o2", text: "Track calibration of every torque driver", owner: "Quality engineer", due: day(40), m: "fpy", other: "", status: "doing", next: "Label the last six drivers" },
-      { id: "ex-p4", obj: "ex-o3", text: "Refit the guards on press 3", owner: "", due: day(75), m: "acc", other: "", status: "todo", next: "" },
-      { id: "ex-p5", obj: "", text: "New displays for the reception area", owner: "Office manager", due: day(30), m: "other", other: "Visitor feedback", status: "doing", next: "Choose the wall" }] };
+      { id: "ex-p1", obj: "ex-o1", text: "Cut changeover time on all five products", owner: "Maintenance lead", due: day(95), m: "oee", other: "", status: "doing", next: "Agree the new tool trolley layout with nights", cost: "8500", save: "31000", got: "12000" },
+      { id: "ex-p2", obj: "ex-o1", text: "Weekly order review with the top three customers", owner: "Materials planner", due: day(60), m: "otd", other: "", status: "doing", next: "Set the January dates", cost: "0", save: "14000", got: "" },
+      { id: "ex-p3", obj: "ex-o2", text: "Track calibration of every torque driver", owner: "Quality engineer", due: day(40), m: "fpy", other: "", status: "doing", next: "Label the last six drivers", cost: "2400", save: "18000", got: "6000" },
+      { id: "ex-p4", obj: "ex-o3", text: "Refit the guards on press 3", owner: "", due: day(75), m: "acc", other: "", status: "todo", next: "", cost: "6200", save: "", got: "" },
+      { id: "ex-p5", obj: "", text: "New displays for the reception area", owner: "Office manager", due: day(30), m: "other", other: "Visitor feedback", status: "doing", next: "Choose the wall", cost: "3000", save: "", got: "" }] };
 }
 /* What the board's own example shows, for this page's example only. A test keeps the two the same. */
 var EXAMPLE_FIGS = { acc: ["1", "0", "bad"], fpy: ["97.2%", "98%", "warn"], cost: ["+3.9%", "within 5%", "good"], otd: ["95%", "95%", "good"], thr: ["420", "400", "good"], oee: ["77.7%", "85%", "bad"], skills: ["7", "7", "good"] };
@@ -262,6 +274,29 @@ function result(o) {   // { l level, say, now, goal, due: what the plan expects 
 }
 function rText(o) { var R = result(o); return R ? (o.what.trim() || "Result") + ": " + R.now + ", target " + R.goal : ""; }
 
+/* ---------- costs and savings ----------
+   An empty box is not known, which is not the same as 0. */
+function sum(x) { x = num(x === undefined ? "" : x); return x === null || x < 0 ? null : x; }
+function cash(v) { return S.cur + Math.round(v).toLocaleString("en-GB"); }
+function payback(cost, save) {
+  if (cost === null || save === null) return ""; if (!cost) return "nothing to pay back"; if (!save) return "does not pay back";
+  var m = cost / save * 12; return m < 1 ? "pays back in under a month" : m < 23.5 ? "pays back in about " + (Math.round(m) === 1 ? "a month" : Math.round(m) + " months") : "pays back in about " + show(m / 12) + " years";
+}
+/* The total payback needs a cost for every project that claims a saving, or it would look better than it is. */
+function money() {
+  var P = S.projects.filter(function (p) { return p.status !== "stop"; }), M = { cost: 0, save: 0, got: 0, all: P.length, noCost: 0 };
+  M.list = P.filter(function (p) { return sum(p.cost) !== null || sum(p.save) !== null || sum(p.got) !== null; });
+  M.list.forEach(function (p) { M.cost += sum(p.cost) || 0; M.save += sum(p.save) || 0; M.got += sum(p.got) || 0; if (sum(p.save) && sum(p.cost) === null) M.noCost++; });
+  M.list.sort(function (a, b) { return (sum(b.save) || 0) - (sum(a.save) || 0); });
+  M.back = !M.save || M.noCost ? "" : payback(M.cost, M.save); return M;
+}
+function mLine(p) {
+  var c = sum(p.cost), s = sum(p.save), g = sum(p.got);
+  return [c === null ? (s || g ? "no cost yet" : "") : "costs " + cash(c), s === null ? (c !== null || g ? "no saving expected" : "") : "saves " + cash(s) + " a year if it works", g === null ? "" : cash(g) + " a year confirmed", payback(c, s)].filter(Boolean).join(", ");
+}
+function mTotal(M) { return "Cost " + cash(M.cost) + ". Expected saving " + cash(M.save) + " a year. Confirmed so far " + cash(M.got) + " a year." + (M.back ? " Together it " + M.back + "." : "") + mMiss(M); }
+function mMiss(M) { return (M.noCost ? " No payback is given, because " + (M.noCost === 1 ? "1 project has" : M.noCost + " projects have") + " a saving but no cost." : "") + (M.list.length < M.all ? " " + (M.all - M.list.length) + " of " + M.all + " projects " + (M.all - M.list.length === 1 ? "has" : "have") + " no figures yet." : ""); }
+
 /* ---------- finding the missing links ---------- */
 function lastCall(o) { return o.reviews.length ? o.reviews[o.reviews.length - 1] : null; }
 function stopped(o) { var r = lastCall(o); return !!r && r.call === "stop"; }
@@ -294,6 +329,7 @@ function findGaps() {
     if (age(r ? r.date : o.added) > REVIEW_DAYS) add(oName(o) + (r ? " was last reviewed on " + fmtDate(r.date) + "." : " has never been reviewed."), "rev-" + o.id);
   });
   S.projects.forEach(function (p) {
+    if (p.status === "done" && sum(p.save) && sum(p.got) === null) add(pName(p) + " has finished, but nobody has confirmed its saving.", "got-" + p.id);
     if (!live(p)) return;
     var need = [["a name", !p.text.trim(), "name-"], ["an owner", !p.owner.trim(), "owner-"], ["a measure", !mName(p), p.m === "other" ? "other-" : "m-"], ["an end date", !p.due, "due-"]].filter(function (x) { return x[1]; });
     if (!p.obj) add(pName(p) + " serves no objective.", "obj-" + p.id);
@@ -323,6 +359,7 @@ function pick(id, label, opts, value, then) {
   return el("label", { class: "f" }, [el("span", { text: label }), x]);
 }
 function redraw(focus) { save(); drawInputs(); draw(); if (focus) go(focus); }
+var CASH = { type: "number", min: 0, step: "any", inputmode: "decimal" };
 function drawProj(p) {
   var rm = el("button", { class: "b", type: "button", text: "Remove this project" });
   rm.addEventListener("click", function () {
@@ -340,6 +377,7 @@ function drawProj(p) {
       pick("status-" + p.id, "Status", STATUS, p.status, function (v) { p.status = v; changed(); }),
       other,
       box("next-" + p.id, "Next step", p, "next", { maxlength: 120 }),
+      box("cost-" + p.id, "Cost to do it", p, "cost", CASH), box("save-" + p.id, "Expected saving a year", p, "save", CASH), box("got-" + p.id, "Saving a year confirmed so far", p, "got", CASH),
       pick("obj-" + p.id, "Objective it serves", [["", "None"]].concat(S.objectives.map(function (o) { return [o.id, oName(o), o.id]; })), p.obj, function (v) { p.obj = v; redraw("obj-" + p.id); })]),
     rm]);
   d.open = !!OPEN[p.id]; d.addEventListener("toggle", function () { OPEN[p.id] = d.open; });
@@ -396,7 +434,7 @@ function send(o, text, owner) {
   } catch (e) { return false; }
 }
 function drawInputs() {
-  $("#org").value = S.org; $("#vision").value = S.vision; $("#mission").value = S.mission;
+  $("#org").value = S.org; $("#cur").value = S.cur; $("#vision").value = S.vision; $("#mission").value = S.mission;
   var B = $("#objectives"), L = $("#looseList"); B.textContent = ""; L.textContent = "";
   S.objectives.forEach(function (o, i) {
     var rm = el("button", { class: "b", type: "button", text: "Remove", "aria-label": "Remove objective " + (i + 1) }), P = under(o);
@@ -454,6 +492,10 @@ function draw() {
     M.appendChild(el("li", {}, [el("div", { class: "head" }, [el("b", { text: m[1] }), el("span", { class: f ? f[2] : "none", text: WORD[f ? f[2] : "none"] })]),
       f ? el("span", { text: f[0] + ", target " + f[1] }) : null, el("span", { class: "hint", text: P.length ? "Projects: " + P.map(function (p) { return clip(p.text || "no name", 60) + (p.status === "todo" ? " (not started)" : ""); }).join("; ") : "No open project" })]));
   });
+  var K = money(), T = $("#sums"), Q = $("#moneyList"); T.textContent = Q.textContent = ""; $("#money").hidden = !S.projects.length;
+  $("#moneySay").textContent = !K.list.length ? "No figures yet. Open a project and enter what it costs and what it should save in a year." : (K.back ? "Together it " + K.back + "." : "") + mMiss(K);
+  if (K.list.length) [["Cost to do it all", K.cost], ["Expected saving a year", K.save], ["Confirmed so far, a year", K.got]].forEach(function (x) { T.appendChild(el("div", {}, [el("span", { class: "hint", text: x[0] }), el("b", { text: cash(x[1]) })])); });
+  K.list.forEach(function (p) { var t = mLine(p); Q.appendChild(el("li", {}, [el("b", { text: p.text.trim() || "Project with no name" }), el("span", { class: "hint", text: t.charAt(0).toUpperCase() + t.slice(1) + "." })])); });
   clearTimeout(LATER); LATER = setTimeout(drawPic, 200);   // the picture waits for a pause in the typing
   var old = NOW && NOW.to ? age(NOW.to) : 0;
   $("#btnLive").hidden = S.made || !NOW || NOW !== S.shared;
@@ -461,7 +503,7 @@ function draw() {
 }
 
 /* ---------- pictures ----------
-   Eight layouts of the same plan, drawn as SVG so they stay sharp, print, and can be saved as a PNG. Each is 1080 wide and as tall as it needs.
+   Nine layouts of the same plan, drawn as SVG so they stay sharp, print, and can be saved as a PNG. Each is 1080 wide and as tall as it needs.
    A block is { h, at(x, y) }: its height is known before it is drawn, so panels are sized to fit their words. */
 var W = 1080, DARK = { bg: "#070a1a", panel: "#12143a", deep: "#0b0e2b", line: "#343a7a", ink: "#f2f1ff", ink2: "#bcbbdc", a: "#a78bfa", b: "#22d3ee", c: "#ffb800", good: "#34d399", warn: "#fbbf24", bad: "#ff8a7a", on: "#06061a", grad: "url(#inkD)", glow: 1 },
   LIGHT = { bg: "#ffffff", panel: "#f3f3fc", deep: "#ffffff", line: "#b9bbdf", ink: "#12143a", ink2: "#45466b", a: "#6d3fd9", b: "#0b7285", c: "#8f5a00", good: "#0a7a50", warn: "#8a5a00", bad: "#b3261e", on: "#ffffff", grad: "url(#inkL)", glow: 0 };
@@ -628,6 +670,21 @@ var PICS = [
     });
     return bar(y + 118 + hb + ht + 118 + 26, "In short", D.gapLine);
   }],
+  ["money", "Costs and savings", "Costs and savings", "What the projects cost, and what they give back", function (D, y) {
+    var M = money(), most = 8, L = M.list.slice(0, M.list.length > most ? most - 1 : most), top = Math.max.apply(null, L.map(function (p) { return Math.max(sum(p.save) || 0, sum(p.got) || 0); }).concat([1]));
+    [["Cost", M.cost, "to do it all", C.c], ["Expected", M.save, "saved a year", C.a], ["Confirmed", M.got, "saved a year so far", C.b]].forEach(function (k, i) {
+      var x = 40 + i * 339, t = M.list.length ? cash(k[1]) : "–", z = 54; while (wide(t, z, true) > 290) z -= 2; panel(x, y, 322, 178, k[3]); words(k[0], 322, { s: 28, b: true, a: "middle", f: k[3] }).at(x, y + 16); words(t, 322, { s: z, b: true, a: "middle" }).at(x, y + 88 - z * 0.6); words(k[2], 322, { s: 26, a: "middle", f: C.ink2 }).at(x, y + 128);
+    }); y += 200;
+    if (!L.length) { panel(40, y, 1000, 110); words("No costs or savings entered yet", 1000, { s: 30, a: "middle", f: C.ink2 }).at(40, y + 36); y += 124; }
+    L.forEach(function (p) {
+      var c = sum(p.cost), s = sum(p.save), g = sum(p.got), a = words(p.text.trim() || "Project with no name", 380, { s: 28, b: true, n: 3 }), n = words([p.status === "done" ? "Finished" : "", c === null ? "No cost yet" : "Costs " + cash(c), payback(c, s)].filter(Boolean).join(", "), 380, { s: 24, f: C.ink2, n: 3 }), q = stack([a, n], 4), h = Math.max(q.h, 100) + 36;
+      panel(40, y, 1000, h); q.at(66, y + (h - q.h) / 2);
+      [[s, "expected", C.a], [g, "confirmed", C.b]].forEach(function (b, i) { var yy = y + h / 2 - 46 + i * 50, w = b[0] ? Math.max(6, b[0] / top * 260) : 0; if (w) put("rect", { x: 480, y: yy, width: w, height: 40, rx: 8, fill: b[2] }); words(b[0] === null ? (!i ? "No saving expected" : s ? "None confirmed yet" : " ") : cash(b[0]) + " " + b[1], 1020 - 494 - w, { s: 25, n: 1, f: b[0] === null ? C.ink2 : null }).at(480 + (w ? w + 14 : 0), yy + 5); });
+      y += h + 12;
+    });
+    if (M.list.length > L.length) { words("+ " + (M.list.length - L.length) + " more", 1000, { s: 28, a: "middle", f: C.ink2 }).at(40, y); y += 46; }
+    return bar(y + 14, "In short", !M.list.length ? "Enter what each project costs and what it should save in a year." : ((M.back ? "Together it " + M.back + "." : "") + mMiss(M)).trim() || (M.save ? "" : "No savings are expected yet."));
+  }],
   ["hub", "At a glance", "Strategic management", "The whole plan at a glance", function (D, y) {
     var both = !!S.vision.trim() + !!S.mission.trim(), K = [["flag", D.res.length ? D.good + " of " + D.on.length : String(D.objs.length), D.res.length ? "objectives on plan" : "objectives set", C.a, 200, 190], ["eye", both + " of 2", "vision and mission written", C.c, 540, 160], ["gear", String(D.open.length), "open projects", C.b, 880, 190], ["bars", D.all.length ? D.n.good + " of " + D.all.length : "–", "measures on target", C.good, 200, 690], ["loop", D.last ? fmtDate(D.last).replace(/ \d{4}$/, "") : "None", "last review", C.a, 540, 720], ["link", String(D.gaps.length), "to sort out", D.gaps.length ? C.bad : C.good, 880, 690]];
     K.forEach(function (k) { put("path", { d: "M540 " + (y + 440) + "L" + k[4] + " " + (y + k[5]), stroke: C.line, "stroke-width": 12 }); });
@@ -690,8 +747,12 @@ function sheet() {
   function rows(P) {
     return P.map(function (p) {
       var f = NOW && NOW.F[p.m];
-      return el("tr", {}, [el("td", {}, [p.text.trim() || "Project with no name", p.next.trim() && live(p) ? el("span", { style: "display:block;font-size:.9em", text: "Next: " + p.next.trim() }) : null]), td(p.owner.trim() || "No owner", p.owner.trim() || !live(p) ? "" : "bad"), td(p.due ? fmtDate(p.due) : "No end date"), td(STATUS.filter(function (x) { return x[0] === p.status; })[0][1]), td(f ? mText(p.m) + ": " + WORD[f[2]].toLowerCase() : mName(p) || "No measure", f ? f[2] : "")]);
+      return el("tr", {}, [el("td", {}, [p.text.trim() || "Project with no name", brief(p) ? el("span", { style: "display:block;font-size:.85em", text: brief(p) }) : null]), td(p.owner.trim() || "No owner", p.owner.trim() || !live(p) ? "" : "bad"), td(p.due ? fmtDate(p.due) : "No end date"), td(STATUS.filter(function (x) { return x[0] === p.status; })[0][1]), td(f ? mText(p.m) + ": " + WORD[f[2]].toLowerCase() : mName(p) || "No measure", f ? f[2] : "")]);
     });
+  }
+  function brief(p) {   // one short line, so a long plan still fits the sheet
+    var c = sum(p.cost), v = sum(p.save); if (!live(p) && p.status !== "done") return "";
+    return [p.next.trim() && live(p) ? "Next: " + p.next.trim() : "", c === null ? "" : "costs " + cash(c), v === null ? "" : "saves " + cash(v) + " a year"].filter(Boolean).join("; ").replace(/^[cs]/, function (x) { return x.toUpperCase(); });
   }
   function cols(w) { return el("colgroup", {}, w.map(function (x) { return el("col", { style: "width:" + x + "%" }); })); }
   add(el("div", { class: "stripe" })); add(el("p", { class: "t", text: "Strategy to shop floor" }));
@@ -709,6 +770,7 @@ function sheet() {
   var loose = S.projects.filter(function (p) { return !p.obj; }); if (loose.length) group("Projects that serve no objective", "", loose);
   if (some) add(T);
   if (started()) { add(el("h2", { text: G.length ? "To sort out: " + G.length : "To sort out: nothing found" })); if (G.length) add(el("ul", {}, G.map(function (g) { return el("li", { class: g.bad ? "bad" : null, text: g.text }); }))); }
+  var K = money(); if (K.list.length) { add(el("h2", { text: "Costs and savings" })); add(el("p", { text: mTotal(K) })); }
   var has = MEAS.filter(function (m) { return NOW && NOW.F[m[0]]; });
   if (has.length) { add(el("h2", { text: "Measures on the board" })); add(el("table", {}, [cols([40, 35, 25]), el("tbody", {}, has.map(function (m) { var f = NOW.F[m[0]]; return el("tr", {}, [td(m[1]), td(f[0] + ", target " + f[1]), td(WORD[f[2]], f[2])]); }))])); }
   var pt = 10.5, room = 250 / 25.4 * 96; X.className = "fit";
@@ -728,6 +790,7 @@ $("#btnPics").addEventListener("click", function () { drawPic(); $("#h-pics").fo
 $("#btnSave").addEventListener("click", savePic);
 PICS.forEach(function (p) { var b = el("button", { class: "b", type: "button", "data-pic": p[0], text: p[1] }); b.addEventListener("click", function () { PIC = p[0]; $("#picSay").textContent = ""; drawPic(); }); $("#chips").appendChild(b); });
 ["org", "vision", "mission"].forEach(function (k) { var x = byId(k); x.addEventListener("input", function () { S[k] = x.value; if (k !== "org") grow(x); changed(); }); });
+$("#cur").addEventListener("change", function () { S.cur = this.value; changed(); });
 $("#btnObj").addEventListener("click", function () { var o = blankObj(); S.objectives.push(o); redraw("text-" + o.id); });
 /* The example as it came, whatever day it was opened: nothing of the person's own is in it, so it can go without asking. */
 function untouched() { var bare = function (x) { return JSON.stringify(x).replace(/\d{4}-\d\d-\d\d/g, ""); }; return S.made && bare(S) === bare(example()); }
@@ -735,7 +798,7 @@ function swap(to, ask) { if (started() && !untouched() && !confirm(ask)) return;
 $("#btnEmpty").addEventListener("click", function () { swap(empty(), S.made ? "Clear the example, and the changes you made to it?" : "Clear everything on this page? Your reviews go too."); });
 $("#btnExample").addEventListener("click", function () { swap(example(), "Replace everything on this page with the example? Your reviews go too."); });
 $("#btnCopy").addEventListener("click", function () {
-  function P(p) { return "  - " + (p.text.trim() || "Project with no name") + " (" + [STATUS.filter(function (x) { return x[0] === p.status; })[0][1].toLowerCase(), p.owner.trim() || "no owner", p.due ? "by " + fmtDate(p.due) : "no end date", mText(p.m) || mName(p) || "no measure"].join(", ") + ")" + (p.next.trim() && live(p) ? " Next: " + p.next.trim() : ""); }
+  function P(p) { return "  - " + (p.text.trim() || "Project with no name") + " (" + [STATUS.filter(function (x) { return x[0] === p.status; })[0][1].toLowerCase(), p.owner.trim() || "no owner", p.due ? "by " + fmtDate(p.due) : "no end date", mText(p.m) || mName(p) || "no measure"].join(", ") + ")" + (p.next.trim() && live(p) ? " Next: " + p.next.trim() + (/[.!?]$/.test(p.next.trim()) ? "" : ".") : "") + (p.status !== "stop" && mLine(p) ? " Money: " + mLine(p) + "." : ""); }
   var t = ["Strategy to shop floor" + (S.made ? " (made-up example)" : S.org.trim() ? ": " + S.org.trim() : "")], loose = S.projects.filter(function (p) { return !p.obj; }), G = findGaps();
   if (S.vision.trim()) t.push("Vision: " + S.vision.trim()); if (S.mission.trim()) t.push("Mission: " + S.mission.trim());
   S.objectives.forEach(function (o, i) {
@@ -744,6 +807,7 @@ $("#btnCopy").addEventListener("click", function () {
     if (r) t.push("  Review " + fmtDate(r.date) + ": " + CALLS[r.call].toLowerCase() + ". " + r.why + (r.act ? (/[.!?]$/.test(r.why) ? "" : ".") + " Action: " + r.act : ""));
   });
   if (loose.length) { t.push("", "Projects that serve no objective"); loose.forEach(function (p) { t.push(P(p)); }); }
+  var K = money(); if (K.list.length) t.push("", "Costs and savings", "  " + mTotal(K));
   if (G.length) { t.push("", "To sort out"); G.forEach(function (g) { t.push("  - " + g.text); }); }
   var say = function (x) { $("#copySay").textContent = x; };
   try { navigator.clipboard.writeText(t.join("\n")).then(function () { say("Copied"); }, function () { say("This browser blocked copying."); }); } catch (e) { say("This browser blocked copying."); }
@@ -780,14 +844,14 @@ function clean(d) {
   if (!d || typeof d !== "object" || !Array.isArray(d.objectives) || !Array.isArray(d.projects)) return null;
   var used = {}, str = function (x) { return typeof x === "string" ? x : typeof x === "number" && isFinite(x) ? String(x) : ""; };
   var date = function (x) { return /^\d{4}-\d\d-\d\d$/.test(x) && !isNaN(Date.parse(x)) ? x : ""; }, id = function (x) { x = str(x); if (!/^[\w-]{1,40}$/.test(x) || used["$" + x]) x = newId(); used["$" + x] = 1; return x; };
-  var figure = function (x) { x = str(x); return num(x) === null ? "" : x; }, yearEnd = function (x) { var m = /^(?:by )?(?:the )?(?:end of )?(20\d\d)$/i.exec(x.trim()); return m ? m[1] + "-12-31" : ""; };   // an early version took any words for the date
-  var obj = function (x) { return x && typeof x === "object"; }, o = { v: 1, made: d.made === true, org: str(d.org).slice(0, 60), vision: str(d.vision), mission: str(d.mission), shared: snap(d.shared) };
+  var figure = function (x) { x = str(x); return num(x) === null ? "" : x; }, cash = function (x) { x = figure(x); return x !== "" && +x < 0 ? "" : x; }, yearEnd = function (x) { var m = /^(?:by )?(?:the )?(?:end of )?(20\d\d)$/i.exec(x.trim()); return m ? m[1] + "-12-31" : ""; };   // an early version took any words for the date
+  var obj = function (x) { return x && typeof x === "object"; }, o = { v: 1, made: d.made === true, org: str(d.org).slice(0, 60), cur: ["£", "€", "$"].indexOf(d.cur) >= 0 ? d.cur : "£", vision: str(d.vision), mission: str(d.mission), shared: snap(d.shared) };
   o.objectives = d.objectives.filter(obj).slice(0, MAX_OBJ).map(function (x) {
     return { id: id(x.id), text: str(x.text), owner: str(x.owner), due: date(x.due) || yearEnd(str(x.by)), by: str(x.by), since: date(x.since) || day(), added: date(x.added) || date(x.since) || day(), what: str(x.what), unit: str(x.unit), from: figure(x.from), goal: figure(x.goal), now: figure(x.now), nowOn: date(x.nowOn), reviews: (Array.isArray(x.reviews) ? x.reviews : []).filter(function (r) { return obj(r) && date(r.date) && Object.keys(CALLS).indexOf(r.call) >= 0; }).slice(-36).map(function (r) { return { date: r.date, call: r.call, why: str(r.why), act: str(r.act), figs: str(r.figs) }; }) };
   });
   var ids = o.objectives.map(function (x) { return x.id; });
   o.projects = d.projects.filter(obj).slice(0, MAX_PROJ).map(function (x) {
-    return { id: id(x.id), obj: ids.indexOf(x.obj) >= 0 ? x.obj : "", text: str(x.text), owner: str(x.owner), due: date(x.due), m: x.m === "other" || MEAS.some(function (m) { return m[0] === x.m; }) ? x.m : "", other: str(x.other), status: STATUS.some(function (s) { return s[0] === x.status; }) ? x.status : "todo", next: str(x.next) };
+    return { id: id(x.id), obj: ids.indexOf(x.obj) >= 0 ? x.obj : "", text: str(x.text), owner: str(x.owner), due: date(x.due), m: x.m === "other" || MEAS.some(function (m) { return m[0] === x.m; }) ? x.m : "", other: str(x.other), status: STATUS.some(function (s) { return s[0] === x.status; }) ? x.status : "todo", next: str(x.next), cost: cash(x.cost), save: cash(x.save), got: cash(x.got) };
   });
   return o;
 }
