@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shift handover</title>
+<meta name="description" content="Tap what happened on your shift. The next shift scans a code and reads the same handover in their own language, then reads it back. No account and no server.">
+<link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
+<meta property="og:title" content="Shift handover across languages">
+<meta property="og:description" content="Tap what happened on your shift. The next shift scans a code and reads it in their own language. No account and no server.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rmilburn1980.github.io/sqcdp-dashboard/handover.html">
+<meta property="og:image" content="https://rmilburn1980.github.io/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-700-normal.woff2') format('woff2')}
+:root{color-scheme:dark;--bg:#070a1a;--panel:#12143a;--deep:#090b24;--line:#343a7a;--ink:#f2f1ff;--ink2:#bcbbdc;--acc:#22d3ee;--good:#34d399;--warn:#fbbf24;--bad:#ff8a7a;--focus:#ffd27a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Special Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+a{color:var(--acc)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.hubtop{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;background:#0b0e24;border-bottom:1px solid var(--line)}
+.hubtop a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #454b92;border-radius:8px;text-decoration:none;font-weight:700;font-size:14px}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:12px 0 6px}
+h2{font-size:21px;line-height:1.25;margin:0 0 8px}
+h1:focus,h2:focus{outline:none}
+p{margin:0 0 12px}
+.hint{color:var(--ink2);font-size:15px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.b,select,input{min-height:48px;padding:10px 14px;border-radius:10px;border:1px solid #5d64ad;background:var(--deep)}
+.b{font-weight:700}
+.b:hover{border-color:var(--acc)}
+.b[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#04201c}
+.b.main{background:var(--acc);border-color:var(--acc);color:#04201c}
+.b.wide{width:100%}
+#langs{margin:12px 0 0}
+fieldset{border:0;margin:0 0 18px;padding:0}
+legend{font-weight:700;padding:0;margin-bottom:8px}
+.danger .b[aria-pressed=true]:not([data-id="50"]){background:var(--bad);border-color:var(--bad);color:#2a0905}
+label span{display:block;font-weight:700;margin-bottom:4px}
+.draft{border:2px solid var(--warn);border-radius:10px;padding:10px 14px;margin:14px 0;font-weight:700}
+.err{color:var(--bad);font-weight:700}
+.item{border-inline-start:8px solid var(--line)}
+.item.s1{border-color:var(--good)}.item.s2{border-color:var(--warn)}.item.s3,.item.s4,.item.risk{border-color:var(--bad)}
+.item dl{margin:0 0 12px}.item dt{color:var(--ink2);font-size:15px;margin-top:8px}.item dd{margin:0;font-weight:700;font-size:19px}
+.item .bad{color:var(--bad)}
+.en{display:block;color:var(--ink2);font-weight:400;font-size:14px}
+#qr{background:#fff;border-radius:12px;padding:12px;max-width:420px;margin:0 auto 14px}
+#qr svg{display:block;width:100%;height:auto}
+.code{font-size:44px;font-weight:700;letter-spacing:.12em;margin:4px 0;font-variant-numeric:tabular-nums}
+.ok{color:var(--good);font-weight:700}
+summary{cursor:pointer;min-height:48px;padding:12px 0;font-weight:700;color:var(--acc)}
+.scroll{overflow:auto}
+table{border-collapse:collapse;font-size:15px}th,td{text-align:left;vertical-align:top;padding:6px 14px 6px 0;border-bottom:1px solid var(--line)}
+@media print{:root{color-scheme:light;--bg:#fff;--panel:#fff;--deep:#fff;--ink:#000;--ink2:#333;--line:#999;--bad:#a11}.hubtop,.b,#langs{display:none}}
+</style>
+</head>
+<body>
+<nav class="hubtop" aria-label="Portfolio" lang="en-GB"><a href="board.html">Production board</a><a href="tool-guide.html">Which tool should I use?</a><a href="https://rmilburn1980.github.io/">Back to portfolio hub</a></nav>
+<main class="wrap">
+  <div class="row" id="langs" role="group" aria-label="Language"></div>
+  <div class="draft" id="draftNote" hidden></div>
+  <h1 id="title" tabindex="-1"></h1>
+  <p class="hint" id="lede"></p>
+  <div id="view"></div>
+  <p class="err" id="say" role="status"></p>
+  <p class="hint" id="offline" hidden></p>
+  <details id="sheet" lang="en-GB"><summary>Every phrase in every language</summary>
+    <p class="hint">For a native speaker to check. Print it and mark any phrase that could be misunderstood. Only English has been checked so far.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Every phrase"><table id="phrases"></table></div></details>
+</main>
+<script>
+(function () {
+"use strict";
+/* ---------- languages ----------
+   Change a language to true here only when a native speaker who knows the shop floor has checked every phrase in it. */
+var LANGS = ["en", "pl", "ro", "es"], NAMES = { en: "English", pl: "Polski", ro: "Română", es: "Español" }, CHECKED = { en: true, pl: false, ro: false, es: false };
+
+/* ---------- the phrases ----------
+   A code carries only these numbers, never words. Never reuse or change the meaning of a number: codes and saved copies of this
+   page may still use it. Add new phrases with new numbers. */
+var P = {
+  1: ["Machine", "Maszyna", "Mașina", "Máquina"], 2: ["Line", "Linia", "Linia", "Línea"], 3: ["Workstation", "Stanowisko", "Postul de lucru", "Puesto de trabajo"], 4: ["Area", "Obszar", "Zona", "Zona"], 5: ["Conveyor", "Przenośnik", "Banda transportoare", "Cinta transportadora"], 6: ["Forklift", "Wózek widłowy", "Stivuitorul", "Carretilla elevadora"],
+  11: ["Running", "Pracuje", "Funcționează", "En marcha"], 12: ["Running, but with a problem", "Pracuje, ale jest problem", "Funcționează, dar cu o problemă", "En marcha, pero con un problema"], 13: ["Stopped", "Zatrzymane", "Oprit", "Parado"], 14: ["Locked off: do not start", "Zablokowane: nie uruchamiać", "Blocat: nu porniți", "Bloqueado: no poner en marcha"],
+  20: ["Breakdown", "Awaria", "Defecțiune", "Avería"], 21: ["It keeps jamming", "Ciągle się zacina", "Se blochează des", "Se atasca a menudo"], 22: ["Oil leak", "Wyciek oleju", "Scurgere de ulei", "Fuga de aceite"], 23: ["Water leak", "Wyciek wody", "Scurgere de apă", "Fuga de agua"], 24: ["Unusual noise", "Nietypowy hałas", "Zgomot neobișnuit", "Ruido extraño"], 25: ["Too hot", "Zbyt gorące", "Prea fierbinte", "Demasiado caliente"], 26: ["Sensor fault", "Usterka czujnika", "Senzor defect", "Fallo de un sensor"], 27: ["Tool worn or broken", "Narzędzie zużyte lub złamane", "Sculă uzată sau ruptă", "Herramienta gastada o rota"], 28: ["Changeover not finished", "Przezbrojenie nie jest skończone", "Schimbarea de serie nu este terminată", "Cambio de formato sin terminar"], 29: ["Maintenance not finished", "Prace serwisowe nie są skończone", "Mentenanța nu este terminată", "Mantenimiento sin terminar"],
+  30: ["Bad parts", "Wadliwe części", "Piese defecte", "Piezas defectuosas"], 31: ["Parts on hold: do not use them", "Części wstrzymane: nie używać", "Piese blocate: nu le folosiți", "Piezas retenidas: no usarlas"], 32: ["Wrong label", "Zła etykieta", "Etichetă greșită", "Etiqueta equivocada"], 33: ["Material running out", "Kończy się materiał", "Materialul este pe terminate", "Se está acabando el material"], 34: ["Wrong material", "Zły materiał", "Material greșit", "Material equivocado"], 35: ["Someone was hurt", "Ktoś został ranny", "Cineva a fost rănit", "Alguien resultó herido"], 36: ["Near miss: someone could have been hurt", "Zdarzenie potencjalnie wypadkowe: ktoś mógł zostać ranny", "Aproape accident: cineva putea fi rănit", "Casi accidente: alguien pudo resultar herido"], 39: ["Not on this list: I must tell you in person", "Nie ma tego na liście: muszę powiedzieć osobiście", "Nu este pe listă: trebuie să vă spun personal", "No está en la lista: debo decírselo en persona"],
+  50: ["Nothing unsafe that I know of", "Nie wiem o żadnym zagrożeniu", "Nu știu de niciun pericol", "No conozco ningún peligro"], 51: ["Guard is off or open", "Osłona zdjęta lub otwarta", "Protecția este scoasă sau deschisă", "El resguardo está quitado o abierto"], 52: ["A safety device is not working or is switched off", "Urządzenie zabezpieczające nie działa lub jest wyłączone", "Un dispozitiv de siguranță nu funcționează sau este oprit", "Un dispositivo de seguridad no funciona o está desconectado"], 53: ["Emergency stop does not work", "Wyłącznik awaryjny nie działa", "Oprirea de urgență nu funcționează", "La parada de emergencia no funciona"], 54: ["Hot surface", "Gorąca powierzchnia", "Suprafață fierbinte", "Superficie caliente"], 55: ["Slippery floor", "Śliska podłoga", "Podea alunecoasă", "Suelo resbaladizo"], 56: ["Electrical danger", "Zagrożenie elektryczne", "Pericol electric", "Peligro eléctrico"], 57: ["Chemical spill", "Wyciek chemikaliów", "Scurgere de substanțe chimice", "Derrame químico"], 58: ["It could move or release pressure without warning", "Może się nagle poruszyć lub uwolnić ciśnienie", "Se poate mișca sau poate elibera presiune fără avertisment", "Puede moverse o soltar presión sin aviso"], 59: ["Load is not secure", "Ładunek nie jest zabezpieczony", "Încărcătura nu este asigurată", "La carga no está asegurada"], 60: ["Exit or walkway is blocked", "Wyjście lub przejście jest zablokowane", "Ieșirea sau calea de trecere este blocată", "La salida o el paso está bloqueado"], 61: ["Another danger: I must tell you in person", "Inne zagrożenie: muszę powiedzieć osobiście", "Alt pericol: trebuie să vă spun personal", "Otro peligro: debo decírselo en persona"],
+  70: ["Nothing tried yet", "Jeszcze nic nie próbowano", "Nu s-a încercat nimic încă", "Aún no se ha intentado nada"], 71: ["Restarted it", "Uruchomiono ponownie", "A fost repornit", "Se reinició"], 72: ["Cleaned it", "Wyczyszczono", "A fost curățat", "Se limpió"], 73: ["Adjusted it", "Wyregulowano", "A fost reglat", "Se ajustó"], 74: ["Replaced a part", "Wymieniono część", "A fost înlocuită o piesă", "Se cambió una pieza"], 75: ["Called maintenance", "Wezwano serwis", "A fost chemată mentenanța", "Se llamó a mantenimiento"], 76: ["Told the supervisor", "Powiadomiono przełożonego", "A fost anunțat șeful", "Se avisó al supervisor"],
+  80: ["Do not start it", "Nie uruchamiać", "Nu porniți", "No ponerlo en marcha"], 81: ["Wait for maintenance", "Czekać na serwis", "Așteptați mentenanța", "Esperar a mantenimiento"], 82: ["Check it every hour", "Sprawdzać co godzinę", "Verificați în fiecare oră", "Revisarlo cada hora"], 83: ["Check every part", "Sprawdzać każdą część", "Verificați fiecare piesă", "Revisar todas las piezas"], 84: ["Keep the bad parts separate", "Odkładać wadliwe części osobno", "Țineți separat piesele defecte", "Separar las piezas defectuosas"], 85: ["Finish the changeover", "Dokończyć przezbrojenie", "Terminați schimbarea de serie", "Terminar el cambio de formato"], 86: ["Get more material", "Pobrać więcej materiału", "Aduceți mai mult material", "Traer más material"], 87: ["Clean it up", "Posprzątać", "Curățați", "Limpiarlo"], 88: ["Talk to the supervisor first", "Najpierw porozmawiać z przełożonym", "Vorbiți mai întâi cu șeful", "Hablar primero con el supervisor"], 89: ["Carry on as normal", "Pracować normalnie", "Continuați normal", "Seguir como siempre"]
+};
+function range(a, b) { return Object.keys(P).map(Number).filter(function (n) { return n >= a && n <= b; }); }
+// The parts of one item, in the order the code carries them: key, phrases, whether several can be chosen, words for its question.
+var PARTS = [["state", range(11, 14), false, "qState"], ["prob", range(20, 39), true, "qProb"], ["risk", range(50, 61), true, "qRisk"], ["tried", range(70, 76), true, "qTried"], ["next", range(80, 89), true, "qNext"]];
+var PLACES = range(1, 6), MAX = 8, OLD_HOURS = 16;
+
+/* ---------- the words on the page ---------- */
+var T = {
+  title: ["Shift handover", "Przekazanie zmiany", "Predarea schimbului", "Relevo de turno"], lede: ["Tap what happened. The next shift scans a code and reads it in their own language.", "Zaznacz, co się wydarzyło. Następna zmiana skanuje kod i czyta to w swoim języku.", "Atingeți ce s-a întâmplat. Schimbul următor scanează un cod și citește în limba sa.", "Toque lo que ha pasado. El siguiente turno escanea un código y lo lee en su idioma."],
+  draft: ["Draft translation. No native speaker has checked it yet. Do not rely on it for safety.", "Robocze tłumaczenie. Nie sprawdziła go jeszcze osoba, dla której polski jest językiem ojczystym. Nie polegaj na nim w sprawach bezpieczeństwa.", "Traducere provizorie. Nu a fost verificată încă de un vorbitor nativ. Nu vă bazați pe ea pentru siguranță.", "Traducción provisional. Aún no la ha revisado un hablante nativo. No se fíe de ella para la seguridad."],
+  add: ["Add something", "Dodaj wpis", "Adăugați ceva", "Añadir algo"], none: ["Nothing to report", "Nic do zgłoszenia", "Nimic de raportat", "Nada que comunicar"], where: ["Where?", "Gdzie?", "Unde?", "¿Dónde?"], number: ["Number or letters", "Numer lub litery", "Număr sau litere", "Número o letras"],
+  qState: ["How is it now?", "Jaki jest stan teraz?", "Cum este acum?", "¿Cómo está ahora?"], qProb: ["What is the problem?", "Jaki jest problem?", "Care este problema?", "¿Cuál es el problema?"], qRisk: ["What is still unsafe?", "Co nadal jest niebezpieczne?", "Ce este încă periculos?", "¿Qué sigue siendo peligroso?"], qTried: ["What was done?", "Co zrobiono?", "Ce s-a făcut?", "¿Qué se hizo?"], qNext: ["What must the next shift do?", "Co ma zrobić następna zmiana?", "Ce trebuie să facă schimbul următor?", "¿Qué debe hacer el siguiente turno?"],
+  save: ["Save", "Zapisz", "Salvați", "Guardar"], cancel: ["Cancel", "Anuluj", "Anulați", "Cancelar"], edit: ["Change", "Zmień", "Modificați", "Cambiar"], remove: ["Remove", "Usuń", "Ștergeți", "Quitar"],
+  eAll: ["Answer every question first.", "Najpierw odpowiedz na wszystkie pytania.", "Răspundeți mai întâi la toate întrebările.", "Responda primero a todas las preguntas."], eClash: ["These answers do not agree: it cannot run, or carry on as normal, if it must not be started or is locked off.", "Te odpowiedzi są sprzeczne: nie może pracować, jeśli nie wolno tego uruchamiać lub jest zablokowane.", "Răspunsurile se contrazic: nu poate funcționa dacă nu trebuie pornit sau este blocat.", "Las respuestas se contradicen: no puede funcionar si no se debe poner en marcha o está bloqueado."],
+  show: ["Show the code", "Pokaż kod", "Arătați codul", "Mostrar el código"], scan: ["The next shift scans this with their phone camera.", "Następna zmiana skanuje to aparatem w telefonie.", "Schimbul următor scanează cu camera telefonului.", "El siguiente turno lo escanea con la cámara del teléfono."], link: ["Copy as a link", "Kopiuj jako link", "Copiați ca link", "Copiar como enlace"], copied: ["Copied", "Skopiowano", "Copiat", "Copiado"], back: ["Back", "Wstecz", "Înapoi", "Atrás"],
+  ask: ["Now talk it through. Then type the 4 numbers on their phone:", "Teraz omówcie to razem. Potem wpisz 4 cyfry z ich telefonu:", "Acum discutați împreună. Apoi introduceți cele 4 cifre de pe telefonul lor:", "Ahora háblenlo juntos. Después escriba los 4 números de su teléfono:"], match: ["Matches: they have read every item.", "Zgadza się: przeczytano każdy wpis.", "Corespunde: au citit fiecare punct.", "Coincide: han leído todos los puntos."], nomatch: ["Does not match. They may have read a different handover. Scan again.", "Nie zgadza się. Mogli przeczytać inne przekazanie. Zeskanuj ponownie.", "Nu corespunde. Poate au citit altă predare. Scanați din nou.", "No coincide. Quizá leyeron otro relevo. Escanee otra vez."],
+  rTitle: ["Handover for you", "Przekazanie dla Ciebie", "Predare pentru dumneavoastră", "Relevo para usted"], rLede: ["Read each item with the person leaving. Tap one answer on each.", "Przeczytaj każdy wpis razem z osobą, która kończy zmianę. Przy każdym wybierz jedną odpowiedź.", "Citiți fiecare punct cu persoana care pleacă. Alegeți un răspuns la fiecare.", "Lea cada punto con la persona que se va. Toque una respuesta en cada uno."], made: ["Made", "Utworzono", "Creată", "Creado"], got: ["I understand", "Rozumiem", "Am înțeles", "Lo entiendo"], quest: ["I have a question", "Mam pytanie", "Am o întrebare", "Tengo una pregunta"], talk: ["Ask now, before they leave.", "Zapytaj teraz, zanim ta osoba wyjdzie.", "Întrebați acum, înainte să plece.", "Pregunte ahora, antes de que se vaya."], yours: ["Show these 4 numbers to the person leaving:", "Pokaż te 4 cyfry osobie, która kończy zmianę:", "Arătați aceste 4 cifre persoanei care pleacă:", "Enseñe estos 4 números a la persona que se va:"],
+  old: ["This handover is old. Ask for a new one.", "To przekazanie jest stare. Poproś o nowe.", "Această predare este veche. Cereți una nouă.", "Este relevo es antiguo. Pida uno nuevo."], broken: ["This code is damaged or not complete. Do not use it. Ask for a new one.", "Ten kod jest uszkodzony lub niepełny. Nie używaj go. Poproś o nowy.", "Acest cod este deteriorat sau incomplet. Nu îl folosiți. Cereți unul nou.", "Este código está dañado o incompleto. No lo use. Pida uno nuevo."], newer: ["This phone has an old phrase list and cannot show everything. Do not use it. Ask in person.", "Ten telefon ma starą listę zwrotów i nie pokaże wszystkiego. Nie używaj go. Zapytaj osobiście.", "Acest telefon are o listă veche de fraze și nu poate arăta tot. Nu îl folosiți. Întrebați personal.", "Este teléfono tiene una lista de frases antigua y no puede mostrarlo todo. No lo use. Pregunte en persona."],
+  carry: ["Start my handover with these", "Zacznij moje przekazanie od tych wpisów", "Începeți predarea mea cu acestea", "Empezar mi relevo con estos puntos"], full: ["No room: a handover holds 8 items.", "Brak miejsca: przekazanie mieści 8 wpisów.", "Nu mai este loc: o predare are cel mult 8 puncte.", "No hay sitio: un relevo admite 8 puntos."], board: ["Send to the production board", "Wyślij na tablicę produkcyjną", "Trimiteți la panoul de producție", "Enviar al tablero de producción"], sent: ["Sent. Open the production board in this browser to add them.", "Wysłano. Otwórz tablicę produkcyjną w tej przeglądarce, aby je dodać.", "Trimis. Deschideți panoul de producție în acest browser pentru a le adăuga.", "Enviado. Abra el tablero de producción en este navegador para añadirlos."], noStore: ["This browser blocked storage, so it could not be saved.", "Przeglądarka zablokowała zapis, więc nie zapisano.", "Browserul a blocat stocarea, deci nu s-a salvat.", "El navegador bloqueó el almacenamiento y no se pudo guardar."], mine: ["Write a handover", "Napisz przekazanie", "Scrieți o predare", "Escribir un relevo"], clear: ["Start again", "Zacznij od nowa", "Începeți din nou", "Empezar de nuevo"], sure: ["Tap again to remove every item", "Dotknij ponownie, aby usunąć wszystkie wpisy", "Atingeți din nou pentru a șterge tot", "Toque otra vez para quitar todo"], offline: ["Saved on this phone: it opens with no signal.", "Zapisano w telefonie: działa bez zasięgu.", "Salvat pe telefon: se deschide fără semnal.", "Guardado en el teléfono: se abre sin cobertura."], qrFail: ["The code could not be made. Hand over in person.", "Nie udało się utworzyć kodu. Przekaż zmianę osobiście.", "Codul nu a putut fi creat. Predați personal.", "No se pudo crear el código. Haga el relevo en persona."]
+};
+
+var LANG = 0, LANG_KEY = "sqcdp_handover_lang", DRAFT_KEY = "sqcdp_handover_draft_v1", HANDOFF = "sqcdp_handoff_v1", LIVE = "https://rmilburn1980.github.io/sqcdp-dashboard/handover.html";
+var items = [], view = "list", editing = null, form = null, sentCode = "", got = null, answers = [];
+function $(s) { return document.querySelector(s); }
+function t(k) { return T[k][LANG]; }
+function el(tag, attrs, kids) {
+  var n = document.createElement(tag);
+  for (var k in attrs || {}) { if (k === "text") n.textContent = attrs[k]; else if (k === "onclick") n.addEventListener("click", attrs[k]); else n.setAttribute(k, attrs[k]); }
+  (kids || []).forEach(function (c) { if (c) n.appendChild(c); }); return n;
+}
+function btn(text, fn, cls) { return el("button", { class: "b" + (cls ? " " + cls : ""), type: "button", text: text, onclick: fn }); }
+function say(s) { $("#say").textContent = s || ""; }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function store(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+
+/* ---------- the code ----------
+   1~minutes~item~item~check, in base 36. An item is place.number.state.problems.risks.done.next, with several joined by "-".
+   Only the characters below are allowed, so nothing read from a code can be anything but a number in the list. */
+function b36(n) { return n.toString(36); }
+function check(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return (h ^ (h >>> 13)) >>> 0; }
+function encode(list, mins) {
+  var body = ["1", b36(mins)].concat(list.map(function (x) { return [b36(x.place), x.label].concat(PARTS.map(function (p) { return [].concat(x[p[0]]).map(b36).join("-"); })).join("."); })).join("~");
+  return body + "~" + b36(check(body));
+}
+function decode(s) { // { mins, items, unknown }, or null if damaged
+  if (typeof s !== "string" || s.length > 1500 || !/^[0-9a-zA-Z.~-]+$/.test(s)) return null;
+  var i = s.lastIndexOf("~"), body = s.slice(0, i), f = body.split("~");
+  if (i < 0 || b36(check(body)) !== s.slice(i + 1)) return null;
+  if (f[0] !== "1") return { mins: 0, items: [], unknown: true };
+  var unknown = false, bad = f.length < 2 || f.length > MAX + 2 || !/^[0-9a-z]{1,7}$/.test(f[1]);
+  function ids(txt, allowed) { return txt.split("-").map(function (x) { var n = /^[0-9a-z]{1,3}$/.test(x) ? parseInt(x, 36) : NaN; if (!(n > 0)) bad = true; else if (allowed.indexOf(n) < 0) unknown = true; return n; }); }
+  var list = f.slice(2).map(function (r) {
+    var c = r.split("."); if (c.length !== 7 || !/^[A-Z0-9]{0,6}$/.test(c[1])) { bad = true; return null; }
+    var x = { place: ids(c[0], PLACES)[0], label: c[1] };
+    PARTS.forEach(function (p, k) { var v = ids(c[k + 2], p[1]); if (!p[2] && v.length !== 1) bad = true; x[p[0]] = p[2] ? v : v[0]; });
+    if (!bad && !unknown && clash(x)) bad = true;
+    return x;
+  });
+  return bad ? null : { mins: parseInt(f[1], 36), items: list, unknown: unknown };
+}
+function receipt(code) { return String(check("read:" + code) % 10000).padStart(4, "0"); }
+function clash(x) {
+  var stop = x.state === 14 || x.next.indexOf(80) >= 0, go = x.next.indexOf(89) >= 0;
+  return (stop && (go || x.state === 11 || x.state === 12)) || (x.risk.indexOf(50) >= 0 && x.risk.length > 1) || (x.tried.indexOf(70) >= 0 && x.tried.length > 1);
+}
+function unsafe(x) { return x.risk.some(function (n) { return n !== 50; }) || x.state === 14 || x.next.indexOf(80) >= 0; }
+// A saved item goes through the same check as a scanned one, so a damaged draft cannot be handed over.
+function valid(x) { try { var d = decode(encode([x], 1)); return !!d && !d.unknown && d.items.length === 1; } catch (e) { return false; } }
+
+/* ---------- drawing ---------- */
+function phrase(n) { return el("dd", { text: P[n][LANG] }, [LANG ? el("span", { class: "en", lang: "en", text: P[n][0] }) : null]); }
+function place(x, l) { return P[x.place][l] + (x.label ? " " + x.label : ""); }
+function drawItem(x, foot) {
+  var dl = el("dl");
+  ["state", "risk", "prob", "tried", "next"].forEach(function (k) {
+    dl.appendChild(el("dt", { text: t("q" + k[0].toUpperCase() + k.slice(1)) }));
+    [].concat(x[k]).forEach(function (n) { var d = phrase(n); if ((k === "risk" && n !== 50) || n === 14 || n === 80) d.className = "bad"; dl.appendChild(d); });
+  });
+  return el("section", { class: "card item s" + (x.state - 10) + (unsafe(x) ? " risk" : "") }, [el("h2", { text: place(x, LANG) }, [LANG ? el("span", { class: "en", lang: "en", text: place(x, 0) }) : null]), dl].concat(foot || []));
+}
+function saveDraft() { return store(DRAFT_KEY, JSON.stringify(items)); }
+function go(v) { view = v; say(""); draw(); $("#title").focus(); window.scrollTo(0, 0); }
+
+function drawList(box) {
+  items.forEach(function (x, i) {
+    box.appendChild(drawItem(x, [el("div", { class: "row" }, [btn(t("edit"), function () { openForm(i); }), btn(t("remove"), function () { items.splice(i, 1); saveDraft(); go("list"); })])]));
+  });
+  if (items.length < MAX) box.appendChild(btn("+ " + t("add"), function () { openForm(-1); }, items.length ? "wide" : "main wide"));
+  var gap = el("div", { style: "height:10px" }); box.appendChild(gap);
+  box.appendChild(btn(t(items.length ? "show" : "none"), showCode, items.length ? "main wide" : "wide"));
+  if (items.length) {
+    var armed = false, c = btn(t("clear"), function () { if (!armed) { armed = true; c.textContent = t("sure"); return; } items = []; saveDraft(); go("list"); });
+    c.style.marginTop = "28px"; box.appendChild(c);
+  }
+}
+function openForm(i) {
+  editing = i; form = i < 0 ? { place: 0, label: "", state: 0, prob: [], risk: [], tried: [], next: [] } : JSON.parse(JSON.stringify(items[i])); go("form");
+}
+function chips(key, ids, many, legend) {
+  var f = el("fieldset", { "data-part": key, class: key === "risk" ? "danger" : "" }, [el("legend", { text: t(legend) })]), row = el("div", { class: "row" }), all = [];
+  function sync() { all.forEach(function (b) { b[1].setAttribute("aria-pressed", String([].concat(form[key]).indexOf(b[0]) >= 0)); }); }
+  ids.forEach(function (n) {
+    var b = btn(P[n][LANG], function () {
+      if (!many) form[key] = n;
+      else {
+        var at = form[key].indexOf(n), alone = n === 50 || n === 70;   // "nothing" cannot sit beside anything else
+        if (at >= 0) form[key].splice(at, 1); else form[key] = (alone ? [] : form[key].filter(function (x) { return x !== 50 && x !== 70; })).concat(n).sort(function (a, c) { return a - c; });
+      }
+      say(""); sync();
+    });
+    b.setAttribute("data-id", n); all.push([n, b]); row.appendChild(b);
+  });
+  sync(); f.appendChild(row); return f;
+}
+function drawForm(box) {
+  var c = el("div", { class: "card" }), num = el("input", { id: "num", maxlength: "6", autocomplete: "off", autocapitalize: "characters", spellcheck: "false" });
+  num.value = form.label; num.addEventListener("input", function () { var v = num.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (v !== num.value) num.value = v; form.label = v; });
+  c.appendChild(chips("place", PLACES, false, "where"));
+  c.appendChild(el("label", { style: "display:block;margin:0 0 18px" }, [el("span", { text: t("number") }), num]));
+  PARTS.forEach(function (p) { c.appendChild(chips(p[0], p[1], p[2], p[3])); });
+  c.appendChild(el("div", { class: "row" }, [btn(t("save"), function () {
+    var miss = [["place"]].concat(PARTS).filter(function (p) { var v = form[p[0]]; return Array.isArray(v) ? !v.length : !v; })[0];
+    if (miss) { say(t("eAll")); $('[data-part="' + miss[0] + '"]').scrollIntoView({ block: "center" }); $('[data-part="' + miss[0] + '"] button').focus({ preventScroll: true }); return; }
+    if (clash(form)) return say(t("eClash"));
+    if (editing < 0) items.push(form); else items[editing] = form;
+    var ok = saveDraft(); go("list"); if (!ok) say(t("noStore"));
+  }, "main"), btn(t("cancel"), function () { go("list"); })]));
+  c.appendChild($("#say")); box.appendChild(c);
+}
+function loadQr() {
+  if (window.qrcode) return Promise.resolve();
+  return new Promise(function (ok, no) { var s = el("script", { src: "vendor/qrcode.js" }); s.onload = function () { window.qrcode ? ok() : no(); }; s.onerror = no; document.head.appendChild(s); });
+}
+function showCode() { sentCode = encode(items, Math.floor(Date.now() / 60000)); go("code"); }
+function drawCode(box) {
+  var code = sentCode, url = (/^https?:$/.test(location.protocol) ? location.origin + location.pathname : LIVE) + "#h=" + code, qr = el("div", { id: "qr", role: "img", "aria-label": t("scan") }), c = el("div", { class: "card" });
+  box.appendChild(qr);
+  loadQr().then(function () {
+    var q = window.qrcode(0, "M"); q.addData(url); q.make();
+    var n = q.getModuleCount(), d = ""; for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) d += "M" + x + " " + y + "h1v1h-1z";
+    var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
+    svg.setAttribute("viewBox", "-4 -4 " + (n + 8) + " " + (n + 8)); svg.setAttribute("shape-rendering", "crispEdges"); p.setAttribute("d", d); p.setAttribute("fill", "#000"); svg.appendChild(p); qr.replaceChildren(svg);
+  }).catch(function () { qr.hidden = true; say(t("qrFail")); });
+  c.appendChild(el("p", { text: t("scan") }));
+  c.appendChild(btn(t("link"), function () { var b = this; if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { b.textContent = t("copied"); }, function () { prompt("", url); }); else prompt("", url); }));
+  var i = el("input", { id: "receipt", inputmode: "numeric", maxlength: "4", autocomplete: "off", style: "width:120px;font-size:24px;letter-spacing:.1em" }), r = el("p", { role: "status", id: "matched" });
+  i.addEventListener("input", function () { var full = /^\d{4}$/.test(i.value), ok = i.value === receipt(code); r.className = ok ? "ok" : "err"; r.textContent = !full ? "" : t(ok ? "match" : "nomatch"); });
+  c.appendChild(el("label", { style: "display:block;margin:18px 0 8px" }, [el("span", { text: t("ask") }), i])); c.appendChild(r);
+  box.appendChild(c); box.appendChild(btn(t("back"), function () { go("list"); }));
+}
+function toBoard() {
+  try {
+    var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); if (!Array.isArray(q)) q = [];
+    var ref = "handover-" + receipt(got.code) + "-" + got.d.mins;
+    q = q.filter(function (x) { return !x || String(x.id).indexOf(ref) !== 0; });   // sending twice replaces the first
+    got.d.items.forEach(function (x, i) {
+      q.push({ id: ref + "-" + i, to: "board", from: "handover", source: "Shift handover", sent: new Date().toISOString().slice(0, 10), row: { ref: ref + "-" + i, pillar: x.prob.some(function (n) { return n === 35 || n === 36; }) || unsafe(x) ? "S" : x.prob.some(function (n) { return n >= 30 && n <= 32; }) ? "Q" : "D",
+        text: place(x, 0) + ": " + x.prob.concat(x.risk.filter(function (n) { return n !== 50; })).map(function (n) { return P[n][0]; }).join("; ") + ". Next: " + x.next.map(function (n) { return P[n][0]; }).join("; ") } });
+    });
+    localStorage.setItem(HANDOFF, JSON.stringify(q)); say(t("sent"));
+  } catch (e) { say(t("noStore")); }
+}
+function drawGot(box) {
+  function leave() { history.replaceState(null, "", location.pathname + location.search); got = null; go("list"); }
+  if (!got.d || got.d.unknown) { box.appendChild(el("p", { class: "draft err", text: t(got.d ? "newer" : "broken") })); box.appendChild(btn(t("mine"), leave)); return; }
+  var d = got.d, when = new Date(d.mins * 60000), age = (Date.now() - when) / 36e5, loc = ["en-GB", "pl", "ro", "es"][LANG];
+  if (age > OLD_HOURS || age < -1) box.appendChild(el("p", { class: "draft err", id: "old", text: t("old") }));
+  box.appendChild(el("p", { text: t("made") + ": " + when.toLocaleString(loc, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hour12: false }) }));
+  var end = el("div", { class: "card", id: "end", role: "status" });
+  function finish() {
+    var all = d.items.length ? d.items.every(function (x, i) { return answers[i] === 1; }) : answers[0] === 1;
+    end.hidden = !all; end.replaceChildren.apply(end, all ? [el("p", { text: t("yours") }), el("p", { class: "code", text: receipt(got.code) })] : []);
+  }
+  function pair(i) {
+    var talk = el("p", { class: "err", role: "status", style: "margin:10px 0 0" }), a = btn(t("got"), function () { set(1); }), b = btn(t("quest"), function () { set(2); });
+    function set(v) { if (v) answers[i] = v; a.setAttribute("aria-pressed", String(answers[i] === 1)); b.setAttribute("aria-pressed", String(answers[i] === 2)); talk.textContent = answers[i] === 2 ? t("talk") : ""; finish(); }
+    set(); return [el("div", { class: "row" }, [a, b]), talk];
+  }
+  if (!d.items.length) box.appendChild(el("section", { class: "card item s1" }, [el("h2", { text: t("none") }, [LANG ? el("span", { class: "en", lang: "en", text: T.none[0] }) : null])].concat(pair(0))));
+  d.items.map(function (x, i) { return i; }).sort(function (a, b) { return unsafe(d.items[b]) - unsafe(d.items[a]) || a - b; }).forEach(function (i) { box.appendChild(drawItem(d.items[i], pair(i))); });
+  finish(); box.appendChild(end);
+  box.appendChild(el("div", { class: "row" }, [
+    d.items.length ? btn(t("carry"), function () {
+      var add = d.items.filter(function (x) { return !items.some(function (y) { return JSON.stringify(y) === JSON.stringify(x); }); });
+      if (items.length + add.length > MAX) return say(t("full"));
+      items = items.concat(JSON.parse(JSON.stringify(add))); var ok = saveDraft(); leave(); if (!ok) say(t("noStore"));
+    }) : btn(t("mine"), leave),
+    d.items.length ? btn(t("board"), toBoard) : null]));
+}
+function draw() {
+  var box = $("#view"), s = $("#say"); document.querySelector("main").insertBefore(s, $("#offline")); box.textContent = "";
+  document.documentElement.lang = LANG ? LANGS[LANG] : "en-GB";
+  document.title = $("#title").textContent = t(got ? "rTitle" : "title"); $("#lede").textContent = got ? (got.d && !got.d.unknown ? t("rLede") : "") : view === "list" ? t("lede") : "";
+  $("#draftNote").hidden = CHECKED[LANGS[LANG]]; $("#draftNote").textContent = t("draft"); $("#offline").textContent = t("offline");
+  $("#langs").replaceChildren.apply($("#langs"), LANGS.map(function (l, i) { var b = btn(NAMES[l], function () { LANG = i; store(LANG_KEY, l); say(""); draw(); $("#langs").children[i].focus(); }); b.lang = l; b.setAttribute("aria-pressed", String(i === LANG)); return b; }));
+  if (got) drawGot(box); else if (view === "form") drawForm(box); else if (view === "code") drawCode(box); else drawList(box);
+}
+function readHash() {
+  var m = /^#h=(.*)$/.exec(location.hash), code = m && m[1]; try { if (code) code = decodeURIComponent(code); } catch (e) {}
+  got = m ? { code: code, d: decode(code) } : null; answers = []; if (!got) view = "list"; say(""); draw(); window.scrollTo(0, 0);
+}
+
+/* ---------- start ---------- */
+var first = [load(LANG_KEY)].concat(navigator.languages || []).map(function (l) { return LANGS.indexOf(String(l || "").slice(0, 2).toLowerCase()); }).filter(function (i) { return i >= 0; })[0];
+LANG = first || 0;
+try { var saved = JSON.parse(load(DRAFT_KEY) || "[]"); if (Array.isArray(saved)) items = saved.filter(valid).slice(0, MAX); } catch (e) {}
+$("#phrases").appendChild(el("thead", {}, [el("tr", {}, LANGS.map(function (l) { return el("th", { text: NAMES[l], scope: "col" }); }))]));
+$("#phrases").appendChild(el("tbody", {}, Object.keys(P).map(function (k) { return P[k]; }).concat(Object.keys(T).map(function (k) { return T[k]; })).map(function (r) { return el("tr", {}, r.map(function (x, i) { return el("td", { text: x, lang: LANGS[i] }); })); })));
+window.addEventListener("hashchange", readHash);
+readHash();
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("handover-sw.js", { scope: "handover.html" }).then(function (r) {
+  function ready() { $("#offline").hidden = false; }
+  if (r.active) return ready(); var w = r.installing || r.waiting; if (w) w.addEventListener("statechange", function () { if (w.state === "activated") ready(); });
+}).catch(function () {});
+window.handover = { encode: encode, decode: decode, receipt: receipt, P: P, T: T };
+})();
+</script>
+</body>
+</html>

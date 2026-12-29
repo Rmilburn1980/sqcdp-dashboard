@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watermelon check</title>
+<meta name="description" content="Green outside, red inside? Paste the daily figures behind a green measure and check for rounding, copying, nudging over the target and missing days. In ten languages, with nothing sent or saved.">
+<link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
+<meta property="og:title" content="Watermelon check: can you trust a green measure?">
+<meta property="og:description" content="Paste the daily figures behind a green measure and check for rounding, copying, nudging over the target and missing days. In ten languages.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rmilburn1980.github.io/sqcdp-dashboard/watermelon.html">
+<meta property="og:image" content="https://rmilburn1980.github.io/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:600;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-700-normal.woff2') format('woff2')}
+:root{color-scheme:dark;--bg:#070a1a;--panel:#12143a;--deep:#090b24;--line:#343a7a;--ink:#f2f1ff;--ink2:#bcbbdc;--acc:#22d3ee;--good:#34d399;--bad:#ff8a7a;--focus:#ffd27a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Special Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+a{color:var(--acc)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.hubtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 20px;background:#0b0e24;border-bottom:1px solid var(--line)}
+.hubtop a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #454b92;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px}
+.hubtop label{margin-inline-start:auto}
+.wrap{max-width:1240px;margin:0 auto;padding:16px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:8px 0}
+h2{font-size:18px;margin:0 0 8px}
+h3{font-size:16px;margin:0}
+p{margin:0 0 10px}
+.lede,.hint{color:var(--ink2);max-width:75ch}
+.hint{font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 16px}
+.cols{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.b,select,input,textarea{min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid #5d64ad;background:var(--deep)}
+.b{font-weight:600}
+.b:hover{border-color:var(--acc)}
+.f{display:block;margin:0 0 12px}
+.f span{display:block;font-weight:600;margin-bottom:4px}
+.f input,.f select,textarea{width:100%}
+textarea{height:300px;resize:vertical;font-variant-numeric:tabular-nums;display:block}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:end}
+.top{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:center}
+.top svg{width:100%;height:auto;display:block}
+.verdict{font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.2;margin:0 0 10px}
+.facts{display:flex;flex-wrap:wrap;gap:4px 24px;margin:0 0 12px}
+.facts div{display:flex;gap:6px}
+.facts dt{color:var(--ink2)}.facts dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.checks{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
+.checks li{background:var(--panel);border:1px solid var(--line);border-inline-start:6px solid var(--line);border-radius:10px;padding:12px 16px}
+.checks .flag{border-inline-start-color:var(--bad)}.checks .clear{border-inline-start-color:var(--good)}
+.checks .head{display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:space-between}
+.checks p{margin:4px 0 0}
+.st{font-weight:700;color:var(--ink2)}.flag .st{color:var(--bad)}.clear .st{color:var(--good)}
+.checks .facts{margin:4px 0 0;font-size:14px}
+.ask{font-weight:600}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.charts .card{margin:0 0 16px}
+.charts svg{width:100%;height:auto;display:block}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--ink2);margin:8px 0 0}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;background:var(--good)}
+.key .m i{background:var(--bad);border-radius:50%}
+.fair{margin:0 0 10px;padding-inline-start:20px;max-width:75ch}
+.tap{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:900px){.cols,.charts{grid-template-columns:minmax(0,1fr)}textarea{height:200px}}
+@media(max-width:560px){.wrap{padding:12px}.top{grid-template-columns:minmax(0,1fr)}.top svg{max-width:180px;margin:0 auto}.hubtop label{margin-inline-start:0}}
+@media print{:root{color-scheme:light;--bg:#fff;--panel:#fff;--deep:#fff;--ink:#000;--ink2:#333;--line:#999;--good:#0a7a50;--bad:#b3261e}.hubtop,#input,.b{display:none}.cols{display:block}}
+</style>
+</head>
+<body>
+<nav class="hubtop" aria-label="Portfolio" lang="en-GB" dir="ltr"><a href="board.html">Production board</a><a href="tool-guide.html">Which tool should I use?</a><a href="https://rmilburn1980.github.io/">Back to portfolio hub</a><label class="row"><span data-t="langL"></span> <select id="lang"></select></label></nav>
+<main class="wrap">
+  <h1 data-t="title">Watermelon check</h1>
+  <p class="lede" data-t="lede"></p>
+  <div class="cols">
+    <section class="card" id="input">
+      <div class="row" style="margin-bottom:12px"><button class="b" type="button" id="exW" data-t="exW"></button><button class="b" type="button" id="exH" data-t="exH"></button></div>
+      <label class="f" id="boardRow" hidden><span data-t="board"></span><select id="fromBoard"></select></label>
+      <label class="f"><span data-t="paste"></span><textarea id="data" dir="ltr" spellcheck="false" aria-describedby="help"></textarea></label>
+      <p class="hint" id="help" data-t="help"></p>
+      <div class="pair">
+        <label class="f"><span data-t="target"></span><input id="target" dir="ltr" inputmode="decimal" autocomplete="off"></label>
+        <label class="f"><span data-t="better"></span><select id="better"><option value="h" data-t="higher"></option><option value="l" data-t="lower"></option></select></label>
+      </div>
+      <label class="f"><span data-t="mark"></span><select id="mark"><option value="" data-t="auto"></option><option value=".">1234.5</option><option value=",">1234,5</option></select></label>
+      <button class="b" type="button" id="clear" data-t="clear"></button>
+      <p class="hint" style="margin:12px 0 0" data-t="priv"></p>
+    </section>
+    <div>
+      <section class="card" aria-labelledby="h-result">
+        <h2 id="h-result" data-t="result"></h2>
+        <div class="top">
+          <div id="melon" dir="ltr"></div>
+          <div>
+            <p class="verdict" id="verdict" role="status"></p>
+            <dl class="facts" id="facts"></dl>
+            <p class="hint" id="made" data-t="made"></p>
+            <button class="b" type="button" id="copyBtn" data-t="cp"></button>
+          </div>
+        </div>
+      </section>
+      <ul class="checks" id="checks"></ul>
+      <div class="charts" id="charts">
+        <section class="card"><h2 data-t="c1"></h2><div id="hist" dir="ltr"></div><p class="key"><span><i></i><span data-t="met"></span></span><span class="m"><i></i><span data-t="miss"></span></span></p></section>
+        <section class="card"><h2 data-t="c2"></h2><div id="run" dir="ltr"></div><p class="key"><span><i></i><span data-t="met"></span></span><span class="m"><i></i><span data-t="miss"></span></span></p></section>
+      </div>
+      <section class="card">
+        <h2 data-t="fairH"></h2>
+        <ul class="fair"><li data-t="fair1"></li><li data-t="fair2"></li><li data-t="fair3"></li></ul>
+        <p class="hint" id="trans" data-t="trans"></p>
+        <a class="tap" href="https://github.com/rmilburn1980/sqcdp-dashboard/blob/main/docs/watermelon.md" data-t="about"></a>
+      </section>
+    </div>
+  </div>
+</main>
+<script>
+"use strict";
+/* ---------- words ----------
+   One list per language, in the same order as KEYS. English is the original; a new language needs only one more list. */
+var KEYS = ["title", "lede", "paste", "help", "target", "better", "higher", "lower", "mark", "auto", "exW", "exH", "board", "clear", "made", "priv",
+  "read", "need", "onT", "v0", "v1", "v2", "sFlag", "sClear", "sUnsure", "unsure", "found", "exp", "askL", "elseL",
+  "hug", "hugW", "hugA", "hugE", "round", "roundW", "roundA", "roundE", "copy", "copyW", "copyA", "copyE", "green", "greenW", "greenA", "greenE", "blank", "blankW", "blankA", "blankE",
+  "c1", "c2", "met", "miss", "fairH", "fair1", "fair2", "fair3", "cp", "cpd", "trans", "about", "result", "langL"];
+var WORDS = {
+en: ["Watermelon check", "Green outside, red inside? Paste the daily figures behind a green measure. Five checks look for signs that the numbers were rounded, copied, nudged over the target or left out.", "Daily figures, oldest first", "One day on each line, at least 20. Leave a line empty for a day with no figure. You can paste a column from a spreadsheet.", "Target", "Better is", "Higher", "Lower", "Decimal mark", "Automatic", "Example: watermelon", "Example: honest", "From my board", "Clear", "These example figures are made up.", "Your figures stay on this device. Nothing is sent or saved.",
+ "Figures read", "Enter a target and at least 20 figures to see the result.", "On target", "Nothing odd in these figures", "Something here is worth asking about", "Green outside, maybe red inside", "Worth asking", "Nothing odd", "Cannot tell", "There are too few suitable figures, or they are percentages of small counts.", "Found", "Expected by chance", "Ask the team", "It can be honest if",
+ "Just over the target", "Many results only just meet the target and few only just miss it.", "What happens on a day that is about to miss by a little?", "work is planned to stop once the target is reached.", "Rounded figures", "Too many figures end in 0 or 5.", "Is this figure measured or estimated, and when is it written down?", "the gauge or the pack size only gives steps of 5 or 10.", "Copied days", "The same figure appears on days in a row too often.", "Who fills this in when the day is busy?", "the process really was that steady, or one reading covers several days.", "Always green", "The target is met on 95% of days or more.", "What would this target need to be to show us a problem?", "the target is a legal or safety limit that must always be met.", "Missing days", "More than 1 day in 10 has no figure.", "What was happening on the days with no figure?", "the line was not planned to run. Remove those days and check again.",
+ "Distance from the target", "Day by day", "Met the target", "Missed the target", "Use it fairly", "A warning sign is a question, not proof that anyone changed a figure.", "A clean result does not prove the figures are right.", "Ask what makes bad news hard to report. Do not use this to blame a person.", "Copy the result", "Copied", "", "How the checks work", "Result", "Language"],
+es: ["Prueba de la sandía", "¿Verde por fuera y rojo por dentro? Pegue los datos diarios de un indicador en verde. Cinco pruebas buscan señales de que los números se redondearon, se copiaron, se ajustaron para llegar al objetivo o se omitieron.", "Datos diarios, del más antiguo al más reciente", "Un día por línea, 20 como mínimo. Deje la línea vacía si un día no tiene dato. Puede pegar una columna de una hoja de cálculo.", "Objetivo", "Es mejor", "Más alto", "Más bajo", "Separador decimal", "Automático", "Ejemplo: sandía", "Ejemplo: datos honestos", "De mi tablero", "Borrar", "Los datos de este ejemplo son inventados.", "Sus datos se quedan en este dispositivo. No se envía ni se guarda nada.",
+ "Datos leídos", "Introduzca un objetivo y al menos 20 datos para ver el resultado.", "Cumplen el objetivo", "Nada extraño en estos datos", "Hay algo por lo que conviene preguntar", "Verde por fuera, quizá rojo por dentro", "Conviene preguntar", "Nada extraño", "No se puede saber", "Hay muy pocos datos adecuados, o son porcentajes de cantidades pequeñas.", "Encontrado", "Esperado por azar", "Pregunte al equipo", "Puede ser honesto si",
+ "Justo por encima del objetivo", "Muchos resultados cumplen el objetivo por muy poco y pocos lo incumplen por muy poco.", "¿Qué pasa un día en que faltará muy poco para llegar?", "el trabajo se detiene, según lo previsto, al llegar al objetivo.", "Datos redondeados", "Demasiados datos terminan en 0 o en 5.", "¿Este dato se mide o se estima, y cuándo se anota?", "el instrumento o el tamaño del envase solo permite pasos de 5 o de 10.", "Días copiados", "El mismo dato se repite en días seguidos con demasiada frecuencia.", "¿Quién rellena esto cuando hay mucho trabajo?", "el proceso fue realmente así de estable, o una lectura cubre varios días.", "Siempre en verde", "El objetivo se cumple el 95 % de los días o más.", "¿Qué objetivo haría falta para que nos mostrara un problema?", "el objetivo es un límite legal o de seguridad que siempre debe cumplirse.", "Días sin dato", "Más de 1 día de cada 10 no tiene dato.", "¿Qué ocurría los días sin dato?", "no estaba previsto que la línea funcionara. Quite esos días y repita la prueba.",
+ "Distancia al objetivo", "Día a día", "Cumple el objetivo", "No cumple el objetivo", "Úsela con justicia", "Una señal es una pregunta, no una prueba de que alguien cambió un dato.", "Un resultado limpio no demuestra que los datos sean correctos.", "Pregunte qué hace difícil dar malas noticias. No la use para culpar a nadie.", "Copiar el resultado", "Copiado", "Esta traducción aún no la ha revisado un hablante nativo.", "Cómo funcionan las pruebas (en inglés)", "Resultado", "Idioma"],
+pt: ["Teste da melancia", "Verde por fora, vermelho por dentro? Cole os dados diários de um indicador verde. Cinco testes procuram sinais de que os números foram arredondados, copiados, ajustados para atingir a meta ou omitidos.", "Dados diários, do mais antigo ao mais recente", "Um dia por linha, no mínimo 20. Deixe a linha vazia se um dia não tiver dado. Pode colar uma coluna de uma planilha.", "Meta", "Melhor é", "Mais alto", "Mais baixo", "Separador decimal", "Automático", "Exemplo: melancia", "Exemplo: dados honestos", "Do meu quadro", "Limpar", "Os dados deste exemplo são inventados.", "Os seus dados ficam neste dispositivo. Nada é enviado nem guardado.",
+ "Dados lidos", "Indique uma meta e pelo menos 20 dados para ver o resultado.", "Dentro da meta", "Nada de estranho nestes dados", "Há algo aqui que vale a pena perguntar", "Verde por fora, talvez vermelho por dentro", "Vale a pena perguntar", "Nada de estranho", "Não dá para saber", "Há poucos dados adequados, ou são percentagens de quantidades pequenas.", "Encontrado", "Esperado por acaso", "Pergunte à equipe", "Pode ser honesto se",
+ "Logo acima da meta", "Muitos resultados cumprem a meta por muito pouco e poucos falham por muito pouco.", "O que acontece num dia em que vai faltar muito pouco?", "o trabalho para, como planejado, quando a meta é atingida.", "Dados arredondados", "Demasiados dados terminam em 0 ou 5.", "Este dado é medido ou estimado, e quando é anotado?", "o instrumento ou o tamanho da embalagem só permite passos de 5 ou 10.", "Dias copiados", "O mesmo dado repete-se em dias seguidos com demasiada frequência.", "Quem preenche isto quando o dia é corrido?", "o processo foi mesmo assim tão estável, ou uma leitura cobre vários dias.", "Sempre verde", "A meta é cumprida em 95% dos dias ou mais.", "Que meta seria preciso para nos mostrar um problema?", "a meta é um limite legal ou de segurança que deve ser sempre cumprido.", "Dias sem dado", "Mais de 1 dia em cada 10 não tem dado.", "O que acontecia nos dias sem dado?", "não estava previsto a linha funcionar. Retire esses dias e teste de novo.",
+ "Distância da meta", "Dia a dia", "Cumpriu a meta", "Não cumpriu a meta", "Use com justiça", "Um sinal é uma pergunta, não uma prova de que alguém alterou um dado.", "Um resultado limpo não prova que os dados estão certos.", "Pergunte o que torna difícil dar más notícias. Não use isto para culpar alguém.", "Copiar o resultado", "Copiado", "Esta tradução ainda não foi revista por um falante nativo.", "Como funcionam os testes (em inglês)", "Resultado", "Idioma"],
+fr: ["Test de la pastèque", "Vert dehors, rouge dedans ? Collez les chiffres quotidiens d'un indicateur au vert. Cinq contrôles cherchent des signes de chiffres arrondis, recopiés, poussés au-dessus de l'objectif ou absents.", "Chiffres quotidiens, du plus ancien au plus récent", "Un jour par ligne, 20 au minimum. Laissez la ligne vide si un jour n'a pas de chiffre. Vous pouvez coller une colonne de tableur.", "Objectif", "Le mieux est", "Plus haut", "Plus bas", "Séparateur décimal", "Automatique", "Exemple : pastèque", "Exemple : chiffres honnêtes", "De mon tableau", "Effacer", "Les chiffres de cet exemple sont inventés.", "Vos chiffres restent sur cet appareil. Rien n'est envoyé ni enregistré.",
+ "Chiffres lus", "Saisissez un objectif et au moins 20 chiffres pour voir le résultat.", "Objectif atteint", "Rien d'anormal dans ces chiffres", "Un point mérite une question", "Vert dehors, peut-être rouge dedans", "Question à poser", "Rien d'anormal", "Impossible à dire", "Il y a trop peu de chiffres utilisables, ou ce sont des pourcentages de petites quantités.", "Trouvé", "Attendu par hasard", "Demandez à l'équipe", "Cela peut être honnête si",
+ "Juste au-dessus de l'objectif", "Beaucoup de résultats atteignent l'objectif de justesse et peu le manquent de justesse.", "Que se passe-t-il un jour où l'objectif va être manqué de peu ?", "le travail s'arrête, comme prévu, une fois l'objectif atteint.", "Chiffres arrondis", "Trop de chiffres se terminent par 0 ou 5.", "Ce chiffre est-il mesuré ou estimé, et quand est-il noté ?", "l'instrument ou la taille du lot ne permet que des pas de 5 ou 10.", "Jours recopiés", "Le même chiffre revient trop souvent plusieurs jours de suite.", "Qui remplit ceci quand la journée est chargée ?", "le procédé était vraiment aussi stable, ou un relevé couvre plusieurs jours.", "Toujours vert", "L'objectif est atteint au moins 95 % des jours.", "Quel objectif faudrait-il pour qu'il nous montre un problème ?", "l'objectif est une limite légale ou de sécurité à respecter en permanence.", "Jours manquants", "Plus d'un jour sur 10 n'a pas de chiffre.", "Que se passait-il les jours sans chiffre ?", "la ligne ne devait pas tourner. Retirez ces jours et refaites le test.",
+ "Écart par rapport à l'objectif", "Jour après jour", "Objectif atteint", "Objectif manqué", "À utiliser avec équité", "Un signe est une question, pas la preuve que quelqu'un a modifié un chiffre.", "Un résultat sans anomalie ne prouve pas que les chiffres sont justes.", "Demandez ce qui rend les mauvaises nouvelles difficiles à dire. Ne vous en servez pas pour accuser quelqu'un.", "Copier le résultat", "Copié", "Cette traduction n'a pas encore été relue par une personne de langue maternelle.", "Comment fonctionnent les contrôles (en anglais)", "Résultat", "Langue"],
+de: ["Wassermelonen-Test", "Außen grün, innen rot? Fügen Sie die Tageswerte einer grünen Kennzahl ein. Fünf Prüfungen suchen nach Anzeichen, dass Zahlen gerundet, kopiert, über das Ziel geschoben oder weggelassen wurden.", "Tageswerte, älteste zuerst", "Ein Tag pro Zeile, mindestens 20. Lassen Sie die Zeile leer, wenn ein Tag keinen Wert hat. Sie können eine Spalte aus einer Tabelle einfügen.", "Ziel", "Besser ist", "Höher", "Niedriger", "Dezimalzeichen", "Automatisch", "Beispiel: Wassermelone", "Beispiel: ehrliche Zahlen", "Von meinem Board", "Leeren", "Die Zahlen in diesem Beispiel sind erfunden.", "Ihre Zahlen bleiben auf diesem Gerät. Nichts wird gesendet oder gespeichert.",
+ "Gelesene Werte", "Geben Sie ein Ziel und mindestens 20 Werte ein, um das Ergebnis zu sehen.", "Im Ziel", "Nichts Auffälliges in diesen Zahlen", "Hier lohnt sich eine Nachfrage", "Außen grün, innen vielleicht rot", "Nachfragen", "Nichts Auffälliges", "Nicht zu beurteilen", "Es gibt zu wenige geeignete Werte, oder es sind Prozentsätze kleiner Mengen.", "Gefunden", "Durch Zufall erwartet", "Fragen Sie das Team", "Es kann ehrlich sein, wenn",
+ "Knapp über dem Ziel", "Viele Ergebnisse erreichen das Ziel nur knapp, und wenige verfehlen es nur knapp.", "Was passiert an einem Tag, der das Ziel knapp verfehlen wird?", "die Arbeit planmäßig endet, sobald das Ziel erreicht ist.", "Gerundete Zahlen", "Zu viele Zahlen enden auf 0 oder 5.", "Wird dieser Wert gemessen oder geschätzt, und wann wird er notiert?", "das Messgerät oder die Packungsgröße nur Schritte von 5 oder 10 zulässt.", "Kopierte Tage", "Derselbe Wert steht zu oft an mehreren Tagen hintereinander.", "Wer füllt das aus, wenn viel los ist?", "der Prozess wirklich so stabil war oder eine Ablesung für mehrere Tage gilt.", "Immer grün", "Das Ziel wird an mindestens 95 % der Tage erreicht.", "Wie müsste das Ziel lauten, damit es uns ein Problem zeigt?", "das Ziel eine gesetzliche Grenze oder Sicherheitsgrenze ist, die immer gelten muss.", "Fehlende Tage", "Mehr als 1 von 10 Tagen hat keinen Wert.", "Was war an den Tagen ohne Wert los?", "die Linie nicht laufen sollte. Entfernen Sie diese Tage und prüfen Sie erneut.",
+ "Abstand zum Ziel", "Tag für Tag", "Ziel erreicht", "Ziel verfehlt", "Fair einsetzen", "Ein Warnzeichen ist eine Frage, kein Beweis, dass jemand eine Zahl geändert hat.", "Ein unauffälliges Ergebnis beweist nicht, dass die Zahlen stimmen.", "Fragen Sie, was schlechte Nachrichten schwer macht. Geben Sie damit niemandem die Schuld.", "Ergebnis kopieren", "Kopiert", "Diese Übersetzung wurde noch nicht von einer Person mit Deutsch als Muttersprache geprüft.", "So funktionieren die Prüfungen (auf Englisch)", "Ergebnis", "Sprache"],
+pl: ["Test arbuza", "Zielony na zewnątrz, czerwony w środku? Wklej dzienne wyniki zielonego wskaźnika. Pięć testów szuka oznak, że liczby zaokrąglono, skopiowano, podciągnięto do celu albo pominięto.", "Wyniki dzienne, od najstarszych", "Jeden dzień w wierszu, co najmniej 20. Zostaw pusty wiersz, jeśli dzień nie ma wyniku. Możesz wkleić kolumnę z arkusza.", "Cel", "Lepiej, gdy wynik jest", "Wyższy", "Niższy", "Znak dziesiętny", "Automatycznie", "Przykład: arbuz", "Przykład: uczciwe dane", "Z mojej tablicy", "Wyczyść", "Liczby w tym przykładzie są zmyślone.", "Twoje dane zostają na tym urządzeniu. Nic nie jest wysyłane ani zapisywane.",
+ "Odczytane wyniki", "Podaj cel i co najmniej 20 wyników, aby zobaczyć rezultat.", "Cel osiągnięty", "Nic dziwnego w tych liczbach", "Jest tu coś, o co warto zapytać", "Zielony na zewnątrz, może czerwony w środku", "Warto zapytać", "Nic dziwnego", "Nie da się ocenić", "Jest za mało odpowiednich wyników albo są to procenty z małych ilości.", "Znaleziono", "Oczekiwane przypadkiem", "Zapytaj zespół", "Może to być uczciwe, jeśli",
+ "Tuż ponad celem", "Wiele wyników ledwo osiąga cel, a niewiele ledwo go nie osiąga.", "Co się dzieje w dniu, w którym do celu zabraknie bardzo mało?", "praca zgodnie z planem kończy się po osiągnięciu celu.", "Zaokrąglone liczby", "Zbyt wiele liczb kończy się na 0 lub 5.", "Czy ten wynik jest mierzony, czy szacowany, i kiedy się go zapisuje?", "przyrząd lub wielkość opakowania daje tylko kroki co 5 lub 10.", "Skopiowane dni", "Ten sam wynik zbyt często powtarza się dzień po dniu.", "Kto to wypełnia, gdy jest dużo pracy?", "proces naprawdę był tak stabilny albo jeden odczyt obejmuje kilka dni.", "Zawsze zielony", "Cel jest osiągany w co najmniej 95% dni.", "Jaki cel pokazałby nam problem?", "cel jest limitem prawnym lub bezpieczeństwa, który zawsze musi być spełniony.", "Brakujące dni", "Więcej niż 1 dzień na 10 nie ma wyniku.", "Co się działo w dniach bez wyniku?", "linia nie miała wtedy pracować. Usuń te dni i sprawdź ponownie.",
+ "Odległość od celu", "Dzień po dniu", "Cel osiągnięty", "Cel nieosiągnięty", "Używaj uczciwie", "Sygnał to pytanie, a nie dowód, że ktoś zmienił liczbę.", "Czysty rezultat nie dowodzi, że liczby są prawdziwe.", "Zapytaj, co utrudnia przekazywanie złych wiadomości. Nie używaj tego do obwiniania ludzi.", "Kopiuj rezultat", "Skopiowano", "Tego tłumaczenia nie sprawdziła jeszcze osoba, dla której polski jest językiem ojczystym.", "Jak działają testy (po angielsku)", "Rezultat", "Język"],
+hi: ["तरबूज़ जाँच", "बाहर से हरा, अंदर से लाल? किसी हरे मापक के रोज़ के आँकड़े चिपकाएँ। पाँच जाँचें देखती हैं कि कहीं संख्याएँ गोल की गईं, नकल की गईं, लक्ष्य तक खिसकाई गईं या छोड़ी तो नहीं गईं।", "रोज़ के आँकड़े, सबसे पुराना पहले", "हर पंक्ति में एक दिन, कम से कम 20। जिस दिन का आँकड़ा न हो, उसकी पंक्ति खाली छोड़ें। आप स्प्रेडशीट का कॉलम चिपका सकते हैं।", "लक्ष्य", "बेहतर है", "ज़्यादा", "कम", "दशमलव चिह्न", "अपने आप", "उदाहरण: तरबूज़", "उदाहरण: ईमानदार आँकड़े", "मेरे बोर्ड से", "साफ़ करें", "इस उदाहरण के आँकड़े काल्पनिक हैं।", "आपके आँकड़े इसी डिवाइस पर रहते हैं। कुछ भी भेजा या सहेजा नहीं जाता।",
+ "पढ़े गए आँकड़े", "नतीजा देखने के लिए लक्ष्य और कम से कम 20 आँकड़े डालें।", "लक्ष्य पूरा", "इन आँकड़ों में कुछ अजीब नहीं", "यहाँ कुछ पूछने लायक है", "बाहर से हरा, शायद अंदर से लाल", "पूछने लायक", "कुछ अजीब नहीं", "कह नहीं सकते", "उपयुक्त आँकड़े बहुत कम हैं, या वे छोटी गिनती के प्रतिशत हैं।", "मिला", "संयोग से अपेक्षित", "टीम से पूछें", "यह ईमानदार हो सकता है अगर",
+ "लक्ष्य से ज़रा ऊपर", "बहुत से नतीजे लक्ष्य को बस छू लेते हैं और बहुत कम बस ज़रा से चूकते हैं।", "जिस दिन लक्ष्य ज़रा सा छूटने वाला हो, उस दिन क्या होता है?", "योजना के अनुसार लक्ष्य पूरा होते ही काम रुक जाता है।", "गोल किए आँकड़े", "बहुत ज़्यादा आँकड़े 0 या 5 पर खत्म होते हैं।", "यह आँकड़ा मापा जाता है या अंदाज़ा है, और कब लिखा जाता है?", "मापक या पैक का आकार केवल 5 या 10 के अंतर देता है।", "नकल किए दिन", "लगातार दिनों में वही आँकड़ा बहुत बार आता है।", "व्यस्त दिन में इसे कौन भरता है?", "प्रक्रिया सच में इतनी स्थिर थी, या एक माप कई दिनों के लिए है।", "हमेशा हरा", "95% या उससे ज़्यादा दिनों में लक्ष्य पूरा होता है।", "लक्ष्य कितना होना चाहिए कि वह हमें समस्या दिखाए?", "लक्ष्य कानूनी या सुरक्षा सीमा है जो हमेशा पूरी होनी चाहिए।", "छूटे हुए दिन", "10 में से 1 से ज़्यादा दिनों का आँकड़ा नहीं है।", "जिन दिनों का आँकड़ा नहीं है, उन दिनों क्या हो रहा था?", "उस दिन लाइन चलनी ही नहीं थी। वे दिन हटाकर फिर जाँचें।",
+ "लक्ष्य से दूरी", "दिन-प्रतिदिन", "लक्ष्य पूरा हुआ", "लक्ष्य छूटा", "निष्पक्ष उपयोग करें", "संकेत एक सवाल है, इस बात का सबूत नहीं कि किसी ने आँकड़ा बदला।", "साफ़ नतीजा यह साबित नहीं करता कि आँकड़े सही हैं।", "पूछें कि बुरी खबर बताना क्यों मुश्किल है। इसे किसी को दोष देने के लिए इस्तेमाल न करें।", "नतीजा कॉपी करें", "कॉपी हो गया", "इस अनुवाद की जाँच अभी किसी मातृभाषी ने नहीं की है।", "जाँचें कैसे काम करती हैं (अंग्रेज़ी में)", "नतीजा", "भाषा"],
+zh: ["西瓜检查", "外面绿，里面红？粘贴某个绿色指标背后的每日数据。五项检查会寻找数字被取整、照抄、凑到目标或漏填的迹象。", "每日数据，最早的在前", "每行一天，至少 20 天。没有数据的日子请留空行。可以直接粘贴表格中的一列。", "目标", "哪个方向更好", "越高越好", "越低越好", "小数点符号", "自动", "示例：西瓜", "示例：真实数据", "来自我的看板", "清空", "此示例中的数据是虚构的。", "数据只留在本设备上，不会发送或保存。",
+ "已读取数据", "请输入目标和至少 20 个数据以查看结果。", "达标", "这些数据没有异常", "这里有值得一问的地方", "外面绿，里面可能红", "值得一问", "没有异常", "无法判断", "合适的数据太少，或者它们是小数量的百分比。", "实际", "随机情况下预期", "问问团队", "以下情况可能属实",
+ "刚好过目标", "很多结果刚好达标，却很少有结果差一点未达标。", "当某天眼看就差一点达标时，会发生什么？", "按计划达到目标后就停止工作。", "取整的数据", "以 0 或 5 结尾的数据过多。", "这个数字是测量的还是估计的？什么时候记录？", "量具或包装规格只能以 5 或 10 为单位。", "照抄的日子", "连续几天出现相同数据的次数过多。", "忙的时候由谁来填写？", "过程确实这么稳定，或者一次读数代表多天。", "永远是绿色", "95% 或更多的日子达标。", "目标要定在多少，才能让我们看到问题？", "目标是必须始终满足的法律或安全限值。", "缺失的日子", "每 10 天中有超过 1 天没有数据。", "没有数据的那些天发生了什么？", "生产线当天本来就没有计划运行。请删除这些天后再检查。",
+ "与目标的差距", "逐日", "达标", "未达标", "公平使用", "警示信号是一个问题，不能证明有人改过数字。", "没有异常并不能证明数据正确。", "请问一问是什么让坏消息难以说出口。不要用它来责怪个人。", "复制结果", "已复制", "此翻译尚未经母语人士校对。", "检查方法说明（英文）", "结果", "语言"],
+ja: ["スイカチェック", "外は緑、中は赤？緑の指標の元になる毎日の数値を貼り付けてください。数値の丸め、写し、目標への調整、記入漏れの兆候を5つのチェックで調べます。", "毎日の数値（古い順）", "1行に1日分、20日以上。数値のない日は空行にしてください。表計算の列をそのまま貼り付けられます。", "目標", "良い方向", "高いほど良い", "低いほど良い", "小数点の記号", "自動", "例：スイカ", "例：正直な数値", "自分のボードから", "消去", "この例の数値は架空のものです。", "数値はこの端末の中だけで使われます。送信も保存もされません。",
+ "読み取った数値", "結果を見るには、目標と20個以上の数値を入力してください。", "目標達成", "この数値に不自然な点はありません", "確認する価値のある点があります", "外は緑、中は赤かもしれません", "確認する価値あり", "不自然な点なし", "判断できません", "使える数値が少なすぎるか、少ない件数から計算した割合です。", "実際", "偶然なら", "チームに聞くこと", "次の場合は問題ありません",
+ "目標をわずかに達成", "わずかに達成した日が多く、わずかに未達の日が少なすぎます。", "あと少しで届かない日には、何が起きていますか？", "目標に達したら作業を止める計画になっている。", "丸めた数値", "末尾が0か5の数値が多すぎます。", "この数値は実測ですか、見積もりですか。いつ記入しますか？", "測定器や梱包単位が5または10刻みである。", "写した日", "同じ数値が連続する日が多すぎます。", "忙しい日は誰が記入しますか？", "工程が本当に安定していた、または1回の測定で数日分を記録している。", "いつも緑", "95%以上の日で目標を達成しています。", "問題が見えるようにするには、目標をいくつにすべきですか？", "常に守るべき法令や安全の限度値である。", "数値のない日", "10日に1日を超える割合で数値がありません。", "数値のない日には何が起きていましたか？", "ラインの稼働予定がなかった。その日を除いてもう一度確認してください。",
+ "目標との差", "日ごとの推移", "目標達成", "目標未達", "公平に使うために", "兆候は問いかけであり、誰かが数値を変えた証拠ではありません。", "不自然な点がなくても、数値が正しいとは限りません。", "悪い知らせを報告しにくくしているものは何かを聞いてください。個人を責めるために使わないでください。", "結果をコピー", "コピーしました", "この翻訳は、まだ母語話者の確認を受けていません。", "チェックの仕組み（英語）", "結果", "言語"],
+ar: ["فحص البطيخة", "أخضر من الخارج وأحمر من الداخل؟ الصق الأرقام اليومية لمؤشر أخضر. تبحث خمسة فحوص عن علامات على أن الأرقام قُرِّبت أو نُسخت أو عُدِّلت لبلوغ الهدف أو تُركت فارغة.", "الأرقام اليومية، الأقدم أولاً", "يوم واحد في كل سطر، 20 يوماً على الأقل. اترك السطر فارغاً إذا لم يكن لليوم رقم. يمكنك لصق عمود من جدول بيانات.", "الهدف", "الأفضل هو", "الأعلى", "الأقل", "الفاصلة العشرية", "تلقائي", "مثال: بطيخة", "مثال: أرقام صادقة", "من لوحتي", "مسح", "أرقام هذا المثال غير حقيقية.", "تبقى أرقامك على هذا الجهاز. لا يُرسل شيء ولا يُحفظ.",
+ "الأرقام المقروءة", "أدخل هدفاً و20 رقماً على الأقل لرؤية النتيجة.", "ضمن الهدف", "لا شيء غريب في هذه الأرقام", "هنا ما يستحق السؤال", "أخضر من الخارج، وربما أحمر من الداخل", "يستحق السؤال", "لا شيء غريب", "لا يمكن الحكم", "الأرقام المناسبة قليلة جداً، أو أنها نسب مئوية من أعداد صغيرة.", "الموجود", "المتوقع بالمصادفة", "اسأل الفريق", "قد يكون الأمر سليماً إذا",
+ "فوق الهدف بقليل", "نتائج كثيرة تبلغ الهدف بفارق ضئيل، وقليل منها يخطئه بفارق ضئيل.", "ماذا يحدث في يوم يوشك أن يفوته الهدف بفارق ضئيل؟", "كان العمل يتوقف حسب الخطة عند بلوغ الهدف.", "أرقام مقرّبة", "أرقام كثيرة جداً تنتهي بـ 0 أو 5.", "هل هذا الرقم مقاس أم مقدّر، ومتى يُكتب؟", "كان جهاز القياس أو حجم العبوة لا يعطي إلا خطوات من 5 أو 10.", "أيام منسوخة", "يتكرر الرقم نفسه في أيام متتالية أكثر من اللازم.", "من يملأ هذا عندما يكون اليوم مزدحماً؟", "كانت العملية مستقرة فعلاً إلى هذا الحد، أو كانت القراءة الواحدة تغطي عدة أيام.", "أخضر دائماً", "يتحقق الهدف في 95% من الأيام أو أكثر.", "كم يجب أن يكون الهدف حتى يُظهر لنا مشكلة؟", "كان الهدف حداً قانونياً أو حد سلامة يجب الالتزام به دائماً.", "أيام ناقصة", "أكثر من يوم واحد من كل 10 أيام بلا رقم.", "ماذا كان يحدث في الأيام التي لا رقم لها؟", "لم يكن من المخطط تشغيل الخط. احذف تلك الأيام وأعد الفحص.",
+ "البعد عن الهدف", "يوماً بيوم", "تحقق الهدف", "لم يتحقق الهدف", "استخدمه بإنصاف", "العلامة سؤال، وليست دليلاً على أن أحداً غيّر رقماً.", "النتيجة السليمة لا تثبت أن الأرقام صحيحة.", "اسأل عمّا يجعل نقل الأخبار السيئة صعباً. لا تستخدمه لإلقاء اللوم على شخص.", "نسخ النتيجة", "تم النسخ", "لم يراجع هذه الترجمة متحدث أصلي بعد.", "كيف تعمل الفحوص (بالإنجليزية)", "النتيجة", "اللغة"]
+};
+var NAMES = { en: "English", es: "Español", pt: "Português", fr: "Français", de: "Deutsch", pl: "Polski", hi: "हिन्दी", zh: "中文", ja: "日本語", ar: "العربية" };
+/* ---------- reading the figures ----------
+   Numbers arrive the way each country writes them: 1,234.5 or 1.234,5 or 1 234,5, in Latin, Arabic, Persian, Hindi, Bengali or full-width digits. */
+var ZEROS = [0x660, 0x6F0, 0x966, 0x9E6, 0xFF10];
+function latin(s) {
+  return s.replace(/[\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u09E6-\u09EF\uFF10-\uFF19]/g, function (c) {
+    var k = c.charCodeAt(0), z = ZEROS.filter(function (b) { return k >= b && k < b + 10; })[0]; return String(k - z);
+  }).replace(/[\u066B]/g, ",").replace(/\u066C/g, ".").replace(/\uFF0E/g, ".").replace(/\uFF0C/g, ",").replace(/[\u2212\u2013\uFE63\uFF0D]/g, "-").replace(/[\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]/g, "");
+}
+/* A cell holding one number, with any %, currency sign and spaces removed, or null. */
+function cell(s) {
+  s = latin(String(s)).replace(/[\s\u00A0\u202F'’"%\u066A\uFF05£$€¥₹₺₽₩zł]/g, "");
+  return /^[-+]?(\d[\d.,]*|[.,]\d+)$/.test(s) ? s : null;
+}
+/* The decimal mark used by the whole column. "1,234" alone could be either, so a comma then counts as thousands and a point as decimal. */
+function decimalMark(cells) {
+  var votes = { ".": 0, ",": 0 };
+  cells.forEach(function (c) {
+    var d = c.lastIndexOf("."), m = c.lastIndexOf(",");
+    if (d >= 0 && m >= 0) { votes[d > m ? "." : ","] += 100; return; }
+    var k = d >= 0 ? "." : m >= 0 ? "," : ""; if (!k) return;
+    var parts = c.replace(/^[-+]/, "").split(k);
+    if (parts.length > 2) votes[k === "." ? "," : "."] += 100;
+    else if (parts[1].length !== 3 || parts[0] === "0" || parts[0] === "" || parts[0].length > 3) votes[k] += 100;
+  });
+  return votes[","] > votes["."] ? "," : ".";
+}
+function toNumber(c, mark) { return parseFloat(c.split(mark === "," ? "." : ",").join("").replace(",", ".")); }
+function decimals(c, mark) { var i = c.lastIndexOf(mark); return i < 0 ? 0 : c.length - i - 1; }
+/* One row per day, taking the last column. Returns null for a day with no number, and drops headings and empty rows at either end. */
+function parse(text, mark) {
+  var rows = String(text).replace(/\r\n?/g, "\n").split("\n");
+  if (rows.filter(function (r) { return r.trim(); }).length === 1) rows = rows.join("").trim().split(/[\t;；、|]+|\s+/);
+  var cells = rows.map(function (r) { var p = r.replace(/;\s*$/, "").split(/[\t;；|]/); return cell(p[p.length - 1]); });
+  while (cells.length && cells[0] === null) cells.shift();
+  while (cells.length && cells[cells.length - 1] === null) cells.pop();
+  var real = cells.filter(function (c) { return c !== null; }), m = mark === "." || mark === "," ? mark : decimalMark(real);
+  return { mark: m, values: cells.map(function (c) { var x = c === null ? NaN : toNumber(c, m); return isFinite(x) ? x : null; }) };
+}
+
+/* ---------- the checks ----------
+   Each returns { state: "flag" | "clear" | "unsure", found, expected }. A flag needs a result that chance alone would give less than 1 time in 100. */
+var MIN = 20, ALPHA = 0.01;
+function erf(x) { var t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x < 0 ? -y : y; }
+function phi(z) { return 0.5 * (1 + erf(z / Math.SQRT2)); }
+function lnFact(n) { var s = 0; for (var i = 2; i <= n; i++) s += Math.log(i); return s; }
+function binomTail(k, n, p) { // chance of k or more out of n
+  if (k <= 0) return 1; if (p >= 1) return 1;
+  var s = 0, top = lnFact(n); for (var i = k; i <= n; i++) s += Math.exp(top - lnFact(i) - lnFact(n - i) + i * Math.log(p) + (n - i) * Math.log(1 - p)); return Math.min(1, s);
+}
+function poissonTail(k, m) { if (k <= 0) return 1; if (m <= 0) return 0; var s = 0; for (var i = 0; i < k; i++) s += Math.exp(-m + i * Math.log(m) - lnFact(i)); return Math.max(0, 1 - s); }
+function gcd(a, b) { while (b) { var t = a % b; a = b; b = t; } return a; }
+function avg(v) { return v.reduce(function (s, x) { return s + x; }, 0) / v.length; }
+function sdev(v) { var m = avg(v); return Math.sqrt(v.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / Math.max(1, v.length - 1)); }
+function places(x) { for (var d = 0; d < 6; d++) if (Math.abs(x * Math.pow(10, d) - Math.round(x * Math.pow(10, d))) < 1e-7 * Math.max(1, Math.abs(x))) return d; return 6; }
+function limit(x, all) { return x === 0 || (x === 100 && all.every(function (y) { return y <= 100; })); } // 0 and 100% are real ends of a scale, not rounding
+
+/* A percentage of the same count each day can only take certain values: 300 units give 95.0, 95.3, 95.7. Returns that count, or 0.
+   The checks then work in whole units, or honest figures would look rounded. */
+function baseCount(seen, dp, scale) {
+  if (dp > 2 || seen.some(function (x) { return x < 0 || x > 100; })) return 0;
+  var d = seen.filter(function (x, i) { return seen.indexOf(x) === i; }), most = Math.min(700, 70 * scale);
+  for (var n = 2; n <= most; n++) {
+    if (Math.pow(n / (100 * scale), d.length) > 1e-3) return 0;   // so many values are possible that fitting them all means nothing
+    if (d.every(function (x) { return Math.abs(Math.round(x * n / 100) / n * 100 - x) <= 0.5 / scale + 1e-7; })) return n;
+  }
+  return 0;
+}
+/* Real rounding leaves the last digits other than 0 and 5 even. If they are not, the figures are percentages of small counts,
+   which pile up on some values by themselves. Chi-squared, 7 degrees of freedom. */
+function unevenDigits(ints) {
+  var tally = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], n = 0, chi = 0;
+  ints.forEach(function (x) { if (x % 5) { tally[Math.abs(x) % 10]++; n++; } });
+  tally.forEach(function (c, i) { if (i % 5 && n) chi += (c - n / 8) * (c - n / 8) / (n / 8); });
+  return chi;
+}
+function checkRounding(vals, seen, scale, step) {
+  // A run of the same figure counts once, so copied days do not look like rounding.
+  var ints = []; vals.forEach(function (x, i) { if (x !== null && x !== vals[i - 1] && !limit(x, seen)) ints.push(Math.round(x * scale / step)); });
+  if (ints.length < MIN || sdev(ints) < 3) return { state: "unsure" };
+  var k = ints.filter(function (x) { return x % 5 === 0; }).length, e = ints.length / 5;
+  if (unevenDigits(ints) > 18.5) return { state: "unsure" };
+  return { state: k >= ints.length * 0.35 && binomTail(k, ints.length, 0.2) < ALPHA ? "flag" : "clear", found: k, expected: e, of: ints.length };
+}
+function checkHugging(seen, target, sign, scale, step, unit, whole) {
+  var x = seen.map(function (v) { return sign * (v - target) * scale / step; }), s = sdev(x);
+  if (seen.length < MIN || s < 1.5 * unit) return { state: "unsure" };
+  var w = Math.max(1, Math.ceil(0.4 * s / unit)) * unit;
+  function count(a, b) { return x.filter(function (d) { return d >= a - 1e-6 && d < b - 1e-6; }).length; }
+  var just = count(0, w), miss = count(-w, 0), next = count(w, 2 * w), n = just + miss;
+  if (n < 8) return { state: "unsure" };
+  if (!whole && s >= 3 && unevenDigits(seen.filter(function (v, i) { return x[i] < -w || x[i] >= w; }).map(function (v) { return Math.round(v * scale / step); })) > 14) return { state: "unsure" };
+  // It must also be a pile: more just over the target than in the next band up. Otherwise it is only the side of a hump.
+  // With no pressure on the figures the two sides differ only by the slope of the spread there. Take the steeper of two estimates of it.
+  var m = avg(x), a = phi((w - 0.5 - m) / s) - phi((-0.5 - m) / s), b = phi((-0.5 - m) / s) - phi((-w - 0.5 - m) / s);
+  var r = Math.pow((next + 1) / (count(-2 * w, -w) + 1), 1 / 3);
+  var p = Math.min(0.9, Math.max(0.5, a / (a + b) || 0.5, r / (1 + r)));
+  return { state: just >= 1.25 * next && binomTail(just, n, p) < ALPHA / 2 ? "flag" : "clear", found: just, expected: n * p, miss: miss, width: w * step / scale };
+}
+function checkCopies(vals, seen, scale, step, unit) {
+  var same = 0, near = 0, sq = 0, moved = 0, pairs = 0;
+  for (var i = 1; i < vals.length; i++) {
+    var a = vals[i - 1], b = vals[i]; if (a === null || b === null) continue;
+    if (a === b && limit(a, seen)) continue;
+    var d = Math.abs(Math.round((b - a) * scale / step)) / unit; pairs++;
+    if (d === 0) same++; else { moved++; sq += d * d; if (d === 1) near++; }
+  }
+  if (pairs < MIN - 1) return { state: "unsure" };
+  if (!moved) return { state: "flag", found: same, expected: null };
+  var s2 = sq / moved; if (s2 < 2.25) return { state: "unsure" };
+  // Two honest days are about as likely to match as to differ by one step, and no likelier to match than days picked at random.
+  var p = 1 / (1 + 2 * Math.exp(-1 / (2 * s2))), tally = {}, e = 0;
+  seen.forEach(function (x) { if (!limit(x, seen)) tally[x] = (tally[x] || 0) + 1; });
+  Object.keys(tally).forEach(function (k) { e += tally[k] * (tally[k] - 1) / seen.length; });
+  var flag = same >= 3 && binomTail(same, same + near, p) < ALPHA && poissonTail(same, e) < ALPHA;
+  return { state: flag ? "flag" : "clear", found: same, expected: Math.max(e, near / 2) };
+}
+function analyse(vals, target, lower) {
+  var seen = vals.filter(function (x) { return x !== null; }), n = seen.length, sign = lower ? -1 : 1;
+  if (n < MIN || !isFinite(target)) return { n: n, ready: false };
+  var dp = Math.max.apply(null, seen.map(places)), scale = Math.pow(10, dp);
+  var step = seen.reduce(function (g, x) { return gcd(g, Math.abs(Math.round(x * scale))); }, 0) || 1;
+  var base = baseCount(seen, dp, scale);
+  if (base) { step = 1; scale = base / 100; }
+  var round = base ? { state: "unsure" } : checkRounding(vals, seen, scale, step), unit = round.state === "flag" ? 5 : 1;
+  var met = seen.filter(function (x) { return sign * (x - target) >= -1e-9; }).length, blank = vals.length - n;
+  var out = { n: n, ready: true, met: met, checks: {
+    hug: checkHugging(seen, target, sign, scale, step, unit, base > 0), round: round, copy: checkCopies(vals, seen, scale, step, unit),
+    green: { state: met >= 0.95 * n ? "flag" : "clear", found: met, of: n },
+    blank: { state: blank >= 3 && blank > 0.1 * vals.length ? "flag" : "clear", found: blank, of: vals.length } } };
+  out.flags = Object.keys(out.checks).filter(function (k) { return out.checks[k].state === "flag"; }).length;
+  return out;
+}
+/* ---------- the page ---------- */
+var LANG = "en", MADE = false, LASTR = null, CHECKS = ["hug", "round", "copy", "green", "blank"], ICON = { flag: "!", clear: "✓", unsure: "?" };
+function $(s) { return document.querySelector(s); }
+function t(k) { return WORDS[LANG][KEYS.indexOf(k)]; }
+function el(tag, attrs, kids) {
+  var n = document.createElement(tag);
+  for (var k in attrs || {}) { if (k === "text") n.textContent = attrs[k]; else n.setAttribute(k, attrs[k]); }
+  (kids || []).forEach(function (c) { if (c) n.appendChild(c); }); return n;
+}
+function sv(tag, attrs, text) { var n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (var k in attrs) n.setAttribute(k, attrs[k]); if (text !== undefined) n.textContent = text; return n; }
+function fmt(x) { return Number(x).toLocaleString(LANG === "en" ? "en-GB" : LANG, { maximumFractionDigits: 2 }); }
+function plain(x) { return Number(x).toLocaleString(LANG === "en" ? "en-GB" : LANG, { maximumFractionDigits: 2, useGrouping: false }); }
+function fact(k, v) { return el("div", {}, [el("dt", { text: t(k) + ":" }), el("dd", { text: v, dir: "ltr" })]); }
+function factsOf(k, c) {
+  if (c.state === "unsure") return [];
+  if (k === "green" || k === "blank") return [["found", fmt(c.found) + " / " + fmt(c.of) + " (" + fmt(Math.round(c.found / c.of * 100)) + "%)"]];
+  return [["found", fmt(c.found)]].concat(c.expected === null ? [] : [["exp", "≈ " + fmt(Math.round(c.expected))]]);
+}
+
+/* A slice of melon with a piece for each check: red flesh for a warning sign, green for nothing odd, grey for cannot tell. */
+function drawMelon(r) {
+  var svg = sv("svg", { viewBox: "0 0 200 200", "aria-hidden": "true" });
+  svg.appendChild(sv("circle", { cx: 100, cy: 100, r: 96, fill: "#14744f" }));
+  svg.appendChild(sv("circle", { cx: 100, cy: 100, r: 87, fill: "#d9f7d0" }));
+  CHECKS.forEach(function (k, i) {
+    var a = (i / 5 - 0.25) * 2 * Math.PI, b = ((i + 1) / 5 - 0.25) * 2 * Math.PI, m = (a + b) / 2, st = r.ready ? r.checks[k].state : "unsure";
+    svg.appendChild(sv("path", { d: "M100 100L" + (100 + 80 * Math.cos(a)) + " " + (100 + 80 * Math.sin(a)) + "A80 80 0 0 1 " + (100 + 80 * Math.cos(b)) + " " + (100 + 80 * Math.sin(b)) + "Z",
+      fill: st === "flag" ? "#e5394f" : st === "clear" ? "#5fc77a" : "#8a8fb5", stroke: "#d9f7d0", "stroke-width": 3 }));
+    svg.appendChild(sv("text", { x: 100 + 50 * Math.cos(m), y: 100 + 50 * Math.sin(m) + 9, "text-anchor": "middle", "font-size": 26, "font-weight": 700, fill: "#10122e" }, ICON[st]));
+  });
+  $("#melon").replaceChildren(svg);
+}
+var W = 460, H = 210;
+function axisText(x, y, s, anchor) { return sv("text", { x: x, y: y, "text-anchor": anchor || "middle", "font-size": 13, fill: "var(--ink2)" }, s); }
+function drawHist(v, target, lower) {
+  var box = $("#hist"), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), sd = sdev(v), dp = Math.max.apply(null, v.map(places)), unit = Math.pow(10, -dp);
+  var w = Math.max(unit, Math.ceil(Math.max(sd / 2.5, (hi - lo) / 40, Math.abs(target - (lo + hi) / 2) / 40) / unit) * unit);
+  var a = Math.min(-1, Math.floor((lo - target) / w)), b = Math.max(1, Math.ceil((hi - target) / w + 1e-9)), bins = [];
+  for (var i = a; i <= b; i++) bins.push(0);
+  // The target itself counts as met, so when lower is better each bar includes its upper end.
+  v.forEach(function (x) { var d = (x - target) / w; bins[(lower ? Math.ceil(d - 1e-7) - 1 : Math.floor(d + 1e-7)) - a]++; });
+  var top = Math.max.apply(null, bins), bw = (W - 20) / bins.length, svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": t("c1") }), tx = 10 - a * bw;
+  bins.forEach(function (n, i) {
+    if (!n) return; var h = n / top * (H - 60), met = lower ? i + a < 0 : i + a >= 0;
+    svg.appendChild(sv("rect", { x: 10 + i * bw + 1, y: H - 28 - h, width: Math.max(1, bw - 2), height: h, rx: 2, fill: met ? "var(--good)" : "var(--bad)" }));
+    if (bw > 16) svg.appendChild(axisText(10 + i * bw + bw / 2, H - 33 - h, fmt(n)));
+  });
+  svg.appendChild(sv("line", { x1: tx, x2: tx, y1: 8, y2: H - 24, stroke: "var(--ink)", "stroke-width": 2, "stroke-dasharray": "5 4" }));
+  svg.appendChild(axisText(Math.max(60, Math.min(W - 60, tx)), H - 8, t("target") + " " + fmt(target)));
+  box.replaceChildren(svg);
+}
+function drawRun(vals, target, lower) {
+  var v = vals.filter(function (x) { return x !== null; }).concat(target), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), span = hi - lo || 1, L = 58;
+  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": t("c2") });
+  function X(i) { return L + (W - L - 10) * (vals.length > 1 ? i / (vals.length - 1) : 0.5); } function Y(x) { return 14 + (H - 34) * (hi - x) / span; }
+  var d = "", pen = false; vals.forEach(function (x, i) { if (x === null) { pen = false; return; } d += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Y(x).toFixed(1); pen = true; });
+  svg.appendChild(sv("path", { d: d, fill: "none", stroke: "#6c73b8", "stroke-width": 1.5 }));
+  svg.appendChild(sv("line", { x1: L, x2: W - 8, y1: Y(target), y2: Y(target), stroke: "var(--ink)", "stroke-width": 2, "stroke-dasharray": "5 4" }));
+  vals.forEach(function (x, i) { if (x !== null) svg.appendChild(sv("circle", { cx: X(i), cy: Y(x), r: vals.length > 150 ? 2 : 3.5, fill: (lower ? x <= target : x >= target) ? "var(--good)" : "var(--bad)" })); });
+  [hi, lo].forEach(function (x) { if (Math.abs(Y(x) - Y(target)) > 16) svg.appendChild(axisText(L - 8, Y(x) + 4, fmt(x), "end")); });
+  svg.appendChild(sv("text", { x: L - 8, y: Y(target) + 4, "text-anchor": "end", "font-size": 13, "font-weight": 700, fill: "var(--ink)" }, fmt(target)));
+  $("#run").replaceChildren(svg);
+}
+function setText(n, s) { if (n.textContent !== s) n.textContent = s; }
+function read() {
+  var p = parse($("#data").value, $("#mark").value), c = cell($("#target").value);
+  return { p: p, lower: $("#better").value === "l", target: c === null ? NaN : toNumber(c, $("#mark").value || (/^[-+]?\d+$/.test(c) ? "." : /[.,]\d{3}$/.test(c) ? p.mark : decimalMark([c]))) };
+}
+function render() {
+  var q = read(), r = LASTR = analyse(q.p.values, q.target, q.lower); r.q = q;
+  setText($("#verdict"), !r.ready ? t("need") : t(r.flags === 0 ? "v0" : r.flags === 1 ? "v1" : "v2"));
+  $("#facts").replaceChildren.apply($("#facts"), [fact("read", fmt(r.n)), r.ready ? fact("onT", fmt(Math.round(r.met / r.n * 100)) + "%") : null].filter(Boolean));
+  $("#made").hidden = !MADE; $("#copyBtn").hidden = $("#checks").hidden = $("#charts").hidden = !r.ready;
+  setText($("#copyBtn"), t("cp"));
+  drawMelon(r);
+  if (!r.ready) return;
+  $("#checks").replaceChildren.apply($("#checks"), CHECKS.map(function (k) {
+    var c = r.checks[k], f = factsOf(k, c);
+    return el("li", { class: c.state, "data-check": k }, [
+      el("div", { class: "head" }, [el("h3", { text: t(k) }), el("span", { class: "st", text: ICON[c.state] + " " + t(c.state === "flag" ? "sFlag" : c.state === "clear" ? "sClear" : "sUnsure") })]),
+      c.state === "flag" ? el("p", { text: t(k + "W") }) : c.state === "unsure" ? el("p", { class: "hint", text: t("unsure") }) : null,
+      f.length ? el("dl", { class: "facts" }, f.map(function (x) { return fact(x[0], x[1]); })) : null,
+      c.state === "flag" ? el("p", { class: "ask", text: t("askL") + ": " + t(k + "A") }) : null,
+      c.state === "flag" ? el("p", { class: "hint", text: t("elseL") + ": " + t(k + "E") }) : null]);
+  }));
+  var seen = q.p.values.filter(function (x) { return x !== null; });
+  drawHist(seen, q.target, q.lower); drawRun(q.p.values, q.target, q.lower);
+}
+function summary() {
+  var r = LASTR, out = [t("title") + ": " + $("#verdict").textContent, t("target") + ": " + fmt(r.q.target) + ". " + t("read") + ": " + fmt(r.n) + ". " + t("onT") + ": " + fmt(Math.round(r.met / r.n * 100)) + "%", ""];
+  if (MADE) out.splice(1, 0, t("made"));
+  CHECKS.forEach(function (k) {
+    var c = r.checks[k]; out.push(ICON[c.state] + " " + t(k) + ": " + (c.state === "flag" ? t("sFlag") : c.state === "clear" ? t("sClear") : t("sUnsure")) + factsOf(k, c).map(function (x) { return ". " + t(x[0]) + ": " + x[1]; }).join(""));
+    if (c.state === "flag") out.push("   " + t("askL") + ": " + t(k + "A"));
+  });
+  return out.concat("", t("fair1")).join("\n");
+}
+/* Made-up on-time delivery figures. The watermelon is the honest set with near misses nudged over 95, some days copied and some left out. */
+function example(melon) {
+  var seed = 20, v = [];
+  function rnd() { seed = (seed + 0x6D2B79F5) | 0; var x = Math.imul(seed ^ (seed >>> 15), seed | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }
+  for (var i = 0; i < 60; i++) v.push(Math.round((94.8 + 2.1 * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd())) * 10) / 10);
+  if (melon) {
+    v = v.map(function (x) { return x < 95 && x > 92.6 ? Math.round((95 + 0.6 * rnd()) * 10) / 10 : x; });
+    [7, 8, 21, 33, 34, 47, 55].forEach(function (i) { v[i] = v[i - 1]; });
+    [12, 18, 26, 29, 40, 44, 51].forEach(function (i) { v[i] = null; });
+  }
+  fill(v, 95, false); MADE = true; render();
+}
+function fill(v, target, lower) {
+  $("#mark").value = ""; $("#better").value = lower ? "l" : "h"; $("#target").value = plain(target);
+  $("#data").value = v.map(function (x) { return x === null ? "" : plain(x); }).join("\n");
+}
+/* Reads the production board's own days, without changing them. */
+function boardMeasures() {
+  try {
+    var d = JSON.parse(localStorage.getItem("sqcdp_board_v1")), days = d.days.filter(function (x) { return x && x.date; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    return [["FPY", "fpy", function (x) { return x.fpy; }], ["OTD", "otd", function (x) { return x.otd; }], ["OEE", "oee", function (x) { return x.avail * x.perf * x.qual / 10000; }]].map(function (m) {
+      return { name: m[0], target: parseFloat(d.targets[m[1]]), v: days.map(function (x) { var n = parseFloat(m[2](x)); return isFinite(n) ? Math.round(n * 10) / 10 : null; }) };
+    }).filter(function (m) { return isFinite(m.target) && m.v.length; });
+  } catch (e) { return []; }
+}
+function setLang(l, keep) {
+  LANG = WORDS[l] ? l : "en";
+  document.documentElement.lang = LANG === "en" ? "en-GB" : LANG; document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-t]").forEach(function (n) { n.textContent = t(n.getAttribute("data-t")); });
+  document.title = t("title"); $("#trans").hidden = LANG === "en"; $("#lang").value = LANG;
+  if (keep) try { var u = new URL(location.href); u.searchParams.set("lang", LANG); history.replaceState(null, "", u); } catch (e) {}
+  render();
+}
+Object.keys(NAMES).forEach(function (k) { $("#lang").appendChild(el("option", { value: k, text: NAMES[k], lang: k })); });
+$("#lang").addEventListener("change", function () { setLang(this.value, true); });
+["data", "target", "better", "mark"].forEach(function (id) { $("#" + id).addEventListener("input", function () { if (id !== "mark") MADE = false; $("#fromBoard").value = ""; render(); }); });
+$("#exW").addEventListener("click", function () { $("#fromBoard").value = ""; example(true); });
+$("#exH").addEventListener("click", function () { $("#fromBoard").value = ""; example(false); });
+$("#clear").addEventListener("click", function () { MADE = false; $("#data").value = $("#target").value = $("#fromBoard").value = ""; render(); $("#data").focus(); });
+var BOARD = boardMeasures();
+$("#boardRow").hidden = !BOARD.length;
+$("#fromBoard").appendChild(el("option", { value: "", text: "–" }));
+BOARD.forEach(function (m, i) { $("#fromBoard").appendChild(el("option", { value: i, text: m.name + " (" + m.v.length + ")" })); });
+$("#fromBoard").addEventListener("change", function () { var m = BOARD[this.value]; if (!m) return; fill(m.v, m.target, false); MADE = false; render(); });
+$("#copyBtn").addEventListener("click", function () {
+  var text = summary(), b = this;
+  function done() { setText(b, t("cpd")); }
+  function byHand() { var a = el("textarea", { style: "position:fixed;opacity:0" }); a.value = text; document.body.appendChild(a); a.select(); if (document.execCommand("copy")) done(); a.remove(); b.focus(); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, byHand); else byHand();
+});
+var asked = new URLSearchParams(location.search).get("lang"), mine = (navigator.languages || [navigator.language || "en"]).map(function (l) { return l.slice(0, 2).toLowerCase(); }).filter(function (l) { return WORDS[l]; })[0];
+setLang(WORDS[asked] ? asked : mine || "en"); example(true);
+</script>
+</body>
+</html>
