@@ -106,14 +106,16 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
 <div class="stripe"></div>
 <main class="wrap">
   <h1>Strategy to shop floor</h1>
-  <p class="lede">Write down where you are going, the projects that get you there, and the board measure each one should move. The page then looks for missing links, such as an objective with no project or a problem nobody is working on.</p>
+  <p class="lede">Write down where you are going, the projects that get you there, and the board measure each one should move. The page then shows what needs sorting out, such as an objective behind plan or a problem nobody is working on.</p>
   <div class="card row">
     <span class="hint" id="made" style="flex:1 1 260px;max-width:none">This is a made-up example. You can try things out in it, but start empty for your own: the example never shows your board's figures.</span>
     <button class="b" type="button" id="btnEmpty">Start empty</button><button class="b" type="button" id="btnExample">Show the example</button>
+    <button class="b" type="button" id="btnFile">Save as a file</button><button class="b" type="button" id="btnOpen">Open a file</button><input type="file" id="file" accept=".json,application/json" hidden>
+    <span class="hint" id="fileSay" role="status" style="flex-basis:100%"></span>
   </div>
   <div class="cols">
     <section class="card" aria-labelledby="h-gaps">
-      <h2 id="h-gaps">Missing links</h2>
+      <h2 id="h-gaps">What needs sorting out</h2>
       <div role="status"><p class="verdict" id="verdict"></p><p id="why"></p></div>
       <ul class="gaps" id="gaps"></ul>
       <button class="b" type="button" id="btnCopy">Copy as text</button> <button class="b" type="button" id="btnPrint">Print one page</button> <button class="b main" type="button" id="btnPics">See it as a picture</button> <span class="hint" id="copySay" role="status"></span>
@@ -121,6 +123,7 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
     <div id="chain">
       <section class="card" aria-labelledby="h-top">
         <h2 id="h-top" tabindex="-1">Vision and mission</h2>
+        <label class="f"><span>Business or site name (shown on what you print and save)</span><input id="org" maxlength="60" autocomplete="organization"></label>
         <label class="f"><span>Vision: where do we want to be?</span><textarea id="vision" rows="1" maxlength="300"></textarea></label>
         <label class="f" style="margin:0"><span>Mission: why are we here, and who for?</span><textarea id="mission" rows="1" maxlength="300"></textarea></label>
       </section>
@@ -133,8 +136,9 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
       </section>
     </div>
     <section class="card" aria-labelledby="h-meas">
-      <h2 id="h-meas">Measures on the board</h2>
+      <h2 id="h-meas" tabindex="-1">Measures on the board</h2>
       <p class="hint" id="from"></p>
+      <button class="b" type="button" id="btnLive" style="margin-bottom:12px" hidden>Read this browser's board instead</button>
       <ul class="meas" id="meas"></ul>
       <a class="tap" href="board.html">Open the production board</a>
     </section>
@@ -151,9 +155,10 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
     <ul class="fair">
       <li>It checks that the links are there. It cannot tell you whether the strategy is a good one.</li>
       <li>The figures are the latest on your board and use the board's own limits. One bad day can put a measure off target, so look at the trend before you act.</li>
+      <li>“On plan” compares an objective's latest figure with a straight line from its start to its target. Real progress is rarely a straight line, so ask why before you act.</li>
       <li>A project linked to a measure may not be what moves it. The board's “Did it work?” check compares before and after.</li>
     </ul>
-    <p class="hint" id="saved">Saved in this browser only. Nothing is sent.</p>
+    <p class="hint" id="saved">Saved in this browser only. Nothing is sent. To share the plan, save it as a file and send that. If two people change their own copies, nothing joins them up, so agree who keeps the master.</p>
     <a class="tap" href="https://github.com/rmilburn1980/sqcdp-dashboard/blob/main/docs/strategy.md">About this page</a><a class="tap" href="dmaic.html">Run a project with DMAIC</a>
   </section>
   <div id="sheet"></div>
@@ -161,8 +166,8 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
 <script>
 "use strict";
 var KEY = "sqcdp_strategy_v1", HANDOFF = "sqcdp_handoff_v1", BOARD = "sqcdp_board_v1";
-var MAX_OBJ = 8, MAX_PROJ = 40, REVIEW_DAYS = 35;
-var STATUS = [["todo", "Not started"], ["doing", "Under way"], ["done", "Finished"], ["stop", "Stopped"]];
+var LOAD = 3, MAX_OBJ = 8, MAX_PROJ = 40, REVIEW_DAYS = 35;
+var STATUS = [["todo", "Not started"], ["doing", "Under way"], ["risk", "At risk"], ["done", "Finished"], ["stop", "Stopped"]];
 var CALLS = { keep: "Keep going", change: "Change it", stop: "Stop it" };
 /* The measures on the board: id, name, SQCDP letter. */
 var MEAS = [["acc", "Accidents this month", "S"], ["fpy", "First pass yield", "Q"], ["cost", "Cost against budget", "C"], ["otd", "On-time delivery", "D"], ["thr", "Units made against target", "D"], ["oee", "OEE", "D"], ["skills", "Tasks with enough trained people", "P"]];
@@ -181,24 +186,24 @@ function age(date) { return Math.round((Date.parse(day()) - Date.parse(date)) / 
 function fmtDate(s) { var p = s.split("-"); return new Date(+p[0], p[1] - 1, +p[2]).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); }
 function clip(t, n) { t = String(t).trim().replace(/\s+/g, " "); return t.length > n ? t.slice(0, n - 1).trim() + "…" : t; }
 
-function blankObj() { return { id: newId(), text: "", by: "", since: day(), reviews: [] }; }
-function blankProj(obj, m) { return { id: newId(), obj: obj || "", text: "", owner: "", due: "", m: m || "", other: "", status: "todo" }; }
-function empty() { return { v: 1, made: false, vision: "", mission: "", objectives: [blankObj()], projects: [] }; }
+function blankObj() { return { id: newId(), text: "", owner: "", due: "", by: "", since: day(), what: "", unit: "", from: "", goal: "", now: "", nowOn: "", reviews: [] }; }
+function blankProj(obj, m) { return { id: newId(), obj: obj || "", text: "", owner: "", due: "", m: m || "", other: "", status: "todo", next: "" }; }
+function empty() { return { v: 1, made: false, org: "", vision: "", mission: "", shared: null, objectives: [blankObj()], projects: [] }; }
 /* Dates are counted from today, so the example does not go out of date. */
 function example() {
   function rev(ago, call, why, figs) { return { date: day(-ago), call: call, why: why, act: "", figs: figs }; }
-  return { v: 1, made: true, vision: "The supplier customers call first, because the order is right and on time.", mission: "We assemble safety-critical parts for people who cannot afford a failure.",
+  return { v: 1, made: true, org: "", vision: "The supplier customers call first, because the order is right and on time.", mission: "We assemble safety-critical parts for people who cannot afford a failure.", shared: null,
     objectives: [
-      { id: "ex-o1", text: "Deliver every order on time, without overtime", by: "End of 2028", since: day(-200), reviews: [rev(47, "change", "Overtime hid the problem. Moved the effort to changeovers.", "OEE 74.9% (target 85%)"), rev(18, "keep", "Changeovers are 9 minutes shorter on two of five products.", "OEE 77.1% (target 85%)")] },
-      { id: "ex-o2", text: "Halve the cost of poor quality", by: "End of 2027", since: day(-200), reviews: [rev(18, "keep", "Torque failures have stopped. Label faults are next.", "First pass yield 97.3% (target 98%)")] },
-      { id: "ex-o3", text: "Nobody gets hurt", by: "Every year", since: day(-200), reviews: [rev(18, "keep", "Guard design agreed. Waiting for a start date.", "Accidents this month 1 (target 0)")] },
-      { id: "ex-o4", text: "Grow our own skilled people", by: "End of 2028", since: day(-20), reviews: [] }],
+      { id: "ex-o1", text: "Deliver every order on time, without overtime", owner: "Site manager", due: day(700), by: "", since: day(-200), what: "Overtime a month", unit: "hours", from: "420", goal: "0", now: "310", nowOn: day(-18), reviews: [rev(47, "change", "Overtime hid the problem. Moved the effort to changeovers.", "OEE 74.9% (target 85%)"), rev(18, "keep", "Changeovers are 9 minutes shorter on two of five products.", "OEE 77.1% (target 85%)")] },
+      { id: "ex-o2", text: "Halve the cost of poor quality", owner: "Quality manager", due: day(365), by: "", since: day(-200), what: "Cost of poor quality a month", unit: "£", from: "12000", goal: "6000", now: "10900", nowOn: day(-18), reviews: [rev(18, "keep", "Torque failures have stopped. Label faults are next.", "First pass yield 97.3% (target 98%)")] },
+      { id: "ex-o3", text: "Nobody gets hurt", owner: "Site manager", due: day(365), by: "", since: day(-200), what: "Accidents in the last 12 months", unit: "", from: "4", goal: "0", now: "2", nowOn: day(-18), reviews: [rev(18, "keep", "Guard design agreed. Waiting for a start date.", "Accidents this month 1 (target 0)")] },
+      { id: "ex-o4", text: "Grow our own skilled people", owner: "HR manager", due: day(700), by: "", since: day(-20), what: "People signed off on three or more jobs", unit: "", from: "6", goal: "18", now: "6", nowOn: day(-18), reviews: [] }],
     projects: [
-      { id: "ex-p1", obj: "ex-o1", text: "Cut changeover time on all five products", owner: "Maintenance lead", due: day(95), m: "oee", other: "", status: "doing" },
-      { id: "ex-p2", obj: "ex-o1", text: "Weekly order review with the top three customers", owner: "Materials planner", due: day(60), m: "otd", other: "", status: "doing" },
-      { id: "ex-p3", obj: "ex-o2", text: "Track calibration of every torque driver", owner: "Quality engineer", due: day(40), m: "fpy", other: "", status: "doing" },
-      { id: "ex-p4", obj: "ex-o3", text: "Refit the guards on press 3", owner: "", due: day(75), m: "acc", other: "", status: "todo" },
-      { id: "ex-p5", obj: "", text: "New displays for the reception area", owner: "Office manager", due: day(30), m: "other", other: "Visitor feedback", status: "doing" }] };
+      { id: "ex-p1", obj: "ex-o1", text: "Cut changeover time on all five products", owner: "Maintenance lead", due: day(95), m: "oee", other: "", status: "doing", next: "Agree the new tool trolley layout with nights" },
+      { id: "ex-p2", obj: "ex-o1", text: "Weekly order review with the top three customers", owner: "Materials planner", due: day(60), m: "otd", other: "", status: "doing", next: "Set the January dates" },
+      { id: "ex-p3", obj: "ex-o2", text: "Track calibration of every torque driver", owner: "Quality engineer", due: day(40), m: "fpy", other: "", status: "doing", next: "Label the last six drivers" },
+      { id: "ex-p4", obj: "ex-o3", text: "Refit the guards on press 3", owner: "", due: day(75), m: "acc", other: "", status: "todo", next: "" },
+      { id: "ex-p5", obj: "", text: "New displays for the reception area", owner: "Office manager", due: day(30), m: "other", other: "Visitor feedback", status: "doing", next: "Choose the wall" }] };
 }
 /* What the board's own example shows, for this page's example only. A test keeps the two the same. */
 var EXAMPLE_FIGS = { acc: ["1", "0", "bad"], fpy: ["97.2%", "98%", "warn"], cost: ["+3.9%", "within 5%", "good"], otd: ["95%", "95%", "good"], thr: ["420", "400", "good"], oee: ["77.7%", "85%", "bad"], skills: ["7", "7", "good"] };
@@ -233,37 +238,59 @@ function figures(d) {
 }
 function readBoard() {
   if (S.made) return { F: EXAMPLE_FIGS, line: "", to: "" };
-  try { var d = JSON.parse(localStorage.getItem(BOARD)); return d && typeof d === "object" ? figures(d) : null; } catch (e) { return null; }
+  var own = null; try { var d = JSON.parse(localStorage.getItem(BOARD)); own = d && typeof d === "object" ? figures(d) : null; } catch (e) {}
+  /* A plan opened from a colleague's file brings the figures it was saved with. This browser's board is used only if it is the same line. */
+  return S.shared && !(own && own.line === S.shared.line) ? S.shared : own;
 }
 function mName(p) { if (p.m === "other") return p.other.trim(); var m = MEAS.filter(function (x) { return x[0] === p.m; })[0]; return m ? m[1] : ""; }
 function mText(id) { var f = NOW && NOW.F[id], m = MEAS.filter(function (x) { return x[0] === id; })[0]; return f && m ? m[1] + " " + f[0] + " (target " + f[1] + ")" : ""; }
 var WORD = { good: "On target", warn: "Close to target", bad: "Off target", none: "No figure yet" };
 
+/* ---------- is an objective on plan? ----------
+   The plan is a straight line from the starting figure on the start date to the target on the end date. Within a tenth of the whole distance counts as close. */
+function num(x) { x = String(x).trim(); return x !== "" && isFinite(x) ? +x : null; }
+function amount(o, v) { var t = Math.abs(v).toLocaleString("en-GB", { maximumFractionDigits: 2 }), m = v < 0 ? "-" : "", u = o.unit.trim(); return !u ? m + t : /^[£$€]$/.test(u) ? m + u + t : m + t + (u === "%" ? "" : " ") + u; }
+var PLAN = { good: "on plan", warn: "close to plan", bad: "behind plan", none: "not enough to say" };
+function result(o) {   // { l level, say, now, goal, due: what the plan expects today }
+  var a = num(o.from), g = num(o.goal), n = num(o.now); if (g === null || n === null) return null;
+  var R = { l: "none", say: PLAN.none, now: amount(o, n), goal: amount(o, g), due: "" }; if (a === null) return R;
+  var done = a === g ? (n === g ? 1 : 0) : (n - a) / (g - a); if (done >= 1) { R.l = "good"; R.say = "target met"; return R; }
+  if (!o.due || !o.since) return R;
+  var all = Date.parse(o.due) - Date.parse(o.since), t = all > 0 ? Math.min(1, Math.max(0, (Date.parse(day()) - Date.parse(o.since)) / all)) : 1;
+  R.l = o.due < day() || a === g ? "bad" : t - done <= 1e-9 ? "good" : t - done <= 0.1 ? "warn" : "bad"; R.say = PLAN[R.l];
+  var e = a + (g - a) * t; R.due = amount(o, Math.abs(g - a) >= 20 ? Math.round(e) : Math.round(e * 10) / 10); return R;
+}
+function rText(o) { var R = result(o); return R ? (o.what.trim() || "Result") + ": " + R.now + ", target " + R.goal : ""; }
+
 /* ---------- finding the missing links ---------- */
 function lastCall(o) { return o.reviews.length ? o.reviews[o.reviews.length - 1] : null; }
 function stopped(o) { var r = lastCall(o); return !!r && r.call === "stop"; }
-function live(p) { return p.status === "todo" || p.status === "doing"; }
+function live(p) { return p.status === "todo" || moving(p); }
+function moving(p) { return p.status === "doing" || p.status === "risk"; }
 function oName(o) { return o.text.trim() ? "“" + clip(o.text, 60) + "”" : "Objective " + (S.objectives.indexOf(o) + 1); }
 function pName(p) { return p.text.trim() ? "“" + clip(p.text, 60) + "”" : "A project with no name"; }
 function under(o) { return S.projects.filter(function (p) { return p.obj === o.id; }); }
 function list(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
-function started() { return !!(S.vision.trim() || S.mission.trim() || S.projects.length || S.objectives.some(function (o) { return o.text.trim(); })); }
+function started() { return !!(S.org.trim() || S.vision.trim() || S.mission.trim() || S.projects.length || S.objectives.some(function (o) { return o.text.trim(); })); }
 /* Each gap: { bad, text, go: the box to jump to, or a measure to add a project for }. */
 function findGaps() {
   var G = [], add = function (text, go, bad, m) { G.push({ text: text, go: go, bad: !!bad, m: m || "" }); };
   MEAS.forEach(function (m) {
     var f = NOW && NOW.F[m[0]]; if (!f || f[2] !== "bad") return;
     var all = S.projects.filter(function (p) { return p.m === m[0]; }), wait = all.filter(function (p) { return p.status === "todo"; });
-    if (all.some(function (p) { return p.status === "doing"; })) return;
+    if (all.some(moving)) return;
     if (wait.length) add(m[1] + " is off target, and " + (wait.length === 1 ? "the project" : "none of the projects") + " meant to fix it " + (wait.length === 1 ? "has not started" : "has started") + ".", "status-" + wait[0].id, true);
     else add(m[1] + " is off target, and no project is working on it" + (all.some(function (p) { return p.status === "done"; }) ? " now. One has finished, but the measure is still off." : "."), "", true, m[0]);
   });
   S.objectives.forEach(function (o) {
     var P = under(o), L = P.filter(live), r = lastCall(o);
-    if (!o.text.trim()) { if (P.length || o.by.trim()) add(oName(o) + " needs a few words to say what it is.", "text-" + o.id); if (!P.length) return; }
+    if (!o.text.trim()) { if (P.length || o.owner.trim() || o.due || o.what.trim() || o.goal) add(oName(o) + " needs a few words to say what it is.", "text-" + o.id); if (!P.length) return; }
     if (stopped(o)) { if (L.length) add(oName(o) + " was stopped, but " + (L.length === 1 ? "a project" : L.length + " projects") + " under it " + (L.length === 1 ? "is" : "are") + " still open.", "status-" + L[0].id); return; }
     if (!P.length) add(oName(o) + " has no project, so nothing is moving it.", "add-" + o.id);
     else if (!L.length) add("Every project under " + oName(o) + " has finished or stopped. Is it met, or does it need another?", "add-" + o.id);
+    var R = result(o), miss = [["an owner", !o.owner.trim(), "lead-"], ["an end date", !o.due, "odue-"], ["a result to aim for", !o.what.trim() || num(o.from) === null || num(o.goal) === null, !o.what.trim() ? "what-" : num(o.from) === null ? "from-" : "goal-"], ["its latest figure", num(o.now) === null, "now-"]].filter(function (x) { return x[1]; });
+    if (miss.length) add(oName(o) + " needs " + list(miss.map(function (x) { return x[0]; })) + ".", miss[0][2] + o.id);
+    if (R && R.l === "bad") add(oName(o) + (o.due < day() ? " is past its end date and the target is not met: " + R.now + ", target " + R.goal + "." : " is behind plan: " + R.now + (R.due ? ", when the plan expects about " + R.due + " by now." : ", target " + R.goal + ".")), "now-" + o.id, true);
     if (age(r ? r.date : o.since) > REVIEW_DAYS) add(oName(o) + (r ? " was last reviewed on " + fmtDate(r.date) + "." : " has never been reviewed."), "rev-" + o.id);
   });
   S.projects.forEach(function (p) {
@@ -271,9 +298,12 @@ function findGaps() {
     var need = [["a name", !p.text.trim(), "name-"], ["an owner", !p.owner.trim(), "owner-"], ["a measure", !mName(p), p.m === "other" ? "other-" : "m-"], ["an end date", !p.due, "due-"]].filter(function (x) { return x[1]; });
     if (!p.obj) add(pName(p) + " serves no objective.", "obj-" + p.id);
     if (need.length) add(pName(p) + " needs " + list(need.map(function (x) { return x[0]; })) + ".", need[0][2] + p.id);
+    if (p.status === "risk" && !p.next.trim()) add(pName(p) + " is at risk and has no next step.", "next-" + p.id);
     if (p.due && p.due < day()) add(pName(p) + " is past its end date, " + fmtDate(p.due) + ".", "due-" + p.id);
   });
-  return G;
+  var load = {}; S.projects.filter(live).forEach(function (p) { var k = p.owner.trim().toLowerCase(); if (k) (load["$" + k] = load["$" + k] || []).push(p); });
+  Object.keys(load).forEach(function (k) { var P = load[k]; if (P.length > LOAD) add(P[0].owner.trim() + " owns " + P.length + " open projects. Is that too many for one person?", "owner-" + P[P.length - 1].id); });
+  return G.filter(function (g) { return g.bad; }).concat(G.filter(function (g) { return !g.bad; }));
 }
 
 /* ---------- drawing ---------- */
@@ -282,9 +312,9 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e
 function changed() { save(); draw(); }
 function grow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
 function go(id) { var x = byId(id); if (!x) return; var d = x.closest("details"); if (d) d.open = true; x.focus({ preventScroll: true }); x.scrollIntoView({ block: "center" }); }
-function box(id, label, o, k, at) {   // a labelled box tied to one field
+function box(id, label, o, k, at, also) {   // a labelled box tied to one field
   var x = el(at.rows ? "textarea" : "input", Object.assign({ id: id, autocomplete: "off" }, at)); x.value = o[k];
-  x.addEventListener("input", function () { o[k] = x.value; if (at.rows) grow(x); changed(); });
+  x.addEventListener("input", function () { o[k] = x.value; if (at.rows) grow(x); if (also) also(); changed(); });
   return el("label", { class: "f" }, [el("span", { text: label }), x]);
 }
 function pick(id, label, opts, value, then) {
@@ -309,13 +339,25 @@ function drawProj(p) {
       pick("m-" + p.id, "Measure it should move", [["", "Choose one"]].concat(MEAS.map(function (m) { return [m[0], m[1]]; }), [["other", "Something not on the board"]]), p.m, function (v) { p.m = v; other.hidden = v !== "other"; changed(); }),
       pick("status-" + p.id, "Status", STATUS, p.status, function (v) { p.status = v; changed(); }),
       other,
+      box("next-" + p.id, "Next step", p, "next", { maxlength: 120 }),
       pick("obj-" + p.id, "Objective it serves", [["", "None"]].concat(S.objectives.map(function (o) { return [o.id, oName(o), o.id]; })), p.obj, function (v) { p.obj = v; redraw("obj-" + p.id); })]),
     rm]);
   d.open = !!OPEN[p.id]; d.addEventListener("toggle", function () { OPEN[p.id] = d.open; });
   return d;
 }
+function drawResult(o) {
+  var N = { type: "number", step: "any", inputmode: "decimal" }, d = el("details", { class: "proj" }, [
+    el("summary", {}, [el("b", { text: "How we will know" }), el("span", { class: "hint", id: "res-" + o.id }), el("span", { class: "live", id: "track-" + o.id })]),
+    box("what-" + o.id, "What will you count? For example, complaints a month", o, "what", { maxlength: 60 }),
+    el("div", { class: "pair" }, [
+      box("from-" + o.id, "Starting figure", o, "from", N), box("osince-" + o.id, "Start date", o, "since", { type: "date", max: "2099-12-31" }),
+      box("goal-" + o.id, "Target figure", o, "goal", N), box("unit-" + o.id, "Unit, such as £, % or hours", o, "unit", { maxlength: 12 }),
+      box("now-" + o.id, "Latest figure", o, "now", N, function () { o.nowOn = o.now.trim() ? day() : ""; })])]);
+  d.open = !!OPEN["r" + o.id]; d.addEventListener("toggle", function () { OPEN["r" + o.id] = d.open; });
+  return d;
+}
 function drawReview(o) {
-  var D = DRAFT[o.id] = DRAFT[o.id] || { call: "", why: "", act: "", owner: "" }, past = el("ul", { class: "past" });
+  var D = DRAFT[o.id] = DRAFT[o.id] || { call: "", why: "", act: "", owner: "", fig: "" }, past = el("ul", { class: "past" });
   o.reviews.slice().reverse().forEach(function (r) {
     past.appendChild(el("li", {}, [el("b", { text: fmtDate(r.date) + ": " + CALLS[r.call].toLowerCase() + ". " }), r.why, r.act ? el("span", { class: "hint", style: "display:block", text: "Action: " + r.act }) : null, r.figs ? el("span", { class: "hint", style: "display:block", text: "On the day: " + r.figs }) : null]));
   });
@@ -327,19 +369,20 @@ function drawReview(o) {
     calls.appendChild(el("label", { class: "call" }, [x, CALLS[k]]));
   });
   function note(k, label) {
-    var x = el("input", { id: k + "-" + o.id, autocomplete: "off", maxlength: k === "owner" ? 60 : 300 }); x.value = D[k]; x.addEventListener("input", function () { D[k] = x.value; });
+    var x = el("input", { id: k + "-" + o.id, autocomplete: "off", maxlength: k === "owner" ? 60 : 300 }); if (k === "fig") { x.type = "number"; x.step = "any"; } x.value = D[k]; x.addEventListener("input", function () { D[k] = x.value; });
     return el("label", { class: "f" }, [el("span", { text: label }), x]);
   }
   var say = el("p", { class: "hint", id: "say-" + o.id, role: "status" }), b = el("button", { class: "b main", type: "button", text: "Save this review" });
   if (SAY[o.id]) { say.textContent = SAY[o.id]; if (/sent to your board/.test(SAY[o.id])) { say.appendChild(document.createTextNode(" ")); say.appendChild(el("a", { href: "board.html", text: "Open the board to add it" })); } }
   b.addEventListener("click", function () {
     if (!D.call || !D.why.trim()) { say.textContent = !D.call ? "Choose keep going, change it or stop it first." : "Give the reason first."; byId((!D.call ? "keep-" : "why-") + o.id).focus(); return; }
-    var seen = {}, figs = under(o).map(function (p) { return p.m; }).filter(function (m) { return seen[m] ? false : seen[m] = true; }).map(mText).filter(Boolean).join("; "), act = D.act.trim();
+    var seen = {}, figs, act = D.act.trim(); if (num(D.fig) !== null) { o.now = D.fig.trim(); o.nowOn = day(); }
+    var R = result(o); figs = [R ? rText(o) + " (" + R.say + ")" : ""].concat(under(o).map(function (p) { return p.m; }).filter(function (m) { return seen[m] ? false : seen[m] = true; }).map(mText)).filter(Boolean).join("; ");
     o.reviews.push({ date: day(), call: D.call, why: D.why.trim(), act: act + (act && D.owner.trim() ? " (" + D.owner.trim() + ")" : ""), figs: figs }); o.reviews = o.reviews.slice(-36);
     SAY[o.id] = "Review saved." + (!act ? "" : S.made ? " This is the made-up example, so its action was not sent to the board." : send(o, act, D.owner.trim()) ? " The action was sent to your board." : " This browser blocked storage, so the action was not sent.");
     delete DRAFT[o.id]; redraw("rev-" + o.id);
   });
-  var d = el("details", {}, [el("summary", { id: "rev-" + o.id }), past, undo, el("div", { style: "margin-top:12px" }, [calls, note("why", "Why?"), el("div", { class: "pair" }, [note("act", "Action for the board (optional)"), note("owner", "Who will do it?")]), b, say])]);
+  var d = el("details", {}, [el("summary", { id: "rev-" + o.id }), past, undo, el("div", { style: "margin-top:12px" }, [calls, note("fig", "Latest figure" + (o.what.trim() ? ": " + o.what.trim() : "") + " (leave empty if it has not changed)"), note("why", "Why?"), el("div", { class: "pair" }, [note("act", "Action for the board (optional)"), note("owner", "Who will do it?")]), b, say])]);
   past.hidden = !o.reviews.length; d.open = !!OPEN[o.id]; d.addEventListener("toggle", function () { OPEN[o.id] = d.open; });
   return d;
 }
@@ -353,7 +396,7 @@ function send(o, text, owner) {
   } catch (e) { return false; }
 }
 function drawInputs() {
-  $("#vision").value = S.vision; $("#mission").value = S.mission;
+  $("#org").value = S.org; $("#vision").value = S.vision; $("#mission").value = S.mission;
   var B = $("#objectives"), L = $("#looseList"); B.textContent = ""; L.textContent = "";
   S.objectives.forEach(function (o, i) {
     var rm = el("button", { class: "b", type: "button", text: "Remove", "aria-label": "Remove objective " + (i + 1) }), P = under(o);
@@ -365,7 +408,9 @@ function drawInputs() {
     add.addEventListener("click", function () { var p = blankProj(o.id); S.projects.push(p); redraw("name-" + p.id); });
     B.appendChild(el("section", { class: "card obj", id: "card-" + o.id, "aria-label": "Objective " + (i + 1) }, [
       el("div", { class: "top" }, [box("text-" + o.id, "Objective " + (i + 1) + ": what must we achieve?", o, "text", { rows: "1", maxlength: 200 }), rm]),
-      box("by-" + o.id, "By when?", o, "by", { maxlength: 60 }),
+      el("div", { class: "pair" }, [box("lead-" + o.id, "Who answers for it?", o, "owner", { maxlength: 60 }), box("odue-" + o.id, "By when?", o, "due", { type: "date", max: "2099-12-31" })]),
+      el("p", { class: "hint", id: "was-" + o.id, text: "You wrote: " + o.by }),
+      drawResult(o),
       el("div", { class: "projs" }, [el("h3", { text: "Projects that get us there" })].concat(P.map(drawProj), [add])),
       drawReview(o)]));
   });
@@ -382,7 +427,7 @@ function draw() {
   if (!begun) G = [];
   v.className = "verdict " + (!begun ? "none" : !G.length ? "good" : G.some(function (g) { return g.bad; }) ? "bad" : "warn");
   v.textContent = !begun ? "Nothing here yet" : !G.length ? "None found" : G.length === 1 ? "1 to sort out" : G.length + " to sort out";
-  $("#why").textContent = !begun ? "Start with the vision, then your first objective." : !G.length ? "Every open project has an objective, an owner, a measure and an end date." + (NOW && Object.keys(NOW.F).length ? " Every measure off target has a project under way." : "") : "Problems on the board come first.";
+  $("#why").textContent = !begun ? "Start with the vision, then your first objective." : !G.length ? "Every objective has an owner, a target and a date, and so does every open project." + (NOW && Object.keys(NOW.F).length ? " Every measure off target has a project under way." : "") : "Problems with the figures come first.";
   $("#btnCopy").hidden = $("#btnPrint").hidden = $("#btnPics").hidden = !begun;
   G.forEach(function (g) {
     var full = g.m && S.projects.length >= MAX_PROJ, b = el("button", { class: "b", type: "button", text: g.m ? "Add a project" : "Go to it", "aria-label": (g.m ? "Add a project: " : "Go to it: ") + g.text }); b.disabled = !!full;
@@ -390,6 +435,9 @@ function draw() {
     box.appendChild(el("li", {}, [el("span", { class: g.bad ? "bad" : null, text: g.text }), b]));
   });
   S.objectives.forEach(function (o) {
+    var R = result(o), x = byId("track-" + o.id); byId("was-" + o.id).hidden = !o.by.trim() || !!o.due;
+    byId("res-" + o.id).textContent = o.what.trim() ? o.what.trim() + (num(o.from) !== null && num(o.goal) !== null ? ", from " + amount(o, num(o.from)) + " to " + amount(o, num(o.goal)) : "") : "Nothing to count yet";
+    x.hidden = !R; x.className = "live " + (R ? R.l : "none"); if (R) x.textContent = "Now " + R.now + (o.nowOn ? " (" + fmtDate(o.nowOn) + ")" : "") + ": " + R.say;
     var r = lastCall(o); byId("card-" + o.id).classList.toggle("stopped", stopped(o));
     byId("rev-" + o.id).textContent = "Monthly review: " + (r ? CALLS[r.call].toLowerCase() + ", " + fmtDate(r.date) : "none yet");
     document.querySelectorAll('option[data-o="' + o.id + '"]').forEach(function (x) { x.textContent = oName(o); });
@@ -397,7 +445,7 @@ function draw() {
   S.projects.forEach(function (p) {
     var x = byId("live-" + p.id), f = NOW && NOW.F[p.m]; x.hidden = !p.m || p.m === "other"; x.className = "live " + (f ? f[2] : "none");
     byId("head-" + p.id).textContent = p.text.trim() || "New project";
-    byId("info-" + p.id).textContent = [STATUS.filter(function (s) { return s[0] === p.status; })[0][1], p.owner.trim() || "No owner", p.due ? "by " + fmtDate(p.due) : "no end date"].concat(p.m && p.m !== "other" ? [] : [mName(p) || "no measure"]).join(" · ");
+    byId("info-" + p.id).textContent = [STATUS.filter(function (s) { return s[0] === p.status; })[0][1], p.owner.trim() || "No owner", p.due ? "by " + fmtDate(p.due) : "no end date"].concat(p.next.trim() && live(p) ? ["next: " + p.next.trim()] : [], p.m && p.m !== "other" ? [] : [mName(p) || "no measure"]).join(" · ");
     x.textContent = f ? mText(p.m) + ": " + WORD[f[2]].toLowerCase() : mName(p) + ": no figure on the board yet";
   });
   var M = $("#meas"); M.textContent = "";
@@ -408,7 +456,8 @@ function draw() {
   });
   clearTimeout(LATER); LATER = setTimeout(drawPic, 200);   // the picture waits for a pause in the typing
   var old = NOW && NOW.to ? age(NOW.to) : 0;
-  $("#from").textContent = S.made ? "Made-up figures, the same as the board's example." : !NOW ? "Your board has no saved figures in this browser yet. Enter some there and they show here." : "Read from your board" + (NOW.line ? ", " + NOW.line : "") + (NOW.to ? ". Daily figures up to " + fmtDate(NOW.to) + (old > 7 ? ", " + old + " days ago" : "") : "") + ".";
+  $("#btnLive").hidden = S.made || !NOW || NOW !== S.shared;
+  $("#from").textContent = !S.made && NOW && NOW === S.shared ? "Figures saved with the plan on " + fmtDate(NOW.on) + (NOW.line ? ", from " + NOW.line : "") + ". They do not update here." : S.made ? "Made-up figures, the same as the board's example." : !NOW ? "Your board has no saved figures in this browser yet. Enter some there and they show here." : "Read from your board" + (NOW.line ? ", " + NOW.line : "") + (NOW.to ? ". Daily figures up to " + fmtDate(NOW.to) + (old > 7 ? ", " + old + " days ago" : "") : "") + ".";
 }
 
 /* ---------- pictures ----------
@@ -483,15 +532,17 @@ function plan() {
   var n = function (l) { return all.filter(function (m) { return F[m[0]][2] === l; }).length; }; D.n = { good: n("good"), warn: n("warn"), bad: n("bad") };
   D.score = all.length ? [{ t: D.n.good + " on target", l: "good" }, { t: D.n.warn + " close to target", l: "warn" }, { t: D.n.bad + " off target", l: "bad" }].filter(function (x) { return parseInt(x.t, 10); }) : [];
   D.off = all.filter(function (m) { return F[m[0]][2] === "bad"; }).map(D.fig);
-  D.doing = D.open.filter(function (p) { return p.status === "doing"; }); D.todo = D.open.filter(function (p) { return p.status === "todo"; });
+  D.doing = D.open.filter(moving); D.risk = D.open.filter(function (p) { return p.status === "risk"; }).length; D.todo = D.open.filter(function (p) { return p.status === "todo"; });
   D.done = S.projects.filter(function (p) { return p.status === "done"; }).length; D.late = D.open.filter(function (p) { return p.due && p.due < day(); }).length;
-  D.go = [one(D.doing.length, "project under way", "projects under way"), one(D.todo.length, "not started", "not started")].concat(D.done ? [D.done + " finished"] : [], D.late ? [{ t: D.late + " past the end date", l: "bad" }] : []);
+  D.go = [one(D.doing.length, "project under way", "projects under way"), one(D.todo.length, "not started", "not started")].concat(D.done ? [D.done + " finished"] : [], D.risk ? [{ t: D.risk + " at risk", l: "bad" }] : [], D.late ? [{ t: D.late + " past the end date", l: "bad" }] : []);
   D.rev = D.objs.map(function (o) { var r = lastCall(o); return (r ? CALLS[r.call] : "Not reviewed yet") + ": " + o.text.trim(); });
   var dates = S.objectives.map(function (o) { var r = lastCall(o); return r ? r.date : ""; }).filter(Boolean).sort(); D.last = dates[dates.length - 1] || "";
-  D.by = D.objs.map(function (o) { return o.by.trim(); }).filter(function (x, i, l) { return x && l.indexOf(x) === i; });
-  var due = D.open.map(function (p) { return p.due; }).filter(Boolean).sort(); D.span = !due.length ? "No end dates yet" : due[0] === due[due.length - 1] ? "By " + fmtDate(due[0]) : fmtDate(due[0]) + " to " + fmtDate(due[due.length - 1]);
-  D.on = D.objs.filter(function (o) { return !stopped(o); }); D.linked = D.on.filter(function (o) { return under(o).some(live); }).length;   // a stopped objective needs no project
-  D.gapLine = D.gaps.length ? one(D.gaps.length, "missing link", "missing links") + " to sort out. First: " + D.gaps[0].text : "No missing links found between the strategy and the shop floor.";
+  D.lead = D.objs.map(function (o) { return o.owner.trim(); }).filter(function (x, i, l) { return x && l.indexOf(x) === i; });
+  var span = function (l) { var due = l.map(function (p) { return p.due; }).filter(Boolean).sort(); return !due.length ? "No end dates yet" : due[0] === due[due.length - 1] ? "By " + fmtDate(due[0]) : fmtDate(due[0]) + " to " + fmtDate(due[due.length - 1]); };
+  D.span = span(D.open); D.when = span(D.objs);
+  D.on = D.objs.filter(function (o) { return !stopped(o); }); D.res = D.on.map(function (o) { var R = result(o); return R ? { t: rText(o) + " (" + R.say + ")", l: R.l, k: R.l === "none" ? 1 : rank[R.l] } : null; }).filter(Boolean).sort(function (a, b) { return a.k - b.k; }); D.good = D.res.filter(function (x) { return x.l === "good"; }).length;
+  D.linked = D.on.filter(function (o) { return under(o).some(live); }).length;   // a stopped objective needs no project
+  D.gapLine = D.gaps.length ? one(D.gaps.length, "thing", "things") + " to sort out. First: " + D.gaps[0].text : "Nothing to sort out was found between the strategy and the shop floor.";
   D.vision = S.vision.trim() || "Not written yet"; D.mission = S.mission.trim() || "Not written yet"; D.one = one; return D;
 }
 
@@ -499,7 +550,7 @@ function plan() {
 var PICS = [
   ["frame", "Deployment framework", "Strategy deployment framework", "From vision to results on the shop floor", function (D, y) {
     [["Vision", "Where are we going?", "eye", words(D.vision, 520, { n: 4 })], ["Mission", "Why are we here?", "target", words(D.mission, 520, { n: 4 })], ["Objectives", "What must we achieve?", "flag", bullets(D.obj, 520)],
-     ["Projects", "What has to change?", "gear", bullets(D.proj, 520, { most: 6, none: "No open projects" })], ["Measures", "How will we know?", "bars", bullets(D.used.concat(D.own), 520, { most: 6, none: "No figures on the board yet" })],
+     ["Projects", "What has to change?", "gear", bullets(D.proj, 520, { most: 6, none: "No open projects" })], ["Measures", "How will we know?", "bars", bullets(D.res.concat(D.used, D.own), 520, { most: 7, none: "No figures on the board yet" })],
      ["Action plan", "Who does what, by when?", "list", bullets(D.who, 520, { most: 6, none: "No open projects" })], ["Review", "Is it working?", "lens", bullets(D.rev, 520)]].forEach(function (r, i) {
       var f = [C.a, C.b][i % 2], h = Math.max(118, r[3].h + 40), m = y + h / 2;
       panel(400, y, 640, h, C.line, C.panel); put("path", { d: "M100 " + y + "H430L466 " + m + "L430 " + (y + h) + "H100Q82 " + (y + h) + " 82 " + (y + h - 18) + "V" + (y + 18) + "Q82 " + y + " 100 " + y + "Z", fill: C.deep, stroke: f, "stroke-width": 3 });
@@ -548,7 +599,7 @@ var PICS = [
   }],
   ["versus", "Objectives and projects", "Objectives and projects", "What we want, and how we will get it", function (D, y) {
     [[40, "Objectives", "What do we want?", C.a], [550, "Projects", "How will we get it?", C.b]].forEach(function (c) { put("rect", { x: c[0], y: y, width: 490, height: 104, rx: 18, fill: c[3] }); words(c[1], 490, { s: 40, b: true, a: "middle", f: C.on }).at(c[0], y + 9); words(c[2], 490, { s: 27, a: "middle", f: C.on }).at(c[0], y + 59); });
-    y += 124; var rows = D.objs.map(function (o, i) { return [(i + 1) + ". " + o.text.trim(), [o.by.trim(), stopped(o) ? "stopped" : ""].filter(Boolean).join(", "), under(o).filter(live), 0, stopped(o)]; }), loose = D.open.filter(function (p) { return !p.obj; }); if (loose.length) rows.push(["No objective", "These serve none of the above", loose, 1]);
+    y += 124; var rows = D.objs.map(function (o, i) { return [(i + 1) + ". " + o.text.trim(), [o.owner.trim() || "No owner", o.due ? "by " + fmtDate(o.due) : "no end date", stopped(o) ? "stopped" : result(o) ? result(o).say : ""].filter(Boolean).join(", "), under(o).filter(live), 0, stopped(o)]; }), loose = D.open.filter(function (p) { return !p.obj; }); if (loose.length) rows.push(["No objective", "These serve none of the above", loose, 1]);
     rows.forEach(function (r) {
       var a = stack([words(r[0], 430, { s: 32, b: true, n: 4, f: r[3] ? C.bad : null }), r[1] ? words(r[1], 430, { s: 26, f: C.ink2 }) : null], 4), b = r[2].length ? bullets(r[2].map(function (p) { return D.name(p) + " (" + (p.owner.trim() || "no owner") + ")"; }), 430, { most: rows.length > 5 ? 3 : 5, n: 3 }) : bullets([r[4] ? "Stopped, so none is needed" : { t: "No open project", l: "bad" }], 430), h = Math.max(a.h, b.h) + 40;
       panel(40, y, 490, h, r[3] ? C.bad : C.a); panel(550, y, 490, h, r[2].length ? C.b : r[4] ? C.line : C.bad); a.at(70, y + (h - a.h) / 2); b.at(580, y + (h - b.h) / 2); y += h + 14;
@@ -558,15 +609,15 @@ var PICS = [
   ["planvs", "Strategy and plan", "Strategy and plan", "Strategy sets the direction, the plan turns it into action", function (D, y) {
     [[250, "Strategy", "The big picture", C.a], [655, "Plan", "The way there", C.b]].forEach(function (c) { put("rect", { x: c[0], y: y, width: 385, height: 100, rx: 18, fill: c[3] }); words(c[1], 385, { s: 38, b: true, a: "middle", f: C.on }).at(c[0], y + 9); words(c[2], 385, { s: 26, a: "middle", f: C.on }).at(c[0], y + 57); });
     y += 114; var owners = D.open.map(function (p) { return p.owner.trim(); }).filter(function (x, i, l) { return x && l.indexOf(x) === i; }), O = { s: 26, most: 5 }, T = function (t) { return words(t, 341, { s: 26, n: 5 }); }, noProj = D.on.length - D.linked, need = D.open.filter(function (p) { return !p.owner.trim() || !p.due || !mName(p) || !p.obj; }).length;
-    [["Purpose", T(D.vision), T("Turn the objectives into work with an owner and a date.")], ["Who for, who by", T(D.mission), T(owners.length ? list(owners) : "No owners yet")], ["What", bullets(D.obj, 341, O), bullets(D.proj, 341, Object.assign({ none: "No open projects" }, O))],
-     ["When", T(D.by.length ? D.by.join("; ") : "No dates yet"), T(D.span)], ["How we know", bullets(D.rev, 341, O), bullets(D.used.concat(D.own), 341, Object.assign({ none: "No figures on the board yet" }, O))], ["To sort out", bullets([noProj ? { t: D.one(noProj, "objective has", "objectives have") + " no open project", l: "bad" } : D.on.length ? { t: "Every open objective has a project", l: "good" } : "No open objectives"], 341, O), bullets([need ? { t: D.one(need, "project has", "projects have") + " something missing", l: "bad" } : D.open.length ? { t: "Every open project has an owner, a date, a measure and an objective", l: "good" } : "No open projects"], 341, O)]].forEach(function (r) {
+    [["Purpose", T(D.vision), T("Turn the objectives into work with an owner and a date.")], ["Who for, who by", T(D.mission + (D.lead.length ? " Led by " + list(D.lead) + "." : "")), T(owners.length ? list(owners) : "No owners yet")], ["What", bullets(D.obj, 341, O), bullets(D.proj, 341, Object.assign({ none: "No open projects" }, O))],
+     ["When", T(D.when), T(D.span)], ["How we know", bullets(D.res.length ? D.res : D.rev, 341, O), bullets(D.used.concat(D.own), 341, Object.assign({ none: "No figures on the board yet" }, O))], ["To sort out", bullets([noProj ? { t: D.one(noProj, "objective has", "objectives have") + " no open project", l: "bad" } : D.on.length ? { t: "Every open objective has a project", l: "good" } : "No open objectives"], 341, O), bullets([need ? { t: D.one(need, "project has", "projects have") + " something missing", l: "bad" } : D.open.length ? { t: "Every open project has an owner, a date, a measure and an objective", l: "good" } : "No open projects"], 341, O)]].forEach(function (r) {
       var h = Math.max(r[1].h, r[2].h, 50) + 32, l = words(r[0], 174, { s: 27, b: true, f: C.on }); if (l.h + 24 > h) h = l.h + 24;
       put("rect", { x: 40, y: y, width: 198, height: h, rx: 14, fill: C.c }); l.at(54, y + (h - l.h) / 2); panel(250, y, 385, h, C.line, null, 14); panel(655, y, 385, h, C.line, null, 14); r[1].at(272, y + (h - r[1].h) / 2); r[2].at(677, y + (h - r[2].h) / 2); y += h + 10;
     });
     return bar(y + 14, "Where it stands", D.gapLine);
   }],
   ["levels", "Three levels", "Strategic, tactical, operational", "Three levels, one goal", function (D, y) {
-    var w = 322, V = [["Strategic", "Years ahead", C.a, "Where are we going?", bullets(D.obj, w - 44, { s: 26, f: C.a, n: 3 }), D.by.length ? D.by.join("; ") : "No dates yet"], ["Tactical", "Months ahead", C.b, "How will we get there?", bullets(D.proj, w - 44, { s: 26, most: 6, f: C.b, n: 3, none: "No open projects" }), D.span], ["Operational", "Today", C.c, "Are we on target?", bullets(D.all, w - 44, { s: 26, most: 7, n: 3, none: "No figures on the board yet" }), S.made ? "Example figures" : NOW && NOW.to ? "Figures up to " + fmtDate(NOW.to) : "No daily figures yet"]];
+    var w = 322, V = [["Strategic", "Years ahead", C.a, "Where are we going?", bullets(D.obj, w - 44, { s: 26, f: C.a, n: 3 }), D.when], ["Tactical", "Months ahead", C.b, "How will we get there?", bullets(D.proj, w - 44, { s: 26, most: 6, f: C.b, n: 3, none: "No open projects" }), D.span], ["Operational", "Today", C.c, "Are we on target?", bullets(D.all, w - 44, { s: 26, most: 7, n: 3, none: "No figures on the board yet" }), S.made ? "Example figures" : NOW && NOW.to ? "Figures up to " + fmtDate(NOW.to) : "No daily figures yet"]];
     var hb = Math.max.apply(null, V.map(function (v) { return v[4].h; })) + 40, T = V.map(function (v) { return words(v[5], w - 90, { s: 25, n: 4 }); }), ht = Math.max.apply(null, T.map(function (t) { return t.h; })) + 34;
     V.forEach(function (v, i) {
       var x = 40 + i * (w + 17); put("rect", { x: x, y: y, width: w, height: 106, rx: 18, fill: v[2] }); words(v[0], w, { s: 38, b: true, a: "middle", f: C.on }).at(x, y + 11); words(v[1], w, { s: 26, a: "middle", f: C.on }).at(x, y + 60);
@@ -576,11 +627,11 @@ var PICS = [
     return bar(y + 118 + hb + ht + 118 + 26, "In short", D.gapLine);
   }],
   ["hub", "At a glance", "Strategic management", "The whole plan at a glance", function (D, y) {
-    var both = !!S.vision.trim() + !!S.mission.trim(), K = [["flag", String(D.objs.length), "objectives set", C.a, 200, 190], ["eye", both + " of 2", "vision and mission written", C.c, 540, 160], ["gear", String(D.open.length), "open projects", C.b, 880, 190], ["bars", D.all.length ? D.n.good + " of " + D.all.length : "–", "measures on target", C.good, 200, 690], ["loop", D.last ? fmtDate(D.last).replace(/ \d{4}$/, "") : "None", "last review", C.a, 540, 720], ["link", String(D.gaps.length), "missing links", D.gaps.length ? C.bad : C.good, 880, 690]];
+    var both = !!S.vision.trim() + !!S.mission.trim(), K = [["flag", D.res.length ? D.good + " of " + D.on.length : String(D.objs.length), D.res.length ? "objectives on plan" : "objectives set", C.a, 200, 190], ["eye", both + " of 2", "vision and mission written", C.c, 540, 160], ["gear", String(D.open.length), "open projects", C.b, 880, 190], ["bars", D.all.length ? D.n.good + " of " + D.all.length : "–", "measures on target", C.good, 200, 690], ["loop", D.last ? fmtDate(D.last).replace(/ \d{4}$/, "") : "None", "last review", C.a, 540, 720], ["link", String(D.gaps.length), "to sort out", D.gaps.length ? C.bad : C.good, 880, 690]];
     K.forEach(function (k) { put("path", { d: "M540 " + (y + 440) + "L" + k[4] + " " + (y + k[5]), stroke: C.line, "stroke-width": 12 }); });
     K.forEach(function (k, i) { var x = k[4], c = y + k[5], r = 154; put("circle", { cx: x, cy: c, r: r, fill: C.panel }); put("path", { d: "M" + (x - 147) + " " + (c - 46) + "A154 154 0 0 1 " + (x + 147) + " " + (c - 46) + "Z", fill: k[3] }); put("circle", { cx: x, cy: c, r: r, fill: "none", stroke: k[3], "stroke-width": 6 }); icon(k[0], x - 34, c - 128, 68, C.on); words(k[1], 280, { s: 56, b: true, a: "middle" }).at(x - 140, c - 34); words(k[2], 210, { s: 26, a: "middle", f: C.ink2 }).at(x - 105, c + 40); });
     put("rect", { x: 190, y: y + 365, width: 700, height: 150, rx: 75, fill: C.deep, stroke: C.grad, "stroke-width": 8 }); var v = words(D.vision, 600, { s: 32, b: true, a: "middle", n: 3 }); v.at(240, y + 440 - v.h / 2);
-    return bar(y + 910, "First to sort out", D.gaps.length ? D.gaps[0].text : "Nothing. No missing links were found.");
+    return bar(y + 910, "First to sort out", D.gaps.length ? D.gaps[0].text : "Nothing was found.");
   }]
 ];
 var PIC = "frame";
@@ -598,7 +649,7 @@ function picture(id, colours) {
   words(p[3], W - 80, { s: 30, a: "middle" }).at(40, 162);
   var y = p[4](D, 226) + 26;
   put("path", { d: "M40 " + y + "H" + (W - 40), stroke: C.grad, "stroke-width": 3 }); put("rect", { x: 40, y: y + 18, width: 54, height: 54, rx: 11, fill: "#12143a", stroke: "#343a7a", "stroke-width": 1.5 }); words("RM", 54, { s: 26, b: true, a: "middle", f: "#a78bfa" }).at(40, y + 28);
-  words((S.made ? "Made-up example" : (NOW && NOW.line) || "Strategy to shop floor") + " · " + fmtDate(day()), 560, { s: 25, f: C.ink2, n: 1 }).at(110, y + 30);
+  words((S.made ? "Made-up example" : S.org.trim() || (NOW && NOW.line) || "Strategy to shop floor") + " · " + fmtDate(day()), 560, { s: 25, f: C.ink2, n: 1 }).at(110, y + 30);
   put("text", { x: W - 40, y: y + 53, "font-size": 25, "text-anchor": "end", fill: C.ink2 }, ["rmilburn1980.github.io"]);
   var h = Math.ceil(y + 94); back.forEach(function (b) { b.setAttribute("height", h); }); svg.setAttribute("viewBox", "0 0 " + W + " " + h); svg.setAttribute("width", W); svg.setAttribute("height", h); C = DARK; return svg;
 }
@@ -636,12 +687,12 @@ function sheet() {
   function rows(P) {
     return P.map(function (p) {
       var f = NOW && NOW.F[p.m];
-      return el("tr", {}, [td(p.text.trim() || "Project with no name"), td(p.owner.trim() || "No owner", p.owner.trim() || !live(p) ? "" : "bad"), td(p.due ? fmtDate(p.due) : "No end date"), td(STATUS.filter(function (x) { return x[0] === p.status; })[0][1]), td(f ? mText(p.m) + ": " + WORD[f[2]].toLowerCase() : mName(p) || "No measure", f ? f[2] : "")]);
+      return el("tr", {}, [el("td", {}, [p.text.trim() || "Project with no name", p.next.trim() && live(p) ? el("span", { style: "display:block;font-size:.9em", text: "Next: " + p.next.trim() }) : null]), td(p.owner.trim() || "No owner", p.owner.trim() || !live(p) ? "" : "bad"), td(p.due ? fmtDate(p.due) : "No end date"), td(STATUS.filter(function (x) { return x[0] === p.status; })[0][1]), td(f ? mText(p.m) + ": " + WORD[f[2]].toLowerCase() : mName(p) || "No measure", f ? f[2] : "")]);
     });
   }
   function cols(w) { return el("colgroup", {}, w.map(function (x) { return el("col", { style: "width:" + x + "%" }); })); }
   add(el("div", { class: "stripe" })); add(el("p", { class: "t", text: "Strategy to shop floor" }));
-  add(el("p", { text: [S.made ? "Made-up example" : NOW && NOW.line, "Printed " + fmtDate(day()), NOW && NOW.to ? "Daily figures up to " + fmtDate(NOW.to) : ""].filter(Boolean).join(" · ") }));
+  add(el("p", { text: [S.made ? "Made-up example" : S.org.trim(), S.made ? "" : NOW && NOW.line, "Printed " + fmtDate(day()), NOW && NOW.to ? "Daily figures up to " + fmtDate(NOW.to) : ""].filter(Boolean).join(" · ") }));
   [["Vision", S.vision], ["Mission", S.mission]].forEach(function (x) { if (x[1].trim()) add(el("p", {}, [el("b", { text: x[0] + ": " }), x[1].trim()])); });
   var T = el("table", {}, [cols([31, 15, 13, 12, 29]), el("thead", {}, [el("tr", {}, ["Project", "Owner", "End date", "Status", "Measure it should move"].map(function (h) { return el("th", { scope: "col", text: h }); }))])]), some = false;
   function group(title, note, P, none) {
@@ -650,11 +701,11 @@ function sheet() {
   }
   S.objectives.forEach(function (o, i) {
     var P = under(o), k = lastCall(o); if (!o.text.trim() && !P.length) return;
-    group((i + 1) + ". " + (o.text.trim() || "Objective with no wording"), (o.by.trim() ? " · " + o.by.trim() : "") + (k ? " · Reviewed " + fmtDate(k.date) + ": " + CALLS[k.call].toLowerCase() : " · Not reviewed yet"), P, !stopped(o));
+    group((i + 1) + ". " + (o.text.trim() || "Objective with no wording"), " · " + (o.owner.trim() || "No owner") + (o.due ? " · by " + fmtDate(o.due) : " · no end date") + (result(o) ? " · " + rText(o) + " (" + result(o).say + ")" : "") + (k ? " · Reviewed " + fmtDate(k.date) + ": " + CALLS[k.call].toLowerCase() : " · Not reviewed yet"), P, !stopped(o));
   });
   var loose = S.projects.filter(function (p) { return !p.obj; }); if (loose.length) group("Projects that serve no objective", "", loose);
   if (some) add(T);
-  if (started()) { add(el("h2", { text: G.length ? "Missing links: " + G.length + " to sort out" : "Missing links: none found" })); if (G.length) add(el("ul", {}, G.map(function (g) { return el("li", { class: g.bad ? "bad" : null, text: g.text }); }))); }
+  if (started()) { add(el("h2", { text: G.length ? "To sort out: " + G.length : "To sort out: nothing found" })); if (G.length) add(el("ul", {}, G.map(function (g) { return el("li", { class: g.bad ? "bad" : null, text: g.text }); }))); }
   var has = MEAS.filter(function (m) { return NOW && NOW.F[m[0]]; });
   if (has.length) { add(el("h2", { text: "Measures on the board" })); add(el("table", {}, [cols([40, 35, 25]), el("tbody", {}, has.map(function (m) { var f = NOW.F[m[0]]; return el("tr", {}, [td(m[1]), td(f[0] + ", target " + f[1]), td(WORD[f[2]], f[2])]); }))])); }
   var pt = 10.5, room = 250 / 25.4 * 96; X.className = "fit";
@@ -673,7 +724,7 @@ $("#btnPrintPic").addEventListener("click", function () { ASPIC = true; printPic
 $("#btnPics").addEventListener("click", function () { drawPic(); $("#h-pics").focus({ preventScroll: true }); $("#h-pics").scrollIntoView({ block: "start" }); });
 $("#btnSave").addEventListener("click", savePic);
 PICS.forEach(function (p) { var b = el("button", { class: "b", type: "button", "data-pic": p[0], text: p[1] }); b.addEventListener("click", function () { PIC = p[0]; $("#picSay").textContent = ""; drawPic(); }); $("#chips").appendChild(b); });
-["vision", "mission"].forEach(function (k) { var x = byId(k); x.addEventListener("input", function () { S[k] = x.value; grow(x); changed(); }); });
+["org", "vision", "mission"].forEach(function (k) { var x = byId(k); x.addEventListener("input", function () { S[k] = x.value; if (k !== "org") grow(x); changed(); }); });
 $("#btnObj").addEventListener("click", function () { var o = blankObj(); S.objectives.push(o); redraw("text-" + o.id); });
 /* The example as it came, whatever day it was opened: nothing of the person's own is in it, so it can go without asking. */
 function untouched() { var bare = function (x) { return JSON.stringify(x).replace(/\d{4}-\d\d-\d\d/g, ""); }; return S.made && bare(S) === bare(example()); }
@@ -681,32 +732,59 @@ function swap(to, ask) { if (started() && !untouched() && !confirm(ask)) return;
 $("#btnEmpty").addEventListener("click", function () { swap(empty(), S.made ? "Clear the example, and the changes you made to it?" : "Clear everything on this page? Your reviews go too."); });
 $("#btnExample").addEventListener("click", function () { swap(example(), "Replace everything on this page with the example? Your reviews go too."); });
 $("#btnCopy").addEventListener("click", function () {
-  function P(p) { return "  - " + (p.text.trim() || "Project with no name") + " (" + [STATUS.filter(function (x) { return x[0] === p.status; })[0][1].toLowerCase(), p.owner.trim() || "no owner", p.due ? "by " + fmtDate(p.due) : "no end date", mText(p.m) || mName(p) || "no measure"].join(", ") + ")"; }
-  var t = ["Strategy to shop floor" + (S.made ? " (made-up example)" : "")], loose = S.projects.filter(function (p) { return !p.obj; }), G = findGaps();
+  function P(p) { return "  - " + (p.text.trim() || "Project with no name") + " (" + [STATUS.filter(function (x) { return x[0] === p.status; })[0][1].toLowerCase(), p.owner.trim() || "no owner", p.due ? "by " + fmtDate(p.due) : "no end date", mText(p.m) || mName(p) || "no measure"].join(", ") + ")" + (p.next.trim() && live(p) ? " Next: " + p.next.trim() : ""); }
+  var t = ["Strategy to shop floor" + (S.made ? " (made-up example)" : S.org.trim() ? ": " + S.org.trim() : "")], loose = S.projects.filter(function (p) { return !p.obj; }), G = findGaps();
   if (S.vision.trim()) t.push("Vision: " + S.vision.trim()); if (S.mission.trim()) t.push("Mission: " + S.mission.trim());
   S.objectives.forEach(function (o, i) {
     if (!o.text.trim() && !under(o).length) return; var r = lastCall(o);
-    t.push("", (i + 1) + ". " + (o.text.trim() || "Objective with no wording") + (o.by.trim() ? " (" + o.by.trim() + ")" : "")); under(o).forEach(function (p) { t.push(P(p)); });
+    t.push("", (i + 1) + ". " + (o.text.trim() || "Objective with no wording") + " (" + (o.owner.trim() || "no owner") + ", " + (o.due ? "by " + fmtDate(o.due) : "no end date") + ")"); if (result(o)) t.push("  " + rText(o) + ": " + result(o).say); under(o).forEach(function (p) { t.push(P(p)); });
     if (r) t.push("  Review " + fmtDate(r.date) + ": " + CALLS[r.call].toLowerCase() + ". " + r.why);
   });
   if (loose.length) { t.push("", "Projects that serve no objective"); loose.forEach(function (p) { t.push(P(p)); }); }
-  if (G.length) { t.push("", "Missing links"); G.forEach(function (g) { t.push("  - " + g.text); }); }
+  if (G.length) { t.push("", "To sort out"); G.forEach(function (g) { t.push("  - " + g.text); }); }
   var say = function (x) { $("#copySay").textContent = x; };
   try { navigator.clipboard.writeText(t.join("\n")).then(function () { say("Copied"); }, function () { say("This browser blocked copying."); }); } catch (e) { say("This browser blocked copying."); }
 });
 
+/* ---------- a file to share ---------- */
+$("#btnFile").addEventListener("click", function () {
+  var plan = JSON.parse(JSON.stringify(S)), has = !S.made && NOW && Object.keys(NOW.F).length;
+  plan.shared = has ? { F: NOW.F, line: NOW.line, to: NOW.to, on: NOW.on || day() } : null;
+  var a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify({ app: "strategy-to-shop-floor", saved: day(), plan: plan }, null, 1)], { type: "application/json" })), download: "strategy-plan-" + day() + ".json" });
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+  $("#fileSay").textContent = "Saved to your downloads. Anyone you send it to can open it on this page and read everything in it.";
+});
+$("#btnOpen").addEventListener("click", function () { $("#file").click(); });
+$("#file").addEventListener("change", function () {
+  var f = this.files[0], say = $("#fileSay"), no = function () { say.textContent = "That is not a plan saved from this page, so nothing was changed."; }; this.value = ""; if (!f) return;
+  if (f.size > 2e6) return no();
+  var R = new FileReader(); R.onerror = no; R.onload = function () {
+    var d = null; try { d = JSON.parse(R.result); } catch (e) {} var p = d && d.app === "strategy-to-shop-floor" ? clean(d.plan) : null; if (!p) return no();
+    if (started() && !untouched() && !confirm("Replace the plan on this page with the one in the file? Save yours as a file first if you want to keep it.")) return;
+    S = p; DRAFT = {}; SAY = {}; OPEN = {}; redraw("h-top"); say.textContent = "Opened " + f.name + ".";
+  }; R.readAsText(f);
+});
+$("#btnLive").addEventListener("click", function () { S.shared = null; changed(); $("#h-meas").focus(); });
+
 /* ---------- start ---------- */
+/* The figures that came with a colleague's file. */
+function snap(x) {
+  if (!x || typeof x !== "object" || !x.F || typeof x.F !== "object") return null; var F = {}, ok = function (d) { return /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)); };
+  MEAS.forEach(function (m) { var f = x.F[m[0]]; if (Array.isArray(f) && ["good", "warn", "bad"].indexOf(f[2]) >= 0) F[m[0]] = [String(f[0]).slice(0, 20), String(f[1]).slice(0, 20), f[2]]; });
+  return Object.keys(F).length && ok(x.on) ? { F: F, line: String(x.line || "").slice(0, 80), to: ok(x.to) ? x.to : "", on: x.on } : null;
+}
 function clean(d) {
   if (!d || typeof d !== "object" || !Array.isArray(d.objectives) || !Array.isArray(d.projects)) return null;
   var used = {}, str = function (x) { return typeof x === "string" ? x : typeof x === "number" && isFinite(x) ? String(x) : ""; };
   var date = function (x) { return /^\d{4}-\d\d-\d\d$/.test(x) && !isNaN(Date.parse(x)) ? x : ""; }, id = function (x) { x = str(x); if (!/^[\w-]{1,40}$/.test(x) || used["$" + x]) x = newId(); used["$" + x] = 1; return x; };
-  var obj = function (x) { return x && typeof x === "object"; }, o = { v: 1, made: d.made === true, vision: str(d.vision), mission: str(d.mission) };
+  var figure = function (x) { x = str(x); return num(x) === null ? "" : x; }, yearEnd = function (x) { var m = /^(?:by )?(?:the )?(?:end of )?(20\d\d)$/i.exec(x.trim()); return m ? m[1] + "-12-31" : ""; };   // an early version took any words for the date
+  var obj = function (x) { return x && typeof x === "object"; }, o = { v: 1, made: d.made === true, org: str(d.org).slice(0, 60), vision: str(d.vision), mission: str(d.mission), shared: snap(d.shared) };
   o.objectives = d.objectives.filter(obj).slice(0, MAX_OBJ).map(function (x) {
-    return { id: id(x.id), text: str(x.text), by: str(x.by), since: date(x.since) || day(), reviews: (Array.isArray(x.reviews) ? x.reviews : []).filter(function (r) { return obj(r) && date(r.date) && Object.keys(CALLS).indexOf(r.call) >= 0; }).slice(-36).map(function (r) { return { date: r.date, call: r.call, why: str(r.why), act: str(r.act), figs: str(r.figs) }; }) };
+    return { id: id(x.id), text: str(x.text), owner: str(x.owner), due: date(x.due) || yearEnd(str(x.by)), by: str(x.by), since: date(x.since) || day(), what: str(x.what), unit: str(x.unit), from: figure(x.from), goal: figure(x.goal), now: figure(x.now), nowOn: date(x.nowOn), reviews: (Array.isArray(x.reviews) ? x.reviews : []).filter(function (r) { return obj(r) && date(r.date) && Object.keys(CALLS).indexOf(r.call) >= 0; }).slice(-36).map(function (r) { return { date: r.date, call: r.call, why: str(r.why), act: str(r.act), figs: str(r.figs) }; }) };
   });
   var ids = o.objectives.map(function (x) { return x.id; });
   o.projects = d.projects.filter(obj).slice(0, MAX_PROJ).map(function (x) {
-    return { id: id(x.id), obj: ids.indexOf(x.obj) >= 0 ? x.obj : "", text: str(x.text), owner: str(x.owner), due: date(x.due), m: x.m === "other" || MEAS.some(function (m) { return m[0] === x.m; }) ? x.m : "", other: str(x.other), status: STATUS.some(function (s) { return s[0] === x.status; }) ? x.status : "todo" };
+    return { id: id(x.id), obj: ids.indexOf(x.obj) >= 0 ? x.obj : "", text: str(x.text), owner: str(x.owner), due: date(x.due), m: x.m === "other" || MEAS.some(function (m) { return m[0] === x.m; }) ? x.m : "", other: str(x.other), status: STATUS.some(function (s) { return s[0] === x.status; }) ? x.status : "todo", next: str(x.next) };
   });
   return o;
 }
