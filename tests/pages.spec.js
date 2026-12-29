@@ -2721,7 +2721,7 @@ test.describe('line.html', () => {
     const b = board(page);
     await b.locator('#sec-p button[data-k]').first().click();
     await page.locator('#skip').click();
-    for (const id of ['#btnExport', 'label[for=fileImport]', '#btnBackup', '#btnEmpty', '#btnReset']) await expect(b.locator(id)).toBeHidden();
+    for (const id of ['#btnToday', '#btnExport', 'label[for=fileImport]', '#btnBackup', '#btnEmpty', '#btnReset']) await expect(b.locator(id)).toBeHidden();
     const now = await page.evaluate((ks) => ks.map((k) => localStorage.getItem(k)), keys);
     expect(now).toEqual(keys.map(() => own));
   });
@@ -2877,6 +2877,91 @@ test.describe('starting an empty board', () => {
     await open(page, 'board');
     await expect(letter(page, 's')).toContainText('28 days safe');
     await expect(letter(page, 's').locator('.status.none')).toHaveCount(0);
+  });
+});
+
+test.describe("today's figures", () => {
+  const KEY = 'sqcdp_board_v1';
+  const box = (page, name) => page.locator('#dlg').getByLabel(name, { exact: true });
+  const save = (page) => page.locator('#dlgFoot').getByRole('button', { name: 'Save' }).click();
+  const saved = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+  const COUNTS = { 'Planned running time (minutes)': 480, 'Time stopped (minutes)': 48, 'Ideal rate (units an hour)': 60, 'Unit target': 400, 'Units made': 410, 'Units right first time': 400, 'Orders due': 20, 'Orders shipped on time': 19 };
+  async function fill(page, more) { for (const [k, v] of Object.entries(Object.assign({}, COUNTS, more))) await box(page, k).fill(String(v)); }
+  async function start(page, date) {
+    await seed(page, KEY, JSON.stringify({ meta: { title: 'Board', date }, days: [], safety: { month: date.slice(0, 7), days: {}, accidentDates: [], monthly: [] } }));
+    const errors = await open(page, 'board');
+    await page.locator('#btnToday').click();
+    return errors;
+  }
+  const today = (page) => page.evaluate(() => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); });
+
+  test('the counts become the percentages, and move the board on to that day', async ({ page }) => {
+    const errors = await start(page, '2026-01-05');
+    const now = await today(page);
+    await expect(box(page, 'Date')).toHaveValue(now);
+    await fill(page);
+    // 432 of 480 min run; 410 of 432 possible; 400 of 410 right first time.
+    await expect(page.locator('#todayLive')).toContainText('OEE 83.4% = availability 90% × performance 94.9% × quality 97.6%');
+    await save(page);
+    const d = await saved(page);
+    expect(d.days).toHaveLength(1);
+    expect(d.days[0]).toMatchObject({ date: now, actual: 410, target: 400, avail: 90, perf: 94.9, qual: 97.6, fpy: 97.6, otd: 95 });
+    expect(d.meta.date).toBe(now);
+    await expect(page.locator('#kOee')).toContainText('83.4%');
+    expect(errors).toEqual([]);
+  });
+
+  test('counts that cannot be right are not saved', async ({ page }) => {
+    await start(page, '2026-01-05');
+    const err = page.locator('#todayErr');
+    await save(page);
+    await expect(err).toHaveText('Enter the planned running time.');
+    for (const [change, says] of [[{ 'Time stopped (minutes)': 500 }, 'longer than the planned'], [{ 'Units right first time': 411 }, 'More units are right first time'], [{ 'Orders shipped on time': 21 }, 'More orders are on time'], [{ 'Ideal rate (units an hour)': 50 }, 'could make 360 units']]) {
+      await fill(page, change);
+      await save(page);
+      await expect(err).toContainText(says);
+    }
+    await expect(page.locator('#dlg')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#letters .p-q')).toContainText('No data yet');
+  });
+
+  test('a day can be corrected, and the next day starts from the usual figures', async ({ page }) => {
+    await start(page, '2026-01-05');
+    const setDate = async (v) => { await box(page, 'Date').fill(v); await box(page, 'Date').dispatchEvent('change'); };
+    await setDate('2026-01-06'); await fill(page); await page.locator('#todayCross').selectOption('near'); await save(page);
+    expect((await saved(page)).safety.days['6']).toBe('near');
+    await page.locator('#btnToday').click();
+    await setDate('2026-01-06');
+    await expect(box(page, 'Orders shipped on time')).toHaveValue('19');
+    await box(page, 'Orders shipped on time').fill('20'); await save(page);
+    let d = await saved(page);
+    expect(d.days.map((x) => [x.date, x.otd])).toEqual([['2026-01-06', 100]]);
+    await page.locator('#btnToday').click();
+    await setDate('2026-01-07');
+    await expect(box(page, 'Planned running time (minutes)')).toHaveValue('480');
+    await expect(box(page, 'Unit target')).toHaveValue('400');
+    await expect(box(page, 'Units made')).toHaveValue('');
+    // An earlier day is added in its place, and does not move the board date back.
+    await setDate('2026-01-02'); await fill(page); await save(page);
+    d = await saved(page);
+    expect(d.days.map((x) => x.date)).toEqual(['2026-01-02', '2026-01-06']);
+    expect(d.meta.date).toBe('2026-01-06');
+  });
+
+  test('a day changed by hand in the table does not show its old counts, and another month leaves the cross alone', async ({ page }) => {
+    await seed(page, KEY, JSON.stringify({ meta: { title: 'Board', date: '2026-01-06' }, safety: { month: '2026-01', days: {} },
+      days: [{ date: '2026-01-06', actual: 410, target: 400, avail: 80, perf: 94.9, qual: 97.6, fpy: 97.6, otd: 95, counts: { planned: 480, stopped: 48, rate: 60, good: 400, due: 20, ontime: 19 } }] }));
+    await open(page, 'board');
+    await page.locator('#btnToday').click();
+    await box(page, 'Date').fill('2026-01-06'); await box(page, 'Date').dispatchEvent('change');
+    await expect(box(page, 'Units made')).toHaveValue('410');
+    await expect(page.locator('#todayCross')).toBeVisible();
+    await expect(box(page, 'Time stopped (minutes)')).toHaveValue('');
+    await box(page, 'Date').fill('2026-02-03'); await box(page, 'Date').dispatchEvent('change');
+    await expect(page.locator('#dlg')).toContainText('The safety cross is on');
+    await expect(page.locator('#todayCross')).toBeHidden();
+    await page.locator('#dlg').evaluate((d) => d.scrollWidth <= d.clientWidth + 1).then((ok) => expect(ok).toBe(true));
   });
 });
 

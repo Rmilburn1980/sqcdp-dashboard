@@ -565,6 +565,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 
   <div class="toolbar" role="toolbar" aria-label="Board tools">
     <button class="btn run" type="button" id="btnMeet">Run the meeting</button>
+    <button class="btn" type="button" id="btnToday" data-edit="today">Add today's figures</button>
     <button class="btn primary" type="button" data-edit="meta">Board details and targets</button>
     <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
     <button class="btn" type="button" id="btnExport">Export data</button>
@@ -1527,6 +1528,34 @@ function kpi(id, label, value, target, level, sub) {
 
 /* ---------- derived figures ---------- */
 function oeeOf(d) { return num(d.avail) * num(d.perf) * num(d.qual) / 10000; }
+/* One day's percentages from its counts. Quality is the share made right first time, so it is also the first pass yield. */
+function dayFigures(o) {
+  function pct(a, b) { return b ? Math.round(a / b * 1000) / 10 : 0; }
+  var run = o.planned - o.stopped, q = pct(o.good, o.made);
+  return { date: o.date, actual: o.made, target: o.target, avail: pct(run, o.planned), perf: pct(o.made, o.rate * run / 60), qual: q, fpy: q, otd: o.due ? pct(o.ontime, o.due) : 100,
+    counts: { planned: o.planned, stopped: o.stopped, rate: o.rate, good: o.good, due: o.due, ontime: o.ontime } };
+}
+/* The counts a day was entered with, or null if it has none or its figures have been changed by hand since. */
+function dayCounts(d) {
+  var c = d.counts; if (!c || typeof c !== "object") return null;
+  var w = dayFigures(Object.assign({ date: d.date, made: num(d.actual), target: num(d.target) }, c));
+  return ["avail", "perf", "qual", "fpy", "otd"].every(function (k) { return w[k] === num(d[k]); }) ? c : null;
+}
+/* What is wrong with the counts, as [box, message], or null. */
+function dayError(o) {
+  if (!o.date) return ["date", "Choose the date."];
+  var names = { planned: "the planned running time", stopped: "the time stopped", rate: "the ideal rate", target: "the unit target", made: "the units made", good: "the units right first time", due: "the orders due", ontime: "the orders shipped on time" };
+  var k = Object.keys(names).filter(function (x) { return o[x] === null || o[x] < 0; })[0];
+  if (k) return [k, "Enter " + names[k] + "."];
+  if (!o.planned) return ["planned", "The planned running time must be more than 0. Leave out days the line was not planned to run."];
+  if (o.stopped > o.planned) return ["stopped", "The time stopped is longer than the planned running time."];
+  if (!o.rate) return ["rate", "The ideal rate must be more than 0."];
+  if (o.good > o.made) return ["good", "More units are right first time than were made."];
+  if (o.ontime > o.due) return ["ontime", "More orders are on time than were due."];
+  var most = o.rate * (o.planned - o.stopped) / 60;
+  if (o.made > most) return ["rate", "At this ideal rate the line could make " + fmtN(Math.floor(most)) + " units in the time it ran, but " + fmtN(o.made) + " were made. Check the ideal rate and the time stopped."];
+  return null;
+}
 function safetyStats() {
   var m = S.safety.month, p = m.split("-"), y = +p[0], mo = +p[1], dim = new Date(y, mo, 0).getDate();
   var board = parseISO(S.meta.date), lastDay = (board.getFullYear() === y && board.getMonth() + 1 === mo) ? board.getDate() : (board > new Date(y, mo, 0) ? dim : 0);
@@ -1703,7 +1732,7 @@ function render() {
     ["P", "People", covOK + "/" + cov.length + " tasks covered", open + " open suggestion" + (open === 1 ? "" : "s"), pLevel]
   ];
   // A measure with nothing recorded says so, and what to fill in, rather than showing 0 as if it had been measured.
-  [[sNone, "Select each day on the safety cross"], [noDays, "Add daily figures with Edit"], [!cr.length, "Add costs with Edit"], [noDays, "Add daily figures with Edit"],
+  [[sNone, "Select each day on the safety cross"], [noDays, "Select Add today's figures"], [!cr.length, "Add costs with Edit"], [noDays, "Select Add today's figures"],
     [!cov.length || !S.skills.people.length, "Add people and tasks with Edit"]].forEach(function (x, i) { if (x[0]) letters[i] = [letters[i][0], letters[i][1], "–", x[1], "none"]; });
   LETTERS = letters; MEASURES = [dLead].concat(dM.filter(function (x) { return x !== dLead; })); drawMeeting();
   var LW = $("#letters"); LW.textContent = "";
@@ -2810,6 +2839,45 @@ var editors = {
       var at = I.t_accidents.value.trim(); T.accidents = at === "" ? null : Math.max(0, Math.round(num(at)));
     });
   },
+  /* One day's figures from the counts a team has at the end of the shift. The day keeps its counts, so it can be opened and corrected. */
+  today: function () {
+    var I = {}, f = el("div", { class: "fields" }), live = el("p", { class: "hint", id: "todayLive", role: "status" }), err = el("p", { id: "todayErr", role: "alert", style: "color:var(--bad-ink);font-weight:600" });
+    var cross = el("select", { id: "todayCross", "aria-label": "Safety today" }), crossField = field("Safety today", cross), crossNote = el("p", { class: "hint" });
+    [["date", "Date", "date"], ["planned", "Planned running time (minutes)"], ["stopped", "Time stopped (minutes)"], ["rate", "Ideal rate (units an hour)"], ["target", "Unit target"], ["made", "Units made"],
+      ["good", "Units right first time"], ["due", "Orders due"], ["ontime", "Orders shipped on time"]].forEach(function (x) {
+      I[x[0]] = inp(x[2] || "number", "", x[2] ? null : { min: 0, step: x[0] === "rate" ? "any" : 1, inputmode: "decimal" }); f.appendChild(field(x[1], I[x[0]]));
+    });
+    [["", "Leave as it is"], ["ok", "No incident"], ["near", "Near miss"], ["incident", "Incident"], ["obs", "Safety observation"]].forEach(function (o) { cross.appendChild(el("option", { value: o[0], text: o[1] })); });
+    f.appendChild(crossField);
+    function fill() {
+      var d = I.date.value, day = S.days.filter(function (x) { return x.date === d; })[0];
+      var before = S.days.filter(function (x) { return x.date < d; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0] || {};
+      var c = day && dayCounts(day), usual = c || before.counts || {};
+      ["planned", "rate"].forEach(function (k) { I[k].value = usual[k] === undefined ? "" : usual[k]; });
+      ["stopped", "good", "due", "ontime"].forEach(function (k) { I[k].value = c ? c[k] : ""; });
+      I.made.value = day ? num(day.actual) : ""; I.target.value = day ? num(day.target) : before.target === undefined ? "" : num(before.target);
+      cross.value = ""; crossField.hidden = d.slice(0, 7) !== S.safety.month; crossField.style.display = crossField.hidden ? "none" : "";
+      crossNote.textContent = d && crossField.hidden ? "The safety cross is on " + fmtMonth(S.safety.month, true) + ", so mark this day there once its month is changed." : "";
+      err.textContent = ""; show();
+    }
+    function read() { var o = { date: I.date.value }; Object.keys(I).forEach(function (k) { if (k !== "date") o[k] = I[k].value.trim() === "" ? null : num(I[k].value); }); return o; }
+    function show() {
+      var o = read(), w = dayError(o) ? null : dayFigures(o);
+      live.textContent = w ? "OEE " + fmtN(oeeOf(w), 1) + "% = availability " + w.avail + "% × performance " + w.perf + "% × quality " + w.qual + "%. First pass yield " + w.fpy + "%, on time " + w.otd + "%." : "Fill in every box to see the OEE.";
+    }
+    f.addEventListener("input", function (e) { if (e.target !== I.date) { err.textContent = ""; show(); } });
+    I.date.addEventListener("change", fill);
+    I.date.value = iso(new Date()); fill();
+    openDialog("Today's figures", el("div", null, [
+      el("p", { class: "hint", text: "Type the counts and the board works out the percentages. The ideal rate is the fastest the line can run, not its usual speed. If no orders were due, enter 0 for both: the day counts as 100% on time. A day already on the board is replaced." }), f, crossNote, live, err]), function () {
+      var o = read(), bad = dayError(o);
+      if (bad) { err.textContent = bad[1]; I[bad[0]].focus(); return false; }
+      S.days = S.days.filter(function (x) { return x.date !== o.date; }).concat([dayFigures(o)]).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      if (cross.value && !crossField.hidden) S.safety.days[parseISO(o.date).getDate()] = cross.value;
+      if (o.date > S.meta.date) S.meta.date = o.date;
+    });
+    I.planned.focus();
+  },
   days: function () {
     var ed = rowEditor([
       { key: "date", label: "Date", type: "date" }, { key: "actual", label: "Units made", type: "number" }, { key: "target", label: "Unit target", type: "number" },
@@ -3853,7 +3921,7 @@ function tourTo(id) {
 function startDemo() {
   document.body.classList.toggle("embed", EMBED);
   $("header .kicker").textContent = "Demo board · Simulated line feed";
-  ["#btnExport", "label[for=fileImport]", "#btnBackup", "#btnEmpty", "#btnReset", "#saveNote"].forEach(function (x) { $(x).hidden = true; $(x).style.display = "none"; });
+  ["#btnToday", "#btnExport", "label[for=fileImport]", "#btnBackup", "#btnEmpty", "#btnReset", "#saveNote"].forEach(function (x) { $(x).hidden = true; $(x).style.display = "none"; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"), function (b) { if (FED[b.getAttribute("data-edit")]) b.parentNode.replaceChild(el("span", { class: "fed" }), b); });
   $("#banners").parentNode.insertBefore(el("section", { class: "feedbar", "aria-label": "Simulated line feed" }, [
     el("p", null, [el("b", { text: "Simulated. " }), "Quality and Delivery come from the simulated line. Safety, Cost and People are example data. Your own board is separate and is not changed."]),

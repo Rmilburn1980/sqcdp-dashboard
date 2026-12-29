@@ -16,6 +16,8 @@ The kaizen card takes one improvement through six steps: identify the problem or
 
 To use the board for your own line, select **Start an empty board**. It clears the example, keeps the title, currency, footer motto and targets, and opens the board details to fill in first. A measure with nothing recorded says "No data yet" rather than showing as good or bad, and its tile says what to add. Undo brings the old board back until the page is closed or reloaded.
 
+**Add today's figures** takes the counts a team has at the end of a shift: planned minutes, minutes stopped, the ideal rate, units made, units right first time, and orders due and on time. The board works out availability, performance, quality, OEE, first pass yield and on-time delivery, marks the safety cross if you choose, and moves the board on to that day. It fills in the usual planned time, ideal rate and target from the day before, and will not save counts that cannot be right, such as more units than the ideal rate allows. Quality and first pass yield are both the share made right first time. If they differ on your line, change them in the daily figures table with **Edit**. If no orders were due, the day counts as 100% on time.
+
 **Run the meeting** leads the daily meeting on the whole screen, for a TV, laptop or tablet:
 
 1. **Start** shows the status of each letter, the actions overdue from earlier meetings and what needs attention: costs over budget, tasks with too few qualified people, and countermeasures, 8D steps, kaizen steps and suggestions that are overdue or have no owner. It warns if the board's date is not today. Set the minutes for each letter here (2 to begin with).
