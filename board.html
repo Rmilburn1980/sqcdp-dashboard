@@ -152,6 +152,7 @@ details.tbl summary { color: var(--ink-2); cursor: pointer; }
 .status.good { color: var(--good-ink); } .status.good .ic { background: var(--good); }
 .status.warn { color: var(--warn-ink); } .status.warn .ic { background: var(--warn); color: #0b0b0b; }
 .status.bad { color: var(--bad-ink); } .status.bad .ic { background: var(--bad); }
+.status.none { color: var(--ink-2); } .status.none .ic { border: 1.5px solid var(--ink-2); color: var(--ink-2); }
 
 table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.data th, table.data td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
@@ -555,7 +556,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 <div class="wrap">
   <header class="board-head">
     <div>
-      <div class="kicker">Daily visual management · Example line</div>
+      <div class="kicker" id="kicker">Daily visual management · Example line</div>
       <h1>SQCDP Production Board</h1>
       <div class="meta" id="meta"></div>
     </div>
@@ -571,6 +572,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
     <input type="file" id="fileImport" accept="application/json,.json" hidden>
     <button class="btn" type="button" id="btnBackup">Back up everything</button>
     <button class="btn" type="button" id="btnPrint">Print</button>
+    <button class="btn" type="button" id="btnEmpty">Start an empty board</button>
     <button class="btn" type="button" id="btnReset">Reset to example data</button>
     <span class="note" id="saveNote">Data is saved in this browser only.</span>
   </div>
@@ -817,7 +819,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 
   <footer>
     <div class="motto" id="motto"></div>
-    <p>The example data is illustrative. Replace it with your line's figures using the Edit buttons.</p>
+    <p>The example data is illustrative. To use the board for your own line, select Start an empty board, or replace the figures with the Edit buttons.</p>
   </footer>
 </div>
 
@@ -873,6 +875,7 @@ function fmtN(n, dp) { return Number(n).toLocaleString("en-GB", { minimumFractio
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
 /* ---------- example data ---------- */
+var EXAMPLE_LINE = "Line 1 – Assembly";
 function example() {
   var end = new Date(2026, 10, 30), days = [];
   var act = [382, 405, 398, 371, 412, 419, 409, 420],
@@ -894,7 +897,7 @@ function example() {
   tasks.forEach(function (t, ti) { people.forEach(function (p, pi) { levels[ti + "|" + pi] = grid[ti][pi]; }); });
   return {
     version: 1,
-    meta: { title: "SQCDP Production Board", line: "Line 1 – Assembly", shift: "A", date: iso(end), owner: "Team leader", currency: "£", motto: "Safety first · People first · Quality always", minQualified: 3 },
+    meta: { title: "SQCDP Production Board", line: EXAMPLE_LINE, shift: "A", date: iso(end), owner: "Team leader", currency: "£", motto: "Safety first · People first · Quality always", minQualified: 3 },
     targets: { oee: 85, otd: 95, fpy: 98, nearMiss: 6, accidents: 0, obs: 3 },
     days: days,
     downtime: [
@@ -1033,6 +1036,18 @@ function banner(text, buttons) {
   (buttons || []).forEach(function (x) { row.appendChild(el("button", { class: "btn small", type: "button", text: x[0], onclick: function () { x[1](b); } })); });
   b.appendChild(row); $("#banners").appendChild(b); return b;
 }
+/* A board with nothing recorded, for a team to fill in. The title, currency, motto and targets are kept from the board it replaces. */
+function emptyBoard(old) {
+  var today = iso(new Date()), M = old.meta;
+  return {
+    version: 1,
+    meta: { title: M.title, line: "", shift: "", date: today, owner: "", currency: M.currency, motto: M.motto, minQualified: M.minQualified },
+    targets: clone(old.targets), days: [], downtime: [], cost: [],
+    safety: { month: today.slice(0, 7), days: {}, accidentDates: [], monthly: [] },
+    skills: { people: [], tasks: [], levels: {} }, suggestions: [], kaizen: blankKaizen(), pastKaizens: [],
+    actions: [], fixes: [], savings: [], rca: { sel: 0, items: [] }, d8: { sel: 0, items: [] }, ai: { items: [] }
+  };
+}
 /* Fills in the parts a saved or imported board does not have. The register of AI tools, the past kaizens, the meeting actions, the fixes and the savings start empty, as the example's are not this line's. */
 function fillBoard(d) { return Object.assign(example(), { ai: { items: [] }, pastKaizens: [], actions: [], fixes: [], savings: [] }, d); }
 function load() {
@@ -1092,6 +1107,11 @@ function hideTip() { tip.style.display = "none"; }
 function statusEl(level, text) {
   var sym = level === "good" ? "✓" : level === "warn" ? "!" : "✕";
   return el("span", { class: "status " + level }, [el("span", { class: "ic", "aria-hidden": "true", text: sym }), text]);
+}
+/* As statusEl, with a neutral mark for a measure that has nothing recorded, so it reads as neither good nor bad. */
+function levelEl(level, text) {
+  if (level !== "none") return statusEl(level, text);
+  return el("span", { class: "status none" }, [el("span", { class: "ic", "aria-hidden": "true", text: "–" }), text]);
 }
 function vsTarget(actual, target, cautionGap) {
   if (actual >= target) return "good";
@@ -1300,8 +1320,8 @@ function renderLossTree(days) {
     box.appendChild(el("h3", null, [F.name, el("span", { class: "fv", text: n ? fmtN(avg[f], 1) + "%" : "–" })]));
     box.appendChild(el("p", { class: "fq", text: F.q }));
     var bar = el("div", { class: "gapbar", role: "img", "aria-label": F.name + " " + fmtN(avg[f], 1) + "%" }, [el("span", { style: "width:" + Math.max(0, Math.min(100, avg[f])) + "%" })]);
-    box.appendChild(bar);
-    box.appendChild(el("div", { class: "gap" }, [fmtN(Math.max(0, 100 - avg[f]), 1) + " points lost", f === worstF && n ? el("b", { style: "color:var(--fc)", text: " · largest gap" }) : ""]));
+    if (n) box.appendChild(bar);
+    if (n) box.appendChild(el("div", { class: "gap" }, [fmtN(Math.max(0, 100 - avg[f]), 1) + " points lost", f === worstF ? el("b", { style: "color:var(--fc)", text: " · largest gap" }) : ""]));
     var leaves = el("div", { class: "leaves" });
     keys.filter(function (k) { return LOSSES[k].f === f; }).forEach(function (k) {
       var L = LOSSES[k], sm = sums.by[k], lf = el("div", { class: "leaf" + (k === topMins || k === topStops ? " top" : "") });
@@ -1502,7 +1522,7 @@ function kpi(id, label, value, target, level, sub) {
   k.appendChild(el("div", { class: "k-label", text: label }));
   k.appendChild(el("div", { class: "k-val", text: value }));
   if (target) k.appendChild(el("div", { class: "k-sub", text: target }));
-  if (level) k.appendChild(el("div", { style: "margin-top:4px" }, [statusEl(level, sub)]));
+  if (level) k.appendChild(el("div", { style: "margin-top:4px" }, [levelEl(level, sub)]));
 }
 
 /* ---------- derived figures ---------- */
@@ -1563,6 +1583,7 @@ function render() {
   [["Date", fmtDate(M.date)], ["Shift", M.shift], ["Area", M.line], ["Period", days.length ? fmtShort(days[0].date) + " – " + fmtDate(days[days.length - 1].date) : "–"], ["Owner", M.owner]].forEach(function (p) {
     if (p[1]) meta.appendChild(el("span", null, [p[0] + ": ", el("b", { text: p[1] })]));
   });
+  if (!DEMO) $("#kicker").textContent = "Daily visual management" + (M.line === EXAMPLE_LINE ? " · Example line" : "");
   $("#motto").textContent = M.motto || "";
   var cur = M.currency || "£";
 
@@ -1570,7 +1591,8 @@ function render() {
   var ss = safetyStats();
   $("#safetyMonth").textContent = new Date(ss.y, ss.mo - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   renderCross(ss);
-  $("#daysSince").textContent = ss.since === null ? (ss.counts.incident ? "–" : (ss.lastDay ? ss.lastDay + "+" : "–")) : String(ss.since);
+  var sNone = nothingOnSafety(ss);
+  $("#daysSince").textContent = sNone ? "–" : ss.since === null ? (ss.counts.incident ? "–" : (ss.lastDay ? ss.lastDay + "+" : "–")) : String(ss.since);
   var rec = $("#crossRecord"); rec.textContent = "";
   var la = lastAccident(ss);
   if (la && la.longest !== null) {
@@ -1603,7 +1625,9 @@ function render() {
   var T = S.targets;
   lineChart("cFpy", { marks: fixMarks("fpy", days), values: days.map(function (d) { return num(d.fpy); }), labels: days.map(function (d) { return fmtDay(d.date); }), full: days.map(function (d) { return fmtDate(d.date); }), target: num(T.fpy), unit: "%", dp: 1, ceil: 100, name: "FPY", aria: "First pass yield by day against goal" });
   var fpyGap = num(last.fpy) - num(T.fpy), fpyL = vsTarget(num(last.fpy), num(T.fpy), 1);
-  kpi("kFpy", "Latest", fmtN(num(last.fpy), 1) + "%", "Goal " + fmtN(num(T.fpy), 1) + "%", fpyL, (fpyGap >= 0 ? "+" : "") + fmtN(fpyGap, 1) + " pts");
+  var noDays = !days.length, NONE = "No data yet";
+  if (noDays) kpi("kFpy", "Latest", "–", "Goal " + fmtN(num(T.fpy), 1) + "%", "none", NONE);
+  else kpi("kFpy", "Latest", fmtN(num(last.fpy), 1) + "%", "Goal " + fmtN(num(T.fpy), 1) + "%", fpyL, (fpyGap >= 0 ? "+" : "") + fmtN(fpyGap, 1) + " pts");
 
   // Cost
   var cr = costRows(), tc = $("#tCost"); tc.textContent = "";
@@ -1613,23 +1637,27 @@ function render() {
     ta += r.a; tbu += r.b;
     tb.appendChild(el("tr", null, [el("th", { scope: "row", text: r.cat }), el("td", { class: "num", text: cur + fmtN(r.a) }), el("td", { class: "num", text: cur + fmtN(r.b) }), el("td", { class: "num", text: (r.v > 0 ? "+" : r.v < 0 ? "−" : "") + cur + fmtN(Math.abs(r.v)) }), el("td", null, [statusEl(r.level, (r.pct > 0 ? "+" : "") + fmtN(r.pct, 1) + "%")])]));
   });
+  if (!cr.length) tb.appendChild(el("tr", null, [el("td", { colspan: 5, text: "No costs yet. Select Edit to add the first one." })]));
   tc.appendChild(tb);
   var tv = ta - tbu, tpct = tbu ? tv / tbu * 100 : 0, tl = tpct <= 5 ? "good" : tpct <= 10 ? "warn" : "bad";
-  tc.appendChild(el("tfoot", null, [el("tr", null, [el("td", { text: "Total" }), el("td", { class: "num", text: cur + fmtN(ta) }), el("td", { class: "num", text: cur + fmtN(tbu) }), el("td", { class: "num", text: (tv > 0 ? "+" : tv < 0 ? "−" : "") + cur + fmtN(Math.abs(tv)) }), el("td", null, [statusEl(tl, (tpct > 0 ? "+" : "") + fmtN(tpct, 1) + "%")])])]));
+  if (cr.length) tc.appendChild(el("tfoot", null, [el("tr", null, [el("td", { text: "Total" }), el("td", { class: "num", text: cur + fmtN(ta) }), el("td", { class: "num", text: cur + fmtN(tbu) }), el("td", { class: "num", text: (tv > 0 ? "+" : tv < 0 ? "−" : "") + cur + fmtN(Math.abs(tv)) }), el("td", null, [statusEl(tl, (tpct > 0 ? "+" : "") + fmtN(tpct, 1) + "%")])])]));
 
   // Delivery
   barChart("cThr", days, fixMarks("thr", days));
   var thrPct = num(last.target) ? num(last.actual) / num(last.target) * 100 : 0;
-  kpi("kThr", "Latest", fmtN(num(last.actual)), "Target " + fmtN(num(last.target)), vsTarget(thrPct, 100, 3), fmtN(thrPct) + "% of target");
+  if (noDays) kpi("kThr", "Latest", "–", "", "none", NONE);
+  else kpi("kThr", "Latest", fmtN(num(last.actual)), "Target " + fmtN(num(last.target)), vsTarget(thrPct, 100, 3), fmtN(thrPct) + "% of target");
   lineChart("cOtd", { marks: fixMarks("otd", days), values: days.map(function (d) { return num(d.otd); }), labels: days.map(function (d) { return fmtDay(d.date); }), full: days.map(function (d) { return fmtDate(d.date); }), target: num(T.otd), unit: "%", dp: 0, ceil: 100, name: "On-time delivery", aria: "On-time delivery by day against target" });
-  kpi("kOtd", "Latest", fmtN(num(last.otd)) + "%", "Target " + fmtN(num(T.otd)) + "%", vsTarget(num(last.otd), num(T.otd), 2), num(last.otd) >= num(T.otd) ? "On target" : "Below target");
+  if (noDays) kpi("kOtd", "Latest", "–", "Target " + fmtN(num(T.otd)) + "%", "none", NONE);
+  else kpi("kOtd", "Latest", fmtN(num(last.otd)) + "%", "Target " + fmtN(num(T.otd)) + "%", vsTarget(num(last.otd), num(T.otd), 2), num(last.otd) >= num(T.otd) ? "On target" : "Below target");
   var oees = days.map(oeeOf);
   lineChart("cOee", { marks: fixMarks("oee", days), values: oees, labels: days.map(function (d) { return fmtDay(d.date); }), full: days.map(function (d) { return fmtDate(d.date); }), target: num(T.oee), unit: "%", dp: 1, ceil: 100, name: "OEE", aria: "OEE by day against target",
     extra: function (i) { var d = days[i]; return [{ value: num(d.avail) + "%", label: "Availability" }, { value: num(d.perf) + "%", label: "Performance" }, { value: num(d.qual) + "%", label: "Quality" }]; } });
   var lo = oeeOf(last);
-  kpi("kOee", "Latest", fmtN(lo, 1) + "%", "Target " + fmtN(num(T.oee)) + "%", vsTarget(lo, num(T.oee), 3), lo >= num(T.oee) ? "On target" : "Below target");
+  if (noDays) kpi("kOee", "Latest", "–", "Target " + fmtN(num(T.oee)) + "%", "none", NONE);
+  else kpi("kOee", "Latest", fmtN(lo, 1) + "%", "Target " + fmtN(num(T.oee)) + "%", vsTarget(lo, num(T.oee), 3), lo >= num(T.oee) ? "On target" : "Below target");
   var op = $("#oeeParts"); op.textContent = "";
-  [["Availability", last.avail], ["Performance", last.perf], ["Quality", last.qual]].forEach(function (p) { op.appendChild(el("span", null, [p[0] + ": ", el("b", { style: "color:var(--ink)", text: num(p[1]) + "%" })])); });
+  if (!noDays) [["Availability", last.avail], ["Performance", last.perf], ["Quality", last.qual]].forEach(function (p) { op.appendChild(el("span", null, [p[0] + ": ", el("b", { style: "color:var(--ink)", text: num(p[1]) + "%" })])); });
 
   // Downtime
   paretoChart("cDt", S.downtime, PARETO_BY);
@@ -1665,6 +1693,7 @@ function render() {
   ];
   var dLevel = ["bad", "warn"].filter(function (lv) { return dM.some(function (x) { return x.level === lv; }); })[0] || "good";
   var dLead = dM.filter(function (x) { return x.level === dLevel; })[0];
+  if (noDays) { dLevel = "none"; dM.forEach(function (x) { x.level = "none"; }); }
   var pLevel = covOK === cov.length ? "good" : covOK >= cov.length - 1 ? "warn" : "bad";
   var letters = [
     ["S", "Safety", ss.since === null ? (ss.counts.incident ? "–" : "No incidents") : ss.since + " days safe", monthEventsText(ss), sL],
@@ -1673,18 +1702,26 @@ function render() {
     ["D", "Delivery", dLead.val, dLead.sub, dLevel],
     ["P", "People", covOK + "/" + cov.length + " tasks covered", open + " open suggestion" + (open === 1 ? "" : "s"), pLevel]
   ];
+  // A measure with nothing recorded says so, and what to fill in, rather than showing 0 as if it had been measured.
+  [[sNone, "Select each day on the safety cross"], [noDays, "Add daily figures with Edit"], [!cr.length, "Add costs with Edit"], [noDays, "Add daily figures with Edit"],
+    [!cov.length || !S.skills.people.length, "Add people and tasks with Edit"]].forEach(function (x, i) { if (x[0]) letters[i] = [letters[i][0], letters[i][1], "–", x[1], "none"]; });
   LETTERS = letters; MEASURES = [dLead].concat(dM.filter(function (x) { return x !== dLead; })); drawMeeting();
   var LW = $("#letters"); LW.textContent = "";
   letters.forEach(function (l) {
-    var word = l[4] === "good" ? "On target" : l[4] === "warn" ? "Watch" : "Action needed";
     LW.appendChild(el("a", { class: "letter p-" + l[0].toLowerCase(), href: "#sec-" + l[0].toLowerCase(), title: "Go to the " + l[1] + " panels" }, [
       el("div", { class: "L", "aria-hidden": "true", text: l[0] }),
-      el("div", { class: "name" }, [l[1] + " ", statusEl(l[4], word)]),
+      el("div", { class: "name" }, [l[1] + " ", levelEl(l[4], word(l[4]))]),
       el("div", { class: "val", text: l[2] }),
       el("div", { class: "sub", text: l[3] }),
       l[0] === "S" ? monthSpark("near", "Near misses", "var(--warn)", "nearSpark", num(S.targets.nearMiss) > 0 ? Math.round(num(S.targets.nearMiss)) : 0) : null,
       l[0] === "S" ? monthSpark("obs", "Safety observations", "var(--obs)", "obsSpark", num(S.targets.obs) > 0 ? Math.round(num(S.targets.obs)) : 0, "Observations") : null]));
   });
+}
+/* True when nothing about safety has been recorded for the month on the cross, and no earlier accident is known. */
+function nothingOnSafety(ss) {
+  var c = ss.counts, e = S.safety.events;
+  return !(c.ok + c.near + c.incident + c.obs) && ss.since === null && !(e && e.month === S.safety.month) &&
+    !(S.safety.monthly || []).some(function (x) { return x.month === S.safety.month; });
 }
 // This month's incidents and near misses for the Safety summary, counted as events where the board
 // has them (an incident export for the cross's month, then the monthly figures), else as days marked.
@@ -1780,11 +1817,12 @@ function renderSkills() {
     tr.appendChild(el("td", { class: "num" }, [statusEl(cov[ti].ok ? "good" : "bad", String(cov[ti].q))]));
     tb.appendChild(tr);
   });
+  if (!sk.tasks.length) tb.appendChild(el("tr", null, [el("td", { colspan: sk.people.length + 2, text: "No skills yet. Select Edit to add your people and tasks." })]));
   t.appendChild(tb);
   var foot = el("tr", null, [el("td", { text: "Tasks qualified per person" })]);
   sk.people.forEach(function (p, pi) { var n = 0; sk.tasks.forEach(function (t2, ti) { if (num(sk.levels[ti + "|" + pi]) >= 3) n++; }); foot.appendChild(el("td", { style: "text-align:center", text: String(n) })); });
   foot.appendChild(el("td"));
-  t.appendChild(el("tfoot", null, [foot]));
+  if (sk.tasks.length) t.appendChild(el("tfoot", null, [foot]));
   var key = $("#pieKey"); key.textContent = "";
   LEVELS.forEach(function (l, i) { key.appendChild(el("span", null, [pie(i, 16), l])); });
 }
@@ -2235,7 +2273,7 @@ function talkingPoints() {
   var out = [], min = num(S.meta.minQualified, 3);
   function add(p, level, text) { out.push({ p: PILLARS[p] ? p : "P", level: level, text: text }); }
   costRows().forEach(function (r) { if (r.level !== "good") add("C", r.level, r.cat + ": " + fmtN(r.pct, 1) + "% over budget"); });
-  MEASURES.slice(1).forEach(function (m) { if (m.level !== "good") add("D", m.level, m.val + ", " + m.sub.split(" · ")[0].replace("Target", "target")); });
+  MEASURES.slice(1).forEach(function (m) { if (m.level === "warn" || m.level === "bad") add("D", m.level, m.val + ", " + m.sub.split(" · ")[0].replace("Target", "target")); });
   skillCoverage().forEach(function (c) { if (!c.ok) add("P", "warn", c.task + ": " + c.q + " qualified, " + min + " needed"); });
   S.suggestions.forEach(function (s) {
     if (["new", "review", "progress"].indexOf(s.status) < 0) return;
@@ -2267,7 +2305,7 @@ function meetSecs() { return Math.max(1, Math.min(60, num(S.meta.meetMins, 2))) 
 function clock(s) { return Math.floor(s / 60) + ":" + pad(s % 60); }
 function stepSecs(i) { return Math.round(((MT.spent[i] || 0) + (i === MT.at ? Date.now() - MT.since : 0)) / 1000); }
 function letterOf(p) { return LETTERS.filter(function (l) { return l[0] === p; })[0]; }
-function word(level) { return level === "good" ? "On target" : level === "warn" ? "Watch" : "Action needed"; }
+function word(level) { return level === "none" ? "No data yet" : level === "good" ? "On target" : level === "warn" ? "Watch" : "Action needed"; }
 function pointList(list, none) {
   if (!list.length) return el("p", { class: "m-none", text: none });
   return el("ul", { class: "m-list" }, list.map(function (x) { return el("li", { class: x.level }, [statusEl(x.level, x.level === "bad" ? "Act" : "Watch"), el("span", { text: x.text })]); }));
@@ -2301,7 +2339,7 @@ function drawMeeting() {
     var today = iso(new Date());
     if (S.meta.date !== today) box.appendChild(el("p", null, [statusEl("warn", "The board is set to " + fmtDate(S.meta.date) + ", not today. Overdue items are worked out from that date.")]));
     box.appendChild(el("div", { class: "m-tiles" }, LETTERS.map(function (l) {
-      return el("div", { class: "m-tile p-" + l[0].toLowerCase() }, [el("span", { class: "m-l", "aria-hidden": "true", text: l[0] }), el("b", { text: l[1] }), statusEl(l[4], word(l[4])), el("span", { text: l[2] })]);
+      return el("div", { class: "m-tile p-" + l[0].toLowerCase() }, [el("span", { class: "m-l", "aria-hidden": "true", text: l[0] }), el("b", { text: l[1] }), levelEl(l[4], word(l[4])), el("span", { text: l[2] })]);
     })));
     var late = openActions().filter(function (a) { return isLate(a.due); });
     box.appendChild(el("h3", { text: "Actions overdue from earlier meetings" }));
@@ -2312,9 +2350,9 @@ function drawMeeting() {
     box.appendChild(meetSummary());
   } else {
     var l = letterOf(step), pic = meetPicture(step);
-    box.appendChild(el("div", { class: "m-head" + (pic ? " pic" : "") }, [el("div", null, [statusEl(l[4], word(l[4])), el("div", { class: "m-val", text: l[2] }), el("div", { class: "m-sub", text: l[3] })]), pic]));
+    box.appendChild(el("div", { class: "m-head" + (pic ? " pic" : "") }, [el("div", null, [levelEl(l[4], word(l[4])), el("div", { class: "m-val", text: l[2] }), el("div", { class: "m-sub", text: l[3] })]), pic]));
     box.appendChild(el("h3", { text: "What needs attention" }));
-    box.appendChild(pointList(pts.filter(function (x) { return x.p === step; }), l[4] === "good" ? "Nothing else is flagged." : "Nothing more than the figure above."));
+    box.appendChild(pointList(pts.filter(function (x) { return x.p === step; }), l[4] === "none" ? "Nothing is flagged, as there is no data yet." : l[4] === "good" ? "Nothing else is flagged." : "Nothing more than the figure above."));
     box.appendChild(el("h3", { text: "Open actions" }));
     box.appendChild(actionList(openActions(step), "None open."));
     var tried = fixes().map(function (f) { return { f: f, r: fixResult(f) }; }).filter(function (x) { return x.r.M.p === step && x.r.level !== "bad"; });
@@ -2380,10 +2418,10 @@ function drawStep() {
     box.appendChild(txt);
   } else {
     var I = { text: inp("text", "", { required: "" }), owner: inp("text", "", { required: "" }), due: inp("date", "", { required: "" }) };
-    var f = el("form", { class: "m-form" }, [el("h3", { text: l[4] === "good" ? "Add an action" : PILLARS[step] + (l[4] === "bad" ? " needs action." : " needs watching.") + " Who will do what, and by when?" }),
+    var f = el("form", { class: "m-form" }, [el("h3", { text: l[4] === "good" || l[4] === "none" ? "Add an action" : PILLARS[step] + (l[4] === "bad" ? " needs action." : " needs watching.") + " Who will do what, and by when?" }),
       el("div", { class: "fields" }, [field("Action", I.text), field("Owner", I.owner), field("Due", I.due)]),
       el("div", { class: "m-acts" }, [el("button", { class: "btn", type: "submit", text: "Add action" }),
-        el("button", { class: "btn", type: "button", text: "Start a 5 Whys", onclick: function () { editRCA(-1, { pillar: step, problem: l[4] === "good" ? "" : l[1] + ": " + l[2] + " (" + l[3] + ")" }); } })])]);
+        el("button", { class: "btn", type: "button", text: "Start a 5 Whys", onclick: function () { editRCA(-1, { pillar: step, problem: l[4] === "good" || l[4] === "none" ? "" : l[1] + ": " + l[2] + " (" + l[3] + ")" }); } })])]);
     f.addEventListener("submit", function (e) { e.preventDefault(); addFromForm(); });
     box.appendChild(f); MT.form = { el: f, I: I, p: step };
   }
@@ -2778,8 +2816,8 @@ var editors = {
       { key: "avail", label: "Avail. %", type: "number", step: "0.1" }, { key: "perf", label: "Perf. %", type: "number", step: "0.1" }, { key: "qual", label: "Quality %", type: "number", step: "0.1" },
       { key: "otd", label: "OTD %", type: "number", step: "0.1" }, { key: "fpy", label: "FPY %", type: "number", step: "0.1" }
     ], S.days, function (data) {
-      var lastD = data.length ? parseISO(data[data.length - 1].date) : parseISO(S.meta.date); lastD.setDate(lastD.getDate() + 1);
-      var p = data[data.length - 1] || {}; return { date: iso(lastD), actual: 0, target: p.target || 400, avail: 0, perf: 0, qual: 0, otd: 0, fpy: 0 };
+      var lastD = data.length ? parseISO(data[data.length - 1].date) : parseISO(S.meta.date); if (data.length) lastD.setDate(lastD.getDate() + 1);
+      var p = data[data.length - 1] || {}; return { date: iso(lastD), actual: 0, target: data.length ? p.target || 400 : 0, avail: 0, perf: 0, qual: 0, otd: 0, fpy: 0 };
     }, "One row per production day. The board shows these rows in date order; the last row is treated as the latest day. OEE is worked out from availability, performance and quality.");
     openDialog("Daily figures: throughput, OEE, delivery and yield", ed.node, function () { S.days = ed.get().filter(function (d) { return d.date; }); });
   },
@@ -3749,6 +3787,10 @@ $("#btnReset").addEventListener("click", function () {
   if (!confirm("Replace everything on this board with the example data? Export first if you want to keep your figures.")) return;
   S = example(); commit();
 });
+$("#btnEmpty").addEventListener("click", function () {
+  if (!confirm("Clear this board and start with nothing on it? The title, currency, footer motto and targets are kept. Export first if you want a copy; Undo also brings it back until you close or reload the page.")) return;
+  S = emptyBoard(S); commit(); $("[data-edit=meta]").click();
+});
 /* The AI register shows each initiative's change, which is saved by another page. */
 window.addEventListener("storage", function (e) { if (e.key === MOC_KEY || e.key === HANDOFF || (!DEMO && TOOLS.some(function (x) { return x[0] === e.key; }))) render(); });
 window.addEventListener("pageshow", function (e) { if (e.persisted) { render(); backupReminder(); } });
@@ -3811,7 +3853,7 @@ function tourTo(id) {
 function startDemo() {
   document.body.classList.toggle("embed", EMBED);
   $("header .kicker").textContent = "Demo board · Simulated line feed";
-  ["#btnExport", "label[for=fileImport]", "#btnBackup", "#btnReset", "#saveNote"].forEach(function (x) { $(x).hidden = true; $(x).style.display = "none"; });
+  ["#btnExport", "label[for=fileImport]", "#btnBackup", "#btnEmpty", "#btnReset", "#saveNote"].forEach(function (x) { $(x).hidden = true; $(x).style.display = "none"; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"), function (b) { if (FED[b.getAttribute("data-edit")]) b.parentNode.replaceChild(el("span", { class: "fed" }), b); });
   $("#banners").parentNode.insertBefore(el("section", { class: "feedbar", "aria-label": "Simulated line feed" }, [
     el("p", null, [el("b", { text: "Simulated. " }), "Quality and Delivery come from the simulated line. Safety, Cost and People are example data. Your own board is separate and is not changed."]),

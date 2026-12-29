@@ -2721,7 +2721,7 @@ test.describe('line.html', () => {
     const b = board(page);
     await b.locator('#sec-p button[data-k]').first().click();
     await page.locator('#skip').click();
-    for (const id of ['#btnExport', 'label[for=fileImport]', '#btnBackup', '#btnReset']) await expect(b.locator(id)).toBeHidden();
+    for (const id of ['#btnExport', 'label[for=fileImport]', '#btnBackup', '#btnEmpty', '#btnReset']) await expect(b.locator(id)).toBeHidden();
     const now = await page.evaluate((ks) => ks.map((k) => localStorage.getItem(k)), keys);
     expect(now).toEqual(keys.map(() => own));
   });
@@ -2799,6 +2799,84 @@ test.describe('saved data that cannot be read', () => {
     await warning.getByRole('button', { name: 'Dismiss' }).click();
     await expect(warning).toHaveCount(0);
     await expect(page.locator('#root h1').first()).toBeVisible();
+  });
+});
+
+test.describe('starting an empty board', () => {
+  const KEY = 'sqcdp_board_v1';
+  const letter = (page, p) => page.locator('#letters .p-' + p);
+  async function start(page) {
+    const errors = await open(page, 'board');
+    page.on('dialog', (d) => d.accept());
+    await page.locator('#btnEmpty').click();
+    await expect(page.locator('#dlgTitle')).toHaveText('Board details and targets');
+    await page.keyboard.press('Escape');
+    return errors;
+  }
+
+  test('nothing recorded reads as no data, not as good or bad', async ({ page }) => {
+    const errors = await start(page);
+    for (const p of ['s', 'q', 'c', 'd', 'p']) await expect(letter(page, p).locator('.status.none')).toContainText('No data yet');
+    for (const k of ['#kFpy', '#kThr', '#kOtd', '#kOee']) await expect(page.locator(k)).toContainText('No data yet');
+    await expect(page.locator('#tCost')).toContainText('No costs yet');
+    await expect(page.locator('#tSkills')).toContainText('No skills yet');
+    await expect(page.locator('#pieKey')).toContainText('Can train others');
+    await expect(page.locator('#lossTree')).not.toContainText('points lost');
+    await expect(page.locator('#daysSince')).toHaveText('–');
+    await expect(page.locator('#kicker')).toHaveText('Daily visual management');
+    const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+    expect([saved.days, saved.cost, saved.suggestions, saved.rca.items, saved.d8.items, saved.ai.items].map((x) => x.length)).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(saved.targets.otd).toBe(95);
+    expect(saved.meta.line).toBe('');
+    await page.locator('#btnMeet').click();
+    await expect(page.locator('#meetFacts .m-tile .status.none')).toHaveCount(5);
+    await page.locator('#meetNext').click();
+    await expect(page.locator('#meetFacts')).toContainText('Nothing is flagged, as there is no data yet');
+    expect(errors).toEqual([]);
+  });
+
+  test('each measure gets its status once it has figures, and the empty board survives a reload', async ({ page }) => {
+    await start(page);
+    await page.locator('#cross button').first().click();
+    await expect(letter(page, 's').locator('.status.good')).toBeVisible();
+    await page.locator('[data-edit=days]').first().click();
+    await page.locator('#dlg').getByRole('button', { name: 'Add row' }).click();
+    // The first row is for the board's own date, with no made-up target.
+    const boardDate = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).meta.date, KEY);
+    const cells = page.locator('#dlg tbody tr').first().locator('input');
+    await expect(cells.nth(0)).toHaveValue(boardDate);
+    await expect(cells.nth(2)).toHaveValue('0');
+    for (const [i, v] of [[1, 410], [2, 400], [3, 95], [4, 96], [5, 99], [6, 97], [7, 99]]) await cells.nth(i).fill(String(v));
+    await page.locator('#dlgFoot').getByRole('button', { name: 'Save' }).click();
+    await expect(letter(page, 'q').locator('.status.good')).toBeVisible();
+    await expect(letter(page, 'd').locator('.status.good')).toBeVisible();
+    await expect(letter(page, 'c').locator('.status.none')).toBeVisible();
+    await page.reload();
+    await expect(letter(page, 'q')).toContainText('99.0% FPY');
+    await expect(letter(page, 'p')).toContainText('No data yet');
+    await expect(page.locator('#banners')).toBeEmpty();
+  });
+
+  test('Undo brings the old board back, and saying no changes nothing', async ({ page }) => {
+    await open(page, 'board');
+    const before = await page.locator('#letters').innerText();
+    page.once('dialog', (d) => d.dismiss());
+    await page.locator('#btnEmpty').click();
+    expect(await page.locator('#letters').innerText()).toBe(before);
+    await expect(page.locator('#dlg')).toBeHidden();
+    page.once('dialog', (d) => d.accept());
+    await page.locator('#btnEmpty').click();
+    await page.keyboard.press('Escape');
+    await expect(letter(page, 'q')).toContainText('No data yet');
+    await page.locator('#btnUndo').click();
+    expect(await page.locator('#letters').innerText()).toBe(before);
+  });
+
+  test('a new month with an earlier accident still counts the days since', async ({ page }) => {
+    await seed(page, KEY, JSON.stringify({ meta: { title: 'Board', date: '2026-12-10' }, days: [], safety: { month: '2026-12', days: {}, accidentDates: ['2026-11-12'], monthly: [] } }));
+    await open(page, 'board');
+    await expect(letter(page, 's')).toContainText('28 days safe');
+    await expect(letter(page, 's').locator('.status.none')).toHaveCount(0);
   });
 });
 

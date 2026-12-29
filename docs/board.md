@@ -14,6 +14,8 @@ An 8D tracker takes bigger problems, such as customer complaints, through the ei
 
 The kaizen card takes one improvement through six steps: identify the problem or opportunity, analyse the current process, generate ideas, implement the change, standardise and document it, then review it and keep improving. Each step has a status, owner, due date and notes, and an overdue one is flagged. The implement step also shows where it is in the PDCA cycle (Plan, Do, Check, Act). Before and after photos sit beside the steps. **File it and start the next** moves the kaizen into a list of past kaizens under the card and clears the card. **View** opens a past one with its photos and steps, where it can be deleted or put back on the card. The list is part of the board's data, so it is in exports and backups. If the browser's storage fills up, the board says that the change was not saved.
 
+To use the board for your own line, select **Start an empty board**. It clears the example, keeps the title, currency, footer motto and targets, and opens the board details to fill in first. A measure with nothing recorded says "No data yet" rather than showing as good or bad, and its tile says what to add. Undo brings the old board back until the page is closed or reloaded.
+
 **Run the meeting** leads the daily meeting on the whole screen, for a TV, laptop or tablet:
 
 1. **Start** shows the status of each letter, the actions overdue from earlier meetings and what needs attention: costs over budget, tasks with too few qualified people, and countermeasures, 8D steps, kaizen steps and suggestions that are overdue or have no owner. It warns if the board's date is not today. Set the minutes for each letter here (2 to begin with).
