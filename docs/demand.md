@@ -11,8 +11,9 @@ Takt, cycle and lead time are often taught side by side but worked out apart. [`
 - Good units needed each working day, the shifts, their length, and breaks and planned stops.
 - For each station, up to 12: the cycle time in seconds, how many people or machines work side by side, time lost to stops and scrap.
 - Units ordered but not yet delivered, for the lead time. This can be left empty.
+- Optional: how many units fit between two stations, and how long a typical stop lasts. These show how much output is lost when a stop at one station holds up the others.
 
-Decimals can be typed with a point or a comma. The figures are saved in your browser, and "Back up everything" on the [production board](board.md) includes them.
+Decimals can be typed with a point or a comma. A figure that could mean two things, such as 1.500 units, is queried rather than guessed. The figures are saved in your browser, and "Back up everything" on the [production board](board.md) includes them.
 
 ## How it works it out
 
@@ -20,7 +21,7 @@ Decimals can be typed with a point or a comma. The figures are saved in your bro
 | --- | --- |
 | Takt time | Working time ÷ units needed |
 | Output of a station | Working time × people or machines × (1 − stops) ÷ cycle time, less scrap at that station and every later one |
-| Output of the line | The output of its slowest station |
+| Output of the line | The output of its slowest station, less what is lost when stops spread, if you fill in the space between stations |
 | Lead time | Units ordered but not delivered ÷ units finished each day (Little's law) |
 
 - **No:** the line makes less than is needed. The shortfall adds to the wait every day.
@@ -29,13 +30,21 @@ Decimals can be typed with a point or a comma. The figures are saved in your bro
 
 A cycle time can beat takt and the line still fall behind, because stops and scrap use up the difference. The striped part of each bar shows that loss.
 
+## When stops spread
+
+With little space between stations, a stop soon starves the station after it and blocks the one before. If you fill in the two optional boxes, the page runs your line in the browser with random stops and estimates the loss. The same figures always give the same answer.
+
+I compared it with a separate simulation on 11 lines and with the exact formula for lines with no space. It was within about 1% on typical lines of two to four stations. On extreme ones, such as 6 to 12 equal stations with almost no space, it was up to 2.5% out.
+
+It assumes the same space between every pair of stations, stops that happen at random, and a mix of short and long stops around the typical length. A group of more than six machines side by side is treated as six faster ones. Units may overtake each other at machines side by side. If yours must stay in order, expect a little less: about 3% less on the packing line I tried.
+
 ## Trying a change
 
 "What would help?" works out common changes at the slowest station, longer shifts and less work waiting. Tick several to see them together, and which station becomes the slowest next. "Add to my board" sends the ticked changes to the production board, which offers to add them as actions. The made-up example cannot be sent.
 
 ## Limits
 
-- Results are averages. It assumes a stop at one station does not hold up the others. With little stock between stations it does, so the real output will be lower.
+- Results are averages. If the space between stations is left empty, it assumes a stop at one never holds up the others, so the real output may be lower. The page says so.
 - The lead time needs a fairly steady flow of orders. If the line cannot keep up, it is only the wait today, and it grows.
 - Halving the units waiting shortens the wait only if the output holds.
 - One product at a time. Changeovers are not worked out: add them to the planned stops.
