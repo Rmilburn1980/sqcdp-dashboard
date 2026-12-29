@@ -2651,6 +2651,21 @@ test.describe('line.html', () => {
     expect(errors).toEqual([]);
   });
 
+  test('each tour step sends the board its figures once, as every send redraws it', async ({ page }) => {
+    await open(page, 'line');
+    await page.locator('#tourGo').click();
+    // To the steps where the line is stopped, so no timed sends are counted.
+    for (let i = 0; i < 2; i++) await page.locator('#tourNext').click();
+    await board(page).locator('body').evaluate(() => { window.sends = 0; window.addEventListener('message', (e) => { if (e.data && e.data.app === 'sqcdp-line-demo') window.sends++; }); });
+    const sends = () => board(page).locator('body').evaluate(() => window.sends);
+    for (let n = 1; n <= 4; n++) {
+      await page.locator('#tourNext').click();
+      await expect.poll(sends).toBe(n);
+    }
+    await page.waitForTimeout(200);
+    expect(await sends()).toBe(4);
+  });
+
   test('the tour fits a phone and keeps what was typed on the board', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -2913,7 +2928,9 @@ test.describe('5s.html', () => {
     await settle(page, 'sqcdp_handoff_v1');
     await page.goto(url('5s'));
     const note = page.locator('#handoff');
-    await expect(note).toContainText('5S shadow board for tools');
+    // This has failed once in CI and could not be repeated, so a failure says what the page could see.
+    const seen = await page.evaluate(() => JSON.stringify({ url: location.href, queue: localStorage.getItem('sqcdp_handoff_v1'), keys: Object.keys(localStorage), heading: (document.querySelector('h1') || {}).textContent }));
+    await expect(note, 'The page saw ' + seen).toContainText('5S shadow board for tools');
     await note.getByLabel('Area').selectOption({ label: 'Station 2 workbench' });
     await note.getByRole('button', { name: 'Add to the actions' }).click();
     const d = await data(page);
