@@ -247,6 +247,7 @@ function reason(M, R) {
   if (M.stations.length > 1) t += s.name + " is the slowest station. ";
   if (R.level === "bad" && r.pure < R.takt * (1 - 1e-9)) t += (s.n > 1 ? "With " + s.n + " side by side it could finish one every " + secs(r.pure) + ", which beats" : "Its cycle time of " + full(s.cycle) + " s beats") + " the takt of " + secs(R.takt) + ", but stops and scrap use up the difference. ";
   if (R.level === "bad") t += "Every day, " + U(short(M, R)) + " more units are left waiting, so the customer's wait keeps growing.";
+  if (R.level === "warn" && M.stations.length > 1 && M.stations.some(function (x) { return x.stops; })) t += "If there is little stock between stations, stops will spread and it may fall short.";
   return t.trim();
 }
 
@@ -372,8 +373,9 @@ $("#btnBoard").addEventListener("click", function () {
   } catch (e) { $("#boardSay").textContent = "This browser blocked storage, so nothing was sent."; }
 });
 
-/* On a phone the answer is below the boxes, so a bar repeats it until the result is on screen. */
-if (window.IntersectionObserver) new IntersectionObserver(function (l) { var e = l[l.length - 1]; $("#peek").hidden = e.isIntersecting || e.boundingClientRect.top < 0; }).observe($("#verdict"));
+/* On a phone the answer is below the boxes, so a bar repeats it until the result is reached.
+   The margin counts everything above the screen as seen, so a jump straight past the result hides the bar too. */
+if (window.IntersectionObserver) new IntersectionObserver(function (l) { $("#peek").hidden = l[l.length - 1].isIntersecting; }, { rootMargin: "1000000px 0px 0px 0px" }).observe($("#verdict"));
 
 /* ---------- start ---------- */
 function clean(d) {

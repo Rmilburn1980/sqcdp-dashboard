@@ -4135,6 +4135,10 @@ test.describe('demand.html', () => {
     await expect(page.locator('#why')).toContainText('can finish 80 good units a day and 100 are needed. First is the slowest station');
     await page.locator('#try-scrap-1').check();
     await expect(page.locator('#after')).toContainText('80 → 90 a day');
+    await page.locator('#stops-1').fill('5');
+    await expect(page.locator('#why')).not.toContainText('may fall short');
+    await page.locator('#demand').fill('78'); // keeps up on paper, with 2% to spare
+    await expect(page.locator('#why')).toContainText('If there is little stock between stations, stops will spread and it may fall short.');
   });
 
   test('a wrong or missing figure is named and gives no answer', async ({ page }) => {
@@ -4227,6 +4231,10 @@ test.describe('demand.html', () => {
     await expect(page.locator('#peek')).toContainText('Yes, with');
     await page.locator('#peek').click();
     await expect(page.locator('#verdict')).toBeInViewport();
+    await expect(page.locator('#peek')).toBeHidden();
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(page.locator('#peek')).toBeVisible();
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); // straight past the result
     await expect(page.locator('#peek')).toBeHidden();
   });
 });
