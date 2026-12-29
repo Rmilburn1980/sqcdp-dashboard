@@ -85,6 +85,8 @@ Only the dates, event types and departments are read from the file; names are no
 
 The OEE loss tree splits the gap behind the OEE score into the six big losses: equipment failure and set-up under availability, idling and minor stops and reduced speed under performance, process defects and start-up yield under quality. Each row of the breakdown log has its minutes, how many times it stopped the line, and which loss it is, and the tree adds them up beside each factor's average for the period; rows saved before the loss field existed are placed by their reason's wording, and any that cannot be placed are named.
 
+**Log a stop** on the breakdown Pareto adds the minutes and the number of stops to a reason's totals, so nobody has to add up by hand. A new reason can be typed in, and the board suggests which loss it is. The log holds totals for the period and does not record the day of each stop.
+
 The breakdown Pareto ranks by minutes or by stops, so many short stops show even when one long failure has the most minutes.
 
 Below the tree, "From score to action" takes the team through five steps: verify the measurement boundary, split the score, rank the losses, observe at the work, and remove the mechanism, with a countermeasure direction for the top loss and a button that starts a fishbone and 5 Whys for it.

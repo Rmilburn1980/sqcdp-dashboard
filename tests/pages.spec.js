@@ -2862,7 +2862,7 @@ test.describe('line.html', () => {
     const b = board(page);
     await b.locator('#sec-p button[data-k]').first().click();
     await page.locator('#skip').click();
-    for (const id of ['#btnToday', '#btnExport', 'label[for=fileImport]', '#btnBackup', '#btnEmpty', '#btnReset']) await expect(b.locator(id)).toBeHidden();
+    for (const id of ['#btnToday', '[data-edit=stop]', '#btnExport', 'label[for=fileImport]', '#btnBackup', '#btnEmpty', '#btnReset']) await expect(b.locator(id)).toBeHidden();
     const now = await page.evaluate((ks) => ks.map((k) => localStorage.getItem(k)), keys);
     expect(now).toEqual(keys.map(() => own));
   });
@@ -3161,6 +3161,71 @@ test.describe('the safety cross in a new month', () => {
     await expect(page.locator('#daysSince')).toHaveText('11');
     await expect(page.locator('#banners')).toBeEmpty();
     expect(errors).toEqual([]);
+  });
+});
+
+test.describe('log a stop', () => {
+  const KEY = 'sqcdp_board_v1';
+  const board = JSON.stringify({ meta: { title: 'Board', date: '2026-12-29' }, days: [], downtime: [{ code: 'M1', reason: 'Mechanical', mins: 20, stops: 2, loss: 'breakdown' }] });
+  const saved = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)).downtime, KEY);
+  const start = async (page) => { await page.locator('[data-edit=stop]').click(); return page.locator('#dlg'); };
+
+  test('adds the minutes and stops to the reason, and can be undone', async ({ page }) => {
+    await seed(page, KEY, board);
+    const errors = await open(page, 'board');
+    const dlg = await start(page);
+    await expect(dlg.getByRole('textbox', { name: 'New reason' })).toBeHidden();
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('#stopErr')).toHaveText('Enter how many minutes the line was stopped.');
+    await expect(dlg.getByLabel('Minutes stopped')).toBeFocused();
+    await dlg.getByLabel('Minutes stopped').fill('7.5');
+    await dlg.getByLabel('Number of stops').fill('1.5');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('#stopErr')).toContainText('whole number');
+    await dlg.getByLabel('Number of stops').fill('3');
+    await expect(page.locator('#stopLive')).toHaveText('New total for this reason: 27.5 min over 5 stops.');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toBeHidden();
+    expect(await saved(page)).toEqual([{ code: 'M1', reason: 'Mechanical', mins: 27.5, stops: 5, loss: 'breakdown' }]);
+    await page.locator('#btnUndo').click();
+    expect((await saved(page))[0].mins).toBe(20);
+    expect(errors).toEqual([]);
+  });
+
+  test('takes a new reason, suggests its loss, and never lists a reason twice', async ({ page }) => {
+    await seed(page, KEY, board);
+    await open(page, 'board');
+    let dlg = await start(page);
+    await dlg.getByRole('combobox', { name: 'Reason' }).selectOption('new');
+    await dlg.getByLabel('Minutes stopped').fill('12');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('#stopErr')).toHaveText('Type the new reason.');
+    await dlg.getByRole('textbox', { name: 'New reason' }).fill('Changeover');
+    await expect(dlg.getByRole('combobox', { name: 'Loss' })).toHaveValue('setup');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    expect((await saved(page))[1]).toEqual({ code: '', reason: 'Changeover', mins: 12, stops: 1, loss: 'setup' });
+    await expect(page.locator('#cDt')).toContainText('Changeover');
+    dlg = await start(page);
+    await dlg.getByRole('combobox', { name: 'Reason' }).selectOption('new');
+    await dlg.getByRole('textbox', { name: 'New reason' }).fill('  mechanical ');
+    await dlg.getByLabel('Minutes stopped').fill('5');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    const rows = await saved(page);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ reason: 'Mechanical', mins: 25, stops: 3 });
+  });
+
+  test('works on an empty board on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seed(page, KEY, JSON.stringify({ meta: { title: 'Board', date: '2026-12-29' }, days: [], downtime: [] }));
+    await open(page, 'board');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    const dlg = await start(page);
+    await dlg.getByRole('textbox', { name: 'New reason' }).fill('Guard open');
+    await dlg.getByLabel('Minutes stopped').fill('4');
+    expect(await dlg.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0);
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    expect(await saved(page)).toMatchObject([{ reason: 'Guard open', mins: 4, stops: 1 }]);
   });
 });
 
