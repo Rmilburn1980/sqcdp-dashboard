@@ -820,6 +820,8 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
         <li class=""><a href="bowtie.html" style="color:var(--pc)">Bowtie</a><br>Every barrier around one serious hazard on one picture, with the weak paths flagged.</li>
         <li class=""><a href="moc.html" style="color:var(--pc)">Management of Change</a><br>Change control for a new machine, material, method, supplier or shift pattern, from request to close-out.</li>
         <li class=""><a href="5s.html" style="color:var(--pc)">5S audit</a><br>Score an area on Sort, Set in order, Shine, Standardise and Sustain, and turn low scores into actions. An open suggestion can be sent there.</li>
+        <li class="p-p"><a href="handover.html" style="color:var(--pc)">Shift handover</a><br>Tap what happened on a shift; the next shift scans a code and reads it in their own language. Its items can be sent here as actions.</li>
+        <li class="p-q"><a href="watermelon.html" style="color:var(--pc)">Watermelon check</a><br>Test whether a green measure can be trusted: rounded, copied, nudged or missing figures. It can read the FPY, OTD and OEE on this board, and works in ten languages.</li>
         <li class="p-d"><a href="line.html" style="color:var(--pc)">Simulated line feed</a><br>A demo of this board filled in by a live feed, from a made-up line you can stop, slow and fix.</li>
         <li class=""><a href="tool-guide.html" style="color:var(--pc)">Which tool should I use?</a><br>Two quick questions to choose between the Pareto, fishbone, 5 Whys, 8D and the tool pages.</li>
         <li class=""><a href="./" style="color:var(--pc)">SQCDP interview evidence dashboard</a><br>The results I led, organised on the same five measures.</li>
@@ -3367,6 +3369,27 @@ function sendTo5s(s) {
   b.id = "sentNote";
 }
 
+/* Items sent from the shift handover page wait in the queue until they are added here as actions. */
+function dropHandover(ids) {
+  try { var left = handoffQueue().filter(function (x) { return !x || ids.indexOf(x.id) < 0; }); if (left.length) localStorage.setItem(HANDOFF, JSON.stringify(left)); else localStorage.removeItem(HANDOFF); } catch (e) {}
+}
+function checkHandover() {
+  var q = handoffQueue().filter(function (x) { return x && x.to === "board" && x.row && typeof x.row === "object" && String(x.row.text || "").trim(); });
+  if (!q.length || !storageOK) return;
+  var ids = q.map(function (x) { return x.id; }), one = q.length === 1;
+  var b = banner((one ? "1 item was" : q.length + " items were") + " sent from a shift handover: " + q.map(function (x) { return "“" + clip(String(x.row.text), 90) + "”"; }).join("; ") + ". Add " + (one ? "it" : "them") + " to the actions? Then give each an owner and a due date.", [
+    ["Add to the actions", function (bb) {
+      q.forEach(function (x) {
+        if (actions().some(function (a) { return a.ref && a.ref === x.row.ref; })) return;   // already added
+        actions().push({ id: newId("act"), ref: x.row.ref, pillar: PILLARS[x.row.pillar] ? x.row.pillar : "D", text: String(x.row.text).trim(), owner: "", due: "", raised: S.meta.date, status: "open", closed: "" });
+      });
+      dropHandover(ids); bb.remove(); commit();
+    }],
+    ["Not now", function (bb) { bb.remove(); }],
+    ["Discard", function (bb) { if (confirm("Discard what was sent from the shift handover?")) { dropHandover(ids); bb.remove(); } }]]);
+  b.id = "fromHandover";
+}
+
 /* ---------- change requests ----------
    A request waits in the same queue until the Management of Change page adds it to its register. The register is only read
    here, to show the change raised from an AI initiative; it is found by the initiative's id. */
@@ -4068,7 +4091,7 @@ S = load();
 if (DEMO && !S.run) S = demoBoard();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
 startUp();
-if (DEMO) startDemo(); else backupReminder();
+if (DEMO) startDemo(); else { backupReminder(); checkHandover(); }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
 })();

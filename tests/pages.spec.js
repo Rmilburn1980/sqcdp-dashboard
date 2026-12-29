@@ -11,7 +11,7 @@ const http = require('http');
 const ROOT = path.resolve(__dirname, '..');
 const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc', '5s'];
 const EDITABLE = ['board', ...TOOLS];
-const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me', 'line'];
+const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me', 'line', 'watermelon', 'handover'];
 // The example data is dated around late 2026; freeze the clock there so
 // "overdue" and "days safe" figures do not drift as real time passes.
 const NOW = new Date('2026-12-01T09:00:00Z');
@@ -3828,5 +3828,224 @@ test.describe('board.html money saved', () => {
     await page.locator('#meetNav').getByRole('button', { name: 'Summary' }).click();
     await expect(page.locator('#meetFacts')).toContainText('Still overdue');
     await expect(page.locator('#meetFacts')).not.toContainText('Money saved');
+  });
+});
+
+test.describe('watermelon.html', () => {
+  const states = (page) => page.$$eval('#checks li', (l) => Object.fromEntries(l.map((n) => [n.dataset.check, n.className])));
+  const openIn = async (page, lang) => { const errors = await open(page, 'watermelon'); await page.locator('#lang').selectOption(lang); return errors; };
+  const paste = async (page, lines, target) => { await page.locator('#data').fill(lines.join('\n')); await page.locator('#target').fill(String(target)); };
+
+  test('the two examples give their results', async ({ page }) => {
+    await openIn(page, 'en');
+    await expect(page.locator('#verdict')).toHaveText('Green outside, maybe red inside');
+    expect(await states(page)).toEqual({ hug: 'flag', round: 'clear', copy: 'flag', green: 'clear', blank: 'flag' });
+    await page.locator('#exH').click();
+    await expect(page.locator('#verdict')).toHaveText('Nothing odd in these figures');
+    expect(new Set(Object.values(await states(page)))).toEqual(new Set(['clear']));
+  });
+
+  test('every language has every word, gives the same result and fits a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    const errors = await open(page, 'watermelon');
+    expect(await page.evaluate(() => Object.keys(WORDS).filter((l) => WORDS[l].length !== KEYS.length || !NAMES[l] || WORDS[l].some((w, i) => !w && !(l === 'en' && KEYS[i] === 'trans'))))).toEqual([]);
+    for (const l of await page.evaluate(() => Object.keys(NAMES))) {
+      await page.locator('#lang').selectOption(l);
+      await page.locator('#exW').click();
+      expect(await states(page), l).toEqual({ hug: 'flag', round: 'clear', copy: 'flag', green: 'clear', blank: 'flag' });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), l).toBeLessThanOrEqual(0);
+      await expect(page.locator('html')).toHaveAttribute('dir', l === 'ar' ? 'rtl' : 'ltr');
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('reads numbers as each country writes them', async ({ page }) => {
+    await open(page, 'watermelon');
+    const got = await page.evaluate(() => [['1.234,5', '980,0'], ['1,234.5', '980.0'], ['1 234,5', '980'], ['١٬٢٣٤٫٥', '٩٨٠'], ['१,२३४.५', '९८०'], ['1,234', '980'], ['95,1 %', '96'], ['Date\tOTD', '1/12\t95.1', '2/12\t', '3/12\t96', ''], ['95.1 96 97']].map((l) => parse(l.join('\n')).values));
+    expect(got).toEqual([[1234.5, 980], [1234.5, 980], [1234.5, 980], [1234.5, 980], [1234.5, 980], [1234, 980], [95.1, 96], [95.1, null, 96], [95.1, 96, 97]]);
+  });
+
+  test('finds rounding, an easy target and lower-is-better nudging, and asks for enough figures', async ({ page }) => {
+    await openIn(page, 'en');
+    await paste(page, [95, 96], 95);
+    await expect(page.locator('#verdict')).toContainText('at least 20 figures');
+    await expect(page.locator('#checks')).toBeHidden();
+    await paste(page, Array.from({ length: 40 }, (_, i) => 400 + 5 * ((i * 7) % 11) + (i % 4 ? 0 : (i / 4) % 5)), 300);
+    expect(await states(page)).toMatchObject({ round: 'flag', green: 'flag', blank: 'clear' });
+    const mirrored = await page.evaluate(() => { example(true); return parse(document.querySelector('#data').value).values.map((x) => (x === null ? '' : (190 - x).toFixed(1))); });
+    await page.locator('#better').selectOption('l');
+    await paste(page, mirrored, 95);
+    expect(await states(page)).toMatchObject({ hug: 'flag', copy: 'flag', blank: 'flag' });
+    await expect(page.locator('#made')).toBeHidden();
+  });
+
+  test('seldom warns about honest figures, including percentages of a fixed count', async ({ page }) => {
+    await open(page, 'watermelon');
+    const rates = await page.evaluate(() => {
+      let s = 7; const R = () => { s = (s + 0x6D2B79F5) | 0; let x = Math.imul(s ^ (s >>> 15), s | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+      const N = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(2 * Math.PI * R()), r1 = (x) => Math.round(x * 10) / 10;
+      const good = (n, p) => { let k = 0; for (let i = 0; i < n; i++) if (R() < p) k++; return k; };
+      const kinds = { normal: [() => r1(95 + 2 * N()), 95], skewed: [() => Math.round(Math.exp(3.3 + 0.6 * N())), 25, true], of300: [() => r1(good(300, 0.95) / 3), 95], mixed: [() => { const n = R() < 0.5 ? 240 : 300; return r1(good(n, 0.95) / n * 100); }, 95] };
+      return Object.fromEntries(Object.entries(kinds).map(([k, [f, t, low]]) => {
+        let bad = 0; for (let i = 0; i < 200; i++) { const c = analyse(Array.from({ length: 60 }, f), t, low).checks; if ([c.hug, c.round, c.copy].some((x) => x.state === 'flag')) bad++; }
+        return [k, bad / 200];
+      }));
+    });
+    for (const [k, v] of Object.entries(rates)) expect(v, k).toBeLessThan(0.08);
+  });
+
+  test('reads the board without changing it, and stores nothing', async ({ page }) => {
+    const board = JSON.stringify({ meta: {}, targets: { fpy: 98, otd: 95, oee: 85 }, days: Array.from({ length: 24 }, (_, i) => ({ date: `2026-11-${String(24 - i).padStart(2, '0')}`, fpy: 97 + (i % 5) / 2, otd: 90 + i / 2, avail: 90, perf: 90, qual: 99 })) });
+    await seed(page, 'sqcdp_board_v1', board);
+    await openIn(page, 'en');
+    const keys = await page.evaluate(() => Object.keys(localStorage).sort());
+    await page.locator('#fromBoard').selectOption({ label: 'OTD (24)' });
+    await expect(page.locator('#target')).toHaveValue('95');
+    await expect(page.locator('#data')).toHaveValue(/^101\.5\n101\n/);
+    await expect(page.locator('#facts')).toContainText('24');
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_board_v1'))).toBe(board);
+    expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual(keys);
+  });
+});
+
+test.describe('handover.html', () => {
+  const tap = async (page, part, ...names) => { for (const n of names) await page.locator(`[data-part=${part}]`).getByRole('button', { name: n, exact: true }).click(); };
+  const button = (page, name) => page.getByRole('button', { name, exact: true });
+  const start = async (page) => { const errors = await open(page, 'handover'); await button(page, 'English').click(); return errors; };
+  const fillItem = async (page) => {
+    await button(page, '+ Add something').click();
+    await tap(page, 'place', 'Machine'); await page.locator('#num').fill('3-b');
+    await tap(page, 'state', 'Stopped'); await tap(page, 'prob', 'Breakdown', 'Oil leak'); await tap(page, 'risk', 'Guard is off or open');
+    await tap(page, 'tried', 'Called maintenance'); await tap(page, 'next', 'Do not start it');
+  };
+  const MINS = Math.floor(NOW / 60000);
+  const RISKY = { place: 1, label: '3B', state: 14, prob: [29], risk: [51, 58], tried: [75], next: [80, 81] }, FINE = { place: 5, label: '2', state: 11, prob: [21], risk: [50], tried: [72], next: [82] };
+  const codeOf = (page, items, mins) => page.evaluate(([i, m]) => window.handover.encode(i, m), [items, mins]);
+  const receive = async (page, code) => { await page.evaluate((c) => { location.hash = 'h=' + c; }, code); };
+
+  test('a handover is written, scanned, read in another language and read back', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = await start(page);
+    await fillItem(page); await button(page, 'Save').click();
+    await expect(page.locator('.item h2')).toHaveText('Machine 3B');
+    await button(page, 'Show the code').click();
+    await expect(page.locator('#qr svg path')).toHaveAttribute('d', /^M0 0/);
+    const code = await page.evaluate((m) => window.handover.encode(JSON.parse(localStorage.getItem('sqcdp_handover_draft_v1')), m), MINS);
+    const other = await page.context().newPage();
+    await open(other, 'handover'); await receive(other, code); await button(other, 'Polski').click();
+    await expect(other.locator('.item')).toContainText('Osłona zdjęta lub otwarta');
+    await expect(other.locator('.item')).toContainText('Guard is off or open');
+    await expect(other.locator('#draftNote')).toBeVisible();
+    await expect(other.locator('#end')).toBeHidden();
+    await button(other, 'Mam pytanie').click();
+    await expect(other.locator('.item')).toContainText('Zapytaj teraz');
+    await expect(other.locator('#end')).toBeHidden();
+    await button(other, 'Rozumiem').click();
+    const four = await other.locator('.code').textContent();
+    expect(four).toMatch(/^\d{4}$/);
+    await page.locator('#receipt').fill(four);
+    await expect(page.locator('#matched')).toHaveText('Matches: they have read every item.');
+    await page.locator('#receipt').fill(String((+four + 1) % 10000).padStart(4, '0'));
+    await expect(page.locator('#matched')).toContainText('Does not match');
+    expect(errors).toEqual([]);
+  });
+
+  test('every question needs an answer, and answers that disagree are refused', async ({ page }) => {
+    await start(page);
+    await fillItem(page);
+    await tap(page, 'risk', 'Guard is off or open'); await button(page, 'Save').click();
+    await expect(page.locator('#say')).toHaveText('Answer every question first.');
+    await tap(page, 'risk', 'Hot surface', 'Nothing unsafe that I know of');
+    await expect(page.locator('[data-part=risk] [aria-pressed=true]')).toHaveCount(1);
+    await tap(page, 'state', 'Running'); await button(page, 'Save').click();
+    await expect(page.locator('#say')).toContainText('These answers do not agree');
+    await tap(page, 'state', 'Stopped'); await button(page, 'Save').click();
+    await expect(page.locator('.item')).toHaveCount(1);
+  });
+
+  test('damaged, unknown and old codes are not trusted', async ({ page }) => {
+    const errors = await start(page);
+    const good = await codeOf(page, [RISKY], MINS);
+    for (let i = 0; i < good.length; i++) { // any one changed character is noticed
+      const c = good.slice(0, i) + (good[i] === '1' ? '2' : '1') + good.slice(i + 1);
+      expect(await page.evaluate((x) => window.handover.decode(x), c), c).toBeNull();
+    }
+    for (const c of ['', 'x', good.slice(0, -4), '<img src=x onerror=alert(1)>', await codeOf(page, [{ ...RISKY, state: 11 }], MINS), await codeOf(page, [{ ...RISKY, label: '<B>' }], MINS)]) {
+      await receive(page, c);
+      await expect(page.locator('#view'), c).toContainText('This code is damaged');
+      await expect(page.locator('.item')).toHaveCount(0);
+    }
+    await receive(page, await codeOf(page, [FINE, { ...RISKY, risk: [51, 69] }], MINS));
+    await expect(page.locator('#view')).toContainText('old phrase list');
+    await expect(page.locator('.item')).toHaveCount(0);
+    await receive(page, await codeOf(page, [FINE], MINS - 17 * 60));
+    await expect(page.locator('#old')).toBeVisible();
+    await receive(page, await codeOf(page, [FINE, RISKY], MINS - 60));
+    await expect(page.locator('#old')).toHaveCount(0);
+    await expect(page.locator('.item h2').first()).toHaveText('Machine 3B'); // dangers first
+    expect(errors).toEqual([]);
+  });
+
+  test('every phrase is in every language, no two phrases read the same, and unchecked languages say so', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await start(page);
+    const { P, T } = await page.evaluate(() => ({ P: window.handover.P, T: window.handover.T }));
+    for (const w of [...Object.values(P), ...Object.values(T)]) { expect(w).toHaveLength(4); expect(w.every((x) => x.trim())).toBe(true); }
+    for (const [a, b] of [[1, 6], [11, 14], [20, 39], [50, 61], [70, 76], [80, 89]]) for (let l = 0; l < 4; l++) {
+      const words = Object.keys(P).filter((n) => n >= a && n <= b).map((n) => P[n][l]);
+      expect(new Set(words).size, words.join(', ')).toBeGreaterThanOrEqual(words.length - (a === 1 ? 1 : 0)); // Polish and others may share a word for area and line
+    }
+    await receive(page, await codeOf(page, [RISKY, FINE], MINS));
+    for (const [l, draft] of [['English', false], ['Polski', true], ['Română', true], ['Español', true]]) {
+      await button(page, l).click();
+      await expect(page.locator('#draftNote')).toBeVisible({ visible: draft });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), l).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('items carry into the next handover, and a damaged draft is dropped', async ({ page }) => {
+    await seed(page, 'sqcdp_handover_draft_v1', JSON.stringify([FINE, { place: 1 }, null, { ...RISKY, state: 11 }]));
+    await start(page);
+    await expect(page.locator('.item')).toHaveCount(1);
+    await receive(page, await codeOf(page, [FINE, RISKY], MINS));
+    await button(page, 'Start my handover with these').click();
+    await expect(page.locator('.item')).toHaveCount(2);
+    expect(await page.evaluate(() => location.hash)).toBe('');
+  });
+
+  test('items sent to the board become actions once', async ({ page }) => {
+    await start(page);
+    await receive(page, await codeOf(page, [FINE, RISKY], MINS));
+    await button(page, 'Send to the production board').click();
+    await button(page, 'Send to the production board').click();
+    await expect(page.locator('#say')).toContainText('Sent.');
+    await settle(page, 'sqcdp_handoff_v1');
+    await page.goto(url('board'));
+    await expect(page.locator('#fromHandover')).toContainText('2 items were sent from a shift handover');
+    await page.locator('#fromHandover').getByRole('button', { name: 'Add to the actions' }).click();
+    const added = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).actions.filter((a) => a.ref));
+    expect(added.map((a) => [a.pillar, a.status, a.text])).toEqual([['D', 'open', 'Conveyor 2: It keeps jamming. Next: Check it every hour'],
+      ['S', 'open', 'Machine 3B: Maintenance not finished; Guard is off or open; It could move or release pressure without warning. Next: Do not start it; Wait for maintenance']]);
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+  });
+
+  test('opens with no signal once it has been opened with one', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Checked in one browser: it needs a web server and an offline copy');
+    const server = require('http').createServer((q, r) => {
+      const f = path.join(ROOT, path.basename(q.url.split('?')[0])), v = path.join(ROOT, 'vendor', path.basename(f)), file = fs.existsSync(f) && fs.statSync(f).isFile() ? f : v;
+      if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { r.writeHead(404); return r.end(); }
+      r.writeHead(200, { 'content-type': file.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8' }); r.end(fs.readFileSync(file));
+    });
+    await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+    const base = `http://127.0.0.1:${server.address().port}/handover.html`;
+    try {
+      await page.route(/github\.io/, (r) => r.abort());
+      await page.goto(base);
+      await expect(page.locator('#offline')).toBeVisible();
+    } finally { server.closeAllConnections(); await new Promise((ok) => server.close(ok)); }
+    const code = await codeOf(page, [RISKY], Math.floor(Date.now() / 60000));
+    const other = await page.context().newPage();
+    await other.goto(`${base}#h=${code}`);
+    await expect(other.locator('.item')).toHaveCount(1);
   });
 });
