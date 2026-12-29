@@ -45,6 +45,17 @@ A smaller miss shows as "Close to target" and is not listed as a missing link. F
 
 Under each objective, choose keep going, change it or stop it, and say why. The review keeps the figures from that day, so you can look back at what you knew. An action can go to the production board, which offers to add it. The made-up example never sends anything.
 
+## Your plan as a picture
+
+[![The strategic pyramid filled in with the example: vision, mission, objectives, projects, action and results](strategy-pyramid.png)](https://rmilburn1980.github.io/sqcdp-dashboard/strategy.html)
+
+Eight layouts are filled in from the plan and the board as you type: deployment framework, pyramid, alignment model, management cycle, objectives and projects, strategy and plan, three levels, and at a glance.
+
+- **Save as an image** gives a PNG for a slide, a noticeboard or a post.
+- **Print this picture** prints it on white, to save ink.
+
+A long list is cut to the first few, with a count of the rest. Long names may be shortened. The made-up example is marked as such at the foot of the picture.
+
 ## Sharing it
 
 - **Print one page** gives a summary: the vision and mission, each objective with its projects, the missing links and the measures. The browser's own print command gives the same. The text shrinks to fit one sheet of A4 or US Letter, but not below 7 pt, so a very long plan can run on to a second.

@@ -4658,6 +4658,52 @@ test.describe('strategy.html', () => {
     expect(errors).toEqual([]);
   });
 
+  test('eight pictures are filled from the plan, and a big plan or a bare one still fits inside them', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    await expect(page.locator('#chips button')).toHaveCount(8);
+    await expect(page.locator('#pic svg')).toContainText('STRATEGY DEPLOYMENT FRAMEWORK');
+    await expect(page.locator('#pic svg')).toContainText('Halve the cost of poor quality');
+    await page.getByRole('button', { name: 'Objectives and projects' }).click();
+    await expect(page.locator('#pic svg')).toContainText('3 of 4 objectives have an open project.');
+    await page.locator('#text-ex-o2').fill('Halve all scrap');
+    await expect(page.locator('#pic svg')).toContainText('2. Halve all scrap');
+    // words outside the picture, or outside the panel edge, in every layout
+    const outside = () => page.evaluate(() => PICS.flatMap(([id]) => {
+      PIC = id; drawPic();
+      const svg = document.querySelector('#pic svg'), h = +svg.getAttribute('height');
+      return [...svg.querySelectorAll('text')].filter((t) => { const b = t.getBBox(); return b.x < 38 || b.x + b.width > 1042 || b.y < 0 || b.y + b.height > h; }).map((t) => id + ': ' + t.textContent);
+    }));
+    expect(await outside()).toEqual([]);
+    await page.evaluate(() => {
+      S.vision = S.mission = 'We will be the packing site that every customer in the region recommends to others. '.repeat(3).slice(0, 300);
+      S.objectives = Array.from({ length: 8 }, (_, i) => ({ id: 'b' + i, text: i ? 'A long objective that goes on for rather more words than it needs to, number ' + i : 'W'.repeat(200), by: 'By the end of the financial year 203' + i, since: day(), reviews: [] }));
+      S.projects = Array.from({ length: 40 }, (_, i) => ({ id: 'q' + i, obj: i % 9 === 8 ? '' : 'b' + (i % 9), text: 'A project with quite a long name to describe it, number ' + i, owner: 'Continuous improvement manager ' + i, due: day(i), m: MEAS[i % 7][0], other: '', status: 'doing' }));
+      NOW = readBoard();
+    });
+    expect(await outside()).toEqual([]);
+    await page.evaluate(() => { S.vision = 'V'; S.mission = ''; S.objectives = []; S.projects = []; S.made = false; NOW = readBoard(); });
+    expect(await outside()).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('a picture can be saved as an image, and printed on white', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    await page.getByRole('button', { name: 'Pyramid' }).click();
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save as an image' }).click()]);
+    expect(file.suggestedFilename()).toBe('strategy-pyramid-2026-12-01.png');
+    const png = fs.readFileSync(await file.path());
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    expect(png.readUInt32BE(16)).toBe(2160); // twice the drawn width
+    await page.evaluate(() => { window.print = () => { dispatchEvent(new Event('beforeprint')); }; });
+    await page.getByRole('button', { name: 'Print this picture' }).click();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#sheet svg')).toBeVisible();
+    await expect(page.locator('#sheet svg rect').first()).toHaveAttribute('fill', '#ffffff');
+    await page.evaluate(() => { dispatchEvent(new Event('afterprint')); dispatchEvent(new Event('beforeprint')); });
+    await expect(page.locator('#sheet table').first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('the board\'s backup includes it', async ({ page }) => {
     await seed(page, 'sqcdp_strategy_v1', own());
     await open(page, 'board');

@@ -78,6 +78,14 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
 .tap{display:inline-flex;align-items:center;min-height:44px;margin-right:16px}
 @media(max-width:900px){.cols{display:block}}
 @media(max-width:560px){.wrap{padding:12px}.pair{grid-template-columns:minmax(0,1fr)}.projs{padding-left:8px}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.chips [aria-pressed=true]{background:linear-gradient(90deg,#a78bfa,#22d3ee);border-color:transparent;color:#06061a}
+#pic svg{display:block;width:100%;height:auto;max-width:760px;margin:0 auto 14px;border-radius:12px;border:1px solid var(--line)}
+.stripe{height:5px;background:linear-gradient(90deg,#00e68a 20%,#00d9c0 20% 40%,#ffb800 40% 60%,#b57af9 60% 80%,#ff3d9a 80%)}
+#sheet .stripe{height:6px;margin-bottom:.8em;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+#sheet svg{display:block;margin:0 auto;max-width:100%;max-height:250mm;width:auto;height:auto;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+#sheet thead th{background:#12143a;color:#fff;padding:.35em .5em;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+#sheet .o th{background:#ecebfb;padding-left:.5em;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 #sheet{display:none}
 #sheet.fit{display:block;position:absolute;left:0;top:0;width:186mm;visibility:hidden}
 #sheet{font-size:10.5pt;line-height:1.35}
@@ -86,15 +94,16 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
 #sheet .t{font-size:1.7em;font-weight:700;line-height:1.2;margin:0}
 #sheet h2{font-size:1.15em;margin:.8em 0 .3em}
 #sheet table{width:100%;border-collapse:collapse;table-layout:fixed}
-#sheet th,#sheet td{text-align:left;vertical-align:top;padding:.22em .5em .22em 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#sheet th,#sheet td{text-align:left;vertical-align:top;padding:.22em .5em;border-top:1px solid var(--line);overflow-wrap:anywhere}
 #sheet tr{break-inside:avoid}
 #sheet .o th{border-top:2px solid var(--ink);padding-top:.4em}
 #sheet .o span{font-weight:400}
-@media print{@page{size:portrait;margin:12mm}:root{color-scheme:light;--bg:#fff;--panel:#fff;--deep:#fff;--ink:#000;--ink2:#333;--acc:#0b6b80;--line:#999;--good:#0a7a50;--warn:#8a5a00;--bad:#b3261e}.hubtop,main>:not(#sheet){display:none!important}.wrap{max-width:none;padding:0}#sheet{display:block}}
+@media print{@page{size:portrait;margin:12mm}:root{color-scheme:light;--bg:#fff;--panel:#fff;--deep:#fff;--ink:#000;--ink2:#333;--acc:#0b6b80;--line:#999;--good:#0a7a50;--warn:#8a5a00;--bad:#b3261e}.hubtop,body>.stripe,main>:not(#sheet){display:none!important}.wrap{max-width:none;padding:0}#sheet{display:block}}
 </style>
 </head>
 <body>
 <nav class="hubtop" aria-label="Portfolio"><a href="board.html">Production board</a><a href="tool-guide.html">Which tool should I use?</a><a href="https://rmilburn1980.github.io/">Back to portfolio hub</a></nav>
+<div class="stripe"></div>
 <main class="wrap">
   <h1>Strategy to shop floor</h1>
   <p class="lede">Write down where you are going, the projects that get you there, and the board measure each one should move. The page then looks for missing links, such as an objective with no project or a problem nobody is working on.</p>
@@ -107,7 +116,7 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
       <h2 id="h-gaps">Missing links</h2>
       <div role="status"><p class="verdict" id="verdict"></p><p id="why"></p></div>
       <ul class="gaps" id="gaps"></ul>
-      <button class="b" type="button" id="btnCopy">Copy as text</button> <button class="b" type="button" id="btnPrint">Print one page</button> <span class="hint" id="copySay" role="status"></span>
+      <button class="b" type="button" id="btnCopy">Copy as text</button> <button class="b" type="button" id="btnPrint">Print one page</button> <button class="b main" type="button" id="btnPics">See it as a picture</button> <span class="hint" id="copySay" role="status"></span>
     </section>
     <div id="chain">
       <section class="card" aria-labelledby="h-top">
@@ -130,6 +139,13 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
       <a class="tap" href="board.html">Open the production board</a>
     </section>
   </div>
+  <section class="card" id="pics" aria-labelledby="h-pics">
+    <h2 id="h-pics" tabindex="-1">Your plan as a picture</h2>
+    <p class="hint">Eight layouts, filled in from what you typed and your board. Save one as an image for a slide, a noticeboard or a post.</p>
+    <div class="chips" id="chips" role="group" aria-label="Layout"></div>
+    <div id="pic"></div>
+    <div class="row"><button class="b main" type="button" id="btnSave">Save as an image</button><button class="b" type="button" id="btnPrintPic">Print this picture</button> <span class="hint" id="picSay" role="status"></span></div>
+  </section>
   <section class="card">
     <h2>How it works, and what it leaves out</h2>
     <ul class="fair">
@@ -261,7 +277,7 @@ function findGaps() {
 }
 
 /* ---------- drawing ---------- */
-var S = null, NOW = null, DRAFT = {}, SAY = {}, OPEN = {};
+var S = null, NOW = null, DRAFT = {}, SAY = {}, OPEN = {}, LATER = 0;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { $("#saved").textContent = "This browser blocked saving, so what you type goes when the page closes. Nothing is sent."; } }
 function changed() { save(); draw(); }
 function grow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
@@ -367,7 +383,7 @@ function draw() {
   v.className = "verdict " + (!begun ? "none" : !G.length ? "good" : G.some(function (g) { return g.bad; }) ? "bad" : "warn");
   v.textContent = !begun ? "Nothing here yet" : !G.length ? "None found" : G.length === 1 ? "1 to sort out" : G.length + " to sort out";
   $("#why").textContent = !begun ? "Start with the vision, then your first objective." : !G.length ? "Every open project has an objective, an owner, a measure and an end date." + (NOW && Object.keys(NOW.F).length ? " Every measure off target has a project under way." : "") : "Problems on the board come first.";
-  $("#btnCopy").hidden = $("#btnPrint").hidden = !begun;
+  $("#btnCopy").hidden = $("#btnPrint").hidden = $("#btnPics").hidden = !begun;
   G.forEach(function (g) {
     var full = g.m && S.projects.length >= MAX_PROJ, b = el("button", { class: "b", type: "button", text: g.m ? "Add a project" : "Go to it", "aria-label": (g.m ? "Add a project: " : "Go to it: ") + g.text }); b.disabled = !!full;
     b.addEventListener("click", function () { if (!g.m) { go(g.go); return; } var p = blankProj(S.objectives.length === 1 ? S.objectives[0].id : "", g.m); S.projects.push(p); redraw("name-" + p.id); });
@@ -390,8 +406,224 @@ function draw() {
     M.appendChild(el("li", {}, [el("div", { class: "head" }, [el("b", { text: m[1] }), el("span", { class: f ? f[2] : "none", text: WORD[f ? f[2] : "none"] })]),
       f ? el("span", { text: f[0] + ", target " + f[1] }) : null, el("span", { class: "hint", text: P.length ? "Projects: " + P.map(function (p) { return clip(p.text || "no name", 60) + (p.status === "todo" ? " (not started)" : ""); }).join("; ") : "No open project" })]));
   });
+  clearTimeout(LATER); LATER = setTimeout(drawPic, 200);   // the picture waits for a pause in the typing
   var old = NOW && NOW.to ? age(NOW.to) : 0;
   $("#from").textContent = S.made ? "Made-up figures, the same as the board's example." : !NOW ? "Your board has no saved figures in this browser yet. Enter some there and they show here." : "Read from your board" + (NOW.line ? ", " + NOW.line : "") + (NOW.to ? ". Daily figures up to " + fmtDate(NOW.to) + (old > 7 ? ", " + old + " days ago" : "") : "") + ".";
+}
+
+/* ---------- pictures ----------
+   Eight layouts of the same plan, drawn as SVG so they stay sharp, print, and can be saved as a PNG. Each is 1080 wide and as tall as it needs.
+   A block is { h, at(x, y) }: its height is known before it is drawn, so panels are sized to fit their words. */
+var W = 1080, DARK = { bg: "#070a1a", panel: "#12143a", deep: "#0b0e2b", line: "#343a7a", ink: "#f2f1ff", ink2: "#bcbbdc", a: "#a78bfa", b: "#22d3ee", c: "#ffb800", good: "#34d399", warn: "#fbbf24", bad: "#ff8a7a", on: "#06061a", grad: "url(#inkD)", glow: 1 },
+  LIGHT = { bg: "#ffffff", panel: "#f3f3fc", deep: "#ffffff", line: "#b9bbdf", ink: "#12143a", ink2: "#45466b", a: "#6d3fd9", b: "#0b7285", c: "#8f5a00", good: "#0a7a50", warn: "#8a5a00", bad: "#b3261e", on: "#ffffff", grad: "url(#inkL)", glow: 0 };
+var SQCDP = ["#00e68a", "#00d9c0", "#ffb800", "#b57af9", "#ff3d9a"], FONT = "'Special Gothic',system-ui,Arial,sans-serif", PEN = document.createElement("canvas").getContext("2d");
+var C = DARK, OUT = null;   // the colours and the drawing in use
+var ICON = {
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z", target: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11.5v1", flag: "M5 22V3M5 4h14l-4 4.5 4 4.5H5",
+  route: "M5 21.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM19 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM7.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7.5", gear: "M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 5V2M12 22v-3M5 12H2M22 12h-3M7 7 5 5M19 19l-2-2M7 17l-2 2M19 5l-2 2",
+  bars: "M4 21v-6M10 21V11M16 21V7M22 21V3", list: "M5 4h14v18H5zM9 4V2h6v2M8.5 10h7M8.5 14h7M8.5 18h4", lens: "M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM15 15l7 7", loop: "M20 11A8 8 0 0 0 5.6 6.4L3 9M3 4v5h5M4 13a8 8 0 0 0 14.4 4.6L21 15M21 20v-5h-5", link: "M9 15l6-6M10.5 6.5l2-2a5 5 0 0 1 7 7l-2 2M13.5 17.5l-2 2a5 5 0 0 1-7-7l2-2"
+};
+function sv(tag, at, kids) { var e = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.keys(at || {}).forEach(function (k) { if (at[k] !== null && at[k] !== undefined) e.setAttribute(k, at[k]); }); (kids || []).forEach(function (c) { e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); }); return e; }
+function put(tag, at, kids) { var e = sv(tag, at, kids); OUT.appendChild(e); return e; }
+function wide(t, size, bold) { PEN.font = (bold ? 700 : 400) + " " + size + "px " + FONT; return PEN.measureText(t).width; }
+function wrap(t, size, bold, w, max) {
+  var L = [], cur = "", fits = function (x) { return wide(x, size, bold) <= w; };
+  String(t).trim().split(/\s+/).forEach(function (word) {
+    if (cur && fits(cur + " " + word)) { cur += " " + word; return; }
+    if (cur) L.push(cur); cur = word;
+    while (!fits(cur) && cur.length > 1) { var n = cur.length - 1; while (n > 1 && !fits(cur.slice(0, n))) n--; L.push(cur.slice(0, n)); cur = cur.slice(n); }
+  });
+  if (cur) L.push(cur);
+  if (max && L.length > max) { L = L.slice(0, max); var z = L[max - 1]; while (z && !fits(z + "…")) z = z.slice(0, -1); var cut = z.lastIndexOf(" "); if (cut > z.length * 0.6 && z.length < L[max - 1].length) z = z.slice(0, cut); L[max - 1] = z.replace(/[\s,.;:(]+$/, "") + "…"; }
+  return L;
+}
+/* o: s size, b bold, f colour, a anchor (middle), n most lines */
+function words(t, w, o) {
+  o = o || {}; var s = o.s || 28, L = wrap(t, s, o.b, w, o.n), lh = Math.round(s * 1.24);
+  return { h: L.length * lh, at: function (x, y) { L.forEach(function (l, i) { put("text", { x: o.a ? x + w / 2 : x, y: y + i * lh + s * 0.93, "font-size": s, "font-weight": o.b ? 700 : 400, fill: o.f || C.ink, "text-anchor": o.a || null }, [l]); }); } };
+}
+function stack(list, gap) { list = list.filter(Boolean); return { h: list.reduce(function (h, b) { return h + b.h; }, 0) + gap * Math.max(0, list.length - 1), at: function (x, y) { list.forEach(function (b) { b.at(x, y); y += b.h + gap; }); } }; }
+function mark(level, x, y, r) {   // a tick, an exclamation mark or a cross, so colour is never the only sign
+  put("circle", { cx: x, cy: y, r: r, fill: C[level] || C.ink2 });
+  put("path", { d: { good: "M-.45 .02 -.12 .36 .48-.32", warn: "M0-.5V.12M0 .46V.5", bad: "M-.36-.36.36.36M.36-.36-.36.36" }[level] || "M-.4 0H.4", transform: "translate(" + x + " " + y + ") scale(" + r + ")", stroke: C.on, "stroke-width": 0.24, "stroke-linecap": "round", "stroke-linejoin": "round", fill: "none" });
+}
+/* items: { t words, l level (for a mark in place of a dot) } or plain words. Past the limit it says how many are left out. */
+function bullets(items, w, o) {
+  o = o || {}; var s = o.s || 28, most = o.most || 5, all = items.length, ind = s * 1.15;
+  if (!all) return words(o.none || "None yet", w, { s: s, f: C.ink2 });
+  if (all > most) items = items.slice(0, most - 1);
+  var B = items.map(function (it) {
+    var t = words(it.t || it, w - ind, { s: s, n: o.n || 2, f: it.l === "bad" ? C.bad : null });
+    return { h: t.h, at: function (x, y) { if (it.l) mark(it.l, x + s * 0.38, y + s * 0.6, s * 0.38); else put("circle", { cx: x + s * 0.35, cy: y + s * 0.6, r: s * 0.15, fill: o.f || C.b }); t.at(x + ind, y); } };
+  });
+  if (all > most) B.push({ h: Math.round(s * 1.24), at: function (x, y) { words("+ " + (all - most + 1) + " more", w - ind, { s: s, f: C.ink2 }).at(x + ind, y); } });
+  return stack(B, Math.round(s * 0.25));
+}
+function icon(k, x, y, size, f) { put("path", { d: ICON[k], transform: "translate(" + x + " " + y + ") scale(" + size / 24 + ")", fill: "none", stroke: f || C.ink, "stroke-width": 1.9, "stroke-linecap": "round", "stroke-linejoin": "round" }); }
+function panel(x, y, w, h, line, fill, r) { return put("rect", { x: x, y: y, width: w, height: h, rx: r === undefined ? 18 : r, fill: fill || C.panel, stroke: line || C.line, "stroke-width": 2.5 }); }
+function arrow(d, f) { put("path", { d: d, fill: "none", stroke: f || C.ink2, "stroke-width": 7, "stroke-linecap": "round", "marker-end": "url(#tip" + (C === DARK ? "D" : "L") + ")" }); }
+function bar(y, title, line) {   // the closing message
+  var t = words(line, W - 160, { s: 29, a: "middle" }), h = t.h + 74; panel(40, y + 24, W - 80, h - 20, C.a);
+  var w = wide(title, 27, true) + 56; put("rect", { x: (W - w) / 2, y: y, width: w, height: 48, rx: 24, fill: C.grad }); words(title, w, { s: 27, b: true, a: "middle", f: C.on }).at((W - w) / 2, y + 7);
+  t.at(80, y + 60); return y + h + 6;
+}
+
+/* What the plan says, in the pieces the pictures need. */
+function plan() {
+  var D = { objs: S.objectives.filter(function (o) { return o.text.trim(); }), open: S.projects.filter(live), gaps: findGaps() }, one = function (n, a, b) { return n + " " + (n === 1 ? a : b); };
+  D.obj = D.objs.map(function (o) { return o.text.trim() + (stopped(o) ? " (stopped)" : ""); });
+  D.name = function (p) { return p.text.trim() || "Project with no name"; };
+  D.who = D.open.map(function (p) { return { t: (p.owner.trim() || "No owner") + ": " + D.name(p) + (p.due ? ", by " + fmtDate(p.due) : ", no end date"), l: p.owner.trim() && p.due ? "" : "bad" }; });
+  D.proj = D.open.map(D.name);
+  var F = NOW ? NOW.F : {}, all = MEAS.filter(function (m) { return F[m[0]]; });
+  D.fig = function (m) { return { t: m[1] + ": " + F[m[0]][0] + (m[0] === "skills" ? " of " + F[m[0]][1] : " (target " + F[m[0]][1] + ")"), l: F[m[0]][2] }; };
+  D.all = all.map(D.fig); D.used = all.filter(function (m) { return D.open.some(function (p) { return p.m === m[0]; }); }).map(D.fig);
+  D.own = D.open.filter(function (p) { return p.m === "other" && p.other.trim(); }).map(function (p) { return p.other.trim(); });
+  var n = function (l) { return all.filter(function (m) { return F[m[0]][2] === l; }).length; }; D.n = { good: n("good"), warn: n("warn"), bad: n("bad") };
+  D.score = all.length ? [{ t: D.n.good + " on target", l: "good" }, { t: D.n.warn + " close to target", l: "warn" }, { t: D.n.bad + " off target", l: "bad" }].filter(function (x) { return parseInt(x.t, 10); }) : [];
+  D.off = all.filter(function (m) { return F[m[0]][2] === "bad"; }).map(D.fig);
+  D.doing = D.open.filter(function (p) { return p.status === "doing"; }); D.todo = D.open.filter(function (p) { return p.status === "todo"; });
+  D.done = S.projects.filter(function (p) { return p.status === "done"; }).length; D.late = D.open.filter(function (p) { return p.due && p.due < day(); }).length;
+  D.go = [one(D.doing.length, "project under way", "projects under way"), one(D.todo.length, "not started", "not started")].concat(D.done ? [D.done + " finished"] : [], D.late ? [{ t: D.late + " past the end date", l: "bad" }] : []);
+  D.rev = D.objs.map(function (o) { var r = lastCall(o); return (r ? CALLS[r.call] : "Not reviewed yet") + ": " + o.text.trim(); });
+  var dates = S.objectives.map(function (o) { var r = lastCall(o); return r ? r.date : ""; }).filter(Boolean).sort(); D.last = dates[dates.length - 1] || "";
+  D.by = D.objs.map(function (o) { return o.by.trim(); }).filter(function (x, i, l) { return x && l.indexOf(x) === i; });
+  var due = D.open.map(function (p) { return p.due; }).filter(Boolean).sort(); D.span = !due.length ? "No end dates yet" : due[0] === due[due.length - 1] ? "By " + fmtDate(due[0]) : fmtDate(due[0]) + " to " + fmtDate(due[due.length - 1]);
+  D.linked = D.objs.filter(function (o) { return under(o).some(live); }).length;
+  D.gapLine = D.gaps.length ? one(D.gaps.length, "missing link", "missing links") + " to sort out. First: " + D.gaps[0].text : "No missing links found between the strategy and the shop floor.";
+  D.vision = S.vision.trim() || "Not written yet"; D.mission = S.mission.trim() || "Not written yet"; D.one = one; return D;
+}
+
+/* Each layout draws from y down and returns where it ended. */
+var PICS = [
+  ["frame", "Deployment framework", "Strategy deployment framework", "From vision to results on the shop floor", function (D, y) {
+    [["Vision", "Where are we going?", "eye", words(D.vision, 520, { n: 4 })], ["Mission", "Why are we here?", "target", words(D.mission, 520, { n: 4 })], ["Objectives", "What must we achieve?", "flag", bullets(D.obj, 520)],
+     ["Projects", "What has to change?", "gear", bullets(D.proj, 520, { most: 6, none: "No open projects" })], ["Measures", "How will we know?", "bars", bullets(D.used.concat(D.own), 520, { most: 6, none: "No figures on the board yet" })],
+     ["Action plan", "Who does what, by when?", "list", bullets(D.who, 520, { most: 6, none: "No open projects" })], ["Review", "Is it working?", "lens", bullets(D.rev, 520)]].forEach(function (r, i) {
+      var f = [C.a, C.b][i % 2], h = Math.max(118, r[3].h + 40), m = y + h / 2;
+      panel(400, y, 640, h, C.line, C.panel); put("path", { d: "M100 " + y + "H430L466 " + m + "L430 " + (y + h) + "H100Q82 " + (y + h) + " 82 " + (y + h - 18) + "V" + (y + 18) + "Q82 " + y + " 100 " + y + "Z", fill: C.deep, stroke: f, "stroke-width": 3 });
+      put("circle", { cx: 80, cy: m, r: 34, fill: f }); words(String(i + 1), 68, { s: 36, b: true, a: "middle", f: C.on }).at(46, m - 23);
+      icon(r[2], 132, m - 25, 50, f); var t = stack([words(r[0], 230, { s: 34, b: true }), words(r[1], 230, { s: 23, f: C.ink2 })], 2); t.at(200, m - t.h / 2);
+      r[3].at(490, m - r[3].h / 2); if (i < 6) put("path", { d: "M250 " + (y + h + 1) + "h40l-20 18z", fill: C.ink2 }); y += h + 20;
+    });
+    return bar(y + 4, "Where it stands", D.gapLine);
+  }],
+  ["pyramid", "Pyramid", "The strategic pyramid", "From vision to measured results", function (D, y) {
+    var cx = 330, half = 290, room = function (i) { return 1010 - (cx + half * (i + 1) / 6 + 34); }, O = function (f, none) { return { s: 26, n: 1, most: 4, f: f, none: none }; };
+    var L = [["Vision", "Where do we want to be?", words(D.vision, room(0), { s: 27, n: 4 })], ["Mission", "Why are we here, and who for?", words(D.mission, room(1), { s: 27, n: 4 })], ["Objectives", "What must we achieve?", bullets(D.obj, room(2), O(C.a))],
+      ["Projects", "What will get us there?", bullets(D.proj, room(3), O(C.b, "No open projects"))], ["Action", "Are we on track?", bullets(D.go, room(4), O(C.b))], ["Results", "Are the measures on target?", bullets(D.score, room(5), O(C.b, "No figures on the board yet"))]];
+    L = L.map(function (l, i) { return [l[0], stack([words(l[1], room(i), { s: 26, b: true, f: [C.c, C.a, C.a, C.b, C.b, C.good][i] }), l[2]], 6)]; });
+    var h = Math.max.apply(null, L.map(function (l) { return l[1].h; })) + 34;   // equal steps keep the sides straight
+    L.forEach(function (l, i) {
+      var f = [C.c, C.a, C.a, C.b, C.b, C.good][i], a = half * i / 6, z = half * (i + 1) / 6, d = "M" + (cx - a) + " " + y + "H" + (cx + a) + "L" + (cx + z) + " " + (y + h) + "H" + (cx - z) + "Z", s = [25, 29][i] || 34;
+      put("rect", { x: cx, y: y, width: W - 40 - cx, height: h - 8, rx: 16, fill: C.panel, stroke: C.line, "stroke-width": 2 }); put("path", { d: d, fill: C.bg, stroke: C.bg, "stroke-width": 14 });
+      put("path", { d: d, fill: f, "fill-opacity": i === 5 ? 1 : 0.22, stroke: f, "stroke-width": 3, "stroke-linejoin": "round" });
+      words(l[0], 400, { s: s, b: true, a: "middle", f: i === 5 ? C.on : null }).at(cx - 200, i ? y + h / 2 - s * 0.62 : y + h - 44);
+      l[1].at(cx + z + 34, y + (h - 8 - l[1].h) / 2); y += h;
+    });
+    return bar(y + 14, "Where it stands", D.gapLine);
+  }],
+  ["align", "Alignment model", "Strategic alignment", "Strategy, projects and daily work, pulling the same way", function (D, y) {
+    var R = [["Strategy", "The direction", "What must we achieve?", bullets(D.obj, 500, { f: C.a }), C.a], ["Projects", "The plan", "What are we changing?", bullets(D.proj, 500, { most: 6, f: C.b, none: "No open projects" }), C.b], ["Daily work", "The action", "Are we on target today?", bullets(D.all, 500, { most: 7, none: "No figures on the board yet" }), C.c]];
+    var H = R.map(function (r) { return Math.max(250, r[3].h + 96); }), mid = y + H[0] + 24 + H[1] / 2, yy = y;
+    R.forEach(function (r, i) { var m = yy + H[i] / 2; put("path", { d: i === 1 ? "M250 " + mid + "H330" : "M165 " + mid + "Q165 " + m + " 330 " + m, fill: "none", stroke: r[4], "stroke-width": 9 }); yy += H[i] + 24; });
+    put("circle", { cx: 165, cy: mid, r: 120, fill: C.bg }); put("circle", { cx: 165, cy: mid, r: 118, fill: C.deep, stroke: C.grad, "stroke-width": 11 });
+    var c = stack([words(D.linked + " of " + D.objs.length, 220, { s: 50, b: true, a: "middle" }), words("objectives have", 220, { s: 24, a: "middle", f: C.ink2 }), words("an open project", 220, { s: 24, a: "middle", f: C.ink2 })], 4); c.at(55, mid - c.h / 2);
+    R.forEach(function (r, i) {
+      var m = y + H[i] / 2; panel(390, y, 650, H[i], r[4]); put("circle", { cx: 392, cy: m, r: 90, fill: r[4] }); var n = stack([words(r[0], 172, { s: 32, b: true, a: "middle", f: C.on }), words(r[1], 172, { s: 23, a: "middle", f: C.on })], 0); n.at(306, m - n.h / 2);
+      var b = stack([words(r[2], 500, { s: 29, b: true, f: r[4] }), r[3]], 10); b.at(508, m - b.h / 2); y += H[i] + 24;
+    });
+    return bar(y + 8, "Where it stands", D.gapLine);
+  }],
+  ["cycle", "Management cycle", "Strategic management cycle", "Plan it, do it, check it, then go round again", function (D, y) {
+    var B = [["Where are we now?", D.score.concat(D.off), C.c, 350, 0], ["Set the direction", D.obj, C.a, 670, 1], ["Do the work", D.doing.map(D.name), C.b, 640, 2], ["Check the figures", D.used, C.good, 70, 2], ["Review and improve", D.rev, C.a, 40, 1]].map(function (b) {
+      return { t: words(b[0], 320, { s: 31, b: true, a: "middle" }), l: bullets(b[1], 316, { s: 25, most: 5, none: "Nothing yet" }), f: b[2], x: b[3], r: b[4] };
+    }), hh = function (b) { return b.l.h + b.t.h + 66; }, h0 = hh(B[0]), h1 = Math.max(hh(B[1]), hh(B[4]), 300), h2 = Math.max(hh(B[2]), hh(B[3])), Y = [y + 34, y + 34 + h0 + 46, 0]; Y[2] = Y[1] + h1 + 92; var H = [h0, h1, h2], mid = Y[1] + h1 / 2 + 44, e = Y[2];
+    arrow("M738 " + (Y[0] + 60) + "Q860 " + (Y[0] + 74) + " 880 " + (Y[1] - 56)); arrow("M890 " + (Y[1] + h1 + 10) + "Q888 " + (e - 62) + " 868 " + (e - 48)); arrow("M622 " + (e + 90) + "H466");
+    arrow("M212 " + (e - 40) + "Q192 " + (e - 56) + " 190 " + (Y[1] + h1 + 26)); arrow("M200 " + (Y[1] - 44) + "Q222 " + (Y[0] + 74) + " 328 " + (Y[0] + 60));
+    put("circle", { cx: 540, cy: mid, r: 112, fill: C.deep, stroke: C.grad, "stroke-width": 9 }); var c = stack([words(D.last ? fmtDate(D.last) : "None yet", 190, { s: 30, b: true, a: "middle" }), words("last review", 190, { s: 25, a: "middle", f: C.ink2 })], 2); c.at(445, mid - c.h / 2);
+    B.forEach(function (b, i) { var x = i ? b.x : 355, yy = Y[b.r], w = 370; panel(x, yy, w, H[b.r], b.f); put("circle", { cx: x + w / 2, cy: yy, r: 32, fill: b.f }); words(String(i + 1), 64, { s: 34, b: true, a: "middle", f: C.on }).at(x + w / 2 - 32, yy - 22); b.t.at(x + 25, yy + 38); b.l.at(x + 27, yy + 48 + b.t.h); });
+    return bar(e + h2 + 34, "Where it stands", D.gapLine);
+  }],
+  ["versus", "Objectives and projects", "Objectives and projects", "What we want, and how we will get it", function (D, y) {
+    [[40, "Objectives", "What do we want?", C.a], [550, "Projects", "How will we get it?", C.b]].forEach(function (c) { put("rect", { x: c[0], y: y, width: 490, height: 104, rx: 18, fill: c[3] }); words(c[1], 490, { s: 40, b: true, a: "middle", f: C.on }).at(c[0], y + 9); words(c[2], 490, { s: 27, a: "middle", f: C.on }).at(c[0], y + 59); });
+    y += 124; var rows = D.objs.map(function (o, i) { return [(i + 1) + ". " + o.text.trim(), [o.by.trim(), stopped(o) ? "stopped" : ""].filter(Boolean).join(", "), under(o).filter(live)]; }), loose = D.open.filter(function (p) { return !p.obj; }); if (loose.length) rows.push(["No objective", "These serve none of the above", loose, 1]);
+    rows.forEach(function (r) {
+      var a = stack([words(r[0], 430, { s: 32, b: true, n: 4, f: r[3] ? C.bad : null }), r[1] ? words(r[1], 430, { s: 26, f: C.ink2 }) : null], 4), b = r[2].length ? bullets(r[2].map(function (p) { return D.name(p) + " (" + (p.owner.trim() || "no owner") + ")"; }), 430, { most: 5, n: 3 }) : bullets([{ t: "No open project", l: "bad" }], 430), h = Math.max(a.h, b.h) + 40;
+      panel(40, y, 490, h, r[3] ? C.bad : C.a); panel(550, y, 490, h, r[2].length ? C.b : C.bad); a.at(70, y + (h - a.h) / 2); b.at(580, y + (h - b.h) / 2); y += h + 14;
+    });
+    return bar(y + 12, "In short", D.linked + " of " + D.one(D.objs.length, "objective has", "objectives have") + " an open project. " + (loose.length ? D.one(loose.length, "project serves", "projects serve") + " no objective." : "Every open project serves an objective."));
+  }],
+  ["planvs", "Strategy and plan", "Strategy and plan", "Strategy sets the direction, the plan turns it into action", function (D, y) {
+    [[250, "Strategy", "The big picture", C.a], [655, "Plan", "The way there", C.b]].forEach(function (c) { put("rect", { x: c[0], y: y, width: 385, height: 100, rx: 18, fill: c[3] }); words(c[1], 385, { s: 38, b: true, a: "middle", f: C.on }).at(c[0], y + 9); words(c[2], 385, { s: 26, a: "middle", f: C.on }).at(c[0], y + 57); });
+    y += 114; var owners = D.open.map(function (p) { return p.owner.trim(); }).filter(function (x, i, l) { return x && l.indexOf(x) === i; }), O = { s: 26, most: 5 }, T = function (t) { return words(t, 341, { s: 26, n: 5 }); }, noProj = D.objs.length - D.linked, need = D.open.filter(function (p) { return !p.owner.trim() || !p.due || !mName(p) || !p.obj; }).length;
+    [["Purpose", T(D.vision), T("Turn the objectives into work with an owner and a date.")], ["Who for, who by", T(D.mission), T(owners.length ? list(owners) : "No owners yet")], ["What", bullets(D.obj, 341, O), bullets(D.proj, 341, Object.assign({ none: "No open projects" }, O))],
+     ["When", T(D.by.length ? D.by.join("; ") : "No dates yet"), T(D.span)], ["How we know", bullets(D.rev, 341, O), bullets(D.used.concat(D.own), 341, Object.assign({ none: "No figures on the board yet" }, O))], ["To sort out", bullets([noProj ? { t: D.one(noProj, "objective has", "objectives have") + " no open project", l: "bad" } : { t: "Every objective has a project", l: "good" }], 341, O), bullets([need ? { t: D.one(need, "project has", "projects have") + " something missing", l: "bad" } : { t: "Every project is complete", l: "good" }], 341, O)]].forEach(function (r) {
+      var h = Math.max(r[1].h, r[2].h, 50) + 32, l = words(r[0], 174, { s: 27, b: true, f: C.on }); if (l.h + 24 > h) h = l.h + 24;
+      put("rect", { x: 40, y: y, width: 198, height: h, rx: 14, fill: C.c }); l.at(54, y + (h - l.h) / 2); panel(250, y, 385, h, C.line, null, 14); panel(655, y, 385, h, C.line, null, 14); r[1].at(272, y + (h - r[1].h) / 2); r[2].at(677, y + (h - r[2].h) / 2); y += h + 10;
+    });
+    return bar(y + 14, "Where it stands", D.gapLine);
+  }],
+  ["levels", "Three levels", "Strategic, tactical, operational", "Three levels, one goal", function (D, y) {
+    var w = 322, V = [["Strategic", "Years ahead", C.a, "Where are we going?", bullets(D.obj, w - 44, { s: 26, f: C.a, n: 3 }), D.by.length ? D.by.join("; ") : "No dates yet"], ["Tactical", "Months ahead", C.b, "How will we get there?", bullets(D.proj, w - 44, { s: 26, most: 6, f: C.b, n: 3, none: "No open projects" }), D.span], ["Operational", "Today", C.c, "Are we on target?", bullets(D.all, w - 44, { s: 26, most: 7, n: 3, none: "No figures on the board yet" }), S.made ? "Example figures" : NOW && NOW.to ? "Figures up to " + fmtDate(NOW.to) : "No daily figures yet"]];
+    var hb = Math.max.apply(null, V.map(function (v) { return v[4].h; })) + 40, T = V.map(function (v) { return words(v[5], w - 90, { s: 25, n: 4 }); }), ht = Math.max.apply(null, T.map(function (t) { return t.h; })) + 34;
+    V.forEach(function (v, i) {
+      var x = 40 + i * (w + 17); put("rect", { x: x, y: y, width: w, height: 106, rx: 18, fill: v[2] }); words(v[0], w, { s: 38, b: true, a: "middle", f: C.on }).at(x, y + 11); words(v[1], w, { s: 26, a: "middle", f: C.on }).at(x, y + 60);
+      panel(x, y + 118, w, hb + ht + 118, v[2]); words(v[3], w, { s: 28, b: true, a: "middle", f: v[2] }).at(x, y + 136); v[4].at(x + 22, y + 188);
+      put("path", { d: "M" + (x + 20) + " " + (y + 188 + hb - 16) + "h" + (w - 40), stroke: C.line, "stroke-width": 2 }); words("When", w, { s: 26, b: true, a: "middle", f: v[2] }).at(x, y + 188 + hb - 2); icon("list", x + 22, y + 188 + hb + 40, 34, v[2]); T[i].at(x + 70, y + 188 + hb + 40);
+    });
+    return bar(y + 118 + hb + ht + 118 + 26, "In short", D.gapLine);
+  }],
+  ["hub", "At a glance", "Strategic management", "The whole plan at a glance", function (D, y) {
+    var both = !!S.vision.trim() + !!S.mission.trim(), K = [["flag", String(D.objs.length), "objectives set", C.a, 200, 190], ["eye", both + " of 2", "vision and mission written", C.c, 540, 160], ["gear", String(D.open.length), "open projects", C.b, 880, 190], ["bars", D.all.length ? D.n.good + " of " + D.all.length : "–", "measures on target", C.good, 200, 690], ["loop", D.last ? fmtDate(D.last).replace(/ \d{4}$/, "") : "None", "last review", C.a, 540, 720], ["link", String(D.gaps.length), "missing links", D.gaps.length ? C.bad : C.good, 880, 690]];
+    K.forEach(function (k) { put("path", { d: "M540 " + (y + 440) + "L" + k[4] + " " + (y + k[5]), stroke: C.line, "stroke-width": 12 }); });
+    K.forEach(function (k, i) { var x = k[4], c = y + k[5], r = 154; put("circle", { cx: x, cy: c, r: r, fill: C.panel }); put("path", { d: "M" + (x - 147) + " " + (c - 46) + "A154 154 0 0 1 " + (x + 147) + " " + (c - 46) + "Z", fill: k[3] }); put("circle", { cx: x, cy: c, r: r, fill: "none", stroke: k[3], "stroke-width": 6 }); icon(k[0], x - 34, c - 128, 68, C.on); words(k[1], 280, { s: 56, b: true, a: "middle" }).at(x - 140, c - 34); words(k[2], 210, { s: 26, a: "middle", f: C.ink2 }).at(x - 105, c + 40); });
+    put("rect", { x: 190, y: y + 365, width: 700, height: 150, rx: 75, fill: C.deep, stroke: C.grad, "stroke-width": 8 }); var v = words(D.vision, 600, { s: 32, b: true, a: "middle", n: 3 }); v.at(240, y + 440 - v.h / 2);
+    return bar(y + 910, "First to sort out", D.gaps.length ? D.gaps[0].text : "Nothing. No missing links were found.");
+  }]
+];
+var PIC = "frame";
+function picture(id, colours) {
+  var p = PICS.filter(function (x) { return x[0] === id; })[0], D = plan(), k = colours === DARK ? "D" : "L"; C = colours;
+  var svg = OUT = sv("svg", { xmlns: "http://www.w3.org/2000/svg", "font-family": FONT, role: "img", "aria-label": p[2] + ". " + D.gapLine });
+  put("defs", {}, [sv("linearGradient", { id: "ink" + k, x1: 0, x2: 1, y1: 0, y2: 0 }, [sv("stop", { offset: 0, "stop-color": C.a }), sv("stop", { offset: 1, "stop-color": C.b })]),
+    sv("radialGradient", { id: "g1", cx: "95%", cy: "0%", r: "60%" }, [sv("stop", { offset: 0, "stop-color": "#7c3aed", "stop-opacity": 0.42 }), sv("stop", { offset: 1, "stop-color": "#7c3aed", "stop-opacity": 0 })]),
+    sv("radialGradient", { id: "g2", cx: "0%", cy: "8%", r: "50%" }, [sv("stop", { offset: 0, "stop-color": "#22d3ee", "stop-opacity": 0.2 }), sv("stop", { offset: 1, "stop-color": "#22d3ee", "stop-opacity": 0 })]),
+    sv("marker", { id: "tip" + k, viewBox: "0 0 10 10", refX: 4, refY: 5, markerWidth: 4.2, markerHeight: 4.2, orient: "auto" }, [sv("path", { d: "M0 0 10 5 0 10z", fill: C.ink2 })])]);
+  var back = [put("rect", { width: W, fill: C.bg })]; if (C.glow) back.push(put("rect", { width: W, fill: "url(#g1)" }), put("rect", { width: W, fill: "url(#g2)" }));
+  SQCDP.forEach(function (f, i) { put("rect", { x: i * W / 5, y: 0, width: W / 5 + 1, height: 12, fill: f }); });
+  var size = 60; while (wide(p[2].toUpperCase(), size, true) > W - 160) size -= 2;
+  panel(40, 42, W - 80, 104, C.grad, C.deep, 30); put("text", { x: W / 2, y: 94 + size * 0.36, "font-size": size, "font-weight": 700, "text-anchor": "middle", fill: C.grad }, [p[2].toUpperCase()]);
+  words(p[3], W - 80, { s: 30, a: "middle" }).at(40, 162);
+  var y = p[4](D, 226) + 26;
+  put("path", { d: "M40 " + y + "H" + (W - 40), stroke: C.grad, "stroke-width": 3 }); put("rect", { x: 40, y: y + 18, width: 54, height: 54, rx: 11, fill: "#12143a", stroke: "#343a7a", "stroke-width": 1.5 }); words("RM", 54, { s: 26, b: true, a: "middle", f: "#a78bfa" }).at(40, y + 28);
+  words((S.made ? "Made-up example" : (NOW && NOW.line) || "Strategy to shop floor") + " · " + fmtDate(day()), 560, { s: 25, f: C.ink2, n: 1 }).at(110, y + 30);
+  put("text", { x: W - 40, y: y + 53, "font-size": 25, "text-anchor": "end", fill: C.ink2 }, ["rmilburn1980.github.io"]);
+  var h = Math.ceil(y + 94); back.forEach(function (b) { b.setAttribute("height", h); }); svg.setAttribute("viewBox", "0 0 " + W + " " + h); svg.setAttribute("width", W); svg.setAttribute("height", h); C = DARK; return svg;
+}
+function drawPic() {
+  var box = $("#pic"); box.textContent = ""; $("#pics").hidden = !started(); if (!started()) return;
+  box.appendChild(picture(PIC, DARK)); document.querySelectorAll("[data-pic]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-pic") === PIC)); });
+}
+/* An SVG drawn as an image cannot use the page's font, so the font goes inside it. If it cannot be fetched, the picture uses a plain one. */
+var FACES = null;
+function faces() {
+  return FACES = FACES || Promise.all([400, 700].map(function (w) {
+    return fetch("https://rmilburn1980.github.io/fonts/special-gothic-latin-" + w + "-normal.woff2").then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return new Promise(function (ok, no) { var f = new FileReader(); f.onload = function () { ok("@font-face{font-family:'Special Gothic';font-weight:" + w + ";src:url(" + f.result + ") format('woff2')}"); }; f.onerror = no; f.readAsDataURL(b); }); });
+  })).then(function (l) { return l.join(""); }).catch(function () { FACES = null; return ""; });
+}
+function savePic() {
+  var say = $("#picSay"), svg = picture(PIC, DARK), h = +svg.getAttribute("height"), id = PIC; say.textContent = "Making the image…";
+  faces().then(function (css) {
+    svg.insertBefore(sv("style", {}, [css]), svg.firstChild); var img = new Image(), fail = function () { say.textContent = "This browser could not make the image. Take a screenshot, or print it."; };
+    img.onerror = fail; img.onload = function () {
+      setTimeout(function () {   // some browsers need a moment to read the font inside the picture
+        var c = el("canvas", { width: W * 2, height: h * 2 }), g = c.getContext("2d"); g.drawImage(img, 0, 0, W * 2, h * 2);
+        try { c.toBlob(function (b) { if (!b) return fail(); var a = el("a", { href: URL.createObjectURL(b), download: "strategy-" + id + "-" + day() + ".png" }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000); say.textContent = "Saved to your downloads."; }, "image/png"); } catch (e) { fail(); }
+      }, 150);
+    };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  });
 }
 
 /* ---------- the printed page ----------
@@ -406,7 +638,7 @@ function sheet() {
     });
   }
   function cols(w) { return el("colgroup", {}, w.map(function (x) { return el("col", { style: "width:" + x + "%" }); })); }
-  add(el("p", { class: "t", text: "Strategy to shop floor" }));
+  add(el("div", { class: "stripe" })); add(el("p", { class: "t", text: "Strategy to shop floor" }));
   add(el("p", { text: [S.made ? "Made-up example" : NOW && NOW.line, "Printed " + fmtDate(day()), NOW && NOW.to ? "Daily figures up to " + fmtDate(NOW.to) : ""].filter(Boolean).join(" · ") }));
   [["Vision", S.vision], ["Mission", S.mission]].forEach(function (x) { if (x[1].trim()) add(el("p", {}, [el("b", { text: x[0] + ": " }), x[1].trim()])); });
   var T = el("table", {}, [cols([31, 15, 13, 12, 29]), el("thead", {}, [el("tr", {}, ["Project", "Owner", "End date", "Status", "Measure it should move"].map(function (h) { return el("th", { scope: "col", text: h }); }))])]), some = false;
@@ -427,10 +659,18 @@ function sheet() {
   do { X.style.fontSize = pt + "pt"; pt -= 0.5; } while (X.offsetHeight > room && pt >= 7);
   X.className = "";
 }
-window.addEventListener("beforeprint", function () { NOW = readBoard(); sheet(); });
+/* The browser's own print gives the summary; the button under a picture prints that picture, in ink-saving colours on white. */
+var ASPIC = false;
+function printPic() { var X = $("#sheet"); X.className = ""; X.textContent = ""; X.appendChild(picture(PIC, LIGHT)); }
+window.addEventListener("beforeprint", function () { NOW = readBoard(); if (ASPIC) printPic(); else sheet(); });
+window.addEventListener("afterprint", function () { ASPIC = false; });
 
 /* ---------- buttons ---------- */
-$("#btnPrint").addEventListener("click", function () { sheet(); window.print(); });
+$("#btnPrint").addEventListener("click", function () { ASPIC = false; sheet(); window.print(); });
+$("#btnPrintPic").addEventListener("click", function () { ASPIC = true; printPic(); window.print(); });
+$("#btnPics").addEventListener("click", function () { drawPic(); $("#h-pics").focus({ preventScroll: true }); $("#h-pics").scrollIntoView({ block: "start" }); });
+$("#btnSave").addEventListener("click", savePic);
+PICS.forEach(function (p) { var b = el("button", { class: "b", type: "button", "data-pic": p[0], text: p[1] }); b.addEventListener("click", function () { PIC = p[0]; $("#picSay").textContent = ""; drawPic(); }); $("#chips").appendChild(b); });
 ["vision", "mission"].forEach(function (k) { var x = byId(k); x.addEventListener("input", function () { S[k] = x.value; grow(x); changed(); }); });
 $("#btnObj").addEventListener("click", function () { var o = blankObj(); S.objectives.push(o); redraw("text-" + o.id); });
 function swap(to, ask) { if (started() && !confirm(ask)) return; S = to; DRAFT = {}; SAY = {}; OPEN = {}; redraw("h-top"); }
@@ -470,6 +710,7 @@ function load() { try { return clean(JSON.parse(localStorage.getItem(KEY))); } c
 window.addEventListener("storage", function (e) { if (e.key === BOARD) draw(); else if (e.key === KEY) { S = load() || example(); drawInputs(); draw(); } });
 window.addEventListener("resize", function () { document.querySelectorAll("textarea").forEach(grow); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { document.querySelectorAll("textarea").forEach(grow); });
+if (document.fonts && document.fonts.load) Promise.all([400, 700].map(function (w) { return document.fonts.load(w + " 28px 'Special Gothic'"); })).then(drawPic, function () {});
 S = load() || example();
 drawInputs(); draw();
 </script>
