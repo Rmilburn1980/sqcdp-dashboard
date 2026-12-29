@@ -11,7 +11,7 @@ const http = require('http');
 const ROOT = path.resolve(__dirname, '..');
 const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc', '5s'];
 const EDITABLE = ['board', ...TOOLS];
-const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me', 'line', 'watermelon', 'handover', 'demand'];
+const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me', 'line', 'watermelon', 'handover', 'demand', 'strategy'];
 // The example data is dated around late 2026; freeze the clock there so
 // "overdue" and "days safe" figures do not drift as real time passes.
 const NOW = new Date('2026-12-01T09:00:00Z');
@@ -4487,5 +4487,259 @@ test.describe('handover.html', () => {
     const other = await page.context().newPage();
     await other.goto(`${base}#h=${code}`);
     await expect(other.locator('.item')).toHaveCount(1);
+  });
+});
+
+test.describe('strategy.html', () => {
+  const start = async (page) => { page.on('dialog', (d) => d.accept()); await page.locator('#btnEmpty').click(); };
+  const own = (more) => JSON.stringify({ v: 1, made: false, vision: 'V', mission: 'M', objectives: [{ id: 'o1', text: 'On time', by: '2028', since: '2026-11-20', reviews: [] }],
+    projects: [{ id: 'p1', obj: 'o1', text: 'Faster changeovers', owner: 'Ann', due: '2027-03-01', m: 'oee', other: '', status: 'doing' }], ...more });
+  const board = (more) => JSON.stringify({ version: 1, meta: { line: 'Line 9', date: '2026-12-01', minQualified: 1 }, targets: { oee: 85, otd: 95, fpy: 98, accidents: 0 },
+    days: [{ date: '2026-11-30', actual: 100, target: 100, avail: 80, perf: 90, qual: 100, otd: 80, fpy: 97.5 }, { date: '2026-11-29', otd: 99 }], safety: { month: '2026-12', days: { 1: 'ok' }, monthly: [] }, cost: [], skills: {}, ...more });
+
+  test('the example shows one missing link of each kind, and the board is not changed', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    await expect(page.locator('#verdict')).toHaveText('4 to sort out');
+    await expect(page.locator('#gaps li')).toContainText(['the project meant to fix it has not started', 'has no project', 'needs an owner', 'serves no objective']);
+    await expect(page.locator('#gaps')).not.toContainText('reviewed');
+    await page.locator('#gaps li').nth(2).getByRole('button').click();
+    await expect(page.locator('#owner-ex-p4')).toBeFocused();
+    await page.keyboard.type('Ann');
+    await expect(page.locator('#verdict')).toHaveText('3 to sort out');
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_board_v1'))).toBeNull();
+    expect(errors).toEqual([]);
+  });
+
+  test('its example figures and limits are the same as the board\'s', async ({ page }) => {
+    await open(page, 'board');
+    await expect(page.locator('#letters')).toContainText('+3.9% vs budget');
+    await expect(page.locator('#letters')).toContainText('OEE 77.7%');
+    await expect(page.locator('#letters')).toContainText('97.2% FPY');
+    await expect(page.locator('#letters')).toContainText('7/7 tasks covered');
+    const src = fs.readFileSync(path.join(ROOT, 'board.html'), 'utf8'), cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)));
+    const ex = await page.evaluate((code) => new Function(code)(), `${cut('function pad(', 'function parseISO')}${cut('function clone(', '\n')}\nfunction blankKaizen() {}\n${cut('var EXAMPLE_LINE', '/* ---------- storage')}\nreturn JSON.stringify(example());`);
+    await page.goto(url('strategy'));
+    const [mine, theirs] = await page.evaluate((x) => [EXAMPLE_FIGS, figures(JSON.parse(x)).F], ex);
+    expect(mine).toEqual(theirs);
+  });
+
+  test('live figures come from the latest day on the board, and a problem nobody is working on is named', async ({ page }) => {
+    await seed(page, 'sqcdp_board_v1', board());
+    await seed(page, 'sqcdp_strategy_v1', own());
+    const errors = await open(page, 'strategy');
+    await expect(page.locator('#from')).toHaveText('Read from your board, Line 9. Daily figures up to 30 Nov 2026.');
+    await expect(page.locator('#live-p1')).toHaveText('OEE 72% (target 85%): off target');
+    await expect(page.locator('#gaps li')).toHaveCount(1); // OEE has a project under way
+    await expect(page.locator('#gaps')).toContainText('On-time delivery is off target, and no project is working on it.');
+    await page.locator('#gaps').getByRole('button').click();
+    await page.keyboard.type('Plan with customers');
+    const p = await page.evaluate(() => S.projects[1]);
+    expect([p.obj, p.m, p.text]).toEqual(['o1', 'otd', 'Plan with customers']);
+    await expect(page.locator('#gaps')).toContainText('has not started');
+    await page.locator(`#status-${p.id}`).selectOption('done');
+    await expect(page.locator('#gaps')).toContainText('One has finished, but the measure is still off.');
+    expect(errors).toEqual([]);
+  });
+
+  test('nothing recorded on the board is not shown as a figure', async ({ page }) => {
+    await seed(page, 'sqcdp_board_v1', board({ days: [], safety: { month: '2026-12', days: {}, monthly: [] } }));
+    await seed(page, 'sqcdp_strategy_v1', own());
+    await open(page, 'strategy');
+    expect(await page.evaluate(() => Object.keys(NOW.F))).toEqual([]);
+    await expect(page.locator('#live-p1')).toHaveText('OEE: no figure on the board yet');
+    await expect(page.locator('#verdict')).toHaveText('None found');
+    await expect(page.locator('#why')).not.toContainText('off target');
+  });
+
+  test('a strategy can be built from empty', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    await start(page);
+    await expect(page.locator('#verdict')).toHaveText('Nothing here yet');
+    await expect(page.locator('#from')).toContainText('no saved figures');
+    await page.getByLabel('Objective 1: what must we achieve?').fill('Safer work');
+    await expect(page.locator('#gaps')).toContainText('“Safer work” has no project');
+    await page.getByRole('button', { name: '+ Add a project' }).click();
+    await page.keyboard.type('Guards');
+    await expect(page.locator('#gaps')).toContainText('“Guards” needs an owner, a measure and an end date.');
+    await page.getByLabel('Owner', { exact: true }).fill('Ann');
+    await page.getByLabel('End date', { exact: true }).fill('2026-11-30');
+    await page.getByRole('combobox', { name: 'Measure it should move' }).selectOption('other');
+    await expect(page.locator('#gaps')).toContainText('needs a measure');
+    await page.getByLabel('What is the measure?').fill('Guards fitted');
+    await expect(page.locator('#gaps')).toContainText('is past its end date, 30 Nov 2026');
+    await page.getByLabel('End date', { exact: true }).fill('2027-01-30');
+    await expect(page.locator('#verdict')).toHaveText('None found');
+    await page.getByRole('button', { name: 'Remove objective 1' }).click();
+    await expect(page.locator('#looseList')).toContainText('Guards');
+    expect(errors).toEqual([]);
+  });
+
+  test('a review needs a decision and a reason, keeps the figures, and sends its action to the board', async ({ page }) => {
+    await seed(page, 'sqcdp_board_v1', board());
+    await seed(page, 'sqcdp_strategy_v1', own({ objectives: [{ id: 'o1', text: 'On time', by: '', since: '2026-09-01', reviews: [] }] }));
+    const errors = await open(page, 'strategy');
+    await expect(page.locator('#gaps')).toContainText('“On time” has never been reviewed.');
+    await page.locator('#rev-o1').click();
+    const saveIt = page.getByRole('button', { name: 'Save this review' });
+    await saveIt.click();
+    await expect(page.locator('#say-o1')).toContainText('Choose keep going');
+    await page.getByLabel('Stop it').check();
+    await saveIt.click();
+    await expect(page.locator('#say-o1')).toHaveText('Give the reason first.');
+    await page.getByLabel('Why?').fill('Not worth it');
+    await page.getByLabel('Action for the board (optional)').fill('Tell the team');
+    await page.getByLabel('Who will do it?').fill('Bob');
+    await saveIt.click();
+    await expect(page.locator('#rev-o1')).toHaveText('Monthly review: stop it, 1 Dec 2026');
+    await expect(page.locator('#card-o1')).toContainText('On the day: OEE 72% (target 85%)');
+    await expect(page.locator('#gaps')).toContainText('was stopped, but a project under it is still open');
+    await expect(page.locator('#gaps')).not.toContainText('never been reviewed');
+    const q = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_handoff_v1')));
+    expect(q.map((x) => [x.to, x.from, x.row.pillar, x.row.owner])).toEqual([['board', 'strategy', 'D', 'Bob']]);
+    await settle(page, 'sqcdp_handoff_v1');
+    await page.goto(url('board'));
+    await expect(page.locator('#fromHandover')).toContainText('1 item was sent from the strategy page');
+    await page.locator('#fromHandover').getByRole('button', { name: 'Add to the actions' }).click();
+    await expect(page.locator('#tActs')).toContainText('Tell the team. For the objective: On time');
+    expect(errors).toEqual([]);
+  });
+
+  test('the made-up example never sends an action', async ({ page }) => {
+    await open(page, 'strategy');
+    await page.locator('#rev-ex-o1').click();
+    await page.locator('#keep-ex-o1').check();
+    await page.locator('#why-ex-o1').fill('Fine');
+    await page.locator('#act-ex-o1').fill('Do it');
+    await page.locator('#card-ex-o1').getByRole('button', { name: 'Save this review' }).click();
+    await expect(page.locator('#say-ex-o1')).toContainText('was not sent to the board');
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+  });
+
+  test('work is kept, and damaged or hostile saved data still opens', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const errors = await open(page, 'strategy');
+    await page.locator('#text-ex-o1').fill('<img src=x onerror=alert(1)>' + 'W'.repeat(80));
+    await page.locator('#head-ex-p1').click();
+    await page.locator('#name-ex-p1').fill('P'.repeat(120));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await settle(page, 'sqcdp_strategy_v1');
+    await page.reload();
+    await expect(page.locator('#text-ex-o1')).toHaveValue(/^<img src=x/);
+    for (const v of ['{', 'null', '{"objectives":[null,{"id":{}}],"projects":[5,{"obj":"zz","due":"x","m":"toString","status":9}]}', '{"objectives":[{"id":"a","reviews":[{"date":"2026-13-45","call":"keep"},{"date":"2026-01-01","call":"toString"}]},{"id":"a"}],"projects":[]}']) {
+      await page.evaluate((x) => { localStorage.setItem('sqcdp_strategy_v1', x); localStorage.setItem('sqcdp_board_v1', '{"days":[{"date":5}],"safety":{"days":null},"skills":{"tasks":["a"],"people":["b"]},"cost":[null]}'); }, v);
+      await page.reload();
+      await expect(page.locator('#verdict')).not.toBeEmpty();
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('it prints as a one-page summary, not as the boxes', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    await page.evaluate(() => { window.print = () => { window.printed = true; }; });
+    await page.locator('#btnPrint').click();
+    expect(await page.evaluate(() => window.printed)).toBe(true);
+    await expect(page.locator('#sheet')).toBeHidden();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#sheet')).toBeVisible();
+    await expect(page.locator('#chain')).toBeHidden();
+    await expect(page.locator('#sheet')).toContainText('Made-up example');
+    await expect(page.locator('#sheet')).toContainText('Missing links: 4 to sort out');
+    await expect(page.locator('#sheet tbody').first().locator('tr')).toHaveCount(3);
+    await expect(page.locator('#sheet')).toContainText('OEE 77.7% (target 85%): off target');
+    // a longer plan: 5 objectives and 15 projects still fit the printed width and height
+    const tall = await page.evaluate(() => {
+      S.objectives.push({ id: 'n5', text: 'Use less energy for every unit we make', by: '2028', since: day(), reviews: [] });
+      for (let i = 0; i < 10; i++) S.projects.push({ id: 'n' + (i + 10), obj: S.objectives[i % 5].id, text: 'Another project with a fairly long name', owner: 'Maintenance lead', due: day(50), m: 'oee', other: '', status: 'doing' });
+      dispatchEvent(new Event('beforeprint'));
+      const x = document.querySelector('#sheet'); x.style.width = '186mm';
+      return x.offsetHeight / 96 * 25.4;
+    });
+    expect(tall).toBeLessThanOrEqual(252);
+    expect(errors).toEqual([]);
+  });
+
+  test('eight pictures are filled from the plan, and a big plan or a bare one still fits inside them', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    await expect(page.locator('#chips button')).toHaveCount(8);
+    await expect(page.locator('#pic svg')).toContainText('STRATEGY DEPLOYMENT FRAMEWORK');
+    await expect(page.locator('#pic svg')).toContainText('Halve the cost of poor quality');
+    await page.getByRole('button', { name: 'Objectives and projects' }).click();
+    await expect(page.locator('#pic svg')).toContainText('3 of 4 objectives have an open project.');
+    await page.locator('#text-ex-o2').fill('Halve all scrap');
+    await expect(page.locator('#pic svg')).toContainText('2. Halve all scrap');
+    // words outside the picture, or outside the panel edge, in every layout
+    const outside = () => page.evaluate(() => PICS.flatMap(([id]) => {
+      PIC = id; drawPic();
+      const svg = document.querySelector('#pic svg'), h = +svg.getAttribute('height');
+      return [...svg.querySelectorAll('text')].filter((t) => { const b = t.getBBox(); return b.x < 38 || b.x + b.width > 1042 || b.y < 0 || b.y + b.height > h; }).map((t) => id + ': ' + t.textContent);
+    }));
+    expect(await outside()).toEqual([]);
+    await page.evaluate(() => {
+      S.vision = S.mission = 'We will be the packing site that every customer in the region recommends to others. '.repeat(3).slice(0, 300);
+      S.objectives = Array.from({ length: 8 }, (_, i) => ({ id: 'b' + i, text: i ? 'A long objective that goes on for rather more words than it needs to, number ' + i : 'W'.repeat(200), by: 'By the end of the financial year 203' + i, since: day(), reviews: [] }));
+      S.projects = Array.from({ length: 40 }, (_, i) => ({ id: 'q' + i, obj: i % 9 === 8 ? '' : 'b' + (i % 9), text: 'A project with quite a long name to describe it, number ' + i, owner: 'Continuous improvement manager ' + i, due: day(i), m: MEAS[i % 7][0], other: '', status: 'doing' }));
+      NOW = readBoard();
+    });
+    expect(await outside()).toEqual([]);
+    await page.evaluate(() => { S.vision = 'V'; S.mission = ''; S.objectives = []; S.projects = []; S.made = false; NOW = readBoard(); });
+    expect(await outside()).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('changes to the example are not cleared without asking', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    const asked = [];
+    page.on('dialog', (d) => { asked.push(d.message()); d.dismiss(); });
+    await page.locator('#text-ex-o2').fill('My own objective');
+    await page.getByRole('button', { name: 'Start empty' }).click();
+    expect(asked).toEqual(['Clear the example, and the changes you made to it?']);
+    await expect(page.locator('#text-ex-o2')).toHaveValue('My own objective');
+    await page.locator('#text-ex-o2').fill('Halve the cost of poor quality');
+    await page.getByRole('button', { name: 'Start empty' }).click(); // back as it came, so nothing to lose
+    await expect(page.locator('#verdict')).toHaveText('Nothing here yet');
+    expect(asked.length).toBe(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('the pictures put problems first, and claim nothing about an empty plan', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    const read = (id) => page.evaluate((i) => { NOW = readBoard(); PIC = i; drawPic(); return [...document.querySelectorAll('#pic text')].map((t) => t.textContent).join(' '); }, id);
+    await page.evaluate(() => { MEAS.forEach((m, i) => S.projects.push({ id: 'z' + i, obj: 'ex-o1', text: 'P' + i, owner: 'A', due: day(9), m: m[0], other: '', status: 'doing' })); });
+    const check = (await read('cycle')).split('Check the figures')[1].split('Review and improve')[0];
+    expect(check).toContain('OEE');
+    expect(check).toContain('Accidents');
+    await page.evaluate(() => { S = example(); S.objectives[3].reviews = [{ date: day(), call: 'stop', why: 'x', act: '', figs: '' }]; });
+    const stopped = await read('versus');
+    expect(stopped).toContain('Stopped, so none is needed');
+    expect(stopped).toContain('3 of 3 objectives have an open project.');
+    await page.evaluate(() => { S = empty(); S.vision = 'V'; });
+    expect(await read('planvs')).not.toContain('Every ');
+    expect(await read('versus')).not.toContain('Every ');
+    expect(errors).toEqual([]);
+  });
+
+  test('a picture can be saved as an image, and printed on white', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    await page.getByRole('button', { name: 'Pyramid' }).click();
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save as an image' }).click()]);
+    expect(file.suggestedFilename()).toBe('strategy-pyramid-2026-12-01.png');
+    const png = fs.readFileSync(await file.path());
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    expect(png.readUInt32BE(16)).toBe(2160); // twice the drawn width
+    await page.evaluate(() => { window.print = () => { dispatchEvent(new Event('beforeprint')); }; });
+    await page.getByRole('button', { name: 'Print this picture' }).click();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#sheet svg')).toBeVisible();
+    await expect(page.locator('#sheet svg rect').first()).toHaveAttribute('fill', '#ffffff');
+    await page.evaluate(() => { dispatchEvent(new Event('afterprint')); dispatchEvent(new Event('beforeprint')); });
+    await expect(page.locator('#sheet table').first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('the board\'s backup includes it', async ({ page }) => {
+    await seed(page, 'sqcdp_strategy_v1', own());
+    await open(page, 'board');
+    await page.getByRole('button', { name: 'Back up everything' }).first().click();
+    await expect(page.locator('#dlg')).toContainText('Strategy to shop floor');
   });
 });
