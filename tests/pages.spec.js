@@ -4169,6 +4169,40 @@ test.describe('demand.html', () => {
     expect(errors).toEqual([]);
   });
 
+  test('very fast lines, near misses and several machines read correctly', async ({ page }) => {
+    await open(page, 'demand');
+    await fill(page, { demand: '100000', shiftMin: '420' }, [{ name: 'Fill', cycle: '0.26' }]); // takt 0.252 s
+    await expect(page.locator('#tiles')).toContainText('0.252 s');
+    await expect(page.locator('#ideas')).toContainText('from 0.26 to 0.234 seconds');
+    await expect(page.locator('#bars')).toContainText('needs to be 0.252 seconds or less');
+    await page.locator('#demand').fill('210');
+    await page.locator('#cycle-0').fill('120.02');
+    await expect(page.locator('#bars')).toContainText('120 s, only just slower than takt');
+    await expect(page.locator('#tiles')).toContainText('One good unit is needed every 2 minutes');
+    await page.locator('#cycle-0').fill('230');
+    await page.locator('#n-0').fill('2');
+    await page.locator('#stops-0').fill('10');
+    await expect(page.locator('#why')).toContainText('With 2 side by side it could finish one every 115 s, which beats the takt of 120 s');
+  });
+
+  test('a figure that could mean two things is queried, not guessed', async ({ page }) => {
+    await open(page, 'demand');
+    await page.locator('#demand').fill('1.500');
+    await expect(page.locator('#why')).toHaveText('“1.500” could mean 1.5 or 1500. Type the one you mean.');
+    await page.locator('#demand').fill('1,500');
+    await page.locator('#cycle-0').fill('1,234');
+    await expect(page.locator('#why')).toHaveText('“1,234” could mean 1.234 or 1234. Type the one you mean.');
+    await page.locator('#cycle-0').fill('1.234');
+    await expect(page.locator('#why')).toContainText('1,500 are needed');
+  });
+
+  test('a long station name fits a small phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, 'demand');
+    await page.locator('#name-1').fill('W'.repeat(60));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  });
+
   test('figures are kept, and damaged or hostile saved data still opens', async ({ page }) => {
     const errors = await open(page, 'demand');
     await page.locator('#demand').fill('190');

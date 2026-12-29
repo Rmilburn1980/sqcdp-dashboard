@@ -12,7 +12,7 @@ Takt, cycle and lead time are often taught side by side but worked out apart. [`
 - For each station, up to 12: the cycle time in seconds, how many people or machines work side by side, time lost to stops and scrap.
 - Units ordered but not yet delivered, for the lead time. This can be left empty.
 
-Decimals can be typed with a point or a comma. The figures are saved in your browser, and "Back up everything" on the [production board](board.md) includes them.
+Decimals can be typed with a point or a comma. A figure that could mean two things, such as 1.500 units, is queried rather than guessed. The figures are saved in your browser, and "Back up everything" on the [production board](board.md) includes them.
 
 ## How it works it out
 
