@@ -1,11 +1,12 @@
 // Smoke tests for every page: loads cleanly, fits a phone screen, rejects bad
 // imports, keeps its links working, and still shows the example's headline
-// figures. Pages are opened from disk and outside requests (the portfolio
-// theme and fonts) are blocked, so the tests do not depend on the network.
-const { test, expect } = require('@playwright/test');
+// figures. Pages are served from this folder on a spare port and outside
+// requests (the portfolio theme and fonts) are blocked, so the tests do not
+// depend on the network.
+const { test: base, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { pathToFileURL } = require('url');
+const http = require('http');
 
 const ROOT = path.resolve(__dirname, '..');
 const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc', '5s'];
@@ -15,13 +16,34 @@ const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me', 
 // "overdue" and "days safe" figures do not drift as real time passes.
 const NOW = new Date('2026-12-01T09:00:00Z');
 
-const url = (name) => pathToFileURL(path.join(ROOT, `${name}.html`)).href;
+// Served like the live site, not opened as files: between file pages Chromium sometimes gives the
+// next page an old copy of storage, however long the write is given to land, so tests failed at random.
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+let site;
+const test = base.extend({
+  // One small server for each worker, started before its first test.
+  website: [async ({}, use) => {
+    const server = http.createServer((q, r) => {
+      const file = path.join(ROOT, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html'));
+      if (!file.startsWith(ROOT + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { r.statusCode = 404; r.end(); return; }
+      r.setHeader('content-type', TYPES[path.extname(file)] || 'application/octet-stream');
+      r.end(fs.readFileSync(file));
+    });
+    await new Promise((done) => server.listen(0, '127.0.0.1', done));
+    site = `http://127.0.0.1:${server.address().port}/`;
+    await use(site);
+    server.closeAllConnections();
+    await new Promise((done) => server.close(done));
+  }, { scope: 'worker', auto: true }],
+});
+const url = (name) => `${site}${name}.html`;
+const onlySite = (r) => (/^(blob|data):/.test(r.request().url()) || r.request().url().startsWith(site) ? r.continue() : r.abort());
 
 async function open(page, name) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.clock.setFixedTime(NOW);
-  await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+  await page.route('**/*', onlySite);
   await page.goto(url(name));
   await page.waitForLoadState('load');
   await page.waitForTimeout(name === 'index' ? 1000 : 200);
@@ -40,12 +62,11 @@ async function seed(page, key, value) {
   }, [key, value]);
 }
 
-// Waits until a write the page made to storage can be seen from another tab. Navigating straight
-// after a write can otherwise load the next page before the write has reached the browser's store.
+// Waits until a write the page made to storage can be seen from another tab, before moving to the next page.
 async function settle(page, key) {
   const want = await page.evaluate((k) => localStorage.getItem(k), key);
   const probe = await page.context().newPage();
-  await probe.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+  await probe.route('**/*', onlySite);
   await probe.goto(url('fta'));
   await expect.poll(() => probe.evaluate((k) => localStorage.getItem(k), key)).toBe(want);
   await probe.close();
@@ -2201,6 +2222,8 @@ test.describe('board.html incident export import', () => {
     await page.locator('#incidentFile').setInputFiles({ name: 'incidents.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
     await page.locator('dialog[open]').locator('select').selectOption('2026-02');
     await page.locator('dialog[open] button.primary').click();
+    // The example's made-up marks are not kept as a past month.
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_board_v1')).safety.past)).toEqual({});
     // Accidents on 28 Jan, 3 Feb and 20 Feb; the export ends on the 20th, so the cross is marked to there.
     await expect(page.locator('#sinceAcc')).toHaveText('5');
     await expect(page.locator('#daysSince')).toHaveText('5');
@@ -2730,7 +2753,7 @@ test.describe('line.html', () => {
     await seed(page, 'sqcdp_line_demo_feed', '{"app":"sqcdp-line-demo","days":"x"}');
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+    await page.route('**/*', onlySite);
     await page.goto(url('board') + '?feed=demo');
     await expect(page.locator('#feedNote')).toContainText('Waiting for the line');
     await expect(page.locator('.feedbar a[href="line.html"]')).toBeVisible();
@@ -2949,7 +2972,7 @@ test.describe("today's figures", () => {
     expect(d.meta.date).toBe('2026-01-06');
   });
 
-  test('a day changed by hand in the table does not show its old counts, and another month leaves the cross alone', async ({ page }) => {
+  test('a day changed by hand in the table does not show its old counts, and a new month says it moves the cross on', async ({ page }) => {
     await seed(page, KEY, JSON.stringify({ meta: { title: 'Board', date: '2026-01-06' }, safety: { month: '2026-01', days: {} },
       days: [{ date: '2026-01-06', actual: 410, target: 400, avail: 80, perf: 94.9, qual: 97.6, fpy: 97.6, otd: 95, counts: { planned: 480, stopped: 48, rate: 60, good: 400, due: 20, ontime: 19 } }] }));
     await open(page, 'board');
@@ -2959,9 +2982,67 @@ test.describe("today's figures", () => {
     await expect(page.locator('#todayCross')).toBeVisible();
     await expect(box(page, 'Time stopped (minutes)')).toHaveValue('');
     await box(page, 'Date').fill('2026-02-03'); await box(page, 'Date').dispatchEvent('change');
-    await expect(page.locator('#dlg')).toContainText('The safety cross is on');
-    await expect(page.locator('#todayCross')).toBeHidden();
+    await expect(page.locator('#dlg')).toContainText('Saving moves the safety cross on to February 2026. The marks for January 2026 are kept.');
     await page.locator('#dlg').evaluate((d) => d.scrollWidth <= d.clientWidth + 1).then((ok) => expect(ok).toBe(true));
+  });
+});
+
+test.describe('the safety cross in a new month', () => {
+  const KEY = 'sqcdp_board_v1';
+  const saved = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+  const save = (page) => page.locator('#dlgFoot').getByRole('button', { name: 'Save' }).click();
+  const show = async (page, month) => { await page.locator('[data-edit=safety]').click(); await page.locator('#dlg input[type=month]').fill(month); await save(page); };
+  // The accident on 20 January is known only from the mark on the cross.
+  const january = (more) => JSON.stringify({ meta: { title: 'Board', date: '2026-01-31' }, days: [], safety: Object.assign({ month: '2026-01', days: { 19: 'near', 20: 'incident', 21: 'ok' }, accidentDates: [], monthly: [] }, more) });
+
+  test('keeps the old marks, and still counts from an accident marked only on the cross', async ({ page }) => {
+    await seed(page, KEY, january());
+    const errors = await open(page, 'board');
+    await page.locator('[data-edit=meta]').click();
+    await page.locator('#dlg').getByLabel('Board date').fill('2026-02-10');
+    await save(page);
+    await expect(page.locator('#safetyMonth')).toHaveText('February 2026');
+    await expect(page.locator('#cross .incident, #cross .near')).toHaveCount(0);
+    await expect(page.locator('#daysSince')).toHaveText('21');
+    await page.reload();
+    await expect(page.locator('#daysSince')).toHaveText('21');
+    await page.locator('#cross button').nth(1).click();
+    await show(page, '2026-01');
+    await expect(page.locator('#cross button.incident')).toHaveText(/^20/);
+    await show(page, '2026-02');
+    await expect(page.locator('#cross button').nth(1)).toHaveClass(/ok/);
+    expect(Object.keys((await saved(page)).safety.past)).toEqual(['2026-01']);
+    expect(errors).toEqual([]);
+  });
+
+  test("today's figures move the cross on, and mark an earlier month without moving it back", async ({ page }) => {
+    await seed(page, KEY, january({ events: { month: '2026-01', incident: 1, near: 4, obs: 0 } }));
+    await open(page, 'board');
+    const add = async (date, mark) => {
+      await page.locator('#btnToday').click();
+      const box = (n) => page.locator('#dlg').getByLabel(n, { exact: true });
+      await box('Date').fill(date); await box('Date').dispatchEvent('change');
+      for (const [k, v] of [['Planned running time (minutes)', 480], ['Time stopped (minutes)', 0], ['Ideal rate (units an hour)', 60], ['Unit target', 400], ['Units made', 400], ['Units right first time', 400], ['Orders due', 0], ['Orders shipped on time', 0]]) await box(k).fill(String(v));
+      await page.locator('#todayCross').selectOption(mark);
+      await save(page);
+    };
+    await add('2026-02-02', 'ok');
+    await expect(page.locator('#safetyMonth')).toHaveText('February 2026');
+    await expect(page.locator('#cross button').nth(1)).toHaveClass(/ok/);
+    await add('2026-01-28', 'incident');
+    await expect(page.locator('#safetyMonth')).toHaveText('February 2026');
+    await expect(page.locator('#daysSince')).toHaveText('5');
+    const s = (await saved(page)).safety;
+    expect(s.past['2026-01'].days).toEqual({ 19: 'near', 20: 'incident', 21: 'ok', 28: 'incident' });
+    expect(s.past['2026-01'].events).toBeUndefined();
+  });
+
+  test('a damaged record of past months does not stop the board', async ({ page }) => {
+    await seed(page, KEY, january({ past: { '2025-12': null, junk: { days: { 1: 'incident' } }, '2025-11': { days: { 5: 'incident' } } } }));
+    const errors = await open(page, 'board');
+    await expect(page.locator('#daysSince')).toHaveText('11');
+    await expect(page.locator('#banners')).toBeEmpty();
+    expect(errors).toEqual([]);
   });
 });
 
@@ -3091,9 +3172,7 @@ test.describe('5s.html', () => {
     await settle(page, 'sqcdp_handoff_v1');
     await page.goto(url('5s'));
     const note = page.locator('#handoff');
-    // This has failed once in CI and could not be repeated, so a failure says what the page could see.
-    const seen = await page.evaluate(() => JSON.stringify({ url: location.href, queue: localStorage.getItem('sqcdp_handoff_v1'), keys: Object.keys(localStorage), heading: (document.querySelector('h1') || {}).textContent }));
-    await expect(note, 'The page saw ' + seen).toContainText('5S shadow board for tools');
+    await expect(note).toContainText('5S shadow board for tools');
     await note.getByLabel('Area').selectOption({ label: 'Station 2 workbench' });
     await note.getByRole('button', { name: 'Add to the actions' }).click();
     const d = await data(page);

@@ -61,6 +61,8 @@ The safety cross can also be filled from an incident system's CSV export, such a
 
 The same import fills an "Accidents and near misses by month" panel: bar charts of each month's accidents and near misses (months with none show as 0), with the last 12 months' totals and the last 3 months' accidents against the 3 before.
 
+When the board date moves into a new month, in the board details or with Add today's figures, the cross moves on with it. The marks of earlier months are kept: choose a month with Edit to see them again. An incident marked in an earlier month still counts in the days since last accident.
+
 At the top of the panel, a days since last accident counter counts to the board date from the most recent accident the board knows of (accident dates from the export, incidents on the cross, or the date of the last incident before the cross's month), with that date and the longest run without one; it warns when the records end before the board date or the monthly figures show a later accident.
 
 The cross's days since last recordable incident uses the same count, with the record (the longest run between known accidents) and how many days are left to beat it, and the near miss record: the most near misses reported in a month, against this month's count.
