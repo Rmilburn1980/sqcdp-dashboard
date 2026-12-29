@@ -2,24 +2,39 @@
 
 [Open the page](https://rmilburn1980.github.io/sqcdp-dashboard/strategy.html) · [Back to the README](../README.md)
 
-[![Strategy to shop floor page: four missing links to sort out, the measures from the board, and objectives with their projects underneath](strategy-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/strategy.html)
+[![Strategy to shop floor page: five things to sort out, the measures from the board, and objectives with their projects underneath](strategy-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/strategy.html)
 
-A strategy often stops at a slide, and a daily board often has no link to it. [`strategy.html`](../strategy.html) puts the whole chain on one page: vision and mission, objectives, the projects under each, and the board measure each project should move. Then it looks for the links that are missing.
+A strategy often stops at a slide, and a daily board often has no link to it. [`strategy.html`](../strategy.html) puts the whole chain on one page: vision and mission, objectives, the projects under each, and the board measure each project should move. Then it shows what needs sorting out.
 
 ## What you enter
 
+- The name of the business or site, if you want it on what you print and save.
 - The vision and the mission, in a sentence or two each.
-- Up to 8 objectives. Three to five is usually plenty, and the page says so above five.
-- Projects, up to 40 in all. Each has an owner, an end date, a status, the objective it serves and the measure it should move. If the measure is not on the board, choose "Something not on the board" and name it.
+- Up to 8 objectives. Three to five is usually plenty, and the page says so above five. Each has one person who answers for it, an end date, and a result to count: the starting figure, the target and the latest figure.
+- Projects, up to 40 in all. Each has an owner, an end date, a status (including "At risk"), a next step, the objective it serves and the measure it should move. If the measure is not on the board, choose "Something not on the board" and name it.
 
 Everything is saved in your browser, and "Back up everything" on the [production board](board.md) includes it.
 
-## Missing links it looks for
+## Is an objective on plan?
 
-- A measure off target with no project working on it, or only projects that have not started. These come first.
+The page draws a straight line from the starting figure on the start date to the target on the end date, and compares the latest figure with where that line is today. It works whether the figure should go up or down.
+
+- **On plan:** at or ahead of the line.
+- **Close to plan:** behind it by up to a tenth of the whole distance.
+- **Behind plan:** further back than that, or past the end date with the target not met.
+
+Real progress is rarely a straight line, so ask why before you act.
+
+## What it lists to sort out
+
+- A measure off target with no project working on it, or only projects that have not started. These come first, with the next one.
+- An objective behind plan, or past its end date with the target not met.
+- An objective with no owner, end date, result to aim for or latest figure.
 - An objective with no project, or whose projects have all finished or stopped.
 - A project that serves no objective.
 - A project with no name, owner, measure or end date, or past its end date.
+- A project at risk with no next step.
+- One person who owns more than three open projects.
 - An objective not reviewed for more than 35 days.
 - An objective that was stopped while projects under it are still open.
 
@@ -43,7 +58,7 @@ A smaller miss shows as "Close to target" and is not listed as a missing link. F
 
 ## Monthly review
 
-Under each objective, choose keep going, change it or stop it, and say why. The review keeps the figures from that day, so you can look back at what you knew. An action can go to the production board, which offers to add it. The made-up example never sends anything.
+Under each objective, choose keep going, change it or stop it, and say why. You can enter the latest figure at the same time. The review keeps the figures from that day, so you can look back at what you knew. An action can go to the production board, which offers to add it. The made-up example never sends anything.
 
 ## Your plan as a picture
 
@@ -58,7 +73,8 @@ A long list is cut to the first few, with a count of the rest. Long names may be
 
 ## Sharing it
 
-- **Print one page** gives a summary: the vision and mission, each objective with its projects, the missing links and the measures. The browser's own print command gives the same. The text shrinks to fit one sheet of A4 or US Letter, but not below 7 pt, so a very long plan can run on to a second.
+- **Save as a file** gives one file with the whole plan, its reviews and the board figures of that day. Anyone you send it to can choose **Open a file** on this page to see it and carry on. If their browser holds a different line's board, they see the figures saved with the plan, marked with the date. The file is not locked, so send it only to people who may read it.
+- **Print one page** gives a summary: the vision and mission, each objective with its projects, what needs sorting out and the measures. The browser's own print command gives the same. The text shrinks to fit one sheet of A4 or US Letter, but not below 7 pt, so a very long plan can run on to a second.
 - **Copy as text** gives the same chain for an email or meeting notes, with the latest review of each objective.
 
 ## Limits
@@ -66,6 +82,8 @@ A long list is cut to the first few, with a count of the rest. Long names may be
 - It checks that the links are there, not that the strategy is a good one.
 - One bad day can put a measure off target. Look at the trend on the board before you act.
 - Linking a project to a measure does not prove that it moves it. "Did it work?" on the board compares before and after.
-- One board, one browser, one person. It is not a shared company system.
+- It is not a shared company system. There are no logins and no record of who changed what, and two people cannot edit one plan at once. Agree who keeps the master file.
+- It holds one plan and reads one line's board at a time.
+- It does not add up costs, savings or people's hours.
 
 The idea is standard strategy deployment, often called Hoshin Kanri. I left out the usual X-matrix because it is hard to read on a phone. The example is made up.
