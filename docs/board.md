@@ -87,6 +87,8 @@ The OEE loss tree splits the gap behind the OEE score into the six big losses: e
 
 **Log a stop** on the breakdown Pareto adds the minutes and the number of stops to a reason's totals, so nobody has to add up by hand. A new reason can be typed in, and the board suggests which loss it is. The log holds totals for the period and does not record the day of each stop.
 
+**Start a new period** files those totals with their dates and sets every reason back to 0, so old problems do not blend with new ones. A table compares the periods by minutes a day. From then on the OEE loss tree averages only the days in the new period. The daily figures and charts are not changed.
+
 The breakdown Pareto ranks by minutes or by stops, so many short stops show even when one long failure has the most minutes.
 
 Below the tree, "From score to action" takes the team through five steps: verify the measurement boundary, split the score, rank the losses, observe at the work, and remove the mechanism, with a countermeasure direction for the top loss and a button that starts a fishbone and 5 Whys for it.
