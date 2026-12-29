@@ -1,6 +1,7 @@
 {
   "name": "sqcdp-dashboard",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Browser tests for the SQCDP dashboard pages. The pages themselves need no build step.",
   "scripts": {
     "test": "playwright test"
