@@ -440,6 +440,9 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 .ls-steps li { border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 14px; color: var(--ink-2); background: var(--surface-2); min-width: 0; }
 .ls-steps li b.st { display: block; color: var(--pc); font-size: 14px; margin-bottom: 4px; }
 .ls-steps li .btn { margin-top: 6px; }
+.range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 16px 0; --pc: var(--brand); }
+.range[hidden] { display: none; }
+.range p { margin: 0; font-size: 14px; color: var(--ink-2); }
 .seg { display: inline-flex; gap: 4px; }
 .seg .btn[aria-pressed="true"] { border-color: var(--pc); color: var(--pc); font-weight: 700; }
 .head .acts { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -582,6 +585,11 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 
   <main id="board">
     <section class="letters" aria-label="SQCDP status summary" id="letters"></section>
+
+    <div class="range" id="range" hidden>
+      <div class="seg" role="group" aria-label="Daily charts show"><button class="btn small" type="button" data-range="days">Daily</button><button class="btn small" type="button" data-range="weeks">Weekly</button></div>
+      <p id="rangeNote" role="status"></p>
+    </div>
 
     <div class="pillars">
       <!-- SAFETY -->
@@ -1119,6 +1127,32 @@ function vsTarget(actual, target, cautionGap) {
   return (target - actual) <= (cautionGap || 0) ? "warn" : "bad";
 }
 
+/* ---------- what the daily charts show ----------
+   The latest days, or the average of each week, so months of figures stay readable. The headline figures are always the latest day's. */
+var RANGE = "days", SHOW_DAYS = 14, SHOW_WEEKS = 13;
+function monday(date) { var d = parseISO(date); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); }
+/* One entry a week, dated its Monday, with "to" its last recorded day. As in Did it work?, a 0 is a day with no figure and is left out. */
+function byWeek(days) {
+  var weeks = [];
+  days.forEach(function (d) { var m = monday(d.date), w = weeks[weeks.length - 1]; if (!w || w.date !== m) weeks.push(w = { date: m, list: [] }); w.list.push(d); });
+  return weeks.slice(-SHOW_WEEKS).map(function (w) {
+    function avg(f, dp) { var v = w.list.map(f).filter(function (x) { return x > 0; }), p = Math.pow(10, dp); return v.length ? Math.round(mean(v) * p) / p : 0; }
+    var o = { date: w.date, to: w.list[w.list.length - 1].date, n: w.list.length, oee: avg(oeeOf, 1) };
+    ["avail", "perf", "qual", "otd", "fpy"].forEach(function (k) { o[k] = avg(function (d) { return num(d[k]); }, 1); });
+    ["actual", "target"].forEach(function (k) { o[k] = avg(function (d) { return num(d[k]); }, 0); });
+    return o;
+  });
+}
+function shownDays(days) { return days.length <= SHOW_DAYS ? days : RANGE === "weeks" ? byWeek(days) : days.slice(-SHOW_DAYS); }
+function shownLabel(d) { return d.to ? fmtShort(d.date) : fmtDay(d.date); }
+function shownFull(d) { return d.to ? "Week of " + fmtDate(d.date) + ", average of " + d.n + (d.n === 1 ? " day" : " days") : fmtDate(d.date); }
+function drawRange(days, shown) {
+  $("#range").hidden = days.length <= SHOW_DAYS;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-range]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-range") === RANGE)); });
+  $("#rangeNote").textContent = days.length <= SHOW_DAYS ? "" : RANGE === "weeks" ? "Yield, throughput, on-time delivery and OEE charts: weekly averages, latest " + shown.length + (shown.length === 1 ? " week." : " weeks.") :
+    "Yield, throughput, on-time delivery and OEE charts: latest " + SHOW_DAYS + " of " + days.length + " days recorded.";
+}
+
 /* ---------- charts ---------- */
 function chartBox(id) { var c = $("#" + id); c.textContent = ""; var w = Math.max(200, Math.round(c.clientWidth || 300)); return { c: c, w: w }; }
 function niceRange(vals, floor, ceil) {
@@ -1186,7 +1220,7 @@ function lineChart(id, opt) {
   b.c.appendChild(svg);
   var lg = el("div", { class: "legend" }, [el("span", null, [el("i", { class: "ln" }), opt.name]), el("span", null, [el("i", { class: "ln dash" }), "Target " + fmtN(opt.target, opt.dp) + opt.unit])]);
   b.c.appendChild(lg);
-  dataTable(b.c, opt.aria, ["Day", opt.name, "Target"], vals.map(function (v, i) { return [opt.full[i], fmtN(v, opt.dp) + opt.unit, fmtN(opt.target, opt.dp) + opt.unit]; }));
+  dataTable(b.c, opt.aria, [opt.aria.indexOf(" by week") > 0 ? "Week" : "Day", opt.name, "Target"], vals.map(function (v, i) { return [opt.full[i], fmtN(v, opt.dp) + opt.unit, fmtN(opt.target, opt.dp) + opt.unit]; }));
 }
 
 // Throughput bars, target as dashed step line
@@ -1197,7 +1231,7 @@ function barChart(id, days, marks) {
   var tk = ticks(0, mx, 4); mx = Math.max(mx, tk[tk.length - 1]);
   var y = function (v) { return m.t + (1 - v / mx) * (H - m.t - m.b); };
   var slot = (W - m.l - m.r) / n, bw = Math.min(28, slot * 0.62);
-  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Throughput by day against target" });
+  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Throughput by " + (days[0].to ? "week" : "day") + " against target" });
   tk.forEach(function (t) {
     svg.appendChild(sv("line", { class: "gridline", x1: m.l, x2: W - m.r, y1: y(t), y2: y(t) }));
     svg.appendChild(sv("text", { x: m.l - 6, y: y(t) + 4, "text-anchor": "end" }, fmtN(t)));
@@ -1208,8 +1242,8 @@ function barChart(id, days, marks) {
     var top = y(a), h = Math.max(0, H - m.b - top), r = Math.min(4, h, bw / 2);
     var path = "M" + (cx - bw / 2) + " " + (H - m.b) + "V" + (top + r) + "Q" + (cx - bw / 2) + " " + top + " " + (cx - bw / 2 + r) + " " + top + "H" + (cx + bw / 2 - r) + "Q" + (cx + bw / 2) + " " + top + " " + (cx + bw / 2) + " " + (top + r) + "V" + (H - m.b) + "Z";
     var bar = sv("path", { class: "bar" + (miss ? " miss" : ""), d: path });
-    var hit = sv("rect", { class: "hit", x: cx - slot / 2, y: m.t, width: slot, height: H - m.t - m.b, tabindex: 0, "aria-label": fmtDay(d.date) + ": " + a + " units, target " + t });
-    var rows = [{ head: fmtDate(d.date) }, { key: "line", color: miss ? "var(--miss)" : null, value: fmtN(a) + " units", label: miss ? "Actual (below target)" : "Actual" }, { key: "dash", value: fmtN(t), label: "Target" }];
+    var hit = sv("rect", { class: "hit", x: cx - slot / 2, y: m.t, width: slot, height: H - m.t - m.b, tabindex: 0, "aria-label": shownLabel(d) + ": " + a + " units, target " + t });
+    var rows = [{ head: shownFull(d) }, { key: "line", color: miss ? "var(--miss)" : null, value: fmtN(a) + " units", label: miss ? "Actual (below target)" : "Actual" }, { key: "dash", value: fmtN(t), label: "Target" }];
     hit.addEventListener("pointermove", function (e) { bar.classList.add("on"); showTip(e, rows); });
     hit.addEventListener("focus", function (e) { bar.classList.add("on"); showTip(e, rows); });
     function off() { bar.classList.remove("on"); hideTip(); }
@@ -1217,7 +1251,7 @@ function barChart(id, days, marks) {
     svg.appendChild(bar); svg.appendChild(hit);
     tp += (i ? "L" : "M") + (cx - slot / 2) + " " + y(t) + "H" + (cx + slot / 2);
     var ev = Math.ceil(n / Math.max(1, Math.floor((W - m.l) / 44)));
-    if ((i % ev === 0 && n - 1 - i >= ev) || i === n - 1) svg.appendChild(sv("text", { x: cx, y: H - 7, "text-anchor": "middle" }, fmtDay(d.date)));
+    if ((i % ev === 0 && n - 1 - i >= ev) || i === n - 1) svg.appendChild(sv("text", { x: cx, y: H - 7, "text-anchor": "middle" }, shownLabel(d)));
   });
   svg.insertBefore(sv("line", { class: "baseline", x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }), svg.firstChild.nextSibling);
   drawMarks(svg, marks, function (i) { return m.l + slot * (i + 0.5); }, m.t, H - m.b);
@@ -1227,7 +1261,7 @@ function barChart(id, days, marks) {
     el("span", null, [el("i", { class: "sw", style: "background:var(--pc)" }), "Met target"]),
     el("span", null, [el("i", { class: "sw", style: "background:var(--miss)" }), "Below target"]),
     el("span", null, [el("i", { class: "ln dash" }), "Target"])]));
-  dataTable(b.c, "Throughput by day", ["Day", "Actual", "Target"], days.map(function (d) { return [fmtDate(d.date), fmtN(num(d.actual)), fmtN(num(d.target))]; }));
+  dataTable(b.c, "Throughput by " + (days[0].to ? "week" : "day"), [days[0].to ? "Week" : "Day", "Actual", "Target"], days.map(function (d) { return [shownFull(d), fmtN(num(d.actual)), fmtN(num(d.target))]; }));
 }
 
 // Horizontal Pareto bars with cumulative %, ranked by minutes lost or by number of stops
@@ -1682,12 +1716,13 @@ function render() {
   renderMonthly();
 
   // Quality
-  var T = S.targets;
-  lineChart("cFpy", { marks: fixMarks("fpy", days), values: days.map(function (d) { return num(d.fpy); }), labels: days.map(function (d) { return fmtDay(d.date); }), full: days.map(function (d) { return fmtDate(d.date); }), target: num(T.fpy), unit: "%", dp: 1, ceil: 100, name: "FPY", aria: "First pass yield by day against goal" });
+  var T = S.targets, shown = shownDays(days), by = shown.length && shown[0].to ? "week" : "day", latest = by === "week" ? "Latest day" : "Latest";
+  drawRange(days, shown);
+  lineChart("cFpy", { marks: fixMarks("fpy", shown), values: shown.map(function (d) { return num(d.fpy); }), labels: shown.map(shownLabel), full: shown.map(shownFull), target: num(T.fpy), unit: "%", dp: 1, ceil: 100, name: "FPY", aria: "First pass yield by " + by + " against goal" });
   var fpyGap = num(last.fpy) - num(T.fpy), fpyL = vsTarget(num(last.fpy), num(T.fpy), 1);
   var noDays = !days.length, NONE = "No data yet";
   if (noDays) kpi("kFpy", "Latest", "–", "Goal " + fmtN(num(T.fpy), 1) + "%", "none", NONE);
-  else kpi("kFpy", "Latest", fmtN(num(last.fpy), 1) + "%", "Goal " + fmtN(num(T.fpy), 1) + "%", fpyL, (fpyGap >= 0 ? "+" : "") + fmtN(fpyGap, 1) + " pts");
+  else kpi("kFpy", latest, fmtN(num(last.fpy), 1) + "%", "Goal " + fmtN(num(T.fpy), 1) + "%", fpyL, (fpyGap >= 0 ? "+" : "") + fmtN(fpyGap, 1) + " pts");
 
   // Cost
   var cr = costRows(), tc = $("#tCost"); tc.textContent = "";
@@ -1703,19 +1738,19 @@ function render() {
   if (cr.length) tc.appendChild(el("tfoot", null, [el("tr", null, [el("td", { text: "Total" }), el("td", { class: "num", text: cur + fmtN(ta) }), el("td", { class: "num", text: cur + fmtN(tbu) }), el("td", { class: "num", text: (tv > 0 ? "+" : tv < 0 ? "−" : "") + cur + fmtN(Math.abs(tv)) }), el("td", null, [statusEl(tl, (tpct > 0 ? "+" : "") + fmtN(tpct, 1) + "%")])])]));
 
   // Delivery
-  barChart("cThr", days, fixMarks("thr", days));
+  barChart("cThr", shown, fixMarks("thr", shown));
   var thrPct = num(last.target) ? num(last.actual) / num(last.target) * 100 : 0;
   if (noDays) kpi("kThr", "Latest", "–", "", "none", NONE);
-  else kpi("kThr", "Latest", fmtN(num(last.actual)), "Target " + fmtN(num(last.target)), vsTarget(thrPct, 100, 3), fmtN(thrPct) + "% of target");
-  lineChart("cOtd", { marks: fixMarks("otd", days), values: days.map(function (d) { return num(d.otd); }), labels: days.map(function (d) { return fmtDay(d.date); }), full: days.map(function (d) { return fmtDate(d.date); }), target: num(T.otd), unit: "%", dp: 0, ceil: 100, name: "On-time delivery", aria: "On-time delivery by day against target" });
+  else kpi("kThr", latest, fmtN(num(last.actual)), "Target " + fmtN(num(last.target)), vsTarget(thrPct, 100, 3), fmtN(thrPct) + "% of target");
+  lineChart("cOtd", { marks: fixMarks("otd", shown), values: shown.map(function (d) { return num(d.otd); }), labels: shown.map(shownLabel), full: shown.map(shownFull), target: num(T.otd), unit: "%", dp: 0, ceil: 100, name: "On-time delivery", aria: "On-time delivery by " + by + " against target" });
   if (noDays) kpi("kOtd", "Latest", "–", "Target " + fmtN(num(T.otd)) + "%", "none", NONE);
-  else kpi("kOtd", "Latest", fmtN(num(last.otd)) + "%", "Target " + fmtN(num(T.otd)) + "%", vsTarget(num(last.otd), num(T.otd), 2), num(last.otd) >= num(T.otd) ? "On target" : "Below target");
-  var oees = days.map(oeeOf);
-  lineChart("cOee", { marks: fixMarks("oee", days), values: oees, labels: days.map(function (d) { return fmtDay(d.date); }), full: days.map(function (d) { return fmtDate(d.date); }), target: num(T.oee), unit: "%", dp: 1, ceil: 100, name: "OEE", aria: "OEE by day against target",
-    extra: function (i) { var d = days[i]; return [{ value: num(d.avail) + "%", label: "Availability" }, { value: num(d.perf) + "%", label: "Performance" }, { value: num(d.qual) + "%", label: "Quality" }]; } });
+  else kpi("kOtd", latest, fmtN(num(last.otd)) + "%", "Target " + fmtN(num(T.otd)) + "%", vsTarget(num(last.otd), num(T.otd), 2), num(last.otd) >= num(T.otd) ? "On target" : "Below target");
+  var oees = shown.map(function (d) { return d.to ? d.oee : oeeOf(d); });
+  lineChart("cOee", { marks: fixMarks("oee", shown), values: oees, labels: shown.map(shownLabel), full: shown.map(shownFull), target: num(T.oee), unit: "%", dp: 1, ceil: 100, name: "OEE", aria: "OEE by " + by + " against target",
+    extra: function (i) { var d = shown[i]; return [{ value: num(d.avail) + "%", label: "Availability" }, { value: num(d.perf) + "%", label: "Performance" }, { value: num(d.qual) + "%", label: "Quality" }]; } });
   var lo = oeeOf(last);
   if (noDays) kpi("kOee", "Latest", "–", "Target " + fmtN(num(T.oee)) + "%", "none", NONE);
-  else kpi("kOee", "Latest", fmtN(lo, 1) + "%", "Target " + fmtN(num(T.oee)) + "%", vsTarget(lo, num(T.oee), 3), lo >= num(T.oee) ? "On target" : "Below target");
+  else kpi("kOee", latest, fmtN(lo, 1) + "%", "Target " + fmtN(num(T.oee)) + "%", vsTarget(lo, num(T.oee), 3), lo >= num(T.oee) ? "On target" : "Below target");
   var op = $("#oeeParts"); op.textContent = "";
   if (!noDays) [["Availability", last.avail], ["Performance", last.perf], ["Quality", last.qual]].forEach(function (p) { op.appendChild(el("span", null, [p[0] + ": ", el("b", { style: "color:var(--ink)", text: num(p[1]) + "%" })])); });
 
@@ -2199,7 +2234,7 @@ function fixMarks(chart, days) {
   var at = {};
   fixes().forEach(function (f, n) {
     if (MEAS[f.measure].chart !== chart || !days.length || f.date < days[0].date) return;
-    for (var i = 0; i < days.length; i++) if (days[i].date >= f.date) { (at[i] = at[i] || []).push(n + 1); return; }
+    for (var i = 0; i < days.length; i++) if ((days[i].to || days[i].date) >= f.date) { (at[i] = at[i] || []).push(n + 1); return; }
   });
   return Object.keys(at).map(function (i) { return { i: +i, text: at[i].join(", ") }; });
 }
@@ -3232,6 +3267,10 @@ function editRCA(index, preset) {
 }
 $("#rcaSel").addEventListener("change", function () { S.rca.sel = num(this.value); commit(); $("#rcaSel").focus(); });
 $("#rcaNew").addEventListener("click", function () { editRCA(-1); });
+document.addEventListener("click", function (e) {
+  var t = e.target.closest("[data-range]"); if (!t) return;
+  RANGE = t.getAttribute("data-range"); render();
+});
 document.addEventListener("click", function (e) {
   var t = e.target.closest("[data-rank]"); if (!t) return;
   PARETO_BY = t.getAttribute("data-rank"); render(); var b = $('[data-rank="' + PARETO_BY + '"]'); if (b) b.focus();

@@ -18,6 +18,8 @@ To use the board for your own line, select **Start an empty board**. It clears t
 
 **Add today's figures** takes the counts a team has at the end of a shift: planned minutes, minutes stopped, the ideal rate, units made, units right first time, and orders due and on time. The board works out availability, performance, quality, OEE, first pass yield and on-time delivery, marks the safety cross if you choose, and moves the board on to that day. It fills in the usual planned time, ideal rate and target from the day before, and will not save counts that cannot be right, such as more units than the ideal rate allows. Quality and first pass yield are both the share made right first time. If they differ on your line, change them in the daily figures table with **Edit**. If no orders were due, the day counts as 100% on time.
 
+Once the board has more than 14 days of figures, the yield, throughput, on-time delivery and OEE charts show the latest 14, and **Weekly** switches them to the average of each week, for up to 13 weeks. A day with no figure (0) is left out of the average. Every day is kept, and the headline figures and statuses are always the latest day's.
+
 **Run the meeting** leads the daily meeting on the whole screen, for a TV, laptop or tablet:
 
 1. **Start** shows the status of each letter, the actions overdue from earlier meetings and what needs attention: costs over budget, tasks with too few qualified people, and countermeasures, 8D steps, kaizen steps and suggestions that are overdue or have no owner. It warns if the board's date is not today. Set the minutes for each letter here (2 to begin with).

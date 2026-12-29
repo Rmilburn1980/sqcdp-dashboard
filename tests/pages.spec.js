@@ -3046,6 +3046,60 @@ test.describe('the safety cross in a new month', () => {
   });
 });
 
+test.describe('charts with months of figures', () => {
+  const KEY = 'sqcdp_board_v1';
+  const pad = (n) => String(n).padStart(2, '0');
+  // Monday to Friday from 5 October 2026, for a number of weeks. Units go up by 10 each week.
+  const weeks = (n) => { const out = []; for (let i = 0; i < n * 7; i++) { const d = new Date(2026, 9, 5 + i); if (d.getDay() % 6) out.push({ date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, actual: 400 + 10 * Math.floor(i / 7), target: 420, avail: 90, perf: 90, qual: 98, otd: 95, fpy: 98 }); } return out; };
+  const board = (days, more) => JSON.stringify(Object.assign({ meta: { title: 'Board', date: days[days.length - 1].date }, days }, more));
+  const bars = (page) => page.locator('#cThr rect.hit');
+
+  test('show the latest 14 days, or weekly averages, while the headline stays on the latest day', async ({ page }) => {
+    const days = weeks(6);
+    days[days.length - 1].actual = 500;
+    days[0].otd = 0; // no figure that day, so it is left out of the week
+    await seed(page, KEY, board(days, { fixes: [{ id: 'f1', text: 'New guide', date: '2026-10-14', measure: 'actual' }] }));
+    const errors = await open(page, 'board');
+    await expect(bars(page)).toHaveCount(14);
+    await expect(page.locator('#rangeNote')).toContainText('latest 14 of 30 days recorded');
+    await expect(page.locator('#cThr .fixmark')).toHaveCount(0); // before the days shown
+    await page.locator('[data-range=weeks]').click();
+    await expect(page.locator('[data-range=weeks]')).toBeFocused();
+    await expect(bars(page)).toHaveCount(6);
+    await expect(bars(page).nth(1)).toHaveAttribute('aria-label', '12 Oct: 410 units, target 420');
+    await expect(bars(page).nth(5)).toHaveAttribute('aria-label', '9 Nov: 460 units, target 420');
+    await expect(page.locator('#cThr .fixmark')).toHaveCount(1);
+    await expect(page.locator('#cOtd table tbody tr').first()).toContainText('Week of 5 Oct 2026, average of 5 days95%');
+    await expect(page.locator('#cOee table tbody tr').first()).toContainText('79.4%');
+    await expect(page.locator('#kThr')).toContainText('Latest day500');
+    await expect(page.locator('#letters .p-d')).toContainText('500/420 units');
+    await page.locator('[data-range=days]').click();
+    await expect(bars(page)).toHaveCount(14);
+    expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).days.length, KEY)).toBe(30);
+    expect(errors).toEqual([]);
+  });
+
+  test('a board with 14 days or fewer shows them all, with no switch', async ({ page }) => {
+    await seed(page, KEY, board(weeks(3).slice(0, 14)));
+    await open(page, 'board');
+    await expect(bars(page)).toHaveCount(14);
+    await expect(page.locator('#range')).toBeHidden();
+  });
+
+  test('the switch fits a phone, with 44px buttons', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seed(page, KEY, board(weeks(16)));
+    await open(page, 'board');
+    for (const v of ['weeks', 'days']) {
+      await page.locator(`[data-range=${v}]`).click();
+      expect((await page.locator(`[data-range=${v}]`).boundingBox()).height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+    await page.locator('[data-range=weeks]').click();
+    await expect(bars(page)).toHaveCount(13);
+  });
+});
+
 test.describe('5s.html', () => {
   const data = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_5s_v1')));
   const tile = (page, name) => page.locator('#summary .tile', { hasText: name });
