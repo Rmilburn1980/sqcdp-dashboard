@@ -608,7 +608,13 @@ function save() {
 
 /* ---------- numbers ---------- */
 function nums(list) { return (list || []).map(Number).filter(function (x) { return isFinite(x); }); }
-function parseList(t) { return String(t || "").split(/[\s,;]+/).filter(Boolean).map(Number); }
+/* Numbers separated by spaces, commas, semicolons or new lines. "35,01 35,02" can only be decimal commas, as each number has one
+   and a space already separates them; "35, 36" and "35,36" stay lists of two. */
+function parseList(t) {
+  var p = String(t || "").split(/[\s;]+/).filter(Boolean), one = /^[-+]?\d+,\d+$/;
+  if (p.length > 1 && p.some(function (x) { return one.test(x); }) && p.every(function (x) { return one.test(x) || /^[-+]?\d+$/.test(x); })) return p.map(function (x) { return Number(x.replace(",", ".")); });
+  return p.join(" ").split(/[\s,]+/).filter(Boolean).map(Number);
+}
 function mean(a) { return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : NaN; }
 function range(a) { return a.length ? Math.max.apply(null, a) - Math.min.apply(null, a) : 0; }
 function dp() { var u = S.meta, vals = [u.target, u.lsl, u.usl].map(Number).filter(isFinite); var d = 0; vals.forEach(function (v) { var s = String(v).split(".")[1]; d = Math.max(d, s ? s.length : 0); }); return Math.max(2, Math.min(4, d)); }
@@ -747,7 +753,7 @@ function renderIso() {
   var corner = function (uu, vv) { var x = (uu - vv) / Math.SQRT2, y = (uu + vv) / Math.SQRT2; return sx(x).toFixed(1) + "," + sy(y).toFixed(1); };
   svg.appendChild(sv("polygon", { class: "iso-box", points: [corner(I.uMin, I.vMin), corner(I.uMax, I.vMin), corner(I.uMax, I.vMax), corner(I.uMin, I.vMax)].join(" ") }));
   P.forEach(function (p, i) {
-    var dot = sv("circle", { class: "iso-pt", cx: sx(p[0]), cy: sy(p[1]), r: 3.5, tabindex: 0, "aria-label": "Part " + (i + 1) + ": " + p[0] + " then " + p[1] });
+    var dot = sv("circle", { class: "iso-pt", cx: sx(p[0]), cy: sy(p[1]), r: 3.5, tabindex: 0, role: "img", "aria-label": "Part " + (i + 1) + ": " + p[0] + " then " + p[1] });
     var tr = [{ head: "Part " + (i + 1) }, { value: String(p[0]), label: "first reading" }, { value: String(p[1]), label: "second reading" }];
     dot.addEventListener("pointermove", function (e) { showTip(e, tr); }); dot.addEventListener("focus", function (e) { showTip(e, tr); });
     dot.addEventListener("pointerleave", hideTip); dot.addEventListener("blur", hideTip);
@@ -783,7 +789,7 @@ function drawMultiVari() {
     });
     svg.appendChild(sv("path", { class: "pmean", d: s.partMeans.map(function (v, i) { return (i ? "L" : "M") + xs[i] + " " + y(v); }).join(" ") }));
     s.partMeans.forEach(function (v, i) {
-      var dot = sv("circle", { class: "pdot", cx: xs[i], cy: y(v), r: 4, tabindex: 0, "aria-label": s.label + ", part " + (i + 1) + ": mean " + f(v) + ", readings " + s.parts[i].map(function (r) { return f(r); }).join(", ") });
+      var dot = sv("circle", { class: "pdot", cx: xs[i], cy: y(v), r: 4, tabindex: 0, role: "img", "aria-label": s.label + ", part " + (i + 1) + ": mean " + f(v) + ", readings " + s.parts[i].map(function (r) { return f(r); }).join(", ") });
       var tr = [{ head: s.label + " · part " + (i + 1) }, { value: f(v), label: "part mean" }, { value: s.parts[i].map(function (r) { return f(r); }).join(", "), label: "" }];
       dot.addEventListener("pointermove", function (e) { showTip(e, tr); }); dot.addEventListener("focus", function (e) { showTip(e, tr); });
       dot.addEventListener("pointerleave", hideTip); dot.addEventListener("blur", hideTip);
@@ -921,10 +927,12 @@ function editMv() {
     var bad = null;
     var slots = areas.map(function (a) {
       var parts = a.ta.value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean).map(parseList);
+      // "35,01" alone on every line could be a decimal comma or two readings, so ask rather than guess.
+      if (/^\s*[-+]?\d+,\d+\s*(\n\s*[-+]?\d+,\d+\s*)*$/.test(a.ta.value)) bad = a.ta;
       parts.forEach(function (p) { if (p.some(function (v) { return !isFinite(v); })) bad = a.ta; });
       return { label: a.lab.value.trim(), parts: parts };
     }).filter(function (s) { return s.parts.length; });
-    if (bad) { bad.focus(); bad.setCustomValidity("Use numbers only, separated by commas or spaces."); bad.reportValidity(); bad.addEventListener("input", function () { bad.setCustomValidity(""); }, { once: true }); return false; }
+    if (bad) { bad.focus(); bad.setCustomValidity("Use numbers only, with a space between them. Use a point for decimals, as in 35.01."); bad.reportValidity(); bad.addEventListener("input", function () { bad.setCustomValidity(""); }, { once: true }); return false; }
     S.mv.slots = slots; S.mv.readingNote = note.value.trim();
   });
 }

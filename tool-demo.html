@@ -41,7 +41,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .b{min-height:44px;padding:9px 18px;border-radius:10px;border:2px solid var(--line);background:var(--deep);font-weight:600}
 .b:hover{border-color:var(--acc)}
 .b.main{background:var(--acc);border-color:var(--acc);color:#04201c;min-width:112px}
-.b[aria-pressed=true]{border-color:var(--acc);background:var(--accd)}
+.b[aria-pressed=true]{border-color:var(--acc);background:var(--accd);color:#fff}
 .prog{flex:1 1 200px;display:flex;gap:6px;align-items:center}
 .prog span{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .prog span i{display:block;height:100%;width:0;background:var(--acc)}
@@ -56,7 +56,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(max-width:680px){.stage{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2vw,24px)}
 .place{color:var(--acc);font-weight:600;font-size:14px;margin:0 0 4px}
-.prob h3{font-size:clamp(22px,2.4vw,28px);line-height:1.15;margin:0 0 10px}
+.prob h2{font-size:clamp(22px,2.4vw,28px);line-height:1.15;margin:0 0 10px}
 .prob p.story{color:var(--ink2);margin:0 0 16px}
 .facts{display:flex;flex-wrap:wrap;gap:12px 28px;margin:0;padding:14px 0 0;border-top:1px solid var(--line)}
 .facts div{display:flex;flex-direction:column}
@@ -64,7 +64,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .facts span{font-size:13px;color:var(--ink2)}
 .q{margin:0 0 18px}
 .q:last-child{margin-bottom:0}
-.q h4{font-size:16px;margin:0 0 8px}
+.q h3{font-size:16px;margin:0 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--deep);font-size:14px;line-height:1.25;text-align:left;transition:border-color .25s,background .25s,opacity .25s}
 .chip:hover{border-color:var(--acc)}
@@ -121,7 +121,7 @@ footer.band{color:var(--ink2);font-size:14px;padding-top:0}
       <button class="b" type="button" id="own" aria-pressed="false">Try your own</button>
       <div class="prog" id="prog" aria-hidden="true"><span><i></i></span><span><i></i></span><span><i></i></span></div>
     </div>
-    <div class="strip" id="strip" role="list" aria-label="Example problems"></div>
+    <div class="strip" id="strip" role="group" aria-label="Example problems"></div>
     <p class="note">Example problems and figures, made up for this demo.</p>
   </div>
 </header>
@@ -130,8 +130,8 @@ footer.band{color:var(--ink2);font-size:14px;padding-top:0}
   <div class="wrap stage">
     <section class="card prob" id="prob" aria-labelledby="pt"></section>
     <section class="card" aria-label="Two questions">
-      <div class="q"><h4 id="q1h">1. What do you need to do?</h4><div class="chips" id="q1"></div><p class="why" id="w1"></p></div>
-      <div class="q"><h4 id="q2h">2. Then</h4><div class="chips" id="q2"></div><p class="why" id="w2"></p></div>
+      <div class="q"><h3 id="q1h">1. What do you need to do?</h3><div class="chips" id="q1"></div><p class="why" id="w1"></p></div>
+      <div class="q"><h3 id="q2h">2. Then</h3><div class="chips" id="q2"></div><p class="why" id="w2"></p></div>
     </section>
     <section class="card tool" id="tool" aria-live="polite"></section>
   </div>
@@ -257,8 +257,8 @@ function render(animate) {
   const s1 = v.step >= 1 || st.own, s2 = st.own ? !!v.q2 : v.step >= 2 && !direct, s3 = st.own ? !!v.key : v.step >= 3;
   // problem card
   $('prob').innerHTML = st.own
-    ? '<p class="place">Your problem</p><h3 id="pt">Answer the two questions</h3><p class="story">Pick the answer that fits your problem in each question. The tool appears as soon as both are answered.</p><p class="note">Select Try your own again, or any example above, to go back to the demo.</p>'
-    : `<p class="place">${v.c[0]}</p><h3 id="pt">${v.c[1]}</h3><p class="story">${v.c[2]}</p><div class="facts">${v.c[3].map(f => `<div><b>${f[0]}</b><span>${f[1]}</span></div>`).join('')}</div>`;
+    ? '<p class="place">Your problem</p><h2 id="pt">Answer the two questions</h2><p class="story">Pick the answer that fits your problem in each question. The tool appears as soon as both are answered.</p><p class="note">Select Try your own again, or any example above, to go back to the demo.</p>'
+    : `<p class="place">${v.c[0]}</p><h2 id="pt">${v.c[1]}</h2><p class="story">${v.c[2]}</p><div class="facts">${v.c[3].map(f => `<div><b>${f[0]}</b><span>${f[1]}</span></div>`).join('')}</div>`;
   // question 1
   const a1 = s1 ? v.q1 : '';
   $('q1').className = 'chips' + (a1 ? ' decided' : '');
@@ -307,7 +307,7 @@ function play(on) {
 }
 function go(i, step) { st.own = false; st.i = (i + C.length) % C.length; st.step = step; render(step === 3); }
 
-$('strip').innerHTML = C.map((c, i) => `<button type="button" role="listitem" data-i="${i}">${c[1]}<small>${T[c[4]][0]}</small></button>`).join('');
+$('strip').innerHTML = C.map((c, i) => `<button type="button" data-i="${i}">${c[1]}<small>${T[c[4]][0]}</small></button>`).join('');
 $('cols').innerHTML = Q1.map(([k, t]) => `<div class="col" data-q1="${k}"><h3>${t}</h3><ul>${(Q2[k] ? Q2[k][1] : [['', '']]).map(([q, ql]) => { const key = toolFor(k, q); return `<li><button type="button" class="leaf" data-t="${key}">${ql ? `<small>${ql}</small>` : ''}<b>${T[key][0]}</b></button></li>`; }).join('')}</ul></div>`).join('');
 
 $('play').addEventListener('click', () => play(!st.playing));

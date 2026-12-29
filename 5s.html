@@ -746,7 +746,7 @@ function renderRadar(A, now, was) {
     if (vals[i] === null) return;
     var p = pt(i, vals[i]);
     svg.appendChild(sv("circle", { class: "dot", cx: p[0], cy: p[1], r: 5, style: "fill:var(--brand)" }));
-    var hit = sv("circle", { class: "hit", cx: p[0], cy: p[1], r: 18, tabindex: 0, "aria-label": s.name + " " + vals[i] + "%" + (old && old[i] !== null ? ", " + old[i] + "% last time" : "") });
+    var hit = sv("circle", { class: "hit", cx: p[0], cy: p[1], r: 18, tabindex: 0, role: "img", "aria-label": s.name + " " + vals[i] + "%" + (old && old[i] !== null ? ", " + old[i] + "% last time" : "") });
     var rows = [{ head: s.name + " (" + s.jp + ")" }, { value: vals[i] + "%", label: "latest audit", key: "line", color: "var(--brand)" }];
     if (old && old[i] !== null) rows.push({ value: old[i] + "%", label: "audit before", key: "dash" });
     tipOn(hit, rows); svg.appendChild(hit);
@@ -780,7 +780,7 @@ function renderTrend(f) {
     svg.appendChild(sv("circle", { class: "dot", cx: px, cy: py, r: 5, style: "fill:var(--brand)" }));
     if (end || (px - lastLab > 52 && x(last(f).a.date) - px > 52)) { svg.appendChild(sv("text", { x: px, y: H - 8, "text-anchor": "middle" }, fmtShort(d.a.date))); lastLab = px; }
     if (end) svg.appendChild(sv("text", { class: "lab", x: px + 9, y: py + 5, style: "font-weight:700" }, d.r.pct + "%"));
-    var hit = sv("circle", { class: "hit", cx: px, cy: py, r: 18, tabindex: 0, "aria-label": fmtDate(d.a.date) + ": " + d.r.pct + "%" });
+    var hit = sv("circle", { class: "hit", cx: px, cy: py, r: 18, tabindex: 0, role: "img", "aria-label": fmtDate(d.a.date) + ": " + d.r.pct + "%" });
     tipOn(hit, [{ head: fmtDate(d.a.date) }, { value: d.r.pct + "%", label: "overall score" }]); svg.appendChild(hit);
   });
   c.appendChild(svg);

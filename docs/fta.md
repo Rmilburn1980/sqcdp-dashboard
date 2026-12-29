@@ -8,7 +8,7 @@
 
 The page draws the tree, works out the minimal cut sets (the smallest combinations of basic events that cause the top event), flags single-point failures, and gives the top event probability, worked out exactly from the cut sets on the assumption that the basic events are independent, for trees of any number of basic events unless the cut sets overlap too much to finish in the browser (then it shows an upper bound and says so).
 
-A basic event's probability can be entered directly or worked out from a constant failure rate per hour and an exposure time, as 1 − e^(−rate × time). It also shows each basic event's share of the risk.
+A basic event's probability can be entered directly or worked out from a constant failure rate per hour and an exposure time, as 1 − e^(−rate × time). Decimals can be typed with a point or a comma, so 0.05 and 0,05 are the same. It also shows each basic event's share of the risk.
 
 A voting gate covers k-out-of-n logic, such as two of three sensors failing in a two-out-of-three trip. A common-cause group puts identical parts under the beta-factor model: they share one common-cause failure, beta times the highest member probability, and each keeps the rest as an independent failure. In the example, the three pressure transducers' common-cause failure (1 × 10⁻³) outweighs all three independent pairs together (2.4 × 10⁻⁴).
 

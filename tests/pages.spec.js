@@ -1243,6 +1243,77 @@ test.describe('work sent between the tools', () => {
   });
 });
 
+test.describe('faults found in the full review', () => {
+  const edit = async (page, name, change) => {
+    const [d] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.querySelector('#btnExport').click())]);
+    const data = JSON.parse(fs.readFileSync(await d.path(), 'utf8')); change(data);
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [name, JSON.stringify(data)]);
+    await page.reload();
+  };
+  const saved = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+
+  test('fault tree probabilities and hours accept a decimal comma, and commas for thousands', async ({ page }) => {
+    await open(page, 'fta');
+    await page.locator('#outline, #tree').first().waitFor();
+    await page.evaluate(() => [...document.querySelectorAll('#outline button')].find((b) => /Strip jams/.test(b.textContent)).click());
+    const dlg = page.locator('dialog[open]'), p = dlg.getByLabel(/^Probability \(/);
+    for (const [typed, shown] of [['0,05', 'P = 0.05,'], ['0,1%', 'P = 1 × 10⁻³,'], ['1,5e-3', 'P = 1.5 × 10⁻³,'], ['1 in 1,000', 'P = 1 × 10⁻³,']]) {
+      await p.fill(typed);
+      await expect(dlg).toContainText(shown);
+    }
+  });
+
+  test('DMAIC reads "Wk 34, 4,6" as 4.6 and refuses what could be read two ways', async ({ page }) => {
+    await open(page, 'dmaic');
+    await page.locator('#btnData').click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Baseline results').fill('Wk 34, 4,6\nWk 35, 5.1');
+    await dlg.getByLabel('Results after the change').fill('1,4\n1,8');
+    await dlg.locator('button.primary').click();
+    await expect(dlg).toBeVisible(); // "1,4" could be 1.4, or a label and a value
+    await dlg.getByLabel('Results after the change').fill('1.4\n1.8');
+    await dlg.locator('button.primary').click();
+    await expect(dlg).toHaveCount(0);
+    expect((await saved(page, 'sqcdp_dmaic_v1')).data.map((x) => x.value)).toEqual([4.6, 5.1, 1.4, 1.8]);
+    await page.locator('#btnCap').click();
+    await dlg.getByLabel('Baseline measurements').fill('12,01 11,98 12\n12,02 11,99 12,00');
+    await dlg.locator('button.primary').click();
+    expect((await saved(page, 'sqcdp_dmaic_v1')).cap.base).toEqual([[12.01, 11.98, 12], [12.02, 11.99, 12]]);
+  });
+
+  test('Red X reads decimal commas between spaces, and still reads comma lists', async ({ page }) => {
+    await open(page, 'red-x');
+    const dlg = page.locator('dialog[open]');
+    for (const [typed, want] of [['35,01 35,02 35,03', [35.01, 35.02, 35.03]], ['35, 36, 37', [35, 36, 37]], ['35,36,37', [35, 36, 37]]]) {
+      await page.locator('#h-bc').locator('xpath=../..').getByRole('button', { name: /Edit/ }).click();
+      await dlg.getByLabel('B results (Green Y)').fill(typed);
+      await dlg.locator('button.primary').click();
+      expect((await saved(page, 'sqcdp_redx_v1')).bc.b).toEqual(want);
+    }
+  });
+
+  test('very uneven data is never called normal', async ({ page }) => {
+    await open(page, 'dmaic');
+    await edit(page, 'sqcdp_dmaic_v1', (d) => { d.cap.base = Array.from({ length: 600 }, (_, i) => Array.from({ length: 5 }, (_, j) => ((i * 5 + j) % 100 ? (i + j) % 7 : 1e6))); });
+    await expect(page.locator('#tCap')).toContainText('< 0.005, not normal');
+  });
+
+  test('spending with no budget is shown as a problem, and a day with no output still draws', async ({ page }) => {
+    await open(page, 'board');
+    await edit(page, 'sqcdp_board_v1', (d) => { d.cost[0].budget = 0; d.days = [{ ...d.days[0], actual: 0, target: 0 }]; });
+    await expect(page.locator('#tCost tbody tr').first()).toContainText('No budget');
+    await expect(page.locator('#tCost tbody tr').first().locator('.status')).toHaveClass(/bad/);
+    expect(await page.evaluate(() => [...document.querySelectorAll('svg *')].filter((e) => [...e.attributes].some((a) => /NaN/.test(a.value))).length)).toBe(0);
+  });
+
+  test('an empty bowtie says what to add', async ({ page }) => {
+    await open(page, 'bowtie');
+    await edit(page, 'sqcdp_bowtie_v1', (d) => { d.threats = []; d.cons = []; });
+    await expect(page.locator('#summary')).toContainText('Add threats to the diagram');
+    await expect(page.locator('#summary')).toContainText('Add consequences to the diagram');
+  });
+});
+
 test.describe('imports and saved data that cannot be shown', () => {
   const BROKEN = {
     fta: { meta: {}, nodes: [{ id: 't', parent: null, kind: 'event', gate: 'or', label: 'T' }, { id: 'a', parent: 'b', kind: 'event', gate: 'or', label: 'A' }, { id: 'b', parent: 'a', kind: 'event', gate: 'and', label: 'B' }, { id: 'c', parent: 't', kind: 'basic', code: 'B1', label: 'C', p: 0.1 }] },
