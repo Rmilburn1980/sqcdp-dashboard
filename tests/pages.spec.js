@@ -3300,6 +3300,73 @@ test.describe('log a stop', () => {
   });
 });
 
+test.describe('a new breakdown period', () => {
+  const KEY = 'sqcdp_board_v1';
+  const day = (date, avail) => ({ date, actual: 400, target: 400, avail, perf: 100, qual: 100, otd: 95, fpy: 98 });
+  const board = (more) => JSON.stringify(Object.assign({ meta: { title: 'Board', date: '2026-12-22' }, days: [day('2026-12-21', 80), day('2026-12-22', 80), day('2026-12-23', 90)],
+    downtime: [{ code: 'M1', reason: 'Mechanical', mins: 20.1, stops: 2, loss: 'breakdown' }, { code: '', reason: 'Cleaning', mins: 10.2, stops: '', loss: 'setup' }] }, more));
+  const saved = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+
+  test('keeps the old totals with their dates, starts from 0, and can be undone', async ({ page }) => {
+    await seed(page, KEY, board());
+    const errors = await open(page, 'board');
+    await expect(page.locator('#kDt')).toContainText('30.3 min');
+    await expect(page.locator('#tPeriods')).toHaveCount(0);
+    await page.locator('#dtNew').click();
+    const dlg = page.locator('#dlg'), save = dlg.getByRole('button', { name: 'Save' }), last = dlg.getByLabel('Last day');
+    await expect(dlg.getByLabel('First day')).toHaveValue('2026-12-21');
+    await last.fill('2026-12-20'); await save.click();
+    await expect(page.locator('#periodErr')).toHaveText('The last day is before the first day.');
+    await last.fill('2026-12-22'); await save.click();
+    await expect(dlg).toBeHidden();
+    const b = await saved(page);
+    expect(b.dtFrom).toBe('2026-12-23');
+    expect(b.downtime.map((r) => [r.reason, r.mins, r.stops])).toEqual([['Mechanical', 0, 0], ['Cleaning', 0, '']]);
+    expect(b.pastDowntime).toHaveLength(1);
+    expect(b.pastDowntime[0]).toMatchObject({ from: '2026-12-21', to: '2026-12-22', rows: [{ reason: 'Mechanical', mins: 20.1, stops: 2 }, { reason: 'Cleaning', mins: 10.2 }] });
+    const rows = page.locator('#tPeriods tbody tr');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(1).locator('td').nth(0)).toHaveText('30.3');
+    await expect(rows.nth(1).locator('td').nth(2)).toHaveText('2');
+    await expect(rows.nth(1).locator('td').nth(3)).toHaveText('15.2');
+    await expect(rows.nth(1)).toContainText('Mechanical (20.1 min)');
+    await expect(page.locator('#dtNew')).toHaveCount(0); // nothing to close yet
+    await expect(page.locator('#lossNote')).toContainText('average of the 1 day in this period');
+    await expect(page.locator('#lossTree .fv').first()).toHaveText('90.0%');
+    await expect(page.locator('[data-edit=stop]')).toBeFocused();
+    page.once('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: 'Remove period' }).click(); // while the new period is still empty
+    await expect(page.locator('#tPeriods')).toHaveCount(0);
+    await expect(page.locator('[data-edit=stop]')).toBeFocused();
+    await page.locator('#btnUndo').click();
+    await expect(rows).toHaveCount(2);
+    await page.locator('#btnUndo').click();
+    await expect(page.locator('#kDt')).toContainText('30.3 min');
+    await expect(page.locator('#tPeriods')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('a stop logged later counts in the new period, and an old period can be removed', async ({ page }) => {
+    await seed(page, KEY, board({ dtFrom: '2026-12-23', pastDowntime: [{ id: 'p1', from: '', to: '2026-12-22', rows: [{ reason: 'Jam', mins: 50, stops: 5 }] }, null, { to: 'bad' }] }));
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = await open(page, 'board');
+    const rows = page.locator('#tPeriods tbody tr');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(1)).toContainText('Up to 22 Dec 2026');
+    await page.locator('[data-edit=stop]').click();
+    await page.getByLabel('Minutes stopped').fill('5');
+    await page.locator('#dlg').getByRole('button', { name: 'Save' }).click();
+    await expect(rows.nth(0).locator('td').nth(0)).toHaveText('35.3');
+    await expect(rows.nth(1).locator('td').nth(0)).toHaveText('50');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    page.once('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: 'Remove period' }).click();
+    await expect(page.locator('#tPeriods')).toHaveCount(0);
+    expect((await saved(page)).downtime[0].mins).toBe(25.1);
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('charts with months of figures', () => {
   const KEY = 'sqcdp_board_v1';
   const pad = (n) => String(n).padStart(2, '0');
