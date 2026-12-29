@@ -11,7 +11,7 @@ const http = require('http');
 const ROOT = path.resolve(__dirname, '..');
 const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc', '5s'];
 const EDITABLE = ['board', ...TOOLS];
-const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me', 'line', 'watermelon', 'handover'];
+const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me', 'line', 'watermelon', 'handover', 'demand'];
 // The example data is dated around late 2026; freeze the clock there so
 // "overdue" and "days safe" figures do not drift as real time passes.
 const NOW = new Date('2026-12-01T09:00:00Z');
@@ -4098,6 +4098,102 @@ test.describe('board.html money saved', () => {
     await page.locator('#meetNav').getByRole('button', { name: 'Summary' }).click();
     await expect(page.locator('#meetFacts')).toContainText('Still overdue');
     await expect(page.locator('#meetFacts')).not.toContainText('Money saved');
+  });
+});
+
+test.describe('demand.html', () => {
+  const fill = async (page, top, stations) => {
+    page.on('dialog', (d) => d.accept());
+    await page.locator('#btnEmpty').click();
+    for (const [k, v] of Object.entries(top)) await page.locator('#' + k).fill(v);
+    for (let i = 0; i < stations.length; i++) {
+      if (i) await page.locator('#btnAdd').click();
+      for (const [k, v] of Object.entries(stations[i])) await page.locator(`#${k}-${i}`).fill(v);
+    }
+  };
+
+  test('takt, cycle and lead time come out right, with a point or a comma', async ({ page }) => {
+    const errors = await open(page, 'demand');
+    await expect(page.locator('#verdict')).toHaveText('No: 6 short each day');
+    await fill(page, { demand: '210', shiftMin: '420', waiting: '840' }, [{ cycle: '120' }]);
+    await expect(page.locator('#verdict')).toContainText('Only just');
+    await expect(page.locator('#tiles')).toContainText('120 s');
+    await expect(page.locator('#tiles')).toContainText('4 working days');
+    await page.locator('#cycle-0').fill('100,8'); // 25,200 s ÷ 100.8 s = 250 a day
+    await expect(page.locator('#why')).toContainText('can finish 250 good units a day');
+    await expect(page.locator('#verdict')).toHaveText('Yes, with 19% to spare');
+    await page.locator('#stops-0').fill('10');
+    await page.locator('#scrap-0').fill('10'); // 250 × 0.9 × 0.9 = 202.5
+    await expect(page.locator('#verdict')).toHaveText('No: 8 short each day');
+    await expect(page.locator('#why')).toContainText('stops and scrap use up the difference');
+    expect(errors).toEqual([]);
+  });
+
+  test('scrap at a later station slows the ones before it', async ({ page }) => {
+    await open(page, 'demand');
+    await fill(page, { demand: '100', shiftMin: '100' }, [{ name: 'First', cycle: '60' }, { name: 'Last', cycle: '10', scrap: '20' }]);
+    await expect(page.locator('#why')).toContainText('can finish 80 good units a day and 100 are needed. First is the slowest station');
+    await page.locator('#try-scrap-1').check();
+    await expect(page.locator('#after')).toContainText('80 → 90 a day');
+  });
+
+  test('a wrong or missing figure is named and gives no answer', async ({ page }) => {
+    await open(page, 'demand');
+    await page.locator('#breakMin').fill('480');
+    await expect(page.locator('#why')).toHaveText('Breaks and planned stops must be shorter than the shift.');
+    await expect(page.locator('#breakMin')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#results')).toBeHidden();
+    await page.locator('#breakMin').fill('');
+    await page.locator('#cycle-1').fill('');
+    await expect(page.locator('#why')).toHaveText('Enter the cycle time for Weld.');
+    await page.locator('#shifts').fill('4');
+    await expect(page.locator('#why')).toHaveText('The shifts add up to more than 24 hours.');
+  });
+
+  test('ticked changes go to the board as actions, but never the made-up example', async ({ page }) => {
+    const errors = await open(page, 'demand');
+    await page.locator('#try-stops-1').check();
+    await expect(page.locator('#after')).toContainText('204 → 213 a day');
+    await expect(page.locator('#btnBoard')).toBeDisabled();
+    await page.locator('#demand').fill('212');
+    await page.locator('#try-scrap-2').check();
+    await page.locator('#btnBoard').click();
+    await page.locator('#btnBoard').click();
+    const q = await page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_handoff_v1')));
+    expect(q.map((x) => [x.row.ref, x.row.pillar])).toEqual([['demand-stops-weld', 'D'], ['demand-scrap-assemble', 'Q']]);
+    await settle(page, 'sqcdp_handoff_v1');
+    await page.goto(url('board'));
+    await expect(page.locator('#fromHandover')).toContainText('2 items were sent from the demand page');
+    await page.locator('#fromHandover').getByRole('button', { name: 'Add to the actions' }).click();
+    await expect(page.locator('#tActs')).toContainText('Halve the stops at Weld, from 8% to 4%. 212 a day needed, 204 possible now.');
+    expect(errors).toEqual([]);
+  });
+
+  test('figures are kept, and damaged or hostile saved data still opens', async ({ page }) => {
+    const errors = await open(page, 'demand');
+    await page.locator('#demand').fill('190');
+    await page.locator('#name-0').fill('<img src=x onerror=alert(1)>');
+    await settle(page, 'sqcdp_demand_v1');
+    await page.reload();
+    await expect(page.locator('#demand')).toHaveValue('190');
+    await expect(page.locator('#bars')).toContainText('<img src=x');
+    for (const v of ['{', 'null', '{"stations":[null,5]}', '{"stations":[{"cycle":{}}],"demand":[]}']) {
+      await page.evaluate((x) => localStorage.setItem('sqcdp_demand_v1', x), v);
+      await page.reload();
+      await expect(page.locator('#verdict')).not.toBeEmpty();
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('on a phone the answer stays in view while typing', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, 'demand');
+    await page.locator('#demand').fill('150');
+    await expect(page.locator('#peek')).toBeVisible();
+    await expect(page.locator('#peek')).toContainText('Yes, with');
+    await page.locator('#peek').click();
+    await expect(page.locator('#verdict')).toBeInViewport();
+    await expect(page.locator('#peek')).toBeHidden();
   });
 });
 
