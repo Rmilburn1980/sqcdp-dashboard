@@ -460,7 +460,7 @@ ol.bl-bars{list-style:none;margin:2px 0 0 6px;padding:0 0 0 10px;border-left:2px
       </section>
 
       <section class="card span-12" aria-labelledby="h-reg">
-        <div class="head"><h2 id="h-reg"><span class="tag" aria-hidden="true">5</span>Barrier register</h2><div class="acts"><label class="filter"><input type="checkbox" id="onlyAttn"> Only barriers needing attention</label><button class="btn small" type="button" data-csv="tReg" data-name="bowtie-barrier-register" aria-label="Download the barrier register as CSV">CSV</button></div></div>
+        <div class="head"><h2 id="h-reg"><span class="tag" aria-hidden="true">5</span>Barrier register</h2><div class="acts"><label class="filter"><input type="checkbox" id="onlyAttn"> Only barriers needing attention</label><button class="btn small" type="button" id="btnBoard">Send to the board</button><button class="btn small" type="button" data-csv="tReg" data-name="bowtie-barrier-register" aria-label="Download the barrier register as CSV">CSV</button></div></div>
         <p class="desc">Every barrier with its owner and last check, worst first. Escalation factors are conditions that make a barrier fail, such as a bypass or wear; each needs its own control.</p>
         <div class="scroll-x"><table class="data" id="tReg"></table></div>
         <button class="btn ph-more" type="button" id="regMore" hidden></button>
@@ -1345,10 +1345,75 @@ window.addEventListener("storage", function (e) {
   b.id = "tabWarn";
 });
 
+/* ---------- to and from the other pages ----------
+   Items wait in this browser's storage, in a queue shared by all the pages, until they are added. */
+var HANDOFF = "sqcdp_handoff_v1";
+function allHandoffs() { try { var q = JSON.parse(localStorage.getItem(HANDOFF) || "[]"); return Array.isArray(q) ? q.filter(function (x) { return x && x.row && typeof x.row === "object"; }) : []; } catch (e) { return []; } }
+function dropHandoff(ids) {
+  try { var left = allHandoffs().filter(function (x) { return ids.indexOf(x.id) < 0; }); if (left.length) localStorage.setItem(HANDOFF, JSON.stringify(left)); else localStorage.removeItem(HANDOFF); } catch (e) {}
+}
+/* A list of tick boxes in a dialog: rows are [text, ticked]. Returns the node and a function giving the ticked row numbers. */
+function pickList(rows) {
+  var boxes = rows.map(function (r) { var c = el("input", { type: "checkbox", style: "width:22px;height:22px;flex:none" }); c.checked = !!r[1]; return c; });
+  return { node: el("div", null, rows.map(function (r, i) { return el("label", { style: "display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;cursor:pointer" }, [boxes[i], el("span", { text: r[0] })]); })),
+    get: function () { return boxes.map(function (b, i) { return b.checked ? i : -1; }).filter(function (i) { return i >= 0; }); } };
+}
+/* Puts items in the queue shared by all the pages, in place of any still waiting that same() picks out. False if storage is blocked. */
+function queueUp(items, same) {
+  try { localStorage.setItem(HANDOFF, JSON.stringify(allHandoffs().filter(function (x) { return !same(x); }).concat(items))); return true; } catch (e) { return false; }
+}
+function handoffId() { return "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function sentNote(text, buttons) {
+  var old = document.getElementById("sentNote"); if (old) old.remove();
+  var b = banner(text, buttons.concat([["Dismiss", function (bb) { bb.remove(); }]])); b.id = "sentNote";
+}
+/* Weak barriers become actions on the production board. */
+function sendToBoard() {
+  var list = [];
+  allBarriers().forEach(function (o) {
+    var b = o.b, on = " (" + (o.side === "prev" ? "threat: " : "consequence: ") + o.path.text + ")";
+    if (b.status !== "effective") list.push({ ref: "bowtie-" + b.id, owner: b.owner, text: "Restore the barrier “" + b.name + "”, now " + lab(STATES, b.status).toLowerCase() + on });
+    b.esc.filter(efOpen).forEach(function (e) { list.push({ ref: "bowtie-" + e.id, owner: b.owner, text: "Add a working control for “" + e.text + "”, which weakens the barrier “" + b.name + "”" + on }); });
+  });
+  if (!list.length) { sentNote("Every barrier is effective and every escalation factor is controlled, so there is nothing to send.", []); return; }
+  var L = pickList(list.map(function (x) { return [x.text, true]; }));
+  openDialog("Send to the board", el("div", null, [el("p", { class: "hint", text: "Each one you tick goes to the production board in this browser as a Safety action, with the barrier's owner. You add a due date there." }), L.node]), function () {
+    var on = L.get(); if (!on.length) { alert("Tick at least one barrier."); return false; }
+    var ok = queueUp(on.map(function (i) { var x = list[i]; return { id: handoffId() + i, to: "board", from: "bowtie", source: "Bowtie: " + (S.meta.topEvent || ""), sent: iso(new Date()), row: { ref: x.ref, pillar: "S", text: x.text, owner: String(x.owner || "") } }; }),
+      function (x) { return x.to === "board" && x.from === "bowtie"; });
+    if (!ok) { alert("This browser blocked storage, so nothing was sent. Add the actions to the board by hand."); return false; }
+    sentNote("Sent to the board: " + on.length + (on.length === 1 ? " action" : " actions") + ". Open the board in this browser to add " + (on.length === 1 ? "it." : "them."), [["Open the board", function () { location.href = "board.html"; }]]);
+  });
+  $("#dlgFoot .primary").textContent = "Send";
+}
+$("#btnBoard").addEventListener("click", sendToBoard);
+function checkHandoff() {
+  var old = document.getElementById("handoff"); if (old) old.remove();
+  if (!storageOK) return;
+  var q = allHandoffs().filter(function (x) { return x.to === "bowtie" && Array.isArray(x.row.threats); }), names = [];
+  q.forEach(function (x) { x.row.threats.forEach(function (n) { n = String(n || "").trim(); if (n && names.indexOf(n) < 0) names.push(n); }); });
+  if (!names.length) return;
+  var ids = q.map(function (x) { return x.id; }), top = String(q[q.length - 1].row.topEvent || "").trim(), mine = String(S.meta.topEvent || "").trim(), one = names.length === 1;
+  var differ = top && mine && top.toLowerCase() !== mine.toLowerCase();
+  var b = banner((one ? "A threat was" : names.length + " threats were") + " sent from the fault tree: " + names.map(function (n) { return "“" + n + "”"; }).join("; ") + "." +
+    (differ ? " Check first: the fault tree is about “" + top + "”, but this bowtie is about “" + mine + "”. Threats belong here only if both describe the same event." : "") + " Add " + (one ? "it" : "them") + ", with no barriers yet?", [
+    ["Add to the bowtie", function (bb) {
+      if (!mine && top) S.meta.topEvent = top;
+      names.forEach(function (n) { if (!S.threats.some(function (t) { return t.text.trim().toLowerCase() === n.toLowerCase(); })) S.threats.push({ id: uid("t"), text: n, barriers: [] }); });
+      dropHandoff(ids); bb.remove(); commit();
+    }],
+    ["Not now", function (bb) { bb.remove(); }],
+    ["Discard", function (bb) { if (confirm("Discard what was sent from the fault tree? It cannot be got back.")) { dropHandoff(ids); bb.remove(); } }]
+  ]);
+  b.id = "handoff";
+}
+window.addEventListener("storage", function (e) { if (e.key === HANDOFF) checkHandoff(); });
+
 /* ---------- start ---------- */
 S = load();
 if (!storageOK) { $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Save a backup in File and data to keep them."; $("#saveNote").classList.add("blocked"); }
 startUp();
+checkHandoff();
 if (window.matchMedia && window.matchMedia("(max-width: 700px)").matches) setView("list");
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt, lastW = window.innerWidth; window.addEventListener("resize", function () { if (window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(render, 120); });

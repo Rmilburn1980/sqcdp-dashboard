@@ -23,3 +23,5 @@ The example is the bearing press at station 20 from the other pages; it is illus
 The Related tools panel at the foot of the page links the bowtie to the board, whose safety cross records the near misses and injuries a weak path lets through, and to fault tree analysis, which puts numbers on the left-hand side. It also links to the process FMEA, which rates every failure mode rather than one serious event, to Red X search, and to the DMAIC project, where a bowtie checks the barriers in Improve and Control.
 
 [![Related tools panel linking the bowtie to the SQCDP production board, fault tree analysis, process FMEA, Red X search and DMAIC project](bowtie-related-tools-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/bowtie.html#h-related)
+
+**Send to the board:** barriers that are degraded or failed, and escalation factors with no effective control, can be sent to the [production board](board.md) as Safety actions with the barrier's owner. The bowtie also takes in threats sent from the [fault tree](fta.md).

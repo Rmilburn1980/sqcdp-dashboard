@@ -101,6 +101,8 @@ textarea{height:300px;resize:vertical;font-variant-numeric:tabular-nums;display:
             <dl class="facts" id="facts"></dl>
             <p class="hint" id="made" data-t="made"></p>
             <button class="b" type="button" id="copyBtn" data-t="cp"></button>
+            <button class="b" type="button" id="boardBtn" data-t="toB" hidden></button>
+            <p class="hint" id="boardSay" role="status"></p>
           </div>
         </div>
       </section>
@@ -168,6 +170,20 @@ ar: ["فحص البطيخة", "أخضر من الخارج وأحمر من الد
  "فوق الهدف بقليل", "نتائج كثيرة تبلغ الهدف بفارق ضئيل، وقليل منها يخطئه بفارق ضئيل.", "ماذا يحدث في يوم يوشك أن يفوته الهدف بفارق ضئيل؟", "كان العمل يتوقف حسب الخطة عند بلوغ الهدف.", "أرقام مقرّبة", "أرقام كثيرة جداً تنتهي بـ 0 أو 5.", "هل هذا الرقم مقاس أم مقدّر، ومتى يُكتب؟", "كان جهاز القياس أو حجم العبوة لا يعطي إلا خطوات من 5 أو 10.", "أيام منسوخة", "يتكرر الرقم نفسه في أيام متتالية أكثر من اللازم.", "من يملأ هذا عندما يكون اليوم مزدحماً؟", "كانت العملية مستقرة فعلاً إلى هذا الحد، أو كانت القراءة الواحدة تغطي عدة أيام.", "أخضر دائماً", "يتحقق الهدف في 95% من الأيام أو أكثر.", "كم يجب أن يكون الهدف حتى يُظهر لنا مشكلة؟", "كان الهدف حداً قانونياً أو حد سلامة يجب الالتزام به دائماً.", "أيام ناقصة", "أكثر من يوم واحد من كل 10 أيام بلا رقم.", "ماذا كان يحدث في الأيام التي لا رقم لها؟", "لم يكن من المخطط تشغيل الخط. احذف تلك الأيام وأعد الفحص.",
  "البعد عن الهدف", "يوماً بيوم", "تحقق الهدف", "لم يتحقق الهدف", "استخدمه بإنصاف", "العلامة سؤال، وليست دليلاً على أن أحداً غيّر رقماً.", "النتيجة السليمة لا تثبت أن الأرقام صحيحة.", "اسأل عمّا يجعل نقل الأخبار السيئة صعباً. لا تستخدمه لإلقاء اللوم على شخص.", "نسخ النتيجة", "تم النسخ", "لم يراجع هذه الترجمة متحدث أصلي بعد.", "كيف تعمل الفحوص (بالإنجليزية)", "النتيجة", "اللغة"]
 };
+/* Added later than the lists above. */
+KEYS.push("toB", "toBd", "toBx");
+var MORE = {
+  en: ["Add to my board", "Waiting on your board. Open the board to add it as an action. Only the question is kept in this browser, not the figures.", "This browser blocked storage, so nothing was added."],
+  es: ["Añadir a mi tablero", "Está en espera en su tablero. Abra el tablero para añadirlo como acción. En este navegador solo se guarda la pregunta, no las cifras.", "Este navegador bloqueó el almacenamiento, así que no se añadió nada."],
+  pt: ["Adicionar ao meu quadro", "Está à espera no seu quadro. Abra o quadro para o adicionar como ação. Neste navegador só fica guardada a pergunta, não os números.", "Este navegador bloqueou o armazenamento, por isso nada foi adicionado."],
+  fr: ["Ajouter à mon tableau", "En attente sur votre tableau. Ouvrez-le pour l’ajouter comme action. Seule la question est gardée dans ce navigateur, pas les chiffres.", "Ce navigateur a bloqué le stockage : rien n’a été ajouté."],
+  de: ["Zu meiner Tafel hinzufügen", "Wartet auf Ihrer Tafel. Öffnen Sie die Tafel, um es als Maßnahme hinzuzufügen. In diesem Browser bleibt nur die Frage, nicht die Zahlen.", "Dieser Browser hat das Speichern blockiert, es wurde nichts hinzugefügt."],
+  pl: ["Dodaj do mojej tablicy", "Czeka na Twojej tablicy. Otwórz tablicę, aby dodać to jako działanie. W tej przeglądarce zostaje tylko pytanie, nie liczby.", "Ta przeglądarka zablokowała zapis, więc nic nie dodano."],
+  hi: ["मेरे बोर्ड में जोड़ें", "यह आपके बोर्ड पर इंतज़ार में है। इसे कार्रवाई के रूप में जोड़ने के लिए बोर्ड खोलें। इस ब्राउज़र में केवल सवाल रखा जाता है, आँकड़े नहीं।", "इस ब्राउज़र ने सहेजना रोक दिया, इसलिए कुछ नहीं जोड़ा गया।"],
+  zh: ["添加到我的看板", "已在您的看板上等待。打开看板即可将其添加为行动项。此浏览器只保存问题，不保存数据。", "此浏览器阻止了存储，因此未添加任何内容。"],
+  ja: ["自分のボードに追加", "ボードで追加待ちです。ボードを開いてアクションとして追加してください。このブラウザーに残るのは質問だけで、数値は残りません。", "このブラウザーが保存をブロックしたため、何も追加されませんでした。"],
+  ar: ["أضف إلى لوحتي", "ينتظر على لوحتك. افتح اللوحة لإضافته كإجراء. يُحفظ في هذا المتصفح السؤال فقط، وليس الأرقام.", "منع هذا المتصفح التخزين، لذلك لم تتم إضافة شيء."] };
+Object.keys(MORE).forEach(function (l) { WORDS[l] = WORDS[l].concat(MORE[l]); });
 var NAMES = { en: "English", es: "Español", pt: "Português", fr: "Français", de: "Deutsch", pl: "Polski", hi: "हिन्दी", zh: "中文", ja: "日本語", ar: "العربية" };
 /* ---------- reading the figures ----------
    Numbers arrive the way each country writes them: 1,234.5 or 1.234,5 or 1 234,5, in Latin, Arabic, Persian, Hindi, Bengali or full-width digits. */
@@ -197,11 +213,25 @@ function decimalMark(cells) {
 }
 function toNumber(c, mark) { return parseFloat(c.split(mark === "," ? "." : ",").join("").replace(",", ".")); }
 function decimals(c, mark) { var i = c.lastIndexOf(mark); return i < 0 ? 0 : c.length - i - 1; }
+var DATED = /^\s*"?(?:\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,4}(?:[T ][\d:.]+Z?)?|[^\d,"]*[A-Za-z][^,"]*)"?\s*,/;   // a date or a word, then a comma: a comma-separated file
+var UNITS = /(\d)\s*(?:mins?|minutes|s|secs?|h|hrs?|hours|mm|cm|m|kg|g|t|pcs|pc|ea|units?|ppm|pct)\.?\s*$/i;
 /* One row per day, taking the last column. Returns null for a day with no number, and drops headings and empty rows at either end. */
 function parse(text, mark) {
   var rows = String(text).replace(/\r\n?/g, "\n").split("\n");
-  if (rows.filter(function (r) { return r.trim(); }).length === 1) rows = rows.join("").trim().split(/[\t;；、|]+|\s+/);
-  var cells = rows.map(function (r) { var p = r.replace(/;\s*$/, "").split(/[\t;；|]/); return cell(p[p.length - 1]); });
+  if (rows.filter(function (r) { return r.trim(); }).length === 1) {
+    rows = rows.join("").trim().split(/[\t;；、|]+|\s+/);
+    // "95,96,97" on one line is a list, unless the commas mark thousands as in 1,234,567.
+    if (rows.length === 1 && rows[0].split(",").length > 2 && !/^[-+]?\d{1,3}(,\d{3})+$/.test(rows[0])) rows = rows[0].split(",");
+  }
+  // An empty last column on every line is only how some spreadsheets copy.
+  while (rows.some(function (r) { return r.trim(); }) && rows.every(function (r) { return !r.trim() || /\t *$/.test(r); })) rows = rows.map(function (r) { return r.replace(/\t? *$/, ""); });
+  var cells = rows.map(function (r) {
+    var p = r.replace(/;\s*$/, "").split(/[\t;；|]/), c = p[p.length - 1].replace(UNITS, "$1"), was = c;
+    while (DATED.test(c)) c = c.replace(DATED, "");
+    // In a comma-separated file, a further comma outside quotes means more columns. "95,88" could then be read as 95.88, so it is left out.
+    if (c !== was && c.replace(/"[^"]*"/g, "").indexOf(",") >= 0) return null;
+    return cell(c);
+  });
   while (cells.length && cells[0] === null) cells.shift();
   while (cells.length && cells[cells.length - 1] === null) cells.pop();
   var real = cells.filter(function (c) { return c !== null; }), m = mark === "." || mark === "," ? mark : decimalMark(real);
@@ -374,7 +404,8 @@ function render() {
   setText($("#verdict"), !r.ready ? t("need") : t(r.flags === 0 ? "v0" : r.flags === 1 ? "v1" : "v2"));
   $("#facts").replaceChildren.apply($("#facts"), [fact("read", fmt(r.n)), r.ready ? fact("onT", fmt(Math.round(r.met / r.n * 100)) + "%") : null].filter(Boolean));
   $("#made").hidden = !MADE; $("#copyBtn").hidden = $("#checks").hidden = $("#charts").hidden = !r.ready;
-  setText($("#copyBtn"), t("cp"));
+  setText($("#copyBtn"), t("cp")); setText($("#boardSay"), "");
+  $("#boardBtn").hidden = MADE || !r.ready || !r.flags;   // made-up examples never reach the board
   drawMelon(r);
   if (!r.ready) return;
   $("#checks").replaceChildren.apply($("#checks"), CHECKS.map(function (k) {
@@ -447,6 +478,19 @@ $("#copyBtn").addEventListener("click", function () {
   function done() { setText(b, t("cpd")); }
   function byHand() { var a = el("textarea", { style: "position:fixed;opacity:0" }); a.value = text; document.body.appendChild(a); a.select(); if (document.execCommand("copy")) done(); a.remove(); b.focus(); }
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, byHand); else byHand();
+});
+/* The board is in English, so its action is too. No figures are sent, only which checks are worth asking about. */
+$("#boardBtn").addEventListener("click", function () {
+  var m = BOARD[$("#fromBoard").value], r = LASTR, en = function (k) { return WORDS.en[KEYS.indexOf(k)]; };
+  var name = m ? m.name : "the measure with a target of " + String(r.q.target), ref = "watermelon-" + (m ? m.name : r.q.target);
+  var found = CHECKS.filter(function (k) { return r.checks[k].state === "flag"; }), d = new Date();
+  try {
+    var q = []; try { q = JSON.parse(localStorage.getItem("sqcdp_handoff_v1") || "[]"); } catch (e) {} if (!Array.isArray(q)) q = [];
+    q = q.filter(function (x) { return !x || !x.row || x.row.ref !== ref; });
+    q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), to: "board", from: "watermelon", source: "Watermelon check", sent: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"),
+      row: { ref: ref, pillar: m && m.name === "FPY" ? "Q" : "D", text: "Ask the team how " + name + " is recorded. Worth asking about: " + found.map(function (k) { return en(k).toLowerCase(); }).join(", ") + "." } });
+    localStorage.setItem("sqcdp_handoff_v1", JSON.stringify(q)); setText($("#boardSay"), t("toBd"));
+  } catch (e) { setText($("#boardSay"), t("toBx")); }
 });
 var asked = new URLSearchParams(location.search).get("lang"), mine = (navigator.languages || [navigator.language || "en"]).map(function (l) { return l.slice(0, 2).toLowerCase(); }).filter(function (l) { return WORDS[l]; })[0];
 setLang(WORDS[asked] ? asked : mine || "en"); example(true);

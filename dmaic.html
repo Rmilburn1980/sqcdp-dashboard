@@ -414,7 +414,7 @@ dialog .itemrow .tick{display:flex;align-items:center;justify-content:center;wid
       </section>
 
       <section class="card span-12" aria-labelledby="h-cp">
-        <div class="head"><h2 id="h-cp"><span class="tag" aria-hidden="true">C</span>Control plan</h2><div class="acts"><button class="btn small" type="button" data-csv="tCp" data-name="dmaic-control-plan" aria-label="Download the control plan as CSV">CSV</button><button class="btn small" type="button" id="btnCpAdd">Add row</button></div></div>
+        <div class="head"><h2 id="h-cp"><span class="tag" aria-hidden="true">C</span>Control plan</h2><div class="acts"><button class="btn small" type="button" id="btnMoc">Raise a change</button><button class="btn small" type="button" data-csv="tCp" data-name="dmaic-control-plan" aria-label="Download the control plan as CSV">CSV</button><button class="btn small" type="button" id="btnCpAdd">Add row</button></div></div>
         <p class="desc">How the gain is held once the project closes: what is checked, how, how often, by whom, and what to do when it goes wrong.</p>
         <div class="scroll-x"><table class="data" id="tCp"></table></div>
       </section>
@@ -1143,6 +1143,29 @@ function checkHandoff() {
   ]);
   b.id = "handoff";
 }
+/* The improved method goes live through Management of Change. That page's register is only read here. */
+function raiseChange() {
+  var M = S.meta, ref = "dmaic: " + (M.project || ""), had = null, I = {}, fl = el("div", { class: "fields" });
+  try { had = JSON.parse(localStorage.getItem("sqcdp_moc_v1")).changes.filter(function (c) { return c && c.id && c.sourceRef === ref; }).pop(); } catch (e) {}
+  I.title = inp("text", M.project); fl.appendChild(el("label", { class: "f wide" }, ["Title", I.title]));
+  I.desc = el("textarea", { rows: 4 }); I.desc.value = S.phases[3].notes || ""; fl.appendChild(el("label", { class: "f wide" }, ["What is changing", I.desc]));
+  I.reason = inp("text", M.goal); fl.appendChild(el("label", { class: "f wide" }, ["Reason", I.reason]));
+  I.owner = inp("text", M.lead); fl.appendChild(field("Owner", I.owner));
+  I.wanted = inp("date", ""); fl.appendChild(field("Wanted live by", I.wanted));
+  openDialog("Raise a change", el("div", null, [had ? el("p", {}, ["This project already has a change: ", el("a", { href: "moc.html#" + encodeURIComponent(had.id), style: "color:var(--brand)", text: "open " + had.id }), ". Raise another only if something else is changing."]) : null,
+    el("p", { class: "hint", text: "This goes to the Management of Change page in this browser, where you add it to the register, then assess its impact and risk and get it approved." }), fl].filter(Boolean)), function () {
+    if (!I.title.value.trim()) return bad(I.title, "Give the change a title.");
+    var row = { type: "Process", area: M.scopeIn || "", raisedBy: M.lead || "", sourceRef: ref };
+    Object.keys(I).forEach(function (k) { row[k] = I[k].value.trim(); });
+    var q = allHandoffs().filter(function (x) { return !(x.to === "moc" && x.row.sourceRef === ref); });   // sending again replaces the one still waiting
+    q.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), to: "moc", from: "dmaic", source: "DMAIC: " + (M.project || "Untitled project"), sent: iso(new Date()), row: row });
+    try { localStorage.setItem(HANDOFF, JSON.stringify(q)); } catch (e) { alert("This browser blocked storage, so the change could not be sent. Raise it on the Management of Change page by hand."); return false; }
+    var old = document.getElementById("sentNote"); if (old) old.remove();
+    banner("Change request ready: “" + row.title + "”. Open Management of Change in this browser to add it to the register.", [["Open Management of Change", function () { location.href = "moc.html"; }], ["Dismiss", function (bb) { bb.remove(); }]]).id = "sentNote";
+  });
+  $("#dlgFoot .primary").textContent = "Send";
+}
+$("#btnMoc").addEventListener("click", raiseChange);
 /* CSV of a table as it is shown: header row, then each body row, leaving out columns with no heading (the Edit buttons).
    Status icons and other marks hidden from screen readers are left out too, so "✓ Effective" is written as "Effective". */
 function tableCsv(t) {

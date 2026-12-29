@@ -25,3 +25,5 @@ Alongside, it records the gauge R&R result for the measurement and applies the A
 The Related tools panel at the foot of the page links the project to the tools for each phase: the board, where the problem shows up first; Red X search, to find the main cause in Analyse and confirm the fix with B vs C in Improve; fault tree analysis, in Analyse, for a serious failure with more than one route; the process FMEA, to assess the risk of the change and update the controls in Improve and Control; the bowtie, in Improve and Control, for the barriers around a safety hazard; and the portfolio's SPC control chart, to keep watch on the process once the gain is made.
 
 [![Related tools panel linking the DMAIC project to the SQCDP production board, Red X search, fault tree analysis, process FMEA, bowtie and the SPC control chart](dmaic-related-tools-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/dmaic.html#h-related)
+
+**Raise a change:** the control plan has a button that sends a change request to [Management of Change](moc.md) in the same browser, filled in from the charter and the Improve notes.
