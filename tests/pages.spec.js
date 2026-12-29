@@ -4667,9 +4667,9 @@ test.describe('strategy.html', () => {
     expect(errors).toEqual([]);
   });
 
-  test('eight pictures are filled from the plan, and a big plan or a bare one still fits inside them', async ({ page }) => {
+  test('nine pictures are filled from the plan, and a big plan or a bare one still fits inside them', async ({ page }) => {
     const errors = await open(page, 'strategy');
-    await expect(page.locator('#chips button')).toHaveCount(8);
+    await expect(page.locator('#chips button')).toHaveCount(9);
     await expect(page.locator('#pic svg')).toContainText('STRATEGY DEPLOYMENT FRAMEWORK');
     await expect(page.locator('#pic svg')).toContainText('Halve the cost of poor quality');
     await page.getByRole('button', { name: 'Objectives and projects' }).click();
@@ -4686,7 +4686,7 @@ test.describe('strategy.html', () => {
     await page.evaluate(() => {
       S.vision = S.mission = 'We will be the packing site that every customer in the region recommends to others. '.repeat(3).slice(0, 300);
       S.objectives = Array.from({ length: 8 }, (_, i) => ({ ...blankObj(), owner: 'Director of operations and improvement ' + i, due: '2030-12-31', what: 'A result with quite a long name to count every month', from: '1000000', goal: '1', now: '999999', unit: 'units a week', id: 'b' + i, text: i ? 'A long objective that goes on for rather more words than it needs to, number ' + i : 'W'.repeat(200), by: 'By the end of the financial year 203' + i, since: day(), reviews: [] }));
-      S.projects = Array.from({ length: 40 }, (_, i) => ({ ...blankProj(), id: 'q' + i, obj: i % 9 === 8 ? '' : 'b' + (i % 9), text: 'A project with quite a long name to describe it, number ' + i, owner: 'Continuous improvement manager ' + i, due: day(i), m: MEAS[i % 7][0], other: '', status: 'doing' }));
+      S.projects = Array.from({ length: 40 }, (_, i) => ({ ...blankProj(), id: 'q' + i, obj: i % 9 === 8 ? '' : 'b' + (i % 9), text: 'A project with quite a long name to describe it, number ' + i, owner: 'Continuous improvement manager ' + i, cost: '123456789', save: '987654321', got: '1', due: day(i), m: MEAS[i % 7][0], other: '', status: 'doing' }));
       NOW = readBoard();
     });
     expect(await outside()).toEqual([]);
@@ -4818,6 +4818,34 @@ test.describe('strategy.html', () => {
     expect(pic).toContain('Board figures up to 30 Nov 2026');
     await page.getByRole('button', { name: 'Copy as text' }).click();
     expect(await page.evaluate(() => window.copied)).toContain('keep going. Good. Action: Tell the team');
+    expect(errors).toEqual([]);
+  });
+
+  test('costs and savings add up, and nothing is claimed that the figures do not show', async ({ page }) => {
+    const p = (id, more) => ({ id, obj: 'o1', text: id, owner: 'Ann', due: '2027-03-01', m: 'oee', other: '', status: 'doing', next: '', cost: '', save: '', got: '', ...more });
+    await seed(page, 'sqcdp_strategy_v1', own({ projects: [p('Van', { cost: '6000', save: '12000', got: '3000' }), p('Guards', { cost: '1500' }), p('Oven', { cost: '9999', save: '9999', status: 'stop' }), p('Plain', { owner: 'Bob' })] }));
+    const errors = await open(page, 'strategy');
+    await expect(page.locator('#sums b')).toHaveText(['£7,500', '£12,000', '£3,000']); // the stopped one is left out
+    await expect(page.locator('#moneySay')).toHaveText('Together it pays back in about 8 months. 1 of 3 projects has no figures yet.');
+    await expect(page.locator('#moneyList li')).toContainText(['Costs £6,000, saves £12,000 a year if it works, £3,000 a year confirmed, pays back in about 6 months.', 'Costs £1,500, no saving expected.']);
+    await page.locator('#head-Plain').click();
+    await page.locator('#save-Plain').fill('4000');
+    await expect(page.locator('#moneySay')).toHaveText('No payback is given, because 1 project has a saving but no cost.');
+    await page.locator('#cost-Plain').fill('0');
+    await expect(page.locator('#moneyList')).toContainText('Costs £0, saves £4,000 a year if it works, nothing to pay back.');
+    await page.locator('#cost-Plain').fill('-5'); // a minus cost is not a cost
+    await expect(page.locator('#moneySay')).toContainText('No payback is given');
+    await page.locator('#cost-Plain').fill('100');
+    await page.locator('#status-Plain').selectOption('done');
+    await expect(page.locator('#gaps')).toContainText('“Plain” has finished, but nobody has confirmed its saving.');
+    await page.locator('#cur').selectOption('€');
+    await expect(page.locator('#sums b').first()).toHaveText('€7,600');
+    await page.getByRole('button', { name: 'Costs and savings' }).click();
+    await expect(page.locator('#pic svg')).toContainText('€16,000');
+    await settle(page, 'sqcdp_strategy_v1');
+    expect(await page.evaluate(() => { const x = load(); return [x.cur, x.projects[3].cost, x.projects[0].got]; })).toEqual(['€', '100', '3000']);
+    const back = (c, s) => page.evaluate(([a, b]) => payback(a, b), [c, s]);
+    expect([await back(100, 0), await back(1, 1200), await back(100, 1200), await back(30000, 10000)]).toEqual(['does not pay back', 'pays back in under a month', 'pays back in about a month', 'pays back in about 3 years']);
     expect(errors).toEqual([]);
   });
 
