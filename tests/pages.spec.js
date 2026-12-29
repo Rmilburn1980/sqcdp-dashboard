@@ -4686,6 +4686,38 @@ test.describe('strategy.html', () => {
     expect(errors).toEqual([]);
   });
 
+  test('changes to the example are not cleared without asking', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    const asked = [];
+    page.on('dialog', (d) => { asked.push(d.message()); d.dismiss(); });
+    await page.locator('#text-ex-o2').fill('My own objective');
+    await page.getByRole('button', { name: 'Start empty' }).click();
+    expect(asked).toEqual(['Clear the example, and the changes you made to it?']);
+    await expect(page.locator('#text-ex-o2')).toHaveValue('My own objective');
+    await page.locator('#text-ex-o2').fill('Halve the cost of poor quality');
+    await page.getByRole('button', { name: 'Start empty' }).click(); // back as it came, so nothing to lose
+    await expect(page.locator('#verdict')).toHaveText('Nothing here yet');
+    expect(asked.length).toBe(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('the pictures put problems first, and claim nothing about an empty plan', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    const read = (id) => page.evaluate((i) => { NOW = readBoard(); PIC = i; drawPic(); return [...document.querySelectorAll('#pic text')].map((t) => t.textContent).join(' '); }, id);
+    await page.evaluate(() => { MEAS.forEach((m, i) => S.projects.push({ id: 'z' + i, obj: 'ex-o1', text: 'P' + i, owner: 'A', due: day(9), m: m[0], other: '', status: 'doing' })); });
+    const check = (await read('cycle')).split('Check the figures')[1].split('Review and improve')[0];
+    expect(check).toContain('OEE');
+    expect(check).toContain('Accidents');
+    await page.evaluate(() => { S = example(); S.objectives[3].reviews = [{ date: day(), call: 'stop', why: 'x', act: '', figs: '' }]; });
+    const stopped = await read('versus');
+    expect(stopped).toContain('Stopped, so none is needed');
+    expect(stopped).toContain('3 of 3 objectives have an open project.');
+    await page.evaluate(() => { S = empty(); S.vision = 'V'; });
+    expect(await read('planvs')).not.toContain('Every ');
+    expect(await read('versus')).not.toContain('Every ');
+    expect(errors).toEqual([]);
+  });
+
   test('a picture can be saved as an image, and printed on white', async ({ page }) => {
     const errors = await open(page, 'strategy');
     await page.getByRole('button', { name: 'Pyramid' }).click();

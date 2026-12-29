@@ -108,7 +108,7 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
   <h1>Strategy to shop floor</h1>
   <p class="lede">Write down where you are going, the projects that get you there, and the board measure each one should move. The page then looks for missing links, such as an objective with no project or a problem nobody is working on.</p>
   <div class="card row">
-    <span class="hint" id="made" style="flex:1 1 260px;max-width:none">This is a made-up example. You can try things out in it, then start empty for your own.</span>
+    <span class="hint" id="made" style="flex:1 1 260px;max-width:none">This is a made-up example. You can try things out in it, but start empty for your own: the example never shows your board's figures.</span>
     <button class="b" type="button" id="btnEmpty">Start empty</button><button class="b" type="button" id="btnExample">Show the example</button>
   </div>
   <div class="cols">
@@ -376,7 +376,7 @@ function drawInputs() {
 }
 function draw() {
   NOW = readBoard(); $("#copySay").textContent = "";
-  $("#made").textContent = S.made ? "This is a made-up example. You can try things out in it, then start empty for your own." : "This is your own page. It saves as you type.";
+  $("#made").textContent = S.made ? "This is a made-up example. You can try things out in it, but start empty for your own: the example never shows your board's figures." : "This is your own page. It saves as you type.";
   $("#btnExample").hidden = $("#btnEmpty").hidden = false; $("#btnExample").hidden = S.made;
   var G = findGaps(), v = $("#verdict"), box = $("#gaps"), begun = started(); box.textContent = "";
   if (!begun) G = [];
@@ -477,6 +477,7 @@ function plan() {
   D.proj = D.open.map(D.name);
   var F = NOW ? NOW.F : {}, all = MEAS.filter(function (m) { return F[m[0]]; });
   D.fig = function (m) { return { t: m[1] + ": " + F[m[0]][0] + (m[0] === "skills" ? " of " + F[m[0]][1] : " (target " + F[m[0]][1] + ")"), l: F[m[0]][2] }; };
+  var rank = { bad: 0, warn: 1, good: 2 }; all.sort(function (a, b) { return rank[F[a[0]][2]] - rank[F[b[0]][2]]; });   // worst first, so a shortened list never hides a problem
   D.all = all.map(D.fig); D.used = all.filter(function (m) { return D.open.some(function (p) { return p.m === m[0]; }); }).map(D.fig);
   D.own = D.open.filter(function (p) { return p.m === "other" && p.other.trim(); }).map(function (p) { return p.other.trim(); });
   var n = function (l) { return all.filter(function (m) { return F[m[0]][2] === l; }).length; }; D.n = { good: n("good"), warn: n("warn"), bad: n("bad") };
@@ -489,7 +490,7 @@ function plan() {
   var dates = S.objectives.map(function (o) { var r = lastCall(o); return r ? r.date : ""; }).filter(Boolean).sort(); D.last = dates[dates.length - 1] || "";
   D.by = D.objs.map(function (o) { return o.by.trim(); }).filter(function (x, i, l) { return x && l.indexOf(x) === i; });
   var due = D.open.map(function (p) { return p.due; }).filter(Boolean).sort(); D.span = !due.length ? "No end dates yet" : due[0] === due[due.length - 1] ? "By " + fmtDate(due[0]) : fmtDate(due[0]) + " to " + fmtDate(due[due.length - 1]);
-  D.linked = D.objs.filter(function (o) { return under(o).some(live); }).length;
+  D.on = D.objs.filter(function (o) { return !stopped(o); }); D.linked = D.on.filter(function (o) { return under(o).some(live); }).length;   // a stopped objective needs no project
   D.gapLine = D.gaps.length ? one(D.gaps.length, "missing link", "missing links") + " to sort out. First: " + D.gaps[0].text : "No missing links found between the strategy and the shop floor.";
   D.vision = S.vision.trim() || "Not written yet"; D.mission = S.mission.trim() || "Not written yet"; D.one = one; return D;
 }
@@ -528,7 +529,7 @@ var PICS = [
     var H = R.map(function (r) { return Math.max(250, r[3].h + 96); }), mid = y + H[0] + 24 + H[1] / 2, yy = y;
     R.forEach(function (r, i) { var m = yy + H[i] / 2; put("path", { d: i === 1 ? "M250 " + mid + "H330" : "M165 " + mid + "Q165 " + m + " 330 " + m, fill: "none", stroke: r[4], "stroke-width": 9 }); yy += H[i] + 24; });
     put("circle", { cx: 165, cy: mid, r: 120, fill: C.bg }); put("circle", { cx: 165, cy: mid, r: 118, fill: C.deep, stroke: C.grad, "stroke-width": 11 });
-    var c = stack([words(D.linked + " of " + D.objs.length, 220, { s: 50, b: true, a: "middle" }), words("objectives have", 220, { s: 24, a: "middle", f: C.ink2 }), words("an open project", 220, { s: 24, a: "middle", f: C.ink2 })], 4); c.at(55, mid - c.h / 2);
+    var c = stack([words(D.linked + " of " + D.on.length, 220, { s: 50, b: true, a: "middle" }), words("objectives have", 220, { s: 24, a: "middle", f: C.ink2 }), words("an open project", 220, { s: 24, a: "middle", f: C.ink2 })], 4); c.at(55, mid - c.h / 2);
     R.forEach(function (r, i) {
       var m = y + H[i] / 2; panel(390, y, 650, H[i], r[4]); put("circle", { cx: 392, cy: m, r: 90, fill: r[4] }); var n = stack([words(r[0], 172, { s: 32, b: true, a: "middle", f: C.on }), words(r[1], 172, { s: 23, a: "middle", f: C.on })], 0); n.at(306, m - n.h / 2);
       var b = stack([words(r[2], 500, { s: 29, b: true, f: r[4] }), r[3]], 10); b.at(508, m - b.h / 2); y += H[i] + 24;
@@ -547,18 +548,18 @@ var PICS = [
   }],
   ["versus", "Objectives and projects", "Objectives and projects", "What we want, and how we will get it", function (D, y) {
     [[40, "Objectives", "What do we want?", C.a], [550, "Projects", "How will we get it?", C.b]].forEach(function (c) { put("rect", { x: c[0], y: y, width: 490, height: 104, rx: 18, fill: c[3] }); words(c[1], 490, { s: 40, b: true, a: "middle", f: C.on }).at(c[0], y + 9); words(c[2], 490, { s: 27, a: "middle", f: C.on }).at(c[0], y + 59); });
-    y += 124; var rows = D.objs.map(function (o, i) { return [(i + 1) + ". " + o.text.trim(), [o.by.trim(), stopped(o) ? "stopped" : ""].filter(Boolean).join(", "), under(o).filter(live)]; }), loose = D.open.filter(function (p) { return !p.obj; }); if (loose.length) rows.push(["No objective", "These serve none of the above", loose, 1]);
+    y += 124; var rows = D.objs.map(function (o, i) { return [(i + 1) + ". " + o.text.trim(), [o.by.trim(), stopped(o) ? "stopped" : ""].filter(Boolean).join(", "), under(o).filter(live), 0, stopped(o)]; }), loose = D.open.filter(function (p) { return !p.obj; }); if (loose.length) rows.push(["No objective", "These serve none of the above", loose, 1]);
     rows.forEach(function (r) {
-      var a = stack([words(r[0], 430, { s: 32, b: true, n: 4, f: r[3] ? C.bad : null }), r[1] ? words(r[1], 430, { s: 26, f: C.ink2 }) : null], 4), b = r[2].length ? bullets(r[2].map(function (p) { return D.name(p) + " (" + (p.owner.trim() || "no owner") + ")"; }), 430, { most: 5, n: 3 }) : bullets([{ t: "No open project", l: "bad" }], 430), h = Math.max(a.h, b.h) + 40;
-      panel(40, y, 490, h, r[3] ? C.bad : C.a); panel(550, y, 490, h, r[2].length ? C.b : C.bad); a.at(70, y + (h - a.h) / 2); b.at(580, y + (h - b.h) / 2); y += h + 14;
+      var a = stack([words(r[0], 430, { s: 32, b: true, n: 4, f: r[3] ? C.bad : null }), r[1] ? words(r[1], 430, { s: 26, f: C.ink2 }) : null], 4), b = r[2].length ? bullets(r[2].map(function (p) { return D.name(p) + " (" + (p.owner.trim() || "no owner") + ")"; }), 430, { most: rows.length > 5 ? 3 : 5, n: 3 }) : bullets([r[4] ? "Stopped, so none is needed" : { t: "No open project", l: "bad" }], 430), h = Math.max(a.h, b.h) + 40;
+      panel(40, y, 490, h, r[3] ? C.bad : C.a); panel(550, y, 490, h, r[2].length ? C.b : r[4] ? C.line : C.bad); a.at(70, y + (h - a.h) / 2); b.at(580, y + (h - b.h) / 2); y += h + 14;
     });
-    return bar(y + 12, "In short", D.linked + " of " + D.one(D.objs.length, "objective has", "objectives have") + " an open project. " + (loose.length ? D.one(loose.length, "project serves", "projects serve") + " no objective." : "Every open project serves an objective."));
+    return bar(y + 12, "In short", (D.on.length ? D.linked + " of " + D.one(D.on.length, "objective has", "objectives have") + " an open project. " : "No open objectives yet. ") + (!D.open.length ? "" : loose.length ? D.one(loose.length, "project serves", "projects serve") + " no objective." : "Every open project serves an objective."));
   }],
   ["planvs", "Strategy and plan", "Strategy and plan", "Strategy sets the direction, the plan turns it into action", function (D, y) {
     [[250, "Strategy", "The big picture", C.a], [655, "Plan", "The way there", C.b]].forEach(function (c) { put("rect", { x: c[0], y: y, width: 385, height: 100, rx: 18, fill: c[3] }); words(c[1], 385, { s: 38, b: true, a: "middle", f: C.on }).at(c[0], y + 9); words(c[2], 385, { s: 26, a: "middle", f: C.on }).at(c[0], y + 57); });
-    y += 114; var owners = D.open.map(function (p) { return p.owner.trim(); }).filter(function (x, i, l) { return x && l.indexOf(x) === i; }), O = { s: 26, most: 5 }, T = function (t) { return words(t, 341, { s: 26, n: 5 }); }, noProj = D.objs.length - D.linked, need = D.open.filter(function (p) { return !p.owner.trim() || !p.due || !mName(p) || !p.obj; }).length;
+    y += 114; var owners = D.open.map(function (p) { return p.owner.trim(); }).filter(function (x, i, l) { return x && l.indexOf(x) === i; }), O = { s: 26, most: 5 }, T = function (t) { return words(t, 341, { s: 26, n: 5 }); }, noProj = D.on.length - D.linked, need = D.open.filter(function (p) { return !p.owner.trim() || !p.due || !mName(p) || !p.obj; }).length;
     [["Purpose", T(D.vision), T("Turn the objectives into work with an owner and a date.")], ["Who for, who by", T(D.mission), T(owners.length ? list(owners) : "No owners yet")], ["What", bullets(D.obj, 341, O), bullets(D.proj, 341, Object.assign({ none: "No open projects" }, O))],
-     ["When", T(D.by.length ? D.by.join("; ") : "No dates yet"), T(D.span)], ["How we know", bullets(D.rev, 341, O), bullets(D.used.concat(D.own), 341, Object.assign({ none: "No figures on the board yet" }, O))], ["To sort out", bullets([noProj ? { t: D.one(noProj, "objective has", "objectives have") + " no open project", l: "bad" } : { t: "Every objective has a project", l: "good" }], 341, O), bullets([need ? { t: D.one(need, "project has", "projects have") + " something missing", l: "bad" } : { t: "Every project is complete", l: "good" }], 341, O)]].forEach(function (r) {
+     ["When", T(D.by.length ? D.by.join("; ") : "No dates yet"), T(D.span)], ["How we know", bullets(D.rev, 341, O), bullets(D.used.concat(D.own), 341, Object.assign({ none: "No figures on the board yet" }, O))], ["To sort out", bullets([noProj ? { t: D.one(noProj, "objective has", "objectives have") + " no open project", l: "bad" } : D.on.length ? { t: "Every open objective has a project", l: "good" } : "No open objectives"], 341, O), bullets([need ? { t: D.one(need, "project has", "projects have") + " something missing", l: "bad" } : D.open.length ? { t: "Every open project has an owner, a date, a measure and an objective", l: "good" } : "No open projects"], 341, O)]].forEach(function (r) {
       var h = Math.max(r[1].h, r[2].h, 50) + 32, l = words(r[0], 174, { s: 27, b: true, f: C.on }); if (l.h + 24 > h) h = l.h + 24;
       put("rect", { x: 40, y: y, width: 198, height: h, rx: 14, fill: C.c }); l.at(54, y + (h - l.h) / 2); panel(250, y, 385, h, C.line, null, 14); panel(655, y, 385, h, C.line, null, 14); r[1].at(272, y + (h - r[1].h) / 2); r[2].at(677, y + (h - r[2].h) / 2); y += h + 10;
     });
@@ -618,7 +619,8 @@ function savePic() {
     svg.insertBefore(sv("style", {}, [css]), svg.firstChild); var img = new Image(), fail = function () { say.textContent = "This browser could not make the image. Take a screenshot, or print it."; };
     img.onerror = fail; img.onload = function () {
       setTimeout(function () {   // some browsers need a moment to read the font inside the picture
-        var c = el("canvas", { width: W * 2, height: h * 2 }), g = c.getContext("2d"); g.drawImage(img, 0, 0, W * 2, h * 2);
+        var x = Math.min(2, Math.sqrt(16e6 / (W * h))), w2 = Math.floor(W * x), h2 = Math.floor(h * x);   // iPhones refuse an image of more than about 16.7 million dots
+        var c = el("canvas", { width: w2, height: h2 }), g = c.getContext("2d"); g.drawImage(img, 0, 0, w2, h2);
         try { c.toBlob(function (b) { if (!b) return fail(); var a = el("a", { href: URL.createObjectURL(b), download: "strategy-" + id + "-" + day() + ".png" }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000); say.textContent = "Saved to your downloads."; }, "image/png"); } catch (e) { fail(); }
       }, 150);
     };
@@ -673,8 +675,10 @@ $("#btnSave").addEventListener("click", savePic);
 PICS.forEach(function (p) { var b = el("button", { class: "b", type: "button", "data-pic": p[0], text: p[1] }); b.addEventListener("click", function () { PIC = p[0]; $("#picSay").textContent = ""; drawPic(); }); $("#chips").appendChild(b); });
 ["vision", "mission"].forEach(function (k) { var x = byId(k); x.addEventListener("input", function () { S[k] = x.value; grow(x); changed(); }); });
 $("#btnObj").addEventListener("click", function () { var o = blankObj(); S.objectives.push(o); redraw("text-" + o.id); });
-function swap(to, ask) { if (started() && !confirm(ask)) return; S = to; DRAFT = {}; SAY = {}; OPEN = {}; redraw("h-top"); }
-$("#btnEmpty").addEventListener("click", function () { if (S.made) { S.vision = S.mission = ""; S.objectives = []; S.projects = []; } swap(empty(), "Clear everything on this page? Your reviews go too."); });
+/* The example as it came, whatever day it was opened: nothing of the person's own is in it, so it can go without asking. */
+function untouched() { var bare = function (x) { return JSON.stringify(x).replace(/\d{4}-\d\d-\d\d/g, ""); }; return S.made && bare(S) === bare(example()); }
+function swap(to, ask) { if (started() && !untouched() && !confirm(ask)) return; S = to; DRAFT = {}; SAY = {}; OPEN = {}; redraw("h-top"); }
+$("#btnEmpty").addEventListener("click", function () { swap(empty(), S.made ? "Clear the example, and the changes you made to it?" : "Clear everything on this page? Your reviews go too."); });
 $("#btnExample").addEventListener("click", function () { swap(example(), "Replace everything on this page with the example? Your reviews go too."); });
 $("#btnCopy").addEventListener("click", function () {
   function P(p) { return "  - " + (p.text.trim() || "Project with no name") + " (" + [STATUS.filter(function (x) { return x[0] === p.status; })[0][1].toLowerCase(), p.owner.trim() || "no owner", p.due ? "by " + fmtDate(p.due) : "no end date", mText(p.m) || mName(p) || "no measure"].join(", ") + ")"; }
