@@ -685,7 +685,7 @@ function rpnChart(A) {
       svg.appendChild(sv("line", { class: "baseline", x1: 0, x2: 0, y1: y0 - 3, y2: y0 + bh + 3 }));
       if (!useAP()) svg.appendChild(sv("line", { class: "target", x1: x(threshold()), x2: x(threshold()), y1: y0 - 3, y2: y0 + bh + 3 }));
     }
-    var hit = sv("rect", { x: 0, y: narrow ? y0 - 20 : y0 - 4, width: W, height: rowH, fill: "transparent", tabindex: 0, "aria-label": rowLabel(it.r) + ": RPN " + a.rpn + (a.revised && it.r.act === "done" ? ", " + a.revised + " after action" : "") + ". " + a.word });
+    var hit = sv("rect", { x: 0, y: narrow ? y0 - 20 : y0 - 4, width: W, height: rowH, fill: "transparent", tabindex: 0, role: "img", "aria-label": rowLabel(it.r) + ": RPN " + a.rpn + (a.revised && it.r.act === "done" ? ", " + a.revised + " after action" : "") + ". " + a.word });
     var tr = [{ head: rowLabel(it.r) }, { value: "RPN " + a.rpn, label: "S" + rating(it.r.s) + " × O" + rating(it.r.o) + " × D" + rating(it.r.d) }, { value: "AP " + (AP_NAME[a.ap] || "–"), label: "Action Priority" }];
     if (a.revised) tr.push({ value: "→ " + a.revised, label: "after action (S" + rating(it.r.rs) + " × O" + rating(it.r.ro) + " × D" + rating(it.r.rd) + ")" });
     tr.push({ value: a.word, label: "" });
