@@ -3714,6 +3714,20 @@ test.describe('board.html did it work?', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the page is still after a save, so the next tap lands where it was aimed', async ({ page }) => {
+    await open(page, 'board');
+    await page.click('[data-acts=done]');
+    await page.getByRole('button', { name: 'Did it work? Repaint the walkway line' }).click();
+    const places = page.evaluate(() => new Promise((done) => {
+      const from = scrollY, seen = [];
+      const look = () => { if (scrollY !== from && seen[seen.length - 1] !== scrollY) { if (!seen.length) setTimeout(() => done(seen), 700); seen.push(scrollY); } requestAnimationFrame(look); };
+      look();
+    }));
+    await page.locator('#dlg').getByRole('button', { name: 'Save' }).click();
+    expect(await places).toHaveLength(1);
+    await expect(page.locator('#worked')).toBeInViewport();
+  });
+
   test('the meeting raises a fix that slipped back, and shows one that worked', async ({ page }) => {
     const b = board(low, [...high, ...high, 95, 94.9, 95], [{ id: 'f2', date: '2026-11-06', measure: 'otd', text: 'Delivery fix' }]);
     b.days.forEach((d) => { if (d.date < '2026-11-06') d.otd = 92; });
