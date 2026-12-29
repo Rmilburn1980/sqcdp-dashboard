@@ -3039,13 +3039,13 @@ test.describe('board.html past kaizens', () => {
 
   test('putting one back files the one on the card, and a delete can be undone', async ({ page }) => {
     const errors = await open(page, 'board');
-    await rows(page).first().getByRole('button').click();
+    await rows(page).first().getByRole('button', { name: 'View kaizen' }).click();
     await dlg(page).getByRole('button', { name: 'Put back on the card' }).click();
     await expect(page.locator('#kTitle')).toHaveText('Label rolls kept at the point of use');
     await expect(rows(page)).toHaveCount(1);
     await expect(rows(page)).toContainText('Workbench 5S at station 2');
     page.once('dialog', (d) => d.accept());
-    await rows(page).first().getByRole('button').click();
+    await rows(page).first().getByRole('button', { name: 'View kaizen' }).click();
     await dlg(page).getByRole('button', { name: 'Delete' }).click();
     await expect(rows(page)).toContainText('None yet');
     await page.click('#btnUndo');
@@ -3362,5 +3362,93 @@ test.describe('board.html did it work?', () => {
   test('a board saved before this starts with no fixes', async ({ page }) => {
     await start(page, { meta: { date: '2026-11-30' }, days: [] });
     await expect(page.locator('#fixList')).toContainText('No fixes marked yet');
+  });
+});
+
+test.describe('board.html money saved', () => {
+  const base = { meta: { date: '2026-11-30', currency: '€' }, days: [] };
+  const sav = (o) => ({ id: 's' + Math.random(), text: 'Saving', amount: 365, per: 'year', cost: 0, date: '2026-11-20', status: 'confirmed', by: 'Finance', ...o });
+  const start = async (page, savings, extra) => { await seed(page, 'sqcdp_board_v1', JSON.stringify({ ...base, ...extra, savings })); return open(page, 'board'); };
+  const tile = (page, i) => page.locator('#saveSum > div').nth(i).locator('b');
+  for (const [name, o, so] of [
+    ['a yearly saving builds up by the day', {}, '€10'],
+    ['a monthly saving is twelve a year', { amount: 365, per: 'month' }, '€120'],
+    ['a one-off counts in full', { amount: 1500, per: 'once' }, '€1,500'],
+    ['it stops after 12 months', { date: '2020-01-01' }, '€365'],
+    ['it stops on the day it ended', { end: '2026-11-25' }, '€5'],
+    ['one that has not begun counts as nothing', { date: '2026-12-05', cost: 500 }, '€0'],
+    ['a one-off not yet made counts as nothing', { date: '2026-12-05', per: 'once' }, '€0'],
+  ]) {
+    test(name, async ({ page }) => {
+      const errors = await start(page, [sav(o)]);
+      await expect(tile(page, 0)).toHaveText(so);
+      await expect(tile(page, 2)).toHaveText(so);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('estimates stay out of the total, and costs come off it', async ({ page }) => {
+    await start(page, [sav({ cost: 40 }), sav({ text: 'Guess <b>x</b>', status: 'estimate', amount: 900, per: 'once', cost: 70 }), { text: 'broken', amount: 'lots', date: 'soon' }, null]);
+    for (const [i, v] of ['€10', '€40', '−€30', '€900'].entries()) await expect(tile(page, i)).toHaveText(v);
+    await expect(page.locator('#saveSum')).toContainText('Not paid back yet');
+    await expect(page.locator('#tSave tbody tr')).toHaveCount(2);
+    await expect(page.locator('#tSave')).toContainText('Guess <b>x</b>');
+  });
+
+  test('the savings download as CSV, with the working-out apart from the name', async ({ page }) => {
+    await start(page, [sav({ text: 'New rack', basis: 'Less walking' })]);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('[data-csv=tSave]').click()]);
+    const csv = fs.readFileSync(await dl.path(), 'utf8');
+    expect(csv).toContain('Saving,Worth,Since,So far,Cost,Status,Did it work?');
+    expect(csv).toContain('New rack · Less walking,€365 a year,20 Nov 2026,€10,€0,Confirmed by Finance');
+  });
+
+  test('a saving is added from a fix, needs a name to be confirmed, is kept, and can be deleted', async ({ page }) => {
+    const errors = await open(page, 'board');
+    const rows = page.locator('#tSave tbody tr'), dlg = page.locator('#dlg'), row = rows.filter({ hasText: 'Strip guide' });
+    await expect(rows).toHaveCount(2);
+    await expect(rows.filter({ hasText: 'torque drivers' })).toContainText('No clear change');
+    await expect(page.getByRole('button', { name: 'See saving: Label rolls' })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Add saving: Strip guide' }).click();
+    await expect(dlg.getByLabel('Saving since')).toHaveValue('2026-11-28');
+    await dlg.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(dlg).toBeVisible();
+    await dlg.getByLabel('Amount saved').fill('1000');
+    await dlg.getByLabel('How often').selectOption('once');
+    await dlg.getByLabel('Status').selectOption('confirmed');
+    await dlg.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(dlg).toBeVisible();
+    await dlg.getByLabel('Confirmed by').fill('Finance');
+    await dlg.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(row).toContainText('Too early to say');
+    await settle(page, 'sqcdp_board_v1');
+    await page.reload();
+    await expect(row).toContainText('Confirmed by Finance');
+    await row.getByRole('button', { name: 'Edit saving' }).click();
+    page.once('dialog', (d) => d.accept());
+    await dlg.getByRole('button', { name: 'Delete saving' }).click();
+    await expect(rows).toHaveCount(2);
+    expect(errors).toEqual([]);
+  });
+
+  test('the meeting questions a saving whose fix slipped back, and the summary gives the total', async ({ page }) => {
+    const v = [95, 95.4, 94.8, 95.2, 95.1, 90, 98, 98.3, 97.8, 98.1, 95, 94.9, 95];
+    const days = v.map((fpy, i) => ({ date: new Date(Date.UTC(2026, 10, 2 + i)).toISOString().slice(0, 10), actual: 400, target: 400, avail: 95, perf: 95, qual: 97, otd: 100, fpy }));
+    await start(page, [sav({ ref: 'f1', text: 'New guide', cost: 4 })], { days, fixes: [{ id: 'f1', date: '2026-11-07', measure: 'fpy', text: 'New guide' }] });
+    await page.click('#btnMeet');
+    // Summary first: the meeting can stop once before moving on from a red letter, but not going back.
+    await page.locator('#meetNav').getByRole('button', { name: 'Summary' }).click();
+    await expect(page.locator('#meetFacts')).toContainText('€10 confirmed so far, €6 after costs.');
+    await page.locator('#meetNav').getByRole('button', { name: 'Cost' }).click();
+    await expect(page.locator('#meetFacts')).toContainText('Check the saving from New guide. Did it work? now says: Slipped back');
+  });
+
+  test('a board saved before this starts with none, and the summary leaves it out', async ({ page }) => {
+    await start(page, undefined);
+    await expect(page.locator('#tSave')).toContainText('None yet');
+    await page.click('#btnMeet');
+    await page.locator('#meetNav').getByRole('button', { name: 'Summary' }).click();
+    await expect(page.locator('#meetFacts')).toContainText('Still overdue');
+    await expect(page.locator('#meetFacts')).not.toContainText('Money saved');
   });
 });
