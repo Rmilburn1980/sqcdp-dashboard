@@ -109,6 +109,8 @@ The Related tools panel at the foot of the board links each panel to a fuller to
 
 [![Related tools panel linking the board to the management operating system, the incident log, SPC, OEE, daily management, skills and kaizen tools, and the FMEA, fault tree, Red X, DMAIC and bowtie pages](board-related-tools-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html#h-related)
 
+**Work sent between tools:** the board offers to add items sent from the [shift handover](handover.md), the [bowtie](bowtie.md) and the [Watermelon check](watermelon.md) as actions. The action list also says what has been sent to another tool but not added there yet.
+
 ## Prototype and route to a site rollout
 
 The board is a working single-user prototype. It shows how the SQCDP status rules, the safety cross, the skill matrix and the trend charts fit together, and it is usable as it stands for one line run from one browser. These are its limits and the steps that would take it to a site rollout.

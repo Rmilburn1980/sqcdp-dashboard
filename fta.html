@@ -220,6 +220,7 @@ dialog .wide { grid-column: 1 / -1; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
+.head .acts { display: flex; gap: 8px; flex-wrap: wrap; }
 </style>
 <style id="ftHub">
 /* Fault tree page only: hub header, File and data menu, diagram or list view, 12px minimum text, 44px targets */
@@ -379,7 +380,7 @@ dialog input,dialog select{min-height:44px}
       </section>
 
       <section class="card span-12" aria-labelledby="h-cut">
-        <div class="head"><h2 id="h-cut"><span class="tag" aria-hidden="true">∩</span>Minimal cut sets</h2><button class="btn small" type="button" data-csv="tCut" data-name="fault-tree-cut-sets" aria-label="Download the cut sets as CSV">CSV</button></div>
+        <div class="head"><h2 id="h-cut"><span class="tag" aria-hidden="true">∩</span>Minimal cut sets</h2><div class="acts"><button class="btn small" type="button" id="btnBowtie">Send to the bowtie</button><button class="btn small" type="button" data-csv="tCut" data-name="fault-tree-cut-sets" aria-label="Download the cut sets as CSV">CSV</button></div></div>
         <p class="desc">The smallest combinations of basic events that cause the top event, most likely first. A cut set of one event is a single-point failure.</p>
         <div class="scroll-x" id="tCutWrap"><table class="data" id="tCut"></table></div>
         <ol class="cs-cards" id="csCards" aria-label="Minimal cut sets, most likely first"></ol>
@@ -1075,6 +1076,38 @@ function checkHandoff() {
   ]);
   b.id = "handoff";
 }
+
+/* A list of tick boxes in a dialog: rows are [text, ticked]. Returns the node and a function giving the ticked row numbers. */
+function pickList(rows) {
+  var boxes = rows.map(function (r) { var c = el("input", { type: "checkbox", style: "width:22px;height:22px;flex:none" }); c.checked = !!r[1]; return c; });
+  return { node: el("div", null, rows.map(function (r, i) { return el("label", { style: "display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;cursor:pointer" }, [boxes[i], el("span", { text: r[0] })]); })),
+    get: function () { return boxes.map(function (b, i) { return b.checked ? i : -1; }).filter(function (i) { return i >= 0; }); } };
+}
+/* Puts items in the queue shared by all the pages, in place of any still waiting that same() picks out. False if storage is blocked. */
+function queueUp(items, same) {
+  try { localStorage.setItem(HANDOFF, JSON.stringify(allHandoffs().filter(function (x) { return !same(x); }).concat(items))); return true; } catch (e) { return false; }
+}
+function handoffId() { return "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function sentNote(text, buttons) {
+  var old = document.getElementById("sentNote"); if (old) old.remove();
+  var b = banner(text, buttons.concat([["Dismiss", function (bb) { bb.remove(); }]])); b.id = "sentNote";
+}
+/* Each cut set is one way the top event can happen, so it can start a threat on the bowtie. */
+function sendToBowtie() {
+  var sets = A.sets.slice(0, 12), top = root().label || "";
+  if (!sets.length) { sentNote("There are no cut sets to send yet. Add inputs down to basic events first.", []); return; }
+  var names = sets.map(function (x) { return csKeys(x.keys).map(function (k) { var e = A.ev.map[k]; return e ? e.label : k; }).join(" AND "); });
+  var L = pickList(names.map(function (n, i) { return [n + " (P = " + fmtP(sets[i].p) + ")", i < 3]; }));
+  openDialog("Send to the bowtie", el("div", null, [el("p", { class: "hint", text: "Each combination you tick is one way to reach “" + top + "”. It goes to the bowtie page in this browser as a threat, where you add the barriers that should stop it." }), L.node]), function () {
+    var on = L.get(); if (!on.length) { alert("Tick at least one combination."); return false; }
+    var ok = queueUp([{ id: handoffId(), to: "bowtie", from: "fta", source: "Fault tree: " + top, sent: iso(new Date()), row: { topEvent: top, threats: on.map(function (i) { return names[i]; }) } }],
+      function (x) { return x.to === "bowtie" && x.from === "fta"; });
+    if (!ok) { alert("This browser blocked storage, so nothing was sent. Add the threats to the bowtie by hand."); return false; }
+    sentNote("Sent to the bowtie: " + on.length + (on.length === 1 ? " threat" : " threats") + ". Open the bowtie page in this browser to add " + (on.length === 1 ? "it." : "them."), [["Open the bowtie", function () { location.href = "bowtie.html"; }]]);
+  });
+  $("#dlgFoot .primary").textContent = "Send";
+}
+$("#btnBowtie").addEventListener("click", sendToBowtie);
 
 /* ---------- editing ---------- */
 function editNode(id) {

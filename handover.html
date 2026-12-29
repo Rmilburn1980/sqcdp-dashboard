@@ -156,7 +156,7 @@ function decode(s) { // { mins, items, unknown }, or null if damaged
 function receipt(code) { return String(check("read:" + code) % 10000).padStart(4, "0"); }
 function clash(x) {
   var stop = x.state === 14 || x.next.indexOf(80) >= 0, go = x.next.indexOf(89) >= 0;
-  return (stop && (go || x.state === 11 || x.state === 12)) || (x.risk.indexOf(50) >= 0 && x.risk.length > 1) || (x.tried.indexOf(70) >= 0 && x.tried.length > 1);
+  return (go && x.risk.some(function (n) { return n !== 50; })) || (stop && (go || x.state === 11 || x.state === 12)) || (x.risk.indexOf(50) >= 0 && x.risk.length > 1) || (x.tried.indexOf(70) >= 0 && x.tried.length > 1);
 }
 function unsafe(x) { return x.risk.some(function (n) { return n !== 50; }) || x.state === 14 || x.next.indexOf(80) >= 0; }
 // A saved item goes through the same check as a scanned one, so a damaged draft cannot be handed over.

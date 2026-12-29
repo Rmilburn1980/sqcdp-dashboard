@@ -1125,6 +1125,124 @@ test.describe('sending to the fault tree and DMAIC', () => {
   });
 });
 
+test.describe('work sent between the tools', () => {
+  const queue = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('sqcdp_handoff_v1') || '[]'));
+  const saved = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+
+  test('fault tree combinations become threats on the bowtie, with a warning when the events differ', async ({ page }) => {
+    const errors = await open(page, 'fta');
+    for (let i = 0; i < 2; i++) { // sending twice replaces the first
+      await page.locator('#btnBowtie').click();
+      await expect(page.locator('dialog[open] input[type=checkbox]:checked')).toHaveCount(3);
+      await page.locator('dialog[open] button.primary').click();
+      await expect(page.locator('#sentNote')).toContainText('Sent to the bowtie: 3 threats');
+    }
+    expect(await queue(page)).toHaveLength(1);
+    await settle(page, 'sqcdp_handoff_v1');
+    await page.goto(url('board'));
+    await expect(page.locator('#actWait')).toHaveText('Sent but not added yet: Bowtie (1)');
+    await page.goto(url('bowtie'));
+    await expect(page.locator('#handoff')).toContainText('Check first: the fault tree is about “Under-pressed bearing reaches the customer”');
+    await page.getByRole('button', { name: 'Add to the bowtie' }).click();
+    const d = await saved(page, 'sqcdp_bowtie_v1');
+    expect(d.threats).toHaveLength(7);
+    expect(d.threats[4].barriers).toEqual([]);
+    expect(d.meta.topEvent).toBe('Hand in the ram area during a stroke');
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_handoff_v1'))).toBeNull();
+    expect(errors).toEqual([]);
+  });
+
+  test('weak barriers become board actions, and can come back once the last one is done', async ({ page }) => {
+    const send = async () => {
+      await page.goto(url('bowtie'));
+      await page.locator('#btnBoard').click();
+      await page.locator('dialog[open] button.primary').click();
+      await expect(page.locator('#sentNote')).toContainText('Sent to the board');
+      await settle(page, 'sqcdp_handoff_v1');
+      await page.goto(url('board'));
+      await page.locator('#fromHandover').getByRole('button', { name: 'Add to the actions' }).click();
+      return (await saved(page, 'sqcdp_board_v1')).actions.filter((a) => String(a.ref).startsWith('bowtie-'));
+    };
+    const errors = await open(page, 'bowtie');
+    const first = await send();
+    const block = first.find((a) => a.ref === 'bowtie-b7');
+    expect(block).toMatchObject({ pillar: 'S', status: 'open', owner: 'Team leader', text: 'Restore the barrier “Ram block fitted before clearing a jam”, now failed or not in place (threat: Ram drifts down while the operator clears a jam)' });
+    expect(first.some((a) => a.ref === 'bowtie-b1')).toBe(false); // effective
+    await settle(page, 'sqcdp_board_v1');
+    expect(await send()).toHaveLength(first.length); // still open: not added again
+    await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('sqcdp_board_v1')); d.actions.find((a) => a.ref === 'bowtie-b7').status = 'done'; localStorage.setItem('sqcdp_board_v1', JSON.stringify(d)); });
+    await settle(page, 'sqcdp_board_v1');
+    expect(await send()).toHaveLength(first.length + 1);
+    expect(errors).toEqual([]);
+  });
+
+  test('a DMAIC project raises a change, and is told about the one it already has', async ({ page }) => {
+    const errors = await open(page, 'dmaic');
+    await page.locator('#btnMoc').click();
+    await page.locator('dialog[open] button.primary').click();
+    await expect(page.locator('#sentNote')).toContainText('Change request ready');
+    await settle(page, 'sqcdp_handoff_v1');
+    await page.goto(url('moc'));
+    await expect(page.locator('#handoff')).toContainText('sent from the DMAIC project: “Reduce under-pressed bearings at station 20”');
+    await page.locator('#handoff').getByRole('button', { name: 'Add to the register' }).click();
+    await expect(page.locator('dialog[open]')).toContainText('from the DMAIC project');
+    await expect(page.locator('dialog[open]').getByRole('link', { name: 'Open the project' })).toHaveAttribute('href', 'dmaic.html');
+    await settle(page, 'sqcdp_moc_v1');
+    await page.goto(url('dmaic'));
+    await page.locator('#btnMoc').click();
+    await expect(page.locator('dialog[open]')).toContainText('This project already has a change: open MOC-');
+    expect(errors).toEqual([]);
+  });
+
+  test('a Watermelon warning goes to the board as a question, but never the made-up example', async ({ page }) => {
+    const errors = await open(page, 'watermelon');
+    await page.locator('#lang').selectOption('es');
+    await expect(page.locator('#boardBtn')).toBeHidden();
+    await page.locator('#data').fill(Array.from({ length: 30 }, (_, i) => (i % 2 ? 95 : 100)).join('\n'));
+    await page.locator('#target').fill('90');
+    await page.locator('#boardBtn').click();
+    await page.locator('#boardBtn').click();
+    await expect(page.locator('#boardSay')).toContainText('tablero');
+    const q = await queue(page);
+    expect(q).toHaveLength(1);
+    expect(q[0].row.text).toMatch(/^Ask the team how the measure with a target of 90 is recorded\. Worth asking about: .*always green/);
+    await settle(page, 'sqcdp_handoff_v1');
+    await page.goto(url('board'));
+    await expect(page.locator('#fromHandover')).toContainText('1 item was sent from the Watermelon check');
+    expect(errors).toEqual([]);
+  });
+
+  test('an open board offers what another tab sends', async ({ page }) => {
+    await open(page, 'board');
+    const other = await page.context().newPage();
+    await open(other, 'bowtie');
+    await other.locator('#btnBoard').click();
+    await other.locator('dialog[open] button.primary').click();
+    await expect(page.locator('#fromHandover')).toContainText('sent from the bowtie');
+    await expect(page.locator('#fromHandover')).toHaveCount(1);
+  });
+
+  test('the Watermelon check reads files with dates, units and commas, and leaves out what it cannot be sure of', async ({ page }) => {
+    await open(page, 'watermelon');
+    const read = (x) => page.evaluate((v) => parse(v).values, x);
+    expect(await read('date,otd\n2026-12-01,95.1\n2026-12-02,96.4')).toEqual([95.1, 96.4]);
+    expect(await read('2026-12-01,"95,1"\n2026-12-02,"96,4"')).toEqual([95.1, 96.4]);
+    expect(await read('95 min\n96 min')).toEqual([95, 96]);
+    expect(await read('95,96,97')).toEqual([95, 96, 97]);
+    expect(await read('1,234,567')).toEqual([1234567]);
+    expect(await read('95.1\t\n96\t')).toEqual([95.1, 96]);
+    expect(await read('1\t95\n2\t\n3\t96')).toEqual([95, null, 96]);
+    expect(await read('2026-12-01,95,88\n2026-12-02,96,87')).toEqual([]);
+  });
+
+  test('a handover cannot say carry on as normal beside a known danger', async ({ page }) => {
+    await open(page, 'handover');
+    const ok = (risk) => page.evaluate((r) => !!window.handover.decode(window.handover.encode([{ place: 1, label: '1', state: 11, prob: [20], risk: r, tried: [70], next: [89] }], 3e7)), risk);
+    expect(await ok([53])).toBe(false);
+    expect(await ok([50])).toBe(true);
+  });
+});
+
 test.describe('imports and saved data that cannot be shown', () => {
   const BROKEN = {
     fta: { meta: {}, nodes: [{ id: 't', parent: null, kind: 'event', gate: 'or', label: 'T' }, { id: 'a', parent: 'b', kind: 'event', gate: 'or', label: 'A' }, { id: 'b', parent: 'a', kind: 'event', gate: 'and', label: 'B' }, { id: 'c', parent: 't', kind: 'basic', code: 'B1', label: 'C', p: 0.1 }] },

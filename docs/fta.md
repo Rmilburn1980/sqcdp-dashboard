@@ -21,3 +21,5 @@ The example follows the FMEA's under-pressed bearing, and its probabilities are 
 The Related tools panel at the foot of the page links the fault tree to the process FMEA, which rates each failure mode on its own, and to the board, the bowtie, Red X search and the DMAIC project, where a fault tree fits in Analyse. It also links to the portfolio's SPC control chart, as evidence for a basic event's probability.
 
 [![Related tools panel linking the fault tree to the process FMEA, the SQCDP production board, bowtie, Red X search, DMAIC project and the SPC control chart](fta-related-tools-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/fta.html#h-related)
+
+**Send to the bowtie:** the cut sets you tick are sent to the [bowtie](bowtie.md) in the same browser, where each becomes a threat with no barriers yet. The bowtie warns you if its top event is a different one.

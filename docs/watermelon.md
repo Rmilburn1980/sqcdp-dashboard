@@ -8,6 +8,10 @@ A "watermelon" measure is green outside and red inside: the board says on target
 
 Paste one figure for each day, at least 20, and the target. The page can also read FPY, OTD and OEE from the [production board](board.md) in the same browser, once it has 20 days. Nothing is sent or saved.
 
+When a check on your own figures shows a warning sign, "Add to my board" puts a question for the team on the [production board](board.md). Only the question is kept in the browser, not the figures. The made-up examples cannot be added.
+
+Figures can come from a comma-separated file with a date first. If such a file has several columns of figures, paste only the one you want: the page leaves those lines out rather than guess.
+
 ## The five checks
 
 | Check | Warning sign |

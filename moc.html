@@ -1077,7 +1077,8 @@ function openChange(id, note, canUndo) {
   var raise = el("section", { id: "moc-sec-raise" }, [secHead("raise", "Raise", edit("raise")), kv([
     ["Title", c.title], ["What is changing", c.desc], ["Reason", c.reason], ["Area or line", c.area], ["Raised by", c.raisedBy],
     ["Raised", dateText(c.raised)], ["Owner", c.owner], ["Wanted live by", dateText(c.wanted)]])]);
-  if (c.source) raise.appendChild(el("p", { class: "hint" }, ["Raised from the board. " + c.source + ". ", el("a", { href: "board.html#" + (c.source.indexOf("8D: ") === 0 ? "d8" : "ai"), style: "color:var(--brand)", text: "Open the board" })]));
+  if (c.source) raise.appendChild(el("p", { class: "hint" }, c.source.indexOf("DMAIC: ") === 0 ? ["Raised from the DMAIC project. " + c.source.slice(7) + ". ", el("a", { href: "dmaic.html", style: "color:var(--brand)", text: "Open the project" })] :
+    ["Raised from the board. " + c.source + ". ", el("a", { href: "board.html#" + (c.source.indexOf("8D: ") === 0 ? "d8" : "ai"), style: "color:var(--brand)", text: "Open the board" })]));
   body.appendChild(raise);
 
   /* Assess */
@@ -1365,8 +1366,9 @@ function checkHandoff() {
   var old = document.getElementById("handoff"); if (old) old.remove();
   if (!storageOK) return;
   var q = allHandoffs().filter(function (x) { return x.to === "moc" && str(x.row.title).trim(); }); if (!q.length) return;
-  var ids = q.map(function (x) { return x.id; }), one = q.length === 1;
-  var b = banner((one ? "A change request was" : q.length + " change requests were") + " sent from the board: " + q.map(function (x) { return "\u201c" + str(x.row.title).trim() + "\u201d"; }).join("; ") + ". Add " + (one ? "it" : "them") + " to the register as Raised, not yet assessed or approved?", [
+  var ids = q.map(function (x) { return x.id; }), one = q.length === 1, dm = q.filter(function (x) { return x.from === "dmaic"; }).length;
+  var from = dm === q.length ? "the DMAIC project" : dm ? "the board and the DMAIC project" : "the board";
+  var b = banner((one ? "A change request was" : q.length + " change requests were") + " sent from " + from + ": " + q.map(function (x) { return "\u201c" + str(x.row.title).trim() + "\u201d"; }).join("; ") + ". Add " + (one ? "it" : "them") + " to the register as Raised, not yet assessed or approved?", [
     ["Add to the register", function (bb) {
       var added = q.map(function (x) {
         var r = x.row, c = normalise({ id: newId(), raised: str(x.sent) || today(), title: str(r.title).trim(), desc: r.desc, reason: r.reason, type: pick(r.type, TYPES), area: r.area,
@@ -1374,13 +1376,13 @@ function checkHandoff() {
         S.meta.nextId++; S.changes.push(c); return c;
       });
       dropHandoff(ids); bb.remove(); commit();
-      if (one) { OPENER = added[0].id; openChange(added[0].id, "Added " + added[0].id + " from the board.", true); }
-      else undoBar("Added " + listJoin(added.map(function (c) { return c.id; })) + " from the board.");
+      if (one) { OPENER = added[0].id; openChange(added[0].id, "Added " + added[0].id + " from " + from + ".", true); }
+      else undoBar("Added " + listJoin(added.map(function (c) { return c.id; })) + " from " + from + ".");
     }],
     ["Not now", function (bb) { bb.remove(); }],
     ["Discard", function (bb) {
       var p = bb.querySelector("p"), row = bb.querySelector("div");
-      p.textContent = "Discard the " + (one ? "change request" : "change requests") + " sent from the board? " + (one ? "It" : "They") + " cannot be got back.";
+      p.textContent = "Discard the " + (one ? "change request" : "change requests") + " sent from " + from + "? " + (one ? "It" : "They") + " cannot be got back.";
       row.textContent = "";
       var yes = el("button", { class: "btn small", type: "button", text: "Discard", onclick: function () { dropHandoff(ids); bb.remove(); } });
       row.appendChild(yes);
