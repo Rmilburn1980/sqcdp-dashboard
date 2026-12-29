@@ -18,8 +18,9 @@ const NOW = new Date('2026-12-01T09:00:00Z');
 
 // Served like the live site, not opened as files: between file pages Chromium sometimes gives the
 // next page an old copy of storage, however long the write is given to land, so tests failed at random.
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.mp4': 'video/mp4' };
 let site;
+const sent = []; // every file the server has sent
 const test = base.extend({
   // One small server for each worker, started before its first test.
   website: [async ({}, use) => {
@@ -27,6 +28,7 @@ const test = base.extend({
       const file = path.join(ROOT, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html'));
       if (!file.startsWith(ROOT + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { r.statusCode = 404; r.end(); return; }
       r.setHeader('content-type', TYPES[path.extname(file)] || 'application/octet-stream');
+      sent.push(path.basename(file));
       r.end(fs.readFileSync(file));
     });
     await new Promise((done) => server.listen(0, '127.0.0.1', done));
@@ -4818,6 +4820,27 @@ test.describe('strategy.html', () => {
     expect(pic).toContain('Board figures up to 30 Nov 2026');
     await page.getByRole('button', { name: 'Copy as text' }).click();
     expect(await page.evaluate(() => window.copied)).toContain('keep going. Good. Action: Tell the team');
+    expect(errors).toEqual([]);
+  });
+
+  test('the demo video is there, and is not downloaded until it is played', async ({ page }) => {
+    // Counted at the server: WebKit reports a request for the video on load, but does not send it.
+    sent.length = 0;
+    const errors = await open(page, 'strategy');
+    const video = page.locator('#demo video');
+    await expect(video).toBeHidden();
+    await page.getByText('Watch the demo').click();
+    await expect(video).toBeVisible();
+    await page.getByText('Read what it says').click();
+    await expect(page.locator('#demo')).toContainText('Priya answers for it');
+    await page.waitForTimeout(500);
+    expect(sent).toContain('strategy.html');
+    expect(sent).not.toContain('strategy-demo.mp4');
+    await video.evaluate((v) => { v.play().catch(() => {}); });
+    await expect.poll(() => sent).toContain('strategy-demo.mp4');
+    for (const k of ['src', 'poster']) expect(fs.existsSync(path.join(ROOT, await video.getAttribute(k)))).toBe(true);
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     expect(errors).toEqual([]);
   });
 
