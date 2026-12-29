@@ -4804,6 +4804,23 @@ test.describe('strategy.html', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a new plan is not nagged for a review on its first day, and trouble and old figures show in the pictures and the text', async ({ page }) => {
+    await seed(page, 'sqcdp_board_v1', board());
+    const p = (id, more) => ({ id, obj: 'o1', text: id, owner: 'Ann', due: '2027-03-01', m: 'oee', other: '', status: 'doing', next: 'n', ...more });
+    await seed(page, 'sqcdp_strategy_v1', own({ objectives: [{ id: 'o1', text: 'On time', owner: 'Bea', due: '2028-12-31', since: '2026-01-01', added: '2026-12-01', what: 'Late orders', from: '20', goal: '0', now: '5', reviews: [{ date: '2026-12-01', call: 'keep', why: 'Good', act: 'Tell the team', figs: '' }] },
+      { id: 'o2', text: 'New one', owner: 'Bea', due: '2028-12-31', since: '2026-01-01', added: '2026-12-01', what: 'x', from: '20', goal: '0', now: '5', reviews: [] }], projects: [p('Van', { status: 'risk' }), p('Guards', { due: '2026-11-01' }), p('Oven', { obj: 'o2' })] }));
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.copied = t; return Promise.resolve(); } } }); });
+    const errors = await open(page, 'strategy');
+    await expect(page.locator('#gaps')).not.toContainText('reviewed');
+    const pic = await page.evaluate(() => [...document.querySelectorAll('#pic text')].map((t) => t.textContent).join(' '));
+    expect(pic).toContain('At risk: Van (Ann, by 1 Mar 2027)');
+    expect(pic).toContain('Late: Guards (Ann, by 1 Nov 2026)');
+    expect(pic).toContain('Board figures up to 30 Nov 2026');
+    await page.getByRole('button', { name: 'Copy as text' }).click();
+    expect(await page.evaluate(() => window.copied)).toContain('keep going. Good. Action: Tell the team');
+    expect(errors).toEqual([]);
+  });
+
   test('a date typed as words in an early version is kept', async ({ page }) => {
     await seed(page, 'sqcdp_strategy_v1', own({ objectives: [{ id: 'a', text: 'A', by: 'End of 2028', reviews: [] }, { id: 'b', text: 'B', by: 'Every year', reviews: [] }] }));
     await open(page, 'strategy');

@@ -118,7 +118,7 @@ legend{font-weight:600;font-size:14px;padding:0;margin-bottom:4px}
       <h2 id="h-gaps">What needs sorting out</h2>
       <div role="status"><p class="verdict" id="verdict"></p><p id="why"></p></div>
       <ul class="gaps" id="gaps"></ul>
-      <button class="b" type="button" id="btnCopy">Copy as text</button> <button class="b" type="button" id="btnPrint">Print one page</button> <button class="b main" type="button" id="btnPics">See it as a picture</button> <span class="hint" id="copySay" role="status"></span>
+      <div class="row"><button class="b" type="button" id="btnCopy">Copy as text</button> <button class="b" type="button" id="btnPrint">Print one page</button> <button class="b main" type="button" id="btnPics">See it as a picture</button> <span class="hint" id="copySay" role="status"></span></div>
     </section>
     <div id="chain">
       <section class="card" aria-labelledby="h-top">
@@ -186,7 +186,7 @@ function age(date) { return Math.round((Date.parse(day()) - Date.parse(date)) / 
 function fmtDate(s) { var p = s.split("-"); return new Date(+p[0], p[1] - 1, +p[2]).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); }
 function clip(t, n) { t = String(t).trim().replace(/\s+/g, " "); return t.length > n ? t.slice(0, n - 1).trim() + "…" : t; }
 
-function blankObj() { return { id: newId(), text: "", owner: "", due: "", by: "", since: day(), what: "", unit: "", from: "", goal: "", now: "", nowOn: "", reviews: [] }; }
+function blankObj() { return { id: newId(), text: "", owner: "", due: "", by: "", since: day(), added: day(), what: "", unit: "", from: "", goal: "", now: "", nowOn: "", reviews: [] }; }
 function blankProj(obj, m) { return { id: newId(), obj: obj || "", text: "", owner: "", due: "", m: m || "", other: "", status: "todo", next: "" }; }
 function empty() { return { v: 1, made: false, org: "", vision: "", mission: "", shared: null, objectives: [blankObj()], projects: [] }; }
 /* Dates are counted from today, so the example does not go out of date. */
@@ -194,10 +194,10 @@ function example() {
   function rev(ago, call, why, figs) { return { date: day(-ago), call: call, why: why, act: "", figs: figs }; }
   return { v: 1, made: true, org: "", vision: "The supplier customers call first, because the order is right and on time.", mission: "We assemble safety-critical parts for people who cannot afford a failure.", shared: null,
     objectives: [
-      { id: "ex-o1", text: "Deliver every order on time, without overtime", owner: "Site manager", due: day(700), by: "", since: day(-200), what: "Overtime a month", unit: "hours", from: "420", goal: "0", now: "310", nowOn: day(-18), reviews: [rev(47, "change", "Overtime hid the problem. Moved the effort to changeovers.", "OEE 74.9% (target 85%)"), rev(18, "keep", "Changeovers are 9 minutes shorter on two of five products.", "OEE 77.1% (target 85%)")] },
-      { id: "ex-o2", text: "Halve the cost of poor quality", owner: "Quality manager", due: day(365), by: "", since: day(-200), what: "Cost of poor quality a month", unit: "£", from: "12000", goal: "6000", now: "10900", nowOn: day(-18), reviews: [rev(18, "keep", "Torque failures have stopped. Label faults are next.", "First pass yield 97.3% (target 98%)")] },
-      { id: "ex-o3", text: "Nobody gets hurt", owner: "Site manager", due: day(365), by: "", since: day(-200), what: "Accidents in the last 12 months", unit: "", from: "4", goal: "0", now: "2", nowOn: day(-18), reviews: [rev(18, "keep", "Guard design agreed. Waiting for a start date.", "Accidents this month 1 (target 0)")] },
-      { id: "ex-o4", text: "Grow our own skilled people", owner: "HR manager", due: day(700), by: "", since: day(-20), what: "People signed off on three or more jobs", unit: "", from: "6", goal: "18", now: "6", nowOn: day(-18), reviews: [] }],
+      { id: "ex-o1", text: "Deliver every order on time, without overtime", owner: "Site manager", due: day(700), by: "", since: day(-200), added: day(-200), what: "Overtime a month", unit: "hours", from: "420", goal: "0", now: "310", nowOn: day(-18), reviews: [rev(47, "change", "Overtime hid the problem. Moved the effort to changeovers.", "OEE 74.9% (target 85%)"), rev(18, "keep", "Changeovers are 9 minutes shorter on two of five products.", "OEE 77.1% (target 85%)")] },
+      { id: "ex-o2", text: "Halve the cost of poor quality", owner: "Quality manager", due: day(365), by: "", since: day(-200), added: day(-200), what: "Cost of poor quality a month", unit: "£", from: "12000", goal: "6000", now: "10900", nowOn: day(-18), reviews: [rev(18, "keep", "Torque failures have stopped. Label faults are next.", "First pass yield 97.3% (target 98%)")] },
+      { id: "ex-o3", text: "Nobody gets hurt", owner: "Site manager", due: day(365), by: "", since: day(-200), added: day(-200), what: "Accidents in the last 12 months", unit: "", from: "4", goal: "0", now: "2", nowOn: day(-18), reviews: [rev(18, "keep", "Guard design agreed. Waiting for a start date.", "Accidents this month 1 (target 0)")] },
+      { id: "ex-o4", text: "Grow our own skilled people", owner: "HR manager", due: day(700), by: "", since: day(-20), added: day(-20), what: "People signed off on three or more jobs", unit: "", from: "6", goal: "18", now: "6", nowOn: day(-18), reviews: [] }],
     projects: [
       { id: "ex-p1", obj: "ex-o1", text: "Cut changeover time on all five products", owner: "Maintenance lead", due: day(95), m: "oee", other: "", status: "doing", next: "Agree the new tool trolley layout with nights" },
       { id: "ex-p2", obj: "ex-o1", text: "Weekly order review with the top three customers", owner: "Materials planner", due: day(60), m: "otd", other: "", status: "doing", next: "Set the January dates" },
@@ -291,7 +291,7 @@ function findGaps() {
     var R = result(o), miss = [["an owner", !o.owner.trim(), "lead-"], ["an end date", !o.due, "odue-"], ["a result to aim for", !o.what.trim() || num(o.from) === null || num(o.goal) === null, !o.what.trim() ? "what-" : num(o.from) === null ? "from-" : "goal-"], ["its latest figure", num(o.now) === null, "now-"]].filter(function (x) { return x[1]; });
     if (miss.length) add(oName(o) + " needs " + list(miss.map(function (x) { return x[0]; })) + ".", miss[0][2] + o.id);
     if (R && R.l === "bad") add(oName(o) + (o.due < day() ? " is past its end date and the target is not met: " + R.now + ", target " + R.goal + "." : " is behind plan: " + R.now + (R.due ? ", when the plan expects about " + R.due + " by now." : ", target " + R.goal + ".")), "now-" + o.id, true);
-    if (age(r ? r.date : o.since) > REVIEW_DAYS) add(oName(o) + (r ? " was last reviewed on " + fmtDate(r.date) + "." : " has never been reviewed."), "rev-" + o.id);
+    if (age(r ? r.date : o.added) > REVIEW_DAYS) add(oName(o) + (r ? " was last reviewed on " + fmtDate(r.date) + "." : " has never been reviewed."), "rev-" + o.id);
   });
   S.projects.forEach(function (p) {
     if (!live(p)) return;
@@ -522,7 +522,9 @@ function plan() {
   var D = { objs: S.objectives.filter(function (o) { return o.text.trim(); }), open: S.projects.filter(live), gaps: findGaps() }, one = function (n, a, b) { return n + " " + (n === 1 ? a : b); };
   D.obj = D.objs.map(function (o) { return o.text.trim() + (stopped(o) ? " (stopped)" : ""); });
   D.name = function (p) { return p.text.trim() || "Project with no name"; };
-  D.who = D.open.map(function (p) { return { t: (p.owner.trim() || "No owner") + ": " + D.name(p) + (p.due ? ", by " + fmtDate(p.due) : ", no end date"), l: p.owner.trim() && p.due ? "" : "bad" }; });
+  var state = function (p) { return p.due && p.due < day() ? "late" : p.status === "risk" ? "at risk" : ""; };   // said first, so a shortened line keeps it
+  D.flag = function (p) { var s = state(p); return s ? s.charAt(0).toUpperCase() + s.slice(1) + ": " : ""; };
+  D.who = D.open.map(function (p) { return { t: D.flag(p) + D.name(p) + " (" + (p.owner.trim() || "no owner") + (p.due ? ", by " + fmtDate(p.due) : ", no end date") + ")", l: !p.owner.trim() || !p.due || state(p) === "late" ? "bad" : state(p) ? "warn" : "" }; });
   D.proj = D.open.map(D.name);
   var F = NOW ? NOW.F : {}, all = MEAS.filter(function (m) { return F[m[0]]; });
   D.fig = function (m) { return { t: m[1] + ": " + F[m[0]][0] + (m[0] === "skills" ? " of " + F[m[0]][1] : " (target " + F[m[0]][1] + ")"), l: F[m[0]][2] }; };
@@ -576,7 +578,7 @@ var PICS = [
     return bar(y + 14, "Where it stands", D.gapLine);
   }],
   ["align", "Alignment model", "Strategic alignment", "Strategy, projects and daily work, pulling the same way", function (D, y) {
-    var R = [["Strategy", "The direction", "What must we achieve?", bullets(D.obj, 500, { f: C.a }), C.a], ["Projects", "The plan", "What are we changing?", bullets(D.proj, 500, { most: 6, f: C.b, none: "No open projects" }), C.b], ["Daily work", "The action", "Are we on target today?", bullets(D.all, 500, { most: 7, none: "No figures on the board yet" }), C.c]];
+    var R = [["Strategy", "The direction", "What must we achieve?", bullets(D.obj, 500, { f: C.a }), C.a], ["Projects", "The plan", "What are we changing?", bullets(D.proj, 500, { most: 6, f: C.b, none: "No open projects" }), C.b], ["Daily work", "The action", "Are we on target?", bullets(D.all, 500, { most: 7, none: "No figures on the board yet" }), C.c]];
     var H = R.map(function (r) { return Math.max(250, r[3].h + 96); }), mid = y + H[0] + 24 + H[1] / 2, yy = y;
     R.forEach(function (r, i) { var m = yy + H[i] / 2; put("path", { d: i === 1 ? "M250 " + mid + "H330" : "M165 " + mid + "Q165 " + m + " 330 " + m, fill: "none", stroke: r[4], "stroke-width": 9 }); yy += H[i] + 24; });
     put("circle", { cx: 165, cy: mid, r: 120, fill: C.bg }); put("circle", { cx: 165, cy: mid, r: 118, fill: C.deep, stroke: C.grad, "stroke-width": 11 });
@@ -601,7 +603,7 @@ var PICS = [
     [[40, "Objectives", "What do we want?", C.a], [550, "Projects", "How will we get it?", C.b]].forEach(function (c) { put("rect", { x: c[0], y: y, width: 490, height: 104, rx: 18, fill: c[3] }); words(c[1], 490, { s: 40, b: true, a: "middle", f: C.on }).at(c[0], y + 9); words(c[2], 490, { s: 27, a: "middle", f: C.on }).at(c[0], y + 59); });
     y += 124; var rows = D.objs.map(function (o, i) { return [(i + 1) + ". " + o.text.trim(), [o.owner.trim() || "No owner", o.due ? "by " + fmtDate(o.due) : "no end date", stopped(o) ? "stopped" : result(o) ? result(o).say : ""].filter(Boolean).join(", "), under(o).filter(live), 0, stopped(o)]; }), loose = D.open.filter(function (p) { return !p.obj; }); if (loose.length) rows.push(["No objective", "These serve none of the above", loose, 1]);
     rows.forEach(function (r) {
-      var a = stack([words(r[0], 430, { s: 32, b: true, n: 4, f: r[3] ? C.bad : null }), r[1] ? words(r[1], 430, { s: 26, f: C.ink2 }) : null], 4), b = r[2].length ? bullets(r[2].map(function (p) { return D.name(p) + " (" + (p.owner.trim() || "no owner") + ")"; }), 430, { most: rows.length > 5 ? 3 : 5, n: 3 }) : bullets([r[4] ? "Stopped, so none is needed" : { t: "No open project", l: "bad" }], 430), h = Math.max(a.h, b.h) + 40;
+      var a = stack([words(r[0], 430, { s: 32, b: true, n: 4, f: r[3] ? C.bad : null }), r[1] ? words(r[1], 430, { s: 26, f: C.ink2 }) : null], 4), b = r[2].length ? bullets(r[2].map(function (p) { return { t: D.flag(p) + D.name(p) + " (" + (p.owner.trim() || "no owner") + ")", l: D.flag(p) === "Late: " ? "bad" : D.flag(p) ? "warn" : "" }; }), 430, { most: rows.length > 5 ? 3 : 5, n: 3 }) : bullets([r[4] ? "Stopped, so none is needed" : { t: "No open project", l: "bad" }], 430), h = Math.max(a.h, b.h) + 40;
       panel(40, y, 490, h, r[3] ? C.bad : C.a); panel(550, y, 490, h, r[2].length ? C.b : r[4] ? C.line : C.bad); a.at(70, y + (h - a.h) / 2); b.at(580, y + (h - b.h) / 2); y += h + 14;
     });
     return bar(y + 12, "In short", (D.on.length ? D.linked + " of " + D.one(D.on.length, "objective has", "objectives have") + " an open project. " : "No open objectives yet. ") + (!D.open.length ? "" : loose.length ? D.one(loose.length, "project serves", "projects serve") + " no objective." : "Every open project serves an objective."));
@@ -617,7 +619,7 @@ var PICS = [
     return bar(y + 14, "Where it stands", D.gapLine);
   }],
   ["levels", "Three levels", "Strategic, tactical, operational", "Three levels, one goal", function (D, y) {
-    var w = 322, V = [["Strategic", "Years ahead", C.a, "Where are we going?", bullets(D.obj, w - 44, { s: 26, f: C.a, n: 3 }), D.when], ["Tactical", "Months ahead", C.b, "How will we get there?", bullets(D.proj, w - 44, { s: 26, most: 6, f: C.b, n: 3, none: "No open projects" }), D.span], ["Operational", "Today", C.c, "Are we on target?", bullets(D.all, w - 44, { s: 26, most: 7, n: 3, none: "No figures on the board yet" }), S.made ? "Example figures" : NOW && NOW.to ? "Figures up to " + fmtDate(NOW.to) : "No daily figures yet"]];
+    var w = 322, V = [["Strategic", "Years ahead", C.a, "Where are we going?", bullets(D.obj, w - 44, { s: 26, f: C.a, n: 3 }), D.when], ["Tactical", "Months ahead", C.b, "How will we get there?", bullets(D.proj, w - 44, { s: 26, most: 6, f: C.b, n: 3, none: "No open projects" }), D.span], ["Operational", "Day to day", C.c, "Are we on target?", bullets(D.all, w - 44, { s: 26, most: 7, n: 3, none: "No figures on the board yet" }), S.made ? "Example figures" : NOW && NOW.to ? "Figures up to " + fmtDate(NOW.to) : "No daily figures yet"]];
     var hb = Math.max.apply(null, V.map(function (v) { return v[4].h; })) + 40, T = V.map(function (v) { return words(v[5], w - 90, { s: 25, n: 4 }); }), ht = Math.max.apply(null, T.map(function (t) { return t.h; })) + 34;
     V.forEach(function (v, i) {
       var x = 40 + i * (w + 17); put("rect", { x: x, y: y, width: w, height: 106, rx: 18, fill: v[2] }); words(v[0], w, { s: 38, b: true, a: "middle", f: C.on }).at(x, y + 11); words(v[1], w, { s: 26, a: "middle", f: C.on }).at(x, y + 60);
@@ -649,7 +651,8 @@ function picture(id, colours) {
   words(p[3], W - 80, { s: 30, a: "middle" }).at(40, 162);
   var y = p[4](D, 226) + 26;
   put("path", { d: "M40 " + y + "H" + (W - 40), stroke: C.grad, "stroke-width": 3 }); put("rect", { x: 40, y: y + 18, width: 54, height: 54, rx: 11, fill: "#12143a", stroke: "#343a7a", "stroke-width": 1.5 }); words("RM", 54, { s: 26, b: true, a: "middle", f: "#a78bfa" }).at(40, y + 28);
-  words((S.made ? "Made-up example" : S.org.trim() || (NOW && NOW.line) || "Strategy to shop floor") + " · " + fmtDate(day()), 560, { s: 25, f: C.ink2, n: 1 }).at(110, y + 30);
+  words((S.made ? "Made-up example" : S.org.trim() || (NOW && NOW.line) || "Strategy to shop floor") + " · " + fmtDate(day()), 600, { s: 25, f: C.ink2, n: 1 }).at(110, NOW && NOW.to ? y + 14 : y + 30);
+  if (NOW && NOW.to) words("Board figures up to " + fmtDate(NOW.to), 600, { s: 25, f: C.ink2, n: 1 }).at(110, y + 46);
   put("text", { x: W - 40, y: y + 53, "font-size": 25, "text-anchor": "end", fill: C.ink2 }, ["rmilburn1980.github.io"]);
   var h = Math.ceil(y + 94); back.forEach(function (b) { b.setAttribute("height", h); }); svg.setAttribute("viewBox", "0 0 " + W + " " + h); svg.setAttribute("width", W); svg.setAttribute("height", h); C = DARK; return svg;
 }
@@ -738,7 +741,7 @@ $("#btnCopy").addEventListener("click", function () {
   S.objectives.forEach(function (o, i) {
     if (!o.text.trim() && !under(o).length) return; var r = lastCall(o);
     t.push("", (i + 1) + ". " + (o.text.trim() || "Objective with no wording") + " (" + (o.owner.trim() || "no owner") + ", " + (o.due ? "by " + fmtDate(o.due) : "no end date") + ")"); if (result(o)) t.push("  " + rText(o) + ": " + result(o).say); under(o).forEach(function (p) { t.push(P(p)); });
-    if (r) t.push("  Review " + fmtDate(r.date) + ": " + CALLS[r.call].toLowerCase() + ". " + r.why);
+    if (r) t.push("  Review " + fmtDate(r.date) + ": " + CALLS[r.call].toLowerCase() + ". " + r.why + (r.act ? (/[.!?]$/.test(r.why) ? "" : ".") + " Action: " + r.act : ""));
   });
   if (loose.length) { t.push("", "Projects that serve no objective"); loose.forEach(function (p) { t.push(P(p)); }); }
   if (G.length) { t.push("", "To sort out"); G.forEach(function (g) { t.push("  - " + g.text); }); }
@@ -780,7 +783,7 @@ function clean(d) {
   var figure = function (x) { x = str(x); return num(x) === null ? "" : x; }, yearEnd = function (x) { var m = /^(?:by )?(?:the )?(?:end of )?(20\d\d)$/i.exec(x.trim()); return m ? m[1] + "-12-31" : ""; };   // an early version took any words for the date
   var obj = function (x) { return x && typeof x === "object"; }, o = { v: 1, made: d.made === true, org: str(d.org).slice(0, 60), vision: str(d.vision), mission: str(d.mission), shared: snap(d.shared) };
   o.objectives = d.objectives.filter(obj).slice(0, MAX_OBJ).map(function (x) {
-    return { id: id(x.id), text: str(x.text), owner: str(x.owner), due: date(x.due) || yearEnd(str(x.by)), by: str(x.by), since: date(x.since) || day(), what: str(x.what), unit: str(x.unit), from: figure(x.from), goal: figure(x.goal), now: figure(x.now), nowOn: date(x.nowOn), reviews: (Array.isArray(x.reviews) ? x.reviews : []).filter(function (r) { return obj(r) && date(r.date) && Object.keys(CALLS).indexOf(r.call) >= 0; }).slice(-36).map(function (r) { return { date: r.date, call: r.call, why: str(r.why), act: str(r.act), figs: str(r.figs) }; }) };
+    return { id: id(x.id), text: str(x.text), owner: str(x.owner), due: date(x.due) || yearEnd(str(x.by)), by: str(x.by), since: date(x.since) || day(), added: date(x.added) || date(x.since) || day(), what: str(x.what), unit: str(x.unit), from: figure(x.from), goal: figure(x.goal), now: figure(x.now), nowOn: date(x.nowOn), reviews: (Array.isArray(x.reviews) ? x.reviews : []).filter(function (r) { return obj(r) && date(r.date) && Object.keys(CALLS).indexOf(r.call) >= 0; }).slice(-36).map(function (r) { return { date: r.date, call: r.call, why: str(r.why), act: str(r.act), figs: str(r.figs) }; }) };
   });
   var ids = o.objectives.map(function (x) { return x.id; });
   o.projects = d.projects.filter(obj).slice(0, MAX_PROJ).map(function (x) {
