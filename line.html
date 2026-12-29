@@ -352,11 +352,13 @@ function loop() {
   draw(); if (SIM.day.n !== n) { drawFix(); drawCost(); }
   if (now - sentAt >= 950) send();
 }
-function setRunning(on) { running = on; clearInterval(timer); if (on) { last = performance.now(); carry = 0; timer = setInterval(loop, 250); } draw(); send(); }
+/* Starts or stops the clock only. Whoever calls it draws and sends once, as each send makes the board draw itself again. */
+function setClock(on) { running = on; clearInterval(timer); if (on) { last = performance.now(); carry = 0; timer = setInterval(loop, 250); } }
+function setRunning(on) { setClock(on); draw(); send(); }
 $("#run").addEventListener("click", function () { setRunning(!running); say(running ? "Line running." : "Line paused."); });
 $("#endDay").addEventListener("click", function () { finishShift(); refresh(); var f = figures(SIM.days[SIM.days.length - 1]); say("Shift finished: " + f.actual + " good units."); });
 $("#skip").addEventListener("click", function () { for (var i = 0; i < 28; i++) finishShift(); refresh(); say("Four weeks later. " + verdict()[1]); });
-$("#reset").addEventListener("click", function () { newSim(); setRunning(false); refresh(); say("Demo started again."); });
+$("#reset").addEventListener("click", function () { newSim(); setClock(false); refresh(); say("Demo started again."); });
 FAULTS.forEach(function (x) {
   $("#faults").appendChild(el("button", { class: "b", type: "button", "data-fault": x[0], text: x[1], onclick: function () {
     if (SIM.queue.length < 3) SIM.queue.push(x[0]);
@@ -388,7 +390,7 @@ function unspot() { var n = $(".spot"); if (n) n.classList.remove("spot"); }
 function tour(i) {
   var t = TOUR[tourAt = i], calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   newSim(true); if (t.set) t.set();
-  setRunning(!!t.run); refresh(); tourBoard();
+  setClock(!!t.run); refresh(); tourBoard();
   $("#tour").hidden = false; document.body.classList.add("touring");
   $("#tourCount").textContent = "Step " + (i + 1) + " of " + TOUR.length;
   $("#tourTitle").textContent = t.title; $("#tourText").textContent = t.text();
