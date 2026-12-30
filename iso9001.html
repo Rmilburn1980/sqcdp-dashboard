@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ISO 9001:2026 gap check</title>
+<meta name="description" content="Check a quality management system against ISO 9001:2026, clause by clause: what is met, where the gaps are, what changed since 2015, and who is closing each gap. Kept in the browser.">
+<meta property="og:title" content="ISO 9001:2026 gap check">
+<meta property="og:description" content="Check a quality management system against ISO 9001:2026, clause by clause: what is met, where the gaps are, what changed since 2015, and who is closing each gap. Kept in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rmilburn1980.github.io/sqcdp-dashboard/iso9001.html">
+<meta property="og:image" content="https://rmilburn1980.github.io/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="https://rmilburn1980.github.io/rm-monogram.svg">
+<style>
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:500;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:600;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-700-normal.woff2') format('woff2')}
+/* Same palette as the SQCDP interview evidence dashboard and the portfolio hub */
+:root {
+  color-scheme: dark;
+  --page: #070a1a;
+  --surface: #12143a;
+  --surface-2: #090b24;
+  --ink: #f2f1ff;
+  --ink-2: #bcbbdc;
+  --line: #343a7a;
+  --axis: #4a4f80;
+  --grid: #23285e;
+  --brand: #22d3ee;
+  --violet: #8b5cf6;
+  --label: #7EB8F7;
+  --pc: #22d3ee;             /* pillar colour, set per card */
+  --s: #00E68A; --q: #00D9C0; --c: #FFB800; --d: #B57AF9; --p: #FF3D9A;
+  --miss: #FF8066;
+  --target: #bcbbdc;
+  --good: #10B981;  --good-ink: #34d399;
+  --warn: #F59E0B;  --warn-ink: #fbbf24;
+  --bad:  #EF4444;  --bad-ink: #f87171;
+  --obs:  #7EB8F7;
+  --empty: #1c2050;
+  --focus: #22d3ee;
+  --shadow: 0 12px 32px -20px rgba(124,58,237,.65);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background-color: var(--page); background-image: radial-gradient(900px 520px at 88% -6%, rgba(124,58,237,.34), transparent 70%), radial-gradient(800px 500px at -10% 8%, rgba(34,211,238,.14), transparent 70%); background-repeat: no-repeat; color: var(--ink); font: 14px/1.45 "Special Gothic", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.hubbar { display: block; padding: 10px 20px; background: #11192B; border-bottom: 1px solid #2A3A52; color: #00D9C0; font-size: 14px; font-weight: 600; text-decoration: none; }
+.hubbar:hover { text-decoration: underline; }
+.stripe { height: 4px; background: linear-gradient(90deg, var(--s) 0 20%, var(--q) 20% 40%, var(--c) 40% 60%, var(--d) 60% 80%, var(--p) 80% 100%); }
+.kicker { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin-bottom: 4px; }
+.p-s { --pc: var(--s); } .p-q { --pc: var(--q); } .p-c { --pc: var(--c); } .p-d { --pc: var(--d); } .p-p { --pc: var(--p); }
+a { color: var(--brand); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 16px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 8px 12px; z-index: 10; }
+
+/* Header */
+header.board-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid var(--brand); padding-bottom: 12px; margin-bottom: 16px; }
+header h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: .01em; color: var(--ink); }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); font-size: 14px; }
+.meta b { color: var(--ink); font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; align-items: center; }
+.btn { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--brand); }
+.btn.primary { background-image: linear-gradient(90deg, var(--violet), var(--brand)); border-color: transparent; color: #06061a; font-weight: 700; }
+.btn.small { min-height: 30px; padding: 3px 9px; font-size: 14px; }
+.toolbar .note { color: var(--ink-2); font-size: 14px; margin-left: auto; }
+.banner { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+
+/* Summary letters */
+.letters { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.letter { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, transparent); border-left: 3px solid var(--pc); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; box-shadow: var(--shadow); }
+.letter .L { grid-row: span 2; font-size: 28px; font-weight: 900; line-height: 1; color: var(--pc); background: color-mix(in srgb, var(--pc) 13%, transparent); border-radius: 8px; width: 46px; height: 46px; display: grid; place-items: center; }
+.letter .name { font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; color: var(--ink-2); }
+.letter .val { font-size: 20px; font-weight: 700; }
+.letter .sub { grid-column: 1 / -1; color: var(--ink-2); font-size: 14px; }
+
+/* Pillars */
+.pillars { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 33%, var(--line)); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); min-width: 0; display: flex; flex-direction: column; }
+.card h2 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.card h2 .tag { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: color-mix(in srgb, var(--pc) 13%, transparent); color: var(--pc); font-size: 14px; font-weight: 900; flex: none; }
+.card .head { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.card .desc { color: var(--ink-2); font-size: 14px; margin: 0 0 8px; }
+.span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+.chart-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
+.kpi { text-align: right; min-width: 92px; }
+.kpi .k-label { font-size: 12px; color: var(--label); text-transform: uppercase; letter-spacing: .05em; }
+.kpi .k-val { font-size: 28px; font-weight: 900; color: var(--pc); line-height: 1.1; }
+.kpi .k-sub { font-size: 14px; color: var(--ink-2); }
+.chart { width: 100%; min-height: 170px; position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .baseline { stroke: var(--axis); stroke-width: 1; }
+.chart .target { stroke: var(--target); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+.chart .series { stroke: var(--pc); stroke-width: 2; fill: none; }
+.chart .dot { fill: var(--pc); stroke: var(--surface); stroke-width: 2; }
+.chart .bar { fill: var(--pc); }
+.chart .bar.miss { fill: var(--miss); }
+.chart .hit { fill: transparent; }
+.chart .hit:hover + .bar, .chart .bar.on { opacity: .8; }
+.chart .xhair { stroke: var(--axis); stroke-width: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--ink-2); margin-top: 6px; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.legend i.sw { width: 12px; height: 12px; border-radius: 3px; }
+.legend i.ln { width: 16px; height: 0; border-top: 2px solid var(--pc); }
+.legend i.ln.dash { border-top: 2px dashed var(--target); }
+details.tbl { margin-top: 8px; font-size: 14px; }
+details.tbl summary { color: var(--ink-2); cursor: pointer; }
+.status { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 14px; }
+.status .ic { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 800; }
+.status.good { color: var(--good-ink); } .status.good .ic { background: var(--good); }
+.status.warn { color: var(--warn-ink); } .status.warn .ic { background: var(--warn); color: #0b0b0b; }
+.status.bad { color: var(--bad-ink); } .status.bad .ic { background: var(--bad); }
+
+table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.data th, table.data td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+table.data th { color: var(--ink-2); font-weight: 600; font-size: 12px; }
+table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data tfoot td { font-weight: 700; border-bottom: 0; }
+.scroll-x { overflow-x: auto; }
+
+/* Suggestions */
+.chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
+.chip.new { color: var(--ink-2); } .chip.review { color: var(--label); } .chip.progress { color: var(--warn-ink); }
+.chip.implemented { color: var(--good-ink); } .chip.closed { color: var(--ink-2); background: var(--surface-2); } .chip.rejected { color: var(--bad-ink); }
+
+.about { margin-top: 16px; }
+.about summary { cursor: pointer; font-weight: 700; font-size: 16px; color: var(--brand); padding: 2px 0; }
+.about .cols { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 28px; margin-top: 10px; font-size: 14px; }
+.about h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--label); margin: 6px 0 6px; }
+.about ul, .about ol { margin: 0; padding-left: 20px; }
+.about li { margin-bottom: 6px; }
+.about p { margin: 0 0 8px; }
+@media (max-width: 760px) { .about .cols { grid-template-columns: 1fr; } }
+@media print { .about { display: none; } }
+.related { margin-top: 16px; }
+.related h2 { margin: 0 0 4px; font-size: 16px; }
+.related ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 24px; }
+.related li { font-size: 14px; color: var(--ink-2); }
+.related li a { font-weight: 700; display: inline-block; margin-bottom: 1px; }
+@media print { .related { display: none; } }
+footer { text-align: center; color: var(--ink-2); font-size: 14px; margin: 20px 0 8px; letter-spacing: .06em; }
+footer .motto { font-weight: 700; color: var(--brand); letter-spacing: .14em; text-transform: uppercase; font-size: 12px; }
+
+/* Tooltip */
+#tip { position: fixed; pointer-events: none; background: #191c4d; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 50; display: none; max-width: 240px; }
+#tip .tv { font-weight: 700; font-size: 14px; }
+#tip .tr { display: flex; align-items: center; gap: 6px; }
+#tip .tr i { width: 12px; border-top: 2px solid var(--brand); }
+#tip .tr i.dash { border-top: 2px dashed var(--target); }
+#tip .tl { color: var(--ink-2); }
+
+/* Dialog editor */
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); padding: 0; width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(5,8,20,.7); }
+dialog form { display: flex; flex-direction: column; max-height: calc(100vh - 34px); }
+dialog .d-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+dialog .d-head h3 { margin: 0; font-size: 16px; }
+dialog .d-body { padding: 12px 16px; overflow: auto; }
+dialog .d-foot { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+dialog input, dialog select, dialog textarea { width: 100%; min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
+dialog table.edit { border-collapse: collapse; width: 100%; font-size: 14px; }
+dialog table.edit th { text-align: left; font-size: 14px; color: var(--ink-2); padding: 4px; font-weight: 600; }
+dialog table.edit td { padding: 3px 4px; }
+dialog .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+dialog label.f { display: flex; flex-direction: column; gap: 3px; font-size: 14px; color: var(--ink-2); }
+dialog label.f > * { color: var(--ink); }
+dialog .hint { color: var(--ink-2); font-size: 14px; margin: 0 0 10px; }
+
+/* ISO 9001 gap check */
+.summary { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); }
+.tile .name { font-weight: 700; text-transform: uppercase; font-size: 11.5px; letter-spacing: .06em; color: var(--ink-2); }
+.tile .val { font-size: 24px; font-weight: 800; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.tile .sub { color: var(--ink-2); font-size: 12px; }
+dialog h4 { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); }
+dialog h4:first-child { margin-top: 0; }
+dialog .wide { grid-column: 1 / -1; }
+.lows { list-style: none; margin: 0; padding: 0; }
+.low { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.low:first-child { border-top: 0; }
+.low p { margin: 0; }
+.low .t { font-weight: 700; }
+.low .m, .why { color: var(--ink-2); font-size: 14px; }
+.flags { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; align-items: center; }
+.flag { display: inline-block; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; font-size: 12px; font-weight: 600; color: var(--warn-ink); }
+.empty { color: var(--ink-2); margin: 8px 0; }
+.prog { position: sticky; top: -12px; z-index: 2; margin: 12px 0 0; padding: 10px 0; background: var(--surface); border-bottom: 1px solid var(--line); font-weight: 700; }
+fieldset.q { border: 0; border-bottom: 1px solid var(--line); margin: 0; padding: 10px 0; min-width: 0; }
+.flag.new { color: var(--label); }
+.gap-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.stage { margin: 0 0 14px; }
+.stage-h { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.mix { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; margin-bottom: 4px; }
+.mix i { min-width: 4px; flex: 1 1 0; }
+.k-met { background: var(--good); } .k-part { background: var(--warn); } .k-not { background: var(--bad); } .k-none { background: var(--axis); }
+.mixcell { min-width: 200px; }
+fieldset.q legend { float: left; width: 100%; padding: 0 0 4px; font-weight: 600; }
+.look { clear: both; margin: 0 0 8px; color: var(--ink-2); font-size: 14px; }
+.q-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+.q-opts label { position: relative; display: grid; place-items: center; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-weight: 700; cursor: pointer; }
+.q-opts input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.q-opts label:has(input:checked) { background: var(--brand); border-color: var(--brand); color: #06061a; }
+.q-opts label:has(input:focus-visible) { outline: 3px solid #ffd27a; outline-offset: 2px; }
+.q-note { margin-top: 8px; display: flex; flex-direction: column; gap: 3px; color: var(--ink-2); }
+.q-note input { color: var(--ink); }
+@media (max-width: 1100px) { .summary { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (max-width: 900px) { .pillars > .card { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .summary { grid-template-columns: repeat(2, minmax(0,1fr)); } .wrap { padding: 12px 16px; } .toolbar .note { margin-left: 0; } .low { grid-template-columns: minmax(0,1fr); } }
+@media print {
+  :root { color-scheme: light; --page:#fff; --surface:#fff; --surface-2:#f6f7fb; --ink:#191919; --ink-2:#555; --line:#ccc; --grid:#e5e5e5; --axis:#999; --label:#1f4f8a; --brand:#0e7490; --target:#555; --empty:#eee; --shadow:none; --good-ink:#006c10; --warn-ink:#8a5a00; --bad-ink:#b3261e; }
+  body { background-image: none; }
+  .hubbar, .stripe, .toolbar, .filters, .btn, .no-print { display: none !important; }
+  .wrap { max-width: none; padding: 0; }
+  .scroll-x { overflow: visible; }
+  .card { break-inside: avoid; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+</style>
+<style id="fsHub">
+/* This page only: hub header, File and data menu, 44px targets, tables as cards on phones */
+.hubtop{position:relative;z-index:30;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:10px 20px;background:#0b0e24;border-bottom:1px solid #343a7a}
+.hubtop nav.hublinks{display:flex;flex-wrap:wrap;gap:8px}
+.hubtop .hub{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #454b92;border-radius:8px;color:#22d3ee;text-decoration:none;font-weight:600;font-size:14px}
+.hubtop .hub:hover{border-color:#22d3ee}
+header.board-head .meta.links a{display:inline-flex;align-items:center;min-height:44px}
+:focus-visible{outline:3px solid #ffd27a!important;outline-offset:2px}
+.skip:focus{min-height:44px;display:inline-flex;align-items:center}
+.btn,.btn.small{min-height:44px;min-width:44px}
+.toolbar{position:relative;z-index:20}
+.filemenu{position:relative}
+.filemenu>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;list-style:none}
+.filemenu>summary::-webkit-details-marker{display:none}
+.filemenu>summary::after{content:"\25BE";font-size:12px}
+.filemenu[open]>summary::after{content:"\25B4"}
+.filemenu>summary:hover{border-color:var(--brand)}
+.fm-pop{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:min(380px,calc(100vw - 32px));display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid #454b92;border-radius:12px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.fm-pop .fh{margin:0;color:var(--ink-2);font-size:13px;line-height:1.45}
+.fm-pop hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.fm-pop>.btn{text-align:left;width:100%;justify-content:flex-start}
+.fm-pop label.btn{display:flex;align-items:center;cursor:pointer}
+.fm-pop .btn.danger{color:var(--bad-ink)}
+.fm-pop .msg p{margin:4px 0 8px;color:var(--ink);line-height:1.45}
+.fm-pop .msg .err{color:var(--bad-ink);font-weight:600}
+.fm-pop .msg .btns{display:flex;gap:8px;flex-wrap:wrap}
+.fm-pop .msg:empty{display:none}
+.tile .name{font-size:12px}
+.filters label{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--ink-2)}
+.filters input{accent-color:var(--brand);width:18px;height:18px;margin:0 8px 0 0}
+.about summary{padding:11px 0}
+.related li a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:0}
+dialog input,dialog select{min-height:44px}
+/* On phones each row of a wide table becomes a card, with the column name beside each value. */
+@media (max-width:700px){
+  table.stack thead{position:absolute;left:-9999px}
+  table.stack,table.stack tbody{display:block}
+  table.stack tbody tr{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:var(--surface-2)}
+  table.stack tbody th,table.stack tbody td{display:flex;gap:10px;justify-content:space-between;text-align:right;border:0;padding:4px 0;white-space:normal}
+  table.stack tbody th[scope=row]{display:block;text-align:left;font-size:14px;color:var(--ink);padding-left:0}
+  table.stack tbody td[data-l]::before{content:attr(data-l);color:var(--ink-2);text-align:left;flex:none}
+  table.stack tbody td:not([data-l]) .btn{width:100%}
+  table.stack tbody td.none{display:none}
+  .filemenu{position:static}
+  .fm-pop{left:0;right:0;width:auto;max-width:380px}
+  .toolbar .note:not(.blocked){display:none}
+}
+@media (max-width:700px){table.stack tbody td.mixcell{display:block;text-align:left}}
+@media (max-width:430px){.hubtop{padding:10px 12px}.hubtop .lg{display:none}}
+/* On a tablet the menu opens to the left, so it stays on the screen. */
+@media (min-width:701px) and (max-width:880px){.fm-pop{left:auto;right:0}}
+@media print{.hubtop,.filemenu{display:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the gap check</a>
+<div class="hubtop no-print"><nav class="hublinks" aria-label="Portfolio"><a class="hub" href="board.html"><span>SQCDP <span class="lg">production </span>board</span></a><a class="hub" href="https://rmilburn1980.github.io/"><span>Back to <span class="lg">portfolio </span>hub</span></a></nav></div>
+<div class="stripe" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="board-head">
+    <div>
+      <div class="kicker">Quality management · Self-check</div>
+      <h1>ISO 9001:2026 gap check</h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="meta links no-print"><a href="./">SQCDP interview evidence dashboard</a></div>
+  </header>
+
+  <div class="toolbar" role="toolbar" aria-label="Gap check tools">
+    <button class="btn primary" type="button" id="btnAdd">Carry on checking</button>
+    <button class="btn" type="button" id="btnAct">Add action</button>
+    <button class="btn" type="button" id="btnMeta">Site details</button>
+    <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
+    <details class="filemenu" id="fileMenu"><summary>File and data</summary>
+      <div class="fm-pop">
+        <p class="fh">This check is saved only in this browser on this device. Save a backup file to keep a copy you can move or restore.</p>
+        <button class="btn" type="button" id="btnExport">Save a backup (JSON)</button>
+        <label class="btn" for="fileImport">Load a backup</label>
+        <input type="file" id="fileImport" accept="application/json,.json" hidden>
+        <button class="btn" type="button" id="btnCsv">Download the check (CSV)</button>
+        <button class="btn" type="button" id="btnCsvAct">Download the actions (CSV)</button>
+        <button class="btn" type="button" id="btnPrint">Print</button>
+        <hr>
+        <button class="btn" type="button" id="btnBlank">Start a blank check</button>
+        <button class="btn danger" type="button" id="btnReset">Replace with the example</button>
+        <div class="msg" id="fMsg" role="status"></div>
+      </div>
+    </details>
+    <span class="note" id="saveNote">Data is saved in this browser only.</span>
+  </div>
+  <div id="banners"></div>
+
+  <main id="main">
+    <section class="summary" aria-label="Summary" id="summary"></section>
+    <div class="pillars">
+      <section class="card span-5" aria-labelledby="h-pdca">
+        <div class="head"><h2 id="h-pdca"><span class="tag" aria-hidden="true">↻</span>Plan, Do, Check, Act</h2></div>
+        <p class="desc">How much is met in each part of the cycle.</p>
+        <div id="pdca"></div>
+        <div class="legend" id="key"></div>
+      </section>
+      <section class="card span-7" aria-labelledby="h-cl">
+        <div class="head"><h2 id="h-cl"><span class="tag" aria-hidden="true">≡</span>Clauses</h2></div>
+        <p class="desc">Open a clause to answer its questions. You can stop part-way and carry on later.</p>
+        <div class="scroll-x"><table class="data stack" id="tCl"></table></div>
+      </section>
+      <section class="card span-12" aria-labelledby="h-gaps">
+        <div class="head"><h2 id="h-gaps"><span class="tag" aria-hidden="true">!</span>Gaps</h2></div>
+        <p class="desc">Everything answered Not met or Partly met. Each one needs an action with an owner and a due date.</p>
+        <div class="filters no-print"><label><input type="checkbox" id="onlyNew">Only what changed since 2015</label></div>
+        <div id="gaps"></div>
+      </section>
+      <section class="card span-12" aria-labelledby="h-act">
+        <div class="head"><h2 id="h-act"><span class="tag" aria-hidden="true">✓</span>Actions</h2></div>
+        <div class="scroll-x"><table class="data stack" id="tAct"></table></div>
+      </section>
+    </div>
+
+    <details class="card about">
+      <summary>What changed since the 2015 version</summary>
+      <div class="cols">
+        <div><ul id="newList"></ul></div>
+        <div>
+          <p>These points are marked “Changed since 2015” in the check. They come from public summaries, not the standard itself, so confirm them in your own copy.</p>
+          <ul>
+            <li><b>New numbers in clause 10.</b> Continual improvement is now 10.1, and there is no 10.3.</li>
+            <li><b>Climate change.</b> This was first added to the 2015 version by an amendment in 2024.</li>
+            <li><b>Moving over.</b> The 2026 version came out in September 2026. Industry sources give 30 September 2029 as the last date for 2015 certificates. Your certification body may set earlier dates, so ask them.</li>
+          </ul>
+        </div>
+      </div>
+    </details>
+
+    <details class="card about">
+      <summary>About this page</summary>
+      <div class="cols">
+        <div>
+          <h3>What this is</h3>
+          <p>A check of how a site's quality management system compares with clauses 4 to 10 of ISO 9001:2026, as a single HTML page with no install and no server.</p>
+          <ul>
+            <li><b>Met.</b> You do it, and you could show an auditor the evidence today.</li>
+            <li><b>Partly met.</b> Some of it is done, or it is done but you could not show it.</li>
+            <li><b>Not met.</b> It is not done.</li>
+            <li><b>N/A.</b> It does not apply. This needs a reason, and is left out of the figures.</li>
+            <li><b>The figures.</b> “Met” is a share of every question that applies, including those not checked yet, so an unfinished check never looks better than it is.</li>
+            <li><b>Finished actions.</b> Finishing an action does not close its gap. Check the question again and change the answer if it is now met.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Limits</h3>
+          <ul>
+            <li><b>Not the standard.</b> The questions are written in plain words and do not cover every requirement. Buy the standard from ISO or your national standards body, and have someone who knows it check the questions before you rely on them.</li>
+            <li><b>Not a certificate or an audit.</b> It is your own view of your own system. A full score does not mean the site complies.</li>
+            <li><b>Plan, Do, Check, Act.</b> Clauses 4 to 6 are grouped as Plan, 7 and 8 as Do, 9 as Check and 10 as Act. This is a common way to show it, but not the only one.</li>
+            <li><b>A prototype.</b> Data is kept in this browser, with no sign-in or change history. The answers it opens with are made up.</li>
+          </ul>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <nav class="card related" aria-labelledby="h-related">
+    <h2 id="h-related">Related tools</h2>
+    <p class="desc" style="margin:0">Separate pages. The board lists this page's actions with its own; nothing else passes between them.</p>
+    <ul>
+      <li><a href="board.html" style="color:var(--brand)">SQCDP production board</a><br>Daily measures and one action list, which includes the actions from this check. Its 8D tracker suits clause 10.2.</li>
+      <li><a href="fmea.html" style="color:var(--brand)">Process FMEA</a><br>Rates how each process step could fail, for the risks in clause 6.1.</li>
+      <li><a href="moc.html" style="color:var(--brand)">Management of Change</a><br>Takes a change from request to review, for clauses 6.3 and 8.5.</li>
+      <li><a href="strategy.html" style="color:var(--brand)">Strategy to shop floor</a><br>Links objectives to projects and measures, for clauses 5 and 6.2.</li>
+      <li><a href="dmaic.html" style="color:var(--brand)">DMAIC project</a><br>For a bigger improvement, with before-and-after proof, under clause 10.1.</li>
+      <li><a href="5s.html" style="color:var(--brand)">5S audit</a><br>Scores how well each work area is organised, which supports clause 7.1.</li>
+      <li><a href="red-x.html" style="color:var(--brand)">Red X search</a><br>Finds the main cause of a quality problem that keeps coming back.</li>
+      <li><a href="fta.html" style="color:var(--brand)">Fault tree analysis</a><br>Shows which causes combine into one serious failure.</li>
+      <li><a href="bowtie.html" style="color:var(--brand)">Bowtie</a><br>Shows the barriers around one serious event, and which are weak.</li>
+      <li><a href="watermelon.html" style="color:var(--brand)">Watermelon check</a><br>Tests whether a green measure can be trusted, for clause 9.1.</li>
+      <li><a href="tool-guide.html" style="color:var(--brand)">Which tool should I use?</a><br>Not sure this is the right tool? Two quick questions point to the page that fits the problem.</li>
+    </ul>
+  </nav>
+
+  <footer>
+    <p>The example answers are made up. To use your own, open File and data, then Start a blank check.</p>
+  </footer>
+</div>
+
+<div id="tip" role="status" aria-live="polite"></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" id="dlgForm">
+  <div class="d-head"><h3 id="dlgTitle"></h3><button class="btn small" value="cancel" type="submit" formnovalidate aria-label="Close">Close</button></div>
+  <div class="d-body" id="dlgBody"></div>
+  <div class="d-foot" id="dlgFoot"></div>
+</form></dialog>
+
+<script>
+(function () {
+"use strict";
+/* ---------- helpers ---------- */
+function $(s, r) { return (r || document).querySelector(s); }
+function el(tag, attrs, kids) {
+  var n = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    if (k === "text") n.textContent = attrs[k];
+    else if (k === "class") n.className = attrs[k];
+    else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), attrs[k]);
+    else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) n.setAttribute(k, attrs[k]);
+  }
+  (kids || []).forEach(function (c) { if (c !== null && c !== undefined) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return n;
+}
+var SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, text) {
+  var n = document.createElementNS(SVGNS, tag);
+  for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function num(v, d) { var x = parseFloat(v); return isFinite(x) ? x : (d === undefined ? 0 : d); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function parseISO(s) { var p = String(s || "").split("-"); return new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1); }
+function fmtDay(s) { return parseISO(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }); }
+function fmtDate(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""; }
+function fmtShort(s) { return s ? parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""; }
+function fmtN(n, dp) { return Number(n).toLocaleString("en-GB", { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+
+function banner(text, buttons) {
+  var b = el("div", { class: "banner", role: "alert" }, [el("p", { style: "margin:0 0 6px", text: text })]);
+  var row = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" });
+  (buttons || []).forEach(function (x) { row.appendChild(el("button", { class: "btn small", type: "button", text: x[0], onclick: function () { x[1](b); } })); });
+  b.appendChild(row); $("#banners").appendChild(b); return b;
+}
+function download(text, name, type) {
+  var a = el("a", { href: URL.createObjectURL(new Blob([text], { type: type })), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+
+/* ---------- tooltip ---------- */
+var tip = $("#tip");
+function showTip(evt, rows) {
+  tip.textContent = "";
+  var src = evt.target && evt.target.closest ? evt.target.closest(".card") : null, pc = src ? getComputedStyle(src).getPropertyValue("--pc").trim() : "";
+  rows.forEach(function (r, i) {
+    var line = el("div", { class: i === 0 && r.head ? "tl" : "tr" });
+    if (r.head) line.textContent = r.head;
+    else {
+      if (r.key) line.appendChild(el("i", { class: r.key === "dash" ? "dash" : "", style: (r.color || (r.key === "line" && pc)) ? "border-top-color:" + (r.color || pc) : null }));
+      line.appendChild(el("span", { class: "tv", text: r.value }));
+      line.appendChild(el("span", { class: "tl", text: r.label }));
+    }
+    tip.appendChild(line);
+  });
+  tip.style.display = "block";
+  var x, y;
+  if (evt.clientX !== undefined && evt.type !== "focus") { x = evt.clientX; y = evt.clientY; }
+  else { var r = evt.target.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; }
+  var w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x + 12)) + "px";
+  tip.style.top = Math.max(8, y - h - 12) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+/* ---------- status ---------- */
+function statusEl(level, text) {
+  var sym = level === "good" ? "✓" : level === "warn" ? "!" : "✕";
+  return el("span", { class: "status " + level }, [el("span", { class: "ic", "aria-hidden": "true", text: sym }), text]);
+}
+function vsTarget(actual, target, cautionGap) {
+  if (actual >= target) return "good";
+  return (target - actual) <= (cautionGap || 0) ? "warn" : "bad";
+}
+
+
+var dlg = $("#dlg");
+function openDialog(title, body, onSave, extraFoot) {
+  $("#dlgTitle").textContent = title;
+  var b = $("#dlgBody"); b.textContent = ""; b.appendChild(body);
+  var f = $("#dlgFoot"); f.textContent = "";
+  (extraFoot || []).forEach(function (x) { f.appendChild(x); });
+  f.appendChild(el("button", { class: "btn", type: "submit", value: "cancel", formnovalidate: "formnovalidate", text: "Cancel" }));
+  var sb = el("button", { class: "btn primary", type: "button", text: "Save" });
+  sb.addEventListener("click", function () { if (onSave() !== false) { dlg.close(); commit(); } });
+  f.appendChild(sb);
+  dlg.showModal();
+}
+function field(label, input) { return el("label", { class: "f" }, [label, input]); }
+function inp(type, value, extra) { var a = Object.assign({ type: type, value: value === undefined || value === null ? "" : value }, extra || {}); return el("input", a); }
+
+
+var KEY = "sqcdp_iso9001_v1";
+
+/* ---------- the questions ----------
+   Written in plain words for this page, not copied from the standard. In each question: the text, what to look for, and
+   a short note of what changed since the 2015 version, if it did. An answer is saved under the sub-clause and its letter. */
+var TOOL = { sws: ["Standard Work Sheet", "https://rmilburn1980.github.io/standard-work-sheet.html"], fmea: ["Process FMEA", "fmea.html"], moc: ["Management of Change", "moc.html"], strategy: ["Strategy to shop floor", "strategy.html"], d8: ["8D on the board", "board.html#d8"], dmaic: ["DMAIC project", "dmaic.html"], fives: ["5S audit", "5s.html"], wm: ["Watermelon check", "watermelon.html"], board: ["Production board", "board.html"], skills: ["Skills Matrix Builder", "https://rmilburn1980.github.io/skills-matrix-builder.html"] };
+/* Questions the sub-clause's own tool does not suit: another tool, or none. */
+var TOOL_FOR = { "5.1b": "", "5.1c": "board", "6.1b": "", "7.1b": "", "7.1c": "sws", "9.1b": "", "8.5b": "", "8.5c": "" };
+var CLAUSES = [
+  { n: 4, name: "Context of the organisation", stage: "Plan", subs: [
+    ["4.1", "The organisation and its context", "strategy", [
+      ["Do you know the issues, inside and outside the business, that could affect quality, and do you review them?", "SWOT, business plan, review minutes"],
+      ["Have you decided whether climate change is a relevant issue for the quality system?", "A recorded decision, even if the answer is no", "Decide whether climate change is relevant"]]],
+    ["4.2", "Interested parties", "", [
+      ["Do you know who has a stake in your quality (customers, regulators, suppliers, staff) and what they need?", "Stakeholder list, customer requirements"],
+      ["Have you checked whether any of them have needs about climate change?", "Customer questionnaires, contract terms", "Consider interested parties' climate change needs"]]],
+    ["4.3", "Scope", "", [
+      ["Is the scope of the quality system written down, with a reason for anything that does not apply?", "Scope statement"]]],
+    ["4.4", "The system and its processes", "", [
+      ["Are the main processes mapped, with their order, inputs, outputs, owners and measures?", "Process map, process owners, KPIs"]]]] },
+  { n: 5, name: "Leadership", stage: "Plan", subs: [
+    ["5.1", "Leadership and commitment", "strategy", [
+      ["Do senior leaders take responsibility for how well the quality system works, and give it the time and money it needs?", "Leaders at reviews, budget decisions"],
+      ["Do leaders promote a culture of quality and ethical behaviour, and act on it themselves?", "Leader walks, speak-up route, code of conduct, how bad news is handled", "Leaders promote quality culture and ethical behaviour"],
+      ["Are customer requirements and customer satisfaction kept in view when decisions are made?", "Complaints and delivery in leadership meetings"]]],
+    ["5.2", "Quality policy", "", [
+      ["Is there a quality policy that fits the business, and can staff say what it means for their job?", "Policy on show, answers from people on the floor"]]],
+    ["5.3", "Roles and responsibilities", "", [
+      ["Does everyone know who is responsible for what in the quality system, including who reports on it to leaders?", "Organisation chart, job descriptions"]]]] },
+  { n: 6, name: "Planning", stage: "Plan", subs: [
+    ["6.1", "Risks and opportunities", "fmea", [
+      ["Are the risks to quality identified and rated, with action taken on the ones that matter?", "Risk register, FMEA", "Risks are handled in their own right"],
+      ["Are opportunities identified, weighed up and acted on separately from risks?", "Opportunity log, improvement plan", "Opportunities are handled separately from risks"],
+      ["Do you check whether the actions on risks and opportunities worked?", "Before-and-after figures, review notes"]]],
+    ["6.2", "Quality objectives", "strategy", [
+      ["Are there measurable quality objectives, and are they tracked?", "Targets for yield, complaints and delivery"],
+      ["Does each objective have a plan: what will be done, by whom, by when, and how it will be judged?", "Objective plans with owners and dates"]]],
+    ["6.3", "Planning changes", "moc", [
+      ["Are changes planned: why, what could go wrong, who is responsible and what resources are needed?", "Change requests, approvals"],
+      ["Are changes communicated, and checked afterwards to see whether they worked?", "Briefing records, change close-out reviews", "Plan how a change is communicated, checked and reviewed"]]]] },
+  { n: 7, name: "Support", stage: "Do", subs: [
+    ["7.1", "Resources", "fives", [
+      ["Are there enough people, equipment and suitable working conditions to make good product?", "Staffing plan, maintenance plan, workplace checks"],
+      ["Is measuring equipment suitable, identified and calibrated, with records?", "Calibration register, labels, certificates"],
+      ["Is important know-how kept and passed on, so it does not leave with one person?", "Standard work, lessons learned, handovers"]]],
+    ["7.2", "Competence", "skills", [
+      ["Is it clear what skills each job needs, and is there proof that people have them?", "Skills matrix, training records, sign-offs"]]],
+    ["7.3", "Awareness", "", [
+      ["Do people know the quality objectives, how their work affects quality, and what happens if it goes wrong?", "Inductions, briefings, answers from people on the floor"],
+      ["Do people understand what quality culture and ethical behaviour mean in their job?", "Inductions, toolbox talks, answers from people on the floor", "Make people aware of quality culture and ethical behaviour"]]],
+    ["7.4", "Communication", "board", [
+      ["Is it settled what is communicated about quality, when, to whom, how and by whom?", "Daily meetings, notice boards, customer contacts"]]],
+    ["7.5", "Documented information", "", [
+      ["Are documents approved, up to date and available where the work is done?", "Document register, no old copies on the line"],
+      ["Are records kept, protected and easy to find, including those held on computers?", "Retention list, backups, access rights"]]]] },
+  { n: 8, name: "Operation", stage: "Do", subs: [
+    ["8.1", "Planning and control", "", [
+      ["Is production planned and controlled against set criteria, including work done by outside companies?", "Control plans, routings, work instructions"]]],
+    ["8.2", "Customer requirements", "", [
+      ["Are customer requirements checked before an order is accepted, and again when they change?", "Contract review, order amendments"]]],
+    ["8.3", "Design and development", "fmea", [
+      ["If you design products or services, are the inputs, reviews, tests and changes controlled?", "Design plan, reviews, test records"]]],
+    ["8.4", "Suppliers and outside work", "", [
+      ["Are suppliers chosen, checked and reviewed on their performance?", "Approved supplier list, supplier scores"],
+      ["Do suppliers know what you need, and is what they send checked?", "Purchase orders, goods-in checks"]]],
+    ["8.5", "Production and service", "moc", [
+      ["Do people have the instructions, equipment and checks they need at each step?", "Standard work, first-off checks"],
+      ["Can product be identified and traced where that is needed?", "Labels, batch and serial records"],
+      ["Is customer property and finished product protected from damage or loss?", "Storage, packing and handling checks"],
+      ["Are changes during production reviewed, approved and recorded?", "Change records, deviation permits"]]],
+    ["8.6", "Release", "", [
+      ["Is product released only after its checks are passed, with a record of who released it?", "Final inspection records"]]],
+    ["8.7", "Nonconforming output", "d8", [
+      ["Is bad product identified, kept apart and dealt with, with a record of the decision?", "Quarantine area, reject tags, concessions"]]]] },
+  { n: 9, name: "Performance evaluation", stage: "Check", subs: [
+    ["9.1", "Monitoring and measurement", "wm", [
+      ["Is it settled what is measured, how and when, and are the results analysed and used?", "KPI list, trend charts, actions from results"],
+      ["Do you find out how satisfied customers are?", "Surveys, scorecards, complaints, returns"]]],
+    ["9.2", "Internal audit", "", [
+      ["Is there an audit programme based on importance and past results, carried out by people who do not audit their own work?", "Audit plan, auditor list"],
+      ["Are audit findings reported and put right without delay?", "Audit reports, closed findings"]]],
+    ["9.3", "Management review", "", [
+      ["Do senior leaders review the quality system at planned times, and record decisions and actions?", "Management review minutes"],
+      ["Does the review cover changes in what interested parties need, and whether action on risks and on opportunities worked?", "Agenda and minutes covering each point", "Review changes in interested parties' needs, and results on risks and on opportunities"]]]] },
+  { n: 10, name: "Improvement", stage: "Act", subs: [
+    ["10.1", "Continual improvement", "dmaic", [
+      ["Is there steady improvement, chosen using data and the results of reviews?", "Improvement projects, suggestions, trends"]]],
+    ["10.2", "Nonconformity and corrective action", "d8", [
+      ["When something goes wrong, is it contained and the cause found, not only the symptom?", "8D, 5 Whys, complaint files"],
+      ["Are corrective actions checked to see that they worked, and applied to similar processes?", "Effectiveness checks, updated FMEAs"]]]] }
+];
+var STAGES = ["Plan", "Do", "Check", "Act"];
+var QS = []; CLAUSES.forEach(function (c) { c.subs.forEach(function (s) { s[3].forEach(function (q, i) { var id = s[0] + "abcdef"[i]; QS.push({ id: id, c: c, sub: s[0], subName: s[1], tool: TOOL[id in TOOL_FOR ? TOOL_FOR[id] : s[2]] || null, text: q[0], look: q[1], chg: q[2] || "" }); }); }); });
+var Q = {}; QS.forEach(function (q) { Q[q.id] = q; });
+var ANS = { met: "Met", part: "Partly met", not: "Not met", na: "N/A" };
+var KINDS = [["met", "Met"], ["part", "Partly met"], ["not", "Not met"], ["", "Not checked"]];
+var ACT = { open: "Not started", progress: "In progress", done: "Done" };
+var ACT_CHIP = { open: "review", progress: "progress", done: "implemented" };
+
+function blank() { return { version: 1, meta: { title: "ISO 9001:2026 gap check", site: "", owner: "" }, answers: {}, actions: [] }; }
+function example() {
+  var a = {}, d = "2026-11-24";
+  /* One letter per question, in order: m met, p partly, x not met, n does not apply, - not checked. */
+  "mxmpmm mpmmm mxpmmpp mmpmmxmmp mmnmpmm-pm- mpmpmp mmp".replace(/ /g, "").split("").forEach(function (k, i) {
+    var v = { m: "met", p: "part", x: "not", n: "na" }[k]; if (v) a[QS[i].id] = { v: v, note: "", at: d };
+  });
+  var notes = {
+    "4.1a": "Business plan section 2, reviewed in September", "4.1b": "Never discussed", "4.2a": "Stakeholder list, issue 4", "4.2b": "One customer has asked for carbon figures; no one owns the reply", "4.3a": "Quality manual section 1", "4.4a": "Process map on the quality noticeboard",
+    "5.1a": "Quality is first on the monthly agenda", "5.1b": "Leaders say it matters, but there is no agreed way to speak up", "5.1c": "Complaints reviewed weekly", "5.2a": "Policy at each line; 5 people asked, all could explain it", "5.3a": "Organisation chart, October",
+    "6.1a": "Process FMEA for Line 1", "6.1b": "Risks are logged, opportunities are not", "6.1c": "Checked for some actions only", "6.2a": "Yield, delivery and complaint targets on the board", "6.2b": "Objective plans, issue 2", "6.3a": "Register in use on Line 1, not yet in the paint shop", "6.3b": "Briefings are done, reviews afterwards often missed",
+    "7.1a": "Staffing plan and maintenance plan", "7.1b": "Calibration register, nothing out of date", "7.1c": "Two press settings are known by one person only", "7.2a": "Skills matrix, Line 1", "7.3a": "Induction pack", "7.3b": "Not covered in the induction", "7.4a": "Daily meeting at 08:45", "7.5a": "Document register", "7.5b": "Old inspection sheets are in boxes with no index",
+    "8.1a": "Control plan, Line 1", "8.2a": "Contract review form", "8.3a": "We build to the customer's design and do no design work", "8.4a": "Approved supplier list", "8.4b": "Goods-in checks are skipped when it is busy", "8.5a": "Standard work at each station", "8.5b": "", "8.5d": "Verbal changes on nights are not written down", "8.6a": "Final inspection sheets",
+    "9.1a": "Daily board and monthly trends", "9.1b": "Scorecards for two of five customers", "9.2a": "Audit plan 2026", "9.2b": "3 of 8 findings are past their date", "9.3a": "Minutes, June and October", "9.3b": "Risks are covered, opportunities are not",
+    "10.1a": "Six improvement projects this year", "10.2a": "8D on the board", "10.2b": "Checked at once, but not again after 30 days"
+  };
+  for (var k in notes) if (a[k]) a[k].note = notes[k];
+  return { version: 1, meta: { title: "ISO 9001:2026 gap check", site: "Example line", owner: "Quality manager" }, answers: a, actions: [
+    { id: "x1", q: "6.1b", text: "Start an opportunity log and rate each one at the monthly review", owner: "Quality manager", due: "2026-12-18", status: "progress", done: "" },
+    { id: "x2", q: "7.3b", text: "Add quality culture and speaking up to the induction", owner: "HR lead", due: "2027-01-15", status: "open", done: "" },
+    { id: "x3", q: "9.2b", text: "Agree new dates for the three late audit findings", owner: "Quality engineer", due: "2026-11-27", status: "open", done: "" },
+    { id: "x4", q: "8.4b", text: "Set the goods-in checks that are never skipped", owner: "Stores lead", due: "2026-11-28", status: "done", done: "2026-11-27" },
+    { id: "x5", q: "7.1c", text: "Write down the press settings and train a second setter", owner: "Op B", due: "2026-12-11", status: "progress", done: "" }] };
+}
+
+/* ---------- storage ---------- */
+var S, storageOK = true;
+function isObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+function okShape(d) { return isObj(d) && isObj(d.meta) && isObj(d.answers) && Array.isArray(d.actions) && d.actions.every(isObj); }
+function load() {
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
+  if (raw === null) return example();
+  try {
+    var d = JSON.parse(raw);
+    if (okShape(d)) return d;
+    throw new Error("bad shape");
+  } catch (e) {
+    try { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } catch (e2) {}
+    setTimeout(function () {
+      banner("The gap check saved in this browser could not be read, so the example is shown instead. A copy of the unreadable data has been kept and nothing has been saved over it.", [
+        ["Download the unreadable copy", function () { download(raw, "iso9001-unreadable.txt", "text/plain"); }],
+        ["Dismiss", function (b) { b.remove(); }]]);
+    });
+    return example();
+  }
+}
+function save() {
+  if (!storageOK) return;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); $("#saveNote").textContent = "Saved in this browser at " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + "."; }
+  catch (e) { $("#saveNote").textContent = "Could not save in this browser (storage full or blocked). Export your data to keep it."; }
+}
+
+/* ---------- figures ---------- */
+function newId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function today() { return iso(new Date()); }
+function str(v) { return v === null || v === undefined || typeof v === "object" ? "" : String(v); }
+/* The answer to a question; anything the page does not know is read as not checked. */
+function ans(id) { var a = S.answers[id]; a = isObj(a) ? a : {}; return { v: Object.prototype.hasOwnProperty.call(ANS, a.v) ? a.v : "", note: str(a.note), at: str(a.at) }; }
+function tally(qs) {
+  var t = { met: 0, part: 0, not: 0, na: 0, "": 0 };
+  qs.forEach(function (q) { t[ans(q.id).v]++; });
+  t.all = qs.length - t.na; t.gaps = t.part + t.not; t.pct = t.all ? t.met === t.all ? 100 : Math.min(99, Math.round(t.met / t.all * 100)) : null;
+  return t;
+}
+function ofClause(c) { return QS.filter(function (q) { return q.c === c; }); }
+function isLate(x) { return !!x.due && x.due < today() && x.status !== "done"; }
+/* Gaps, Not met first. An open action covers a gap; a finished one only says that it is time to check again. */
+function gaps() {
+  return QS.filter(function (q) { var v = ans(q.id).v; return v === "part" || v === "not"; }).map(function (q) {
+    var mine = S.actions.filter(function (x) { return x.q === q.id; });
+    return { q: q, a: ans(q.id), open: mine.filter(function (x) { return x.status !== "done"; }), done: mine.filter(function (x) { return x.status === "done"; }) };
+  }).sort(function (x, y) { return (x.a.v === "part") - (y.a.v === "part") || QS.indexOf(x.q) - QS.indexOf(y.q); });
+}
+function nextClause() { return CLAUSES.filter(function (c) { return tally(ofClause(c))[""]; })[0] || null; }
+function plural(n, one, many) { return n + " " + (n === 1 ? one : many || one + "s"); }
+
+/* ---------- render ---------- */
+var onlyNew = false;
+function render() {
+  var M = S.meta;
+  document.title = (str(M.title) || "ISO 9001:2026 gap check") + (str(M.site) ? " – " + str(M.site) : "");
+  $("header h1").textContent = str(M.title) || "ISO 9001:2026 gap check";
+  var meta = $("#meta"), T = tally(QS); meta.textContent = "";
+  [["Site", str(M.site)], ["Owner", str(M.owner)], ["Checked", (QS.length - T[""]) + " of " + QS.length + " questions"]].forEach(function (p) { if (p[1]) meta.appendChild(el("span", null, [p[0] + ": ", el("b", { text: p[1] })])); });
+  $("#btnAdd").textContent = !T[""] ? "Review the answers" : T[""] === QS.length ? "Start checking" : "Carry on checking";
+  var g = gaps();
+  renderSummary(T, g); renderPdca(); renderClauses(); renderGaps(g); renderActions();
+}
+function renderSummary(T, g) {
+  var box = $("#summary"); box.textContent = "";
+  var need = g.filter(function (x) { return !x.open.length; }).length, late = S.actions.filter(isLate).length, N = tally(QS.filter(function (q) { return q.chg; }));
+  var bare = QS.filter(function (q) { var a = ans(q.id); return a.v === "met" && !a.note.trim(); }).length;
+  [
+    ["Met", T.pct === null ? "–" : T.pct + "%", T.met + " of " + T.all + " that apply", T[""] ? "warn" : null, T[""] + " not checked yet"],
+    ["Changed since 2015", N.met + " of " + N.all, "of the changed points are met", N.gaps ? "warn" : null, plural(N.gaps, "gap")],
+    ["Gaps with no open action", String(need), "of " + plural(g.length, "gap"), need ? "bad" : g.length ? "good" : null, need ? "Add an action, or check again" : "All have an action"],
+    ["Met, no evidence noted", String(bare), "An auditor will ask to see it", bare ? "warn" : null, "Note what you would show"],
+    ["Overdue actions", String(late), "of " + S.actions.filter(function (x) { return x.status !== "done"; }).length + " open", late ? "bad" : null, "Past their due date"]
+  ].forEach(function (x) {
+    var d = el("div", { class: "tile" }, [el("div", { class: "name", text: x[0] }), el("div", { class: "val", text: x[1] }), el("div", { class: "sub", text: x[2] })]);
+    if (x[3]) d.appendChild(el("div", { style: "margin-top:4px" }, [statusEl(x[3], x[4])]));
+    box.appendChild(d);
+  });
+}
+function words(t) { return KINDS.filter(function (k) { return t[k[0]]; }).map(function (k) { return t[k[0]] + " " + k[1].toLowerCase(); }).join(", ") || "Nothing applies"; }
+function bar(t) { return el("div", { class: "mix", "aria-hidden": "true" }, KINDS.map(function (k) { return t[k[0]] ? el("i", { class: "k-" + (k[0] || "none"), style: "flex-grow:" + t[k[0]] }) : null; })); }
+function renderPdca() {
+  var box = $("#pdca"), key = $("#key"); box.textContent = ""; key.textContent = "";
+  STAGES.forEach(function (s) {
+    var cs = CLAUSES.filter(function (c) { return c.stage === s; }), t = tally(QS.filter(function (q) { return q.c.stage === s; }));
+    box.appendChild(el("div", { class: "stage" }, [
+      el("div", { class: "stage-h" }, [el("span", null, [el("b", { text: s }), " " + (cs.length > 1 ? "clauses " + cs[0].n + (cs.length > 2 ? " to " : " and ") + cs[cs.length - 1].n : "clause " + cs[0].n)]), el("b", { text: t.pct === null ? "N/A" : t.pct + "% met" })]),
+      bar(t), el("div", { class: "why", text: words(t) })]));
+  });
+  KINDS.forEach(function (k) { key.appendChild(el("span", null, [el("i", { class: "sw k-" + (k[0] || "none") }), k[1]])); });
+}
+function heads(t, names) { t.textContent = ""; t.appendChild(el("thead", null, [el("tr", null, names.map(function (n) { return el("th", { scope: "col" }, [n || el("span", { class: "skip", text: "Edit" })]); }))])); }
+function td(label, kids, cls) { return el("td", { "data-l": label || null, class: cls || null }, (Array.isArray(kids) ? kids : [kids]).map(function (k) { return k === null || k === undefined ? "" : typeof k === "number" ? String(k) : k; })); }
+function renderClauses() {
+  var t = $("#tCl"); heads(t, ["Clause", "Answers", "Met", "Gaps", ""]);
+  t.appendChild(el("tbody", null, CLAUSES.map(function (c) {
+    var qs = ofClause(c), r = tally(qs), left = r[""], verb = !left ? "Review" : left === qs.length ? "Start" : "Carry on";
+    return el("tr", null, [
+      el("th", { scope: "row", style: "color:var(--ink);font-size:14px", text: c.n + " " + c.name }),
+      el("td", { class: "mixcell" }, [bar(r), el("span", { class: "why", text: words(r) })]),
+      td("Met", r.met + " of " + r.all), td("Gaps", r.gaps),
+      td("", el("button", { class: "btn small", type: "button", id: "cl" + c.n, text: verb, "aria-label": verb + " clause " + c.n + ", " + c.name, onclick: function () { editClause(c); } }))]);
+  })));
+}
+function flag() { return el("span", { class: "flag new", text: "Changed since 2015" }); }
+function renderGaps(all) {
+  var box = $("#gaps"), list = onlyNew ? all.filter(function (x) { return x.q.chg; }) : all; box.textContent = "";
+  if (!list.length) { box.appendChild(el("p", { class: "empty", text: all.length ? "No gaps in what changed since 2015, from the questions checked so far." : tally(QS)[""] === QS.length ? "Gaps show here once you start checking." : "No gaps in the questions checked so far." })); return; }
+  box.appendChild(el("ul", { class: "lows" }, list.map(function (x) {
+    var act = x.open[0], fin = x.done[x.done.length - 1], btns = el("div", { class: "gap-btns no-print" });
+    if (act) btns.appendChild(el("button", { class: "btn", type: "button", text: "Edit action", "aria-label": "Edit action: " + str(act.text), onclick: function () { editAction(act.id); } }));
+    else {
+      if (fin) btns.appendChild(el("button", { class: "btn primary", type: "button", text: "Check again", "aria-label": "Check again: " + x.q.sub + " " + x.q.text, onclick: function () { editClause(x.q.c, x.q.id); } }));
+      btns.appendChild(el("button", { class: "btn" + (fin ? "" : " primary"), type: "button", text: "Add action", "aria-label": "Add action: " + x.q.sub + " " + x.q.text, onclick: function () { editAction(null, x.q.id); } }));
+    }
+    return el("li", { class: "low" }, [
+      el("div", null, [el("p", { class: "t", text: x.q.sub + " " + x.q.subName + ": " + x.q.text }),
+        el("div", { class: "flags" }, [statusEl(x.a.v === "not" ? "bad" : "warn", ANS[x.a.v]), x.q.chg ? flag() : null]),
+        x.a.note ? el("p", { class: "m", text: "Noted: " + x.a.note }) : null
+      ].concat(x.open.map(function (a) { return el("p", { class: "m", text: "Action: " + str(a.text) + (a.owner ? " (" + str(a.owner) + ")" : "") + ", " + (isLate(a) ? "overdue since " + fmtShort(a.due) : (ACT[a.status] || ACT.open).toLowerCase() + (a.due ? ", due " + fmtShort(a.due) : "")) }); }),
+        !act && fin ? [el("p", { class: "m", text: "Action done" + (fin.done ? " " + fmtShort(fin.done) : "") + ": " + str(fin.text) + ". Check whether the gap has closed." })] : [],
+        x.q.tool ? [el("p", { class: "m no-print" }, ["Tool that can help: ", el("a", { href: x.q.tool[1], text: x.q.tool[0] })])] : [])),
+      btns]);
+  })));
+}
+function renderActions() {
+  var t = $("#tAct"), tb = el("tbody"); heads(t, ["Action", "Clause", "Owner", "Due", "Status", ""]);
+  var list = S.actions.slice().sort(function (x, y) { return (x.status === "done") - (y.status === "done") || (str(x.due) || "9999").localeCompare(str(y.due) || "9999"); });
+  if (!list.length) tb.appendChild(el("tr", null, [el("td", { colspan: 6, text: "No actions yet." })]));
+  list.forEach(function (x) {
+    var q = Q[x.q];
+    tb.appendChild(el("tr", null, [
+      el("th", { scope: "row", style: "color:var(--ink);font-size:14px", text: str(x.text) }),
+      td("Clause", q ? q.sub + " " + q.subName : "General"), td("Owner", str(x.owner) || "No owner"),
+      td("Due", isLate(x) ? statusEl("bad", fmtShort(x.due) + ", overdue") : x.due ? fmtShort(x.due) : "No date"),
+      td("Status", el("span", { class: "chip " + (ACT_CHIP[x.status] || "review"), text: (ACT[x.status] || ACT.open) + (x.status === "done" && x.done ? " " + fmtShort(x.done) : "") })),
+      td("", el("button", { class: "btn small", type: "button", text: "Edit", "aria-label": "Edit " + str(x.text), onclick: function () { editAction(x.id); } }))]));
+  });
+  t.appendChild(tb);
+}
+
+/* ---------- editors ---------- */
+function pickList(items, value) { var s = el("select"); items.forEach(function (x) { var o = el("option", { value: x[0], text: x[1] }); if (x[0] === value) o.selected = true; s.appendChild(o); }); return s; }
+function refuse(input, text) { input.focus(); input.setCustomValidity(text); input.reportValidity(); input.addEventListener("input", function () { input.setCustomValidity(""); }, { once: true }); return false; }
+/* at: a question to go to. work: answers to carry on with, after the clause was closed without saving. */
+function editClause(c, at, work) {
+  var qs = ofClause(c), W = work || {}, notes = {}, saved = false, body = el("div"), was = {};
+  qs.forEach(function (q) { was[q.id] = ans(q.id); if (!work) W[q.id] = ans(q.id); });
+  var prog = el("p", { class: "prog", id: "prog", role: "status" });
+  function changed(id) { return W[id].v !== was[id].v || W[id].note.trim() !== was[id].note.trim(); }
+  function upd() { prog.textContent = qs.filter(function (q) { return W[q.id].v; }).length + " of " + qs.length + " answered in this clause"; }
+  body.appendChild(el("p", { class: "hint", text: "Answer Met only if you could show an auditor the evidence today. N/A needs a reason." }));
+  body.appendChild(prog);
+  var sub = "";
+  qs.forEach(function (q) {
+    if (q.sub !== sub) { sub = q.sub; body.appendChild(el("h4", { text: q.sub + " " + q.subName })); }
+    var w = W[q.id], note = notes[q.id] = inp("text", w.note, { id: "n-" + q.id });
+    note.addEventListener("input", function () { w.note = note.value; });
+    body.appendChild(el("fieldset", { class: "q" }, [el("legend", null, [q.text + " ", q.chg ? flag() : null]),
+      el("p", { class: "look", text: "Look for: " + q.look }),
+      el("div", { class: "q-opts" }, [["met", "Met"], ["part", "Partly met"], ["not", "Not met"], ["na", "N/A"], ["", "Not checked"]].map(function (o) {
+        var r = el("input", { type: "radio", name: q.id, value: o[0], "aria-label": o[0] === "na" ? "Does not apply" : o[1] });
+        r.checked = w.v === o[0];
+        r.addEventListener("change", function () { w.v = o[0]; note.setCustomValidity(""); upd(); });
+        return el("label", null, [r, o[1]]);
+      })), el("label", { class: "q-note" }, ["Evidence, what is missing, or why it does not apply", note])]));
+  });
+  upd();
+  dlg.onclose = function () {
+    dlg.onclose = null;
+    if (saved || !qs.some(function (q) { return changed(q.id); })) return;
+    var old = document.getElementById("lostWork"); if (old) old.remove();
+    var b = banner("Clause " + c.n + " was closed without saving your changes.", [["Carry on", function (bb) { bb.remove(); editClause(c, null, W); }], ["Discard them", function (bb) { bb.remove(); }]]);
+    b.id = "lostWork";
+  };
+  openDialog("Clause " + c.n + ": " + c.name, body, function () {
+    var bad = qs.filter(function (q) { return W[q.id].v === "na" && !W[q.id].note.trim(); })[0];
+    if (bad) return refuse(notes[bad.id], "Say why this does not apply.");
+    saved = true;
+    qs.forEach(function (q) {
+      var w = W[q.id]; if (!changed(q.id)) return;
+      if (!w.v && !w.note.trim()) delete S.answers[q.id];
+      else S.answers[q.id] = { v: w.v, note: w.note.trim(), at: today() };
+    });
+    var old = document.getElementById("lostWork"); if (old) old.remove();
+  });
+  if (at) { var r = body.querySelector('input[name="' + at + '"]:checked'); if (r) { r.focus(); r.closest("fieldset").scrollIntoView({ block: "center" }); } }
+}
+function editAction(id, q) {
+  var x = id ? clone(S.actions.filter(function (y) { return y.id === id; })[0]) : { id: newId("x"), q: q || "", text: "", owner: "", due: "", status: "open", done: "" };
+  var I = { text: inp("text", str(x.text), { placeholder: "What will be done" }), owner: inp("text", str(x.owner)), due: inp("date", str(x.due)), status: pickList(Object.keys(ACT).map(function (k) { return [k, ACT[k]]; }), x.status) };
+  I.q = pickList([["", "General, not one question"]].concat(QS.map(function (y) { return [y.id, y.sub + " " + y.text]; })), x.q);
+  var body = el("div", { class: "fields" }, [el("label", { class: "f wide" }, ["Action", I.text]), field("Owner", I.owner), field("Due", I.due), field("Status", I.status), el("label", { class: "f wide" }, ["Question it is for", I.q])]);
+  var extra = id ? [el("button", { class: "btn", type: "button", text: "Delete", onclick: function () { S.actions = S.actions.filter(function (y) { return y.id !== id; }); dlg.close(); commit(); undoBar("Deleted the action “" + str(x.text) + "”."); } })] : [];
+  openDialog(id ? "Edit action" : "Add action", body, function () {
+    if (!I.text.value.trim()) return refuse(I.text, "Say what will be done.");
+    x.text = I.text.value.trim(); x.q = I.q.value; x.owner = I.owner.value.trim(); x.due = I.due.value;
+    if (I.status.value === "done") { if (x.status !== "done" || !x.done) x.done = today(); } else x.done = "";
+    x.status = I.status.value;
+    if (id) S.actions = S.actions.map(function (y) { return y.id === id ? x : y; }); else S.actions.push(x);
+  }, extra);
+}
+function editMeta() {
+  var I = {}, f = el("div", { class: "fields" });
+  [["title", "Title"], ["site", "Site or area"], ["owner", "Owner"]].forEach(function (x) { I[x[0]] = inp("text", str(S.meta[x[0]])); f.appendChild(field(x[1], I[x[0]])); });
+  openDialog("Site details", f, function () { for (var k in I) S.meta[k] = I[k].value.trim(); });
+}
+function commit() { remember(); save(); render(); }
+/* Undo: the last 20 saved states, in memory only. A change that only moves a selection is not counted. */
+var UNDO = [], LAST = null;
+function snapshot() { return { full: JSON.stringify(S), key: JSON.stringify(S, function (k, v) { return k === "sel" ? undefined : v; }) }; }
+function syncUndo() { var b = $("#btnUndo"); if (b) { b.disabled = !UNDO.length; b.title = UNDO.length ? "Undo the last change (Ctrl+Z)" : "Nothing to undo"; } }
+function remember() {
+  var now = snapshot();
+  if (LAST && LAST.key !== now.key) { UNDO.push(LAST); if (UNDO.length > 20) UNDO.shift(); }
+  LAST = now; syncUndo();
+}
+function undo() {
+  if (!UNDO.length) return;
+  var prev = UNDO.pop(); S = JSON.parse(prev.full); LAST = prev; syncUndo(); save(); render();
+  var b = document.getElementById("undoNote"); if (b) b.remove();
+  b = banner("Undone. " + (UNDO.length ? UNDO.length + " more change" + (UNDO.length === 1 ? "" : "s") + " can be undone." : "Nothing more to undo."), [["Dismiss", function (x) { x.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+}
+/* Accept imported data only if it renders: otherwise put the old data back and save nothing. */
+function accept(d) {
+  var old = S; S = d;
+  try { render(); } catch (e) { S = old; render(); throw e; }
+  remember(); save();
+}
+/* First render. If the data saved in this browser cannot be shown, keep a copy of it and show the example. */
+function startUp() {
+  var u = $("#btnUndo"); if (u) u.addEventListener("click", undo);
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === "z" || e.key === "Z") && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable && !document.querySelector("dialog[open]")) { e.preventDefault(); undo(); }
+  });
+  try { render(); LAST = snapshot(); syncUndo(); return; } catch (e) {}
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); if (raw !== null) { localStorage.setItem(KEY + "-unreadable-" + Date.now(), raw); localStorage.removeItem(KEY); } } catch (e2) {}
+  S = example(); render(); LAST = snapshot(); syncUndo();
+  banner("The data saved in this browser could not be shown, so the example is shown instead. A copy of it has been kept and nothing has been saved over it.", [
+    ["Download the copy", function () { download(raw || "", "unreadable-data.json", "application/json"); }],
+    ["Dismiss", function (b) { b.remove(); }]]);
+}
+
+/* ---------- CSV ---------- */
+function toCsv(rows) {
+  function q(v) { v = v === undefined || v === null ? "" : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  return "\ufeff" + rows.map(function (r) { return r.map(q).join(","); }).join("\r\n");
+}
+function checkRows() {
+  return [["Clause", "Sub-clause", "Question", "Changed since 2015", "Answer", "Evidence or what is missing", "Answered on"]].concat(QS.map(function (q) { var a = ans(q.id); return [q.c.n + " " + q.c.name, q.sub + " " + q.subName, q.text, q.chg, ANS[a.v] || "Not checked", a.note, a.at]; }));
+}
+function actionRows() {
+  return [["Sub-clause", "Question", "Action", "Owner", "Due", "Status", "Done on"]].concat(S.actions.map(function (x) { var q = Q[x.q]; return [q ? q.sub + " " + q.subName : "", q ? q.text : "", str(x.text), str(x.owner), str(x.due), ACT[x.status] || ACT.open, str(x.done)]; }));
+}
+
+/* ---------- toolbar ---------- */
+$("#btnAdd").addEventListener("click", function () { editClause(nextClause() || CLAUSES[0]); });
+$("#btnAct").addEventListener("click", function () { editAction(null); });
+$("#btnMeta").addEventListener("click", editMeta);
+$("#btnExport").addEventListener("click", function () { backup(); fsay("Backup saved to your downloads."); });
+$("#btnCsv").addEventListener("click", function () { download(toCsv(checkRows()), "iso9001-check-" + today() + ".csv", "text/csv"); });
+$("#btnCsvAct").addEventListener("click", function () { download(toCsv(actionRows()), "iso9001-actions-" + today() + ".csv", "text/csv"); });
+$("#fileImport").addEventListener("change", function () {
+  var f = this.files[0]; if (!f) return; var input = this;
+  f.text().then(function (txt) {
+    var d = null;
+    try { d = JSON.parse(txt); if (!okShape(d)) throw new Error(); } catch (e) { d = null; }
+    input.value = "";
+    if (!d) { fsay("That file is not a gap check saved from this page, so nothing was changed.", true); return; }
+    var mine = ownWork();
+    function go() {
+      try { accept(d); } catch (e2) { fsay("That file could not be shown, so nothing was changed.", true); return; }
+      $("#fileMenu").open = false; undoBar("Loaded “" + f.name + "”." + (mine ? " Your check was saved as a backup first." : ""));
+    }
+    if (!mine) { go(); return; }
+    askInMenu("Replace this check with “" + f.name + "”? Your current check is saved as a backup first, and Undo puts it back.", "Replace", function () { backup(); go(); });
+  });
+});
+$("#btnPrint").addEventListener("click", function () { window.print(); });
+function same(d) { return JSON.stringify(S) === JSON.stringify(d); }
+$("#btnBlank").addEventListener("click", function () {
+  if (same(blank())) { fsay("This check is already blank."); return; }
+  function go(kept) { S = blank(); commit(); $("#fileMenu").open = false; undoBar("Started a blank check." + (kept ? " Your check was saved as a backup first." : "")); }
+  if (!ownWork()) { go(false); return; }
+  askInMenu("Clear every answer and action? Your check is saved as a backup first, and Undo puts it back.", "Start a blank check", function () { backup(); go(true); }, $("#btnBlank"));
+});
+$("#btnReset").addEventListener("click", function () {
+  if (same(example())) { fsay("This is already the example."); return; }
+  function go(kept) { S = example(); commit(); $("#fileMenu").open = false; undoBar("Replaced with the example." + (kept ? " Your check was saved as a backup first." : "")); }
+  if (!ownWork()) { go(false); return; }
+  askInMenu("Replace this check with the example? Your check is saved as a backup first, and Undo puts it back.", "Replace with the example", function () { backup(); go(true); }, $("#btnReset"));
+});
+/* File and data menu: messages and questions show inside the menu; Escape or a click outside closes it. */
+function ownWork() { return !same(example()) && !same(blank()); }
+function backup() { download(JSON.stringify(S, null, 2), "iso9001-check-" + today() + ".json", "application/json"); }
+function fsay(t, err) {
+  var m = $("#fMsg"); m.textContent = "";
+  var p = el("p", { class: err ? "err" : "", text: t }); if (err) p.setAttribute("role", "alert");
+  m.appendChild(p); $("#fileMenu").open = true;
+}
+function askInMenu(text, okLabel, fn, back) {
+  var m = $("#fMsg"); m.textContent = ""; $("#fileMenu").open = true;
+  var ok = el("button", { class: "btn primary", type: "button", text: okLabel, onclick: function () { m.textContent = ""; fn(); } });
+  var no = el("button", { class: "btn", type: "button", text: "Cancel", onclick: function () { m.textContent = ""; if (back) back.focus(); } });
+  m.appendChild(el("p", { text: text })); m.appendChild(el("div", { class: "btns" }, [ok, no])); ok.focus();
+}
+function undoBar(text) {
+  var old = document.getElementById("undoNote"); if (old) old.remove();
+  var b = banner(text, [["Undo", function (bb) { bb.remove(); undo(); }], ["Dismiss", function (bb) { bb.remove(); }]]);
+  b.id = "undoNote"; b.setAttribute("role", "status");
+  var u = b.querySelector("button"); if (u) u.focus({ preventScroll: true });
+}
+(function () {
+  var fm = $("#fileMenu");
+  fm.addEventListener("toggle", function () { if (!fm.open) $("#fMsg").textContent = ""; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && fm.open) { fm.open = false; fm.querySelector("summary").focus(); } });
+  document.addEventListener("click", function (e) { if (e.isTrusted && fm.open && !fm.contains(e.target)) fm.open = false; }, true);
+})();
+$("#onlyNew").addEventListener("change", function () { onlyNew = this.checked; render(); });
+window.addEventListener("storage", function (e) {
+  if (e.key !== KEY || document.getElementById("tabWarn")) return;
+  var b = banner("This check was changed in another tab. Reload to see the latest; if you carry on here, your next change saves over it.", [["Reload", function () { location.reload(); }], ["Carry on here", function (bb) { bb.remove(); }]]);
+  b.id = "tabWarn";
+});
+
+/* ---------- start ---------- */
+S = load();
+if (!storageOK) { $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use File and data, Save a backup, to keep them."; $("#saveNote").classList.add("blocked"); }
+QS.forEach(function (q) { if (q.chg) $("#newList").appendChild(el("li", null, [el("b", { text: q.sub + " " }), q.chg + "."])); });
+startUp();
+
+})();
+</script>
+</body>
+</html>

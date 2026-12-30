@@ -826,6 +826,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
         <li class="p-q"><a href="watermelon.html" style="color:var(--pc)">Watermelon check</a><br>Test whether a green measure can be trusted: rounded, copied, nudged or missing figures. It can read the FPY, OTD and OEE on this board, and works in ten languages.</li>
         <li class="p-d"><a href="demand.html" style="color:var(--pc)">Can we meet demand?</a><br>Takt, cycle and lead time together: whether the line can keep up, which station holds it back and what would help. Changes can be sent here as actions.</li>
         <li class=""><a href="strategy.html" style="color:var(--pc)">Strategy to shop floor</a><br>Vision, objectives and projects linked to the measures on this board, with a check for missing links. Review actions can be sent here.</li>
+        <li class="p-q"><a href="iso9001.html" style="color:var(--pc)">ISO 9001:2026 gap check</a><br>Check the quality system clause by clause and see what changed since 2015. Its actions show in the action list here.</li>
         <li class="p-d"><a href="line.html" style="color:var(--pc)">Simulated line feed</a><br>A demo of this board filled in by a live feed, from a made-up line you can stop, slow and fix.</li>
         <li class=""><a href="tool-guide.html" style="color:var(--pc)">Which tool should I use?</a><br>Two quick questions to choose between the Pareto, fishbone, 5 Whys, 8D and the tool pages.</li>
         <li class=""><a href="./" style="color:var(--pc)">SQCDP interview evidence dashboard</a><br>The results I led, organised on the same five measures.</li>
@@ -2139,8 +2140,8 @@ function setAction(id, status) {
 function dueEl(a) { return a.status === "done" ? statusEl("good", "Done" + (a.closed ? " " + fmtShort(a.closed) : "")) : isLate(a.due) ? statusEl("bad", fmtShort(a.due) + " overdue") : el("span", { text: a.due ? fmtShort(a.due) : "No date" }); }
 /* ---------- one action list ----------
    Every action with an owner or a date: the meeting's own, the ones on this board, and those saved in this browser by the
-   5S audit, Process FMEA and Management of Change pages. Those pages' data is only read here, never changed. */
-var TOOLS = [["sqcdp_5s_v1", "5S audit"], ["sqcdp_fmea_v1", "Process FMEA"], ["sqcdp_moc_v1", "Management of Change"]];
+   5S audit, Process FMEA, Management of Change and ISO 9001 gap check pages. Those pages' data is only read here, never changed. */
+var TOOLS = [["sqcdp_5s_v1", "5S audit"], ["sqcdp_fmea_v1", "Process FMEA"], ["sqcdp_moc_v1", "Management of Change"], ["sqcdp_iso9001_v1", "ISO 9001 gap check"]];
 function savedTool(i) {
   if (DEMO) return null;
   var check = SAVED.filter(function (x) { return x[0] === TOOLS[i][0]; })[0][2];
@@ -2148,7 +2149,7 @@ function savedTool(i) {
 }
 function objs(a) { return (Array.isArray(a) ? a : []).filter(function (x) { return x && typeof x === "object"; }); }
 function allActions() {
-  var out = [], s5 = savedTool(0), fm = savedTool(1), mc = savedTool(2);
+  var out = [], s5 = savedTool(0), fm = savedTool(1), mc = savedTool(2), qm = savedTool(3);
   function put(o) {
     ["text", "owner", "due", "closed"].forEach(function (k) { o[k] = String(o[k] === undefined || o[k] === null ? "" : o[k]).trim(); });
     if (!dayOK(o.due)) o.due = "";
@@ -2185,6 +2186,7 @@ function allActions() {
     var p = [["safety", "S"], ["quality", "Q"], ["cost", "C"], ["delivery", "D"]].filter(function (x) { return im[x[0]] && im[x[0]].a === "yes"; })[0];
     objs(c.actions).forEach(function (a) { put({ tool: 1, from: TOOLS[2][1], p: p ? p[1] : "P", text: a.text + (c.id ? " (" + c.id + ")" : ""), owner: a.owner, due: a.due, done: !!a.done, closed: a.done, href: "moc.html" + (c.id ? "#" + encodeURIComponent(c.id) : "") }); });
   });
+  if (qm) objs(qm.actions).forEach(function (x) { put({ tool: 1, from: TOOLS[3][1], p: "Q", text: x.text, owner: x.owner, due: x.due, done: x.status === "done", closed: x.done, href: "iso9001.html" }); });
   return out;
 }
 var AL = { view: "open", owner: "", from: "" };
@@ -3928,6 +3930,7 @@ var BACKUP = "sqcdp-backup", SAVED = [
   ["sqcdp_bowtie_v1", "Bowtie", function (d) { return hasMeta(d) && Array.isArray(d.threats) && Array.isArray(d.cons); }],
   ["sqcdp_dmaic_v1", "DMAIC project", function (d) { return hasMeta(d) && Array.isArray(d.phases); }],
   ["sqcdp_5s_v1", "5S audit", function (d) { return hasMeta(d) && Array.isArray(d.areas) && Array.isArray(d.audits) && Array.isArray(d.actions); }],
+  ["sqcdp_iso9001_v1", "ISO 9001 gap check", function (d) { return hasMeta(d) && !!d.answers && typeof d.answers === "object" && !Array.isArray(d.answers) && Array.isArray(d.actions); }],
   ["sqcdp_demand_v1", "Can we meet demand?", function (d) { return !!d && typeof d === "object" && Array.isArray(d.stations); }],
   ["sqcdp_strategy_v1", "Strategy to shop floor", function (d) { return !!d && typeof d === "object" && Array.isArray(d.objectives) && Array.isArray(d.projects); }],
   ["sqcdp_richard_milburn_v1", "Evidence dashboard", function (d) { return !!d && typeof d === "object" && !Array.isArray(d); }],
