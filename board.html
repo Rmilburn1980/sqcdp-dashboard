@@ -551,6 +551,91 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 }
 @media print { .ls-steps { grid-template-columns: repeat(5, minmax(0,1fr)); } .ltree { grid-template-columns: repeat(3, minmax(0,1fr)); } }
 </style>
+<style id="light">
+/* This page only: light colours, a navy header and a coloured card for each of S, Q, C, D and P.
+   Green, amber and red on white labels mean status. Kept apart from the shared rules above, which must stay the same on every page. */
+:root{color-scheme:light;--page:#eaf0f8;--surface:#fff;--surface-2:#f6f8fa;--ink:#14213a;--ink-2:#4c5a70;--line:#d3dae4;--grid:#e3e8ef;--axis:#a3aebd;--brand:#2563c9;--violet:#2563c9;--label:#2563c9;--pc:#2563c9;--target:#4c5a70;--good:#23854f;--good-ink:#1b7446;--warn:#f2a922;--warn-ink:#855200;--bad:#cf3a32;--bad-ink:#b52d26;--empty:#e3e8ef;--focus:#b45309;--shadow:none;--s:#23784b;--q:#0a6a75;--c:#805400;--d:#6748b0;--p:#ad2a6b;--miss:#c4553f;--obs:#3672b3;--navy:#11285a;--edge:#b4bfce}
+body{background-image:none;font-size:15px}
+.stripe{display:none}
+:focus-visible{outline-color:#b45309!important}
+.hubbar:focus-visible,header.board-head :focus-visible{outline-color:#ffd27a!important}
+/* Header, with a band in the five letters' colours */
+.hubbar{background:var(--navy);border:0;color:#c9d8ec;margin-bottom:-1px;padding-left:max(16px,calc((100vw - 1480px)/2 + 16px))}
+header.board-head{position:relative;background:var(--navy);box-shadow:0 0 0 100vmax var(--navy);clip-path:inset(0 -100vmax);border:0;margin:-16px 0 20px;padding:8px 0 26px}
+header.board-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;border-image:linear-gradient(90deg,#2c7f45 calc(50% + -30vw),#0f7c80 0 calc(50% + -10vw),#a4660a 0 calc(50% + 10vw),#5f45bd 0 calc(50% + 30vw),#ad2a6b 0) fill 0//0 100vmax}
+header.board-head h1{color:#fff;font-size:clamp(26px,3.4vw,36px);font-weight:600;letter-spacing:-.01em;line-height:1.15;margin-bottom:8px}
+header.board-head .meta{color:#b3c1d6;font-size:15px}
+header.board-head .meta b{color:#fff;font-weight:500}
+header.board-head .meta a{color:#c9d8ec}
+.kicker{color:#b3c1d6;font-size:14px;font-weight:500;text-transform:none;letter-spacing:0}
+/* Buttons and panels */
+.btn{border-radius:4px;border-color:var(--edge);font-weight:500}
+.btn.primary,.btn.run{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.btn.primary:hover,.btn.run:hover{background:#1c4fa6}
+.toolbar .btn.primary{background:#fff;color:var(--ink);border-color:var(--edge);font-weight:500}
+.seg .btn[aria-pressed="true"]{background:#e2ecfb;border-color:#2563c9;color:#1f57b3}
+.card{border-color:var(--line);border-radius:4px;padding:20px}
+.card h2{font-size:19px;font-weight:600}
+.card h2 .tag{display:none}
+.status .ic{flex:none}
+.chip{border-radius:3px;font-weight:500}
+.kpi .k-label{color:var(--ink-2);font-size:14px;font-weight:500;text-transform:none;letter-spacing:0}
+.kpi .k-val{font-weight:600}
+.cross button.ok,.cross button.obs{color:#fff}
+.cross button.incident{background:var(--bad)}
+.about h3{text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}
+footer{letter-spacing:0}
+footer .motto{text-transform:none;letter-spacing:0;font-size:14px}
+#tip{background:var(--navy);color:#fff}
+#tip .tl{color:#c9d8ec}
+#tip .tr i{border-top-color:#8fb8f5}
+#tip .tr i.dash{border-top-color:#c9d8ec}
+dialog{border-radius:6px}
+dialog::backdrop{background:rgba(20,33,58,.55)}
+dialog h4{text-transform:none;letter-spacing:0;font-size:16px;font-weight:600;color:var(--ink)}
+/* The five cards */
+.letters{gap:14px}
+.letter{--ink-2:#fff;--target:#fff;--obs:#b9d8ff;--bar:rgba(255,255,255,.78);--off:#ffd074;border:0;border-radius:14px;padding:18px;align-content:start;color:#fff;background:linear-gradient(165deg,var(--g1),var(--g2));box-shadow:0 8px 20px -12px rgba(17,40,90,.55)}
+a.letter{color:#fff}
+.letter.p-s{--g1:#2c7f45;--g2:#17502c}
+.letter.p-q{--g1:#0f7c80;--g2:#0a4a55}
+.letter.p-c{--g1:#a4660a;--g2:#6b3f05}
+.letter.p-d{--g1:#5f45bd;--g2:#38277d}
+.letter.p-p{--g1:#ad2a6b;--g2:#6c1743}
+.letter .L{border-radius:10px;font-weight:700;color:#fff;background:rgba(255,255,255,.18)}
+.letter .name{font-size:15px;font-weight:600;text-transform:none;letter-spacing:0}
+.letter .name .status{display:flex;width:max-content;margin:3px 0;padding:3px 10px 3px 5px;border-radius:999px;background:#fff}
+.letter .status.none{color:#4c5a70}
+.letter .status.none .ic{border-color:#4c5a70;color:#4c5a70}
+.letter .val{font-weight:600}
+.letter .trend{display:block}
+.letter .trend svg{display:block;width:100%;max-width:280px;height:auto;margin-bottom:6px}
+.letter .trend .bar{fill:var(--bar)}
+.letter .trend .off{fill:var(--off)}
+.letter .trend path{fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.letter .trend circle{fill:#fff}
+.letter .trend line{stroke:#fff;stroke-width:1;stroke-dasharray:4 3}
+@media (max-width:1180px){.card{padding:14px}}
+/* Three cards, then two, where five would be too narrow */
+@media screen and (min-width:761px) and (max-width:1100px){.letters{grid-template-columns:repeat(6,minmax(0,1fr))}.letter{grid-column:span 2}.letter:nth-child(n+4){grid-column:span 3}}
+@media (max-width:760px){header.board-head{margin-top:-12px}}
+@media print{
+  :root{--page:#fff;--ink:#191919;--ink-2:#555}
+  header.board-head{background:none;box-shadow:none;clip-path:none;margin-top:0;padding-top:0}
+  header.board-head::after{display:none}
+  header.board-head h1,header.board-head .meta b{color:#000}
+  header.board-head{padding-bottom:0}
+  header.board-head .meta,header.board-head .meta a,.kicker{color:#444}
+  /* White cards with a coloured edge, to save ink */
+  .letter{--ink-2:#555;--target:#555;--bar:var(--pc);--off:var(--warn);--obs:#3f7fc1;color:#191919;background:#fff;border:1px solid var(--line);border-top:4px solid var(--pc);box-shadow:none}
+  a.letter{color:#191919}
+  .letter .L{background:var(--pc)}
+  .letter .name .status{padding:0}
+  .letter .trend path{stroke:var(--pc)}
+  .letter .trend circle{fill:var(--pc)}
+  .letter .trend line{stroke:#555}
+}
+</style>
 </head>
 <body>
 <a class="skip" href="#board">Skip to the board</a>
@@ -599,7 +684,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
         <div class="cross-wrap">
           <div class="cross" id="cross" role="group" aria-label="Safety cross days"></div>
           <div>
-            <div><div class="k-label" style="font-size: 12px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em">Days since last recordable incident</div>
+            <div><div class="k-label" style="font-size: 14px;color:var(--ink-2)">Days since last recordable incident</div>
             <div class="big-num" id="daysSince"></div>
             <div class="record" id="crossRecord"></div></div>
             <div><div class="record" id="nearRecord"></div>
@@ -1847,6 +1932,13 @@ function render() {
   [[sNone, "Select each day on the safety cross"], [noDays, "Select Add today's figures"], [!cr.length, "Add costs with Edit"], [noDays, "Select Add today's figures"],
     [!cov.length || !S.skills.people.length, "Add people and tasks with Edit"]].forEach(function (x, i) { if (x[0]) letters[i] = [letters[i][0], letters[i][1], "–", x[1], "none"]; });
   LETTERS = letters; MEASURES = [dLead].concat(dM.filter(function (x) { return x !== dLead; })); drawMeeting();
+  var trends = {
+    Q: trendLine("qTrend", "First pass yield", "FPY", shown, function (d) { return num(d.fpy); }, num(T.fpy)),
+    D: dLead.chart === "#cOtd" ? trendLine("dTrend", "On-time delivery", "On time", shown, function (d) { return num(d.otd); }, num(T.otd))
+      : dLead.chart === "#cThr" ? trendLine("dTrend", "Units made as a share of target", "Units against target", shown, function (d) { return num(d.target) ? num(d.actual) / num(d.target) * 100 : 0; }, 100)
+      : trendLine("dTrend", "OEE", "OEE", shown, function (d) { return d.to ? d.oee : oeeOf(d); }, num(T.oee)),
+    C: costBars(cr), P: coverBars(cov)
+  };
   var LW = $("#letters"); LW.textContent = "";
   letters.forEach(function (l) {
     LW.appendChild(el("a", { class: "letter p-" + l[0].toLowerCase(), href: "#sec-" + l[0].toLowerCase(), title: "Go to the " + l[1] + " panels" }, [
@@ -1854,9 +1946,53 @@ function render() {
       el("div", { class: "name" }, [l[1] + " ", levelEl(l[4], word(l[4]))]),
       el("div", { class: "val", text: l[2] }),
       el("div", { class: "sub", text: l[3] }),
-      l[0] === "S" ? monthSpark("near", "Near misses", "var(--warn)", "nearSpark", num(S.targets.nearMiss) > 0 ? Math.round(num(S.targets.nearMiss)) : 0) : null,
-      l[0] === "S" ? monthSpark("obs", "Safety observations", "var(--obs)", "obsSpark", num(S.targets.obs) > 0 ? Math.round(num(S.targets.obs)) : 0, "Observations") : null]));
+      l[0] === "S" ? monthSpark("near", "Near misses", "var(--off)", "nearSpark", num(S.targets.nearMiss) > 0 ? Math.round(num(S.targets.nearMiss)) : 0) : null,
+      l[0] === "S" ? monthSpark("obs", "Safety observations", "var(--obs)", "obsSpark", num(S.targets.obs) > 0 ? Math.round(num(S.targets.obs)) : 0, "Observations") : null,
+      l[4] !== "none" ? trends[l[0]] || null : null]));
   });
+}
+/* ---------- the small charts on the summary cards ---------- */
+var TW = 240, TH = 56;
+function trendBox(id, label, caption, parts) {
+  var svg = sv("svg", { width: TW, height: TH, viewBox: "0 0 " + TW + " " + TH, role: "img", "aria-label": label });
+  parts.forEach(function (p) { svg.appendChild(p); });
+  return el("div", { class: "spark trend", id: id }, [svg, el("div", { text: caption })]);
+}
+/* A daily measure in %, over the same days or weeks as the big charts, with its target dashed. Days with no figure (0) are left out. */
+function trendLine(id, name, short, days, get, target) {
+  var v = days.map(get).filter(function (x) { return x > 0; }), n = v.length;
+  if (n < 2) return null;
+  var unit = days[0].to ? "weeks" : "days", all = target > 0 ? v.concat([target]) : v;
+  var mn = Math.min.apply(null, all), mx = Math.max.apply(null, all), span = mx - mn || 1;
+  var x = function (i) { return 5 + i * (TW - 10) / (n - 1); }, y = function (a) { return 6 + (mx - a) / span * (TH - 12); };
+  var avg = mean(v), last = fmtN(v[n - 1], 1) + "%", parts = [];
+  if (target > 0) parts.push(sv("line", { x1: 0, x2: TW, y1: y(target), y2: y(target) }));
+  parts.push(sv("path", { d: v.map(function (a, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(a).toFixed(1); }).join(" ") }));
+  parts.push(sv("circle", { cx: x(n - 1), cy: y(v[n - 1]), r: 4 }));
+  return trendBox(id, name + ", last " + n + " " + unit + ": latest " + last + ", average " + fmtN(avg, 1) + "%" + (target > 0 ? ", target " + fmtN(target, 1) + "%" : ""),
+    short + ", " + n + " " + unit + ": " + last + " latest · avg " + fmtN(avg, 1) + "%", parts);
+}
+/* Costs are one total for the period, with no history, so this compares the categories: up is over budget, down is under. */
+function costBars(rows) {
+  rows = rows.filter(function (r) { return r.b > 0; });
+  if (rows.length < 2) return null;
+  var sign = function (p) { return (p > 0 ? "+" : p < 0 ? "−" : "") + fmtN(Math.abs(p), 1) + "%"; };
+  var top = Math.max.apply(null, [0].concat(rows.map(function (r) { return r.pct; }))), low = Math.min.apply(null, [0].concat(rows.map(function (r) { return r.pct; }))), span = top - low || 1;
+  var y = function (p) { return 3 + (top - p) / span * (TH - 6); }, slot = TW / rows.length, bw = Math.min(40, slot * .66);
+  var parts = rows.map(function (r, i) { return sv("rect", { class: r.level === "good" ? "bar" : "off", x: i * slot + (slot - bw) / 2, y: Math.min(y(r.pct), y(0)), width: bw, height: Math.max(1, Math.abs(y(r.pct) - y(0))), rx: 2 }); });
+  parts.push(sv("line", { x1: 0, x2: TW, y1: y(0), y2: y(0) }));
+  var worst = rows.reduce(function (a, r) { return r.pct > a.pct ? r : a; });
+  return trendBox("cBars", "Spend against budget by category: " + rows.map(function (r) { return r.cat + " " + sign(r.pct); }).join(", "), "Against budget: highest is " + worst.cat + ", " + sign(worst.pct), parts);
+}
+/* Qualified people for each task, with the number needed dashed. */
+function coverBars(cov) {
+  if (cov.length < 2) return null;
+  var need = num(S.meta.minQualified, 3), mx = Math.max.apply(null, [1, need].concat(cov.map(function (c) { return c.q; })));
+  var slot = TW / cov.length, bw = Math.min(40, slot * .66), y = function (q) { return TH - q / mx * (TH - 4); };
+  var parts = cov.map(function (c, i) { var h = Math.max(1, TH - y(c.q)); return sv("rect", { class: c.ok ? "bar" : "off", x: i * slot + (slot - bw) / 2, y: TH - h, width: bw, height: h, rx: 2 }); });
+  if (need > 0) parts.push(sv("line", { x1: 0, x2: TW, y1: y(need), y2: y(need) }));
+  var low = Math.min.apply(null, cov.map(function (c) { return c.q; }));
+  return trendBox("pBars", "Qualified people for each task, " + need + " needed: " + cov.map(function (c) { return c.task + " " + c.q; }).join(", "), "Qualified people per task: lowest " + low + ", need " + need, parts);
 }
 /* True when nothing about safety has been recorded for the month on the cross, and no earlier accident is known. */
 function nothingOnSafety(ss) {

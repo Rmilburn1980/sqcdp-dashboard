@@ -8,6 +8,16 @@
 
 The panels follow the same order, S to P, and each tile in the status summary links to its panels. A tile leads with the figure that sets its status: Delivery shows on-time delivery, throughput or OEE, whichever is furthest from its target.
 
+Each tile also has a small chart, with the target as a dashed line:
+
+- **Safety:** near misses and safety observations for the last 12 months.
+- **Quality:** first pass yield over the days shown.
+- **Delivery:** the measure the tile leads with, over the same days. Units are drawn as a percentage of target.
+- **Cost:** each category over or under its budget. Costs are one total for the period, so this is a comparison, not a trend.
+- **People:** qualified people for each task, against the number needed.
+
+Quality and Delivery scale to the figures, so small changes show, and leave out days with no figure (0). A tile's colour only says which measure it is; its status is on the white label.
+
 A problem-solving panel takes each problem through a fishbone (possible causes under People, Machine, Method, Material, Measurement and Environment, with the likely ones marked) and the 5 Whys to a root cause and a countermeasure with an owner and due date.
 
 An 8D tracker takes bigger problems, such as customer complaints, through the eight disciplines (D1 to D8), each step with a status, owner, due date and notes; its D4 root-cause step links to a fishbone and 5 Whys record, its D5 step can raise a change request for the corrective action, and its D7 step can send a row to the process FMEA, pre-filled with the root cause and the corrective action.
