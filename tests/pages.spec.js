@@ -4899,18 +4899,18 @@ test.describe('iso9001.html', () => {
 
   test('shows the example figures, and counts questions not checked against the score', async ({ page }) => {
     const errors = await open(page, 'iso9001');
-    await expect(tile(page, 'Met').first()).toContainText('61%');
-    await expect(tile(page, 'Met').first()).toContainText('28 of 46 that apply');
+    await expect(tile(page, 'Met').first()).toContainText('57%');
+    await expect(tile(page, 'Met').first()).toContainText('29 of 51 that apply');
     await expect(tile(page, 'Met').first()).toContainText('2 not checked yet');
-    await expect(tile(page, 'Changed since 2015')).toContainText('1 of 8');
-    await expect(tile(page, 'Gaps with no open action')).toContainText('12');
+    await expect(tile(page, 'Changed since 2015')).toContainText('2 of 14');
+    await expect(tile(page, 'Gaps with no open action').locator('.val')).toHaveText('16');
     await expect(tile(page, 'Overdue actions').locator('.val')).toHaveText('1');
     await expect(page.locator('#tCl tbody tr')).toHaveCount(7);
     await expect(page.locator('#pdca .stage')).toHaveCount(4);
-    await expect(page.locator('#newList li')).toHaveCount(8);
-    await expect(page.locator('#gaps .low')).toHaveCount(16);
+    await expect(page.locator('#newList li')).toHaveCount(14);
+    await expect(page.locator('#gaps .low')).toHaveCount(20);
     await page.locator('#onlyNew').check();
-    await expect(page.locator('#gaps .low')).toHaveCount(7);
+    await expect(page.locator('#gaps .low')).toHaveCount(12);
     expect(errors).toEqual([]);
   });
 
@@ -4918,15 +4918,15 @@ test.describe('iso9001.html', () => {
     const errors = await open(page, 'iso9001');
     await page.locator('#fileMenu summary').click();
     await page.click('#btnBlank');
-    await expect(tile(page, 'Met').first()).toContainText('0 of 47');
+    await expect(tile(page, 'Met').first()).toContainText('0 of 52');
     await page.click('#btnAdd');
     await expect(page.locator('#dlgTitle')).toHaveText('Clause 4: Context of the organisation');
     await pick(page, '4.1a', 'met');
     await pick(page, '4.1b', 'not');
     await page.locator('#n-4\\.1b').fill('Not <b>discussed</b>');
-    await expect(page.locator('#prog')).toHaveText('2 of 6 answered in this clause');
+    await expect(page.locator('#prog')).toHaveText('2 of 7 answered in this clause');
     await saveDlg(page);
-    // 1 of 47: questions not checked still count.
+    // 1 of 52: questions not checked still count.
     await expect(tile(page, 'Met').first()).toContainText('2%');
     await expect(tile(page, 'Met, no evidence noted').locator('.val')).toHaveText('1');
     await expect(page.locator('#gaps .low')).toHaveCount(1);
@@ -4957,7 +4957,7 @@ test.describe('iso9001.html', () => {
     await page.locator('#n-8\\.3a').fill('No design work');
     await saveDlg(page);
     await expect(page.locator('dialog[open]')).toHaveCount(0);
-    await expect(tile(page, 'Met').first()).toContainText('0 of 46');
+    await expect(tile(page, 'Met').first()).toContainText('0 of 51');
   });
 
   test('a finished action does not close its gap until the question is checked again', async ({ page }) => {
@@ -4988,7 +4988,7 @@ test.describe('iso9001.html', () => {
   test('odd saved answers are read as not checked, not as an error', async ({ page }) => {
     await seed(page, KEY, own({ answers: { '4.1a': 5, '4.1b': { v: 'constructor' }, '4.3a': null, zz: { v: 'met' } }, actions: [{ id: 'a', q: 'zz', text: { a: 1 } }] }));
     const errors = await open(page, 'iso9001');
-    await expect(tile(page, 'Met').first()).toContainText('0 of 47');
+    await expect(tile(page, 'Met').first()).toContainText('0 of 52');
     await expect(page.locator('#tAct tbody tr')).toContainText('General');
     expect(errors).toEqual([]);
   });

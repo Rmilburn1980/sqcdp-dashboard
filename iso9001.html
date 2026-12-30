@@ -351,8 +351,9 @@ dialog input,dialog select{min-height:44px}
           <p>These points are marked “Changed since 2015” in the check. They come from public summaries, not the standard itself, so confirm them in your own copy.</p>
           <ul>
             <li><b>New numbers in clause 10.</b> Continual improvement is now 10.1, and there is no 10.3.</li>
+            <li><b>Design.</b> There are smaller changes to design planning and outputs in 8.3, not marked here. If you design products, check them in your copy.</li>
             <li><b>Climate change.</b> This was first added to the 2015 version by an amendment in 2024.</li>
-            <li><b>Moving over.</b> The 2026 version came out in September 2026. Industry sources give 30 September 2029 as the last date for 2015 certificates. Your certification body may set earlier dates, so ask them.</li>
+            <li><b>Moving over.</b> The 2026 version came out in September 2026. Industry sources give September 2029 as the deadline for 2015 certificates. Your certification body may set earlier dates, so ask them.</li>
           </ul>
         </div>
       </div>
@@ -529,7 +530,8 @@ var CLAUSES = [
       ["Have you decided whether climate change is a relevant issue for the quality system?", "A recorded decision, even if the answer is no", "Decide whether climate change is relevant"]]],
     ["4.2", "Interested parties", "", [
       ["Do you know who has a stake in your quality (customers, regulators, suppliers, staff) and what they need?", "Stakeholder list, customer requirements"],
-      ["Have you checked whether any of them have needs about climate change?", "Customer questionnaires, contract terms", "Consider interested parties' climate change needs"]]],
+      ["Have you checked whether any of them have needs about climate change?", "Customer questionnaires, contract terms", "Consider interested parties' climate change needs"],
+      ["Is it decided which interested parties' needs the quality system will deal with?", "Needs marked as covered or not, with legal and agreed customer requirements always covered", "Decide which interested parties' needs the quality system deals with"]]],
     ["4.3", "Scope", "", [
       ["Is the scope of the quality system written down, with a reason for anything that does not apply?", "Scope statement"]]],
     ["4.4", "The system and its processes", "", [
@@ -558,7 +560,7 @@ var CLAUSES = [
     ["7.1", "Resources", "fives", [
       ["Are there enough people, equipment and suitable working conditions to make good product?", "Staffing plan, maintenance plan, workplace checks"],
       ["Is measuring equipment suitable, identified and calibrated, with records?", "Calibration register, labels, certificates"],
-      ["Is important know-how kept and passed on, so it does not leave with one person?", "Standard work, lessons learned, handovers"]]],
+      ["Is important know-how kept, used and passed on, so it does not leave with one person?", "Standard work, lessons learned, handovers", "Keep, use and share know-how"]]],
     ["7.2", "Competence", "skills", [
       ["Is it clear what skills each job needs, and is there proof that people have them?", "Skills matrix, training records, sign-offs"]]],
     ["7.3", "Awareness", "", [
@@ -573,12 +575,15 @@ var CLAUSES = [
     ["8.1", "Planning and control", "", [
       ["Is production planned and controlled against set criteria, including work done by outside companies?", "Control plans, routings, work instructions"]]],
     ["8.2", "Customer requirements", "", [
-      ["Are customer requirements checked before an order is accepted, and again when they change?", "Contract review, order amendments"]]],
+      ["Are customer requirements checked before an order is accepted, and again when they change?", "Contract review, order amendments"],
+      ["Are customers told what you will do if supply is disrupted?", "Contingency plan, customer notices, contact list", "Tell customers about backup plans if supply is disrupted"],
+      ["When a customer requirement changes, are the documents updated and the right people told?", "Reissued drawings and instructions, briefing records", "Update documents and tell the right people when customer requirements change"]]],
     ["8.3", "Design and development", "fmea", [
       ["If you design products or services, are the inputs, reviews, tests and changes controlled?", "Design plan, reviews, test records"]]],
     ["8.4", "Suppliers and outside work", "", [
       ["Are suppliers chosen, checked and reviewed on their performance?", "Approved supplier list, supplier scores"],
-      ["Do suppliers know what you need, and is what they send checked?", "Purchase orders, goods-in checks"]]],
+      ["Do suppliers know what you need, and is what they send checked?", "Purchase orders, goods-in checks"],
+      ["Where suppliers deal with your customers, do they know what you require of them?", "Contracts, delivery and complaint instructions", "Tell suppliers what is required when they deal with your customers"]]],
     ["8.5", "Production and service", "moc", [
       ["Do people have the instructions, equipment and checks they need at each step?", "Standard work, first-off checks"],
       ["Can product be identified and traced where that is needed?", "Labels, batch and serial records"],
@@ -594,7 +599,8 @@ var CLAUSES = [
       ["Do you find out how satisfied customers are?", "Surveys, scorecards, complaints, returns"]]],
     ["9.2", "Internal audit", "", [
       ["Is there an audit programme based on importance and past results, carried out by people who do not audit their own work?", "Audit plan, auditor list"],
-      ["Are audit findings reported and put right without delay?", "Audit reports, closed findings"]]],
+      ["Are audit findings reported and put right without delay?", "Audit reports, closed findings"],
+      ["Does each internal audit have its own objectives, as well as a scope and criteria?", "Audit plans that say what each audit is meant to find out", "Give each internal audit its own objectives"]]],
     ["9.3", "Management review", "", [
       ["Do senior leaders review the quality system at planned times, and record decisions and actions?", "Management review minutes"],
       ["Does the review cover changes in what interested parties need, and whether action on risks and on opportunities worked?", "Agenda and minutes covering each point", "Review changes in interested parties' needs, and results on risks and on opportunities"]]]] },
@@ -617,16 +623,16 @@ function blank() { return { version: 1, meta: { title: "ISO 9001:2026 gap check"
 function example() {
   var a = {}, d = "2026-11-24";
   /* One letter per question, in order: m met, p partly, x not met, n does not apply, - not checked. */
-  "mxmpmm mpmmm mxpmmpp mmpmmxmmp mmnmpmm-pm- mpmpmp mmp".replace(/ /g, "").split("").forEach(function (k, i) {
+  "mxmppmm mpmmm mxpmmpp mmpmmxmmp mmxmnmppmm-pm- mpmppmp mmp".replace(/ /g, "").split("").forEach(function (k, i) {
     var v = { m: "met", p: "part", x: "not", n: "na" }[k]; if (v) a[QS[i].id] = { v: v, note: "", at: d };
   });
   var notes = {
-    "4.1a": "Business plan section 2, reviewed in September", "4.1b": "Never discussed", "4.2a": "Stakeholder list, issue 4", "4.2b": "One customer has asked for carbon figures; no one owns the reply", "4.3a": "Quality manual section 1", "4.4a": "Process map on the quality noticeboard",
+    "4.1a": "Business plan section 2, reviewed in September", "4.1b": "Never discussed", "4.2a": "Stakeholder list, issue 4", "4.2b": "One customer has asked for carbon figures; no one owns the reply", "4.2c": "Customers are covered; neighbours and insurers not yet decided", "4.3a": "Quality manual section 1", "4.4a": "Process map on the quality noticeboard",
     "5.1a": "Quality is first on the monthly agenda", "5.1b": "Leaders say it matters, but there is no agreed way to speak up", "5.1c": "Complaints reviewed weekly", "5.2a": "Policy at each line; 5 people asked, all could explain it", "5.3a": "Organisation chart, October",
     "6.1a": "Process FMEA for Line 1", "6.1b": "Risks are logged, opportunities are not", "6.1c": "Checked for some actions only", "6.2a": "Yield, delivery and complaint targets on the board", "6.2b": "Objective plans, issue 2", "6.3a": "Register in use on Line 1, not yet in the paint shop", "6.3b": "Briefings are done, reviews afterwards often missed",
     "7.1a": "Staffing plan and maintenance plan", "7.1b": "Calibration register, nothing out of date", "7.1c": "Two press settings are known by one person only", "7.2a": "Skills matrix, Line 1", "7.3a": "Induction pack", "7.3b": "Not covered in the induction", "7.4a": "Daily meeting at 08:45", "7.5a": "Document register", "7.5b": "Old inspection sheets are in boxes with no index",
-    "8.1a": "Control plan, Line 1", "8.2a": "Contract review form", "8.3a": "We build to the customer's design and do no design work", "8.4a": "Approved supplier list", "8.4b": "Goods-in checks are skipped when it is busy", "8.5a": "Standard work at each station", "8.5b": "", "8.5d": "Verbal changes on nights are not written down", "8.6a": "Final inspection sheets",
-    "9.1a": "Daily board and monthly trends", "9.1b": "Scorecards for two of five customers", "9.2a": "Audit plan 2026", "9.2b": "3 of 8 findings are past their date", "9.3a": "Minutes, June and October", "9.3b": "Risks are covered, opportunities are not",
+    "8.1a": "Control plan, Line 1", "8.2a": "Contract review form", "8.2b": "No plan for who tells customers, or when", "8.2c": "Drawing changes reissued and briefed", "8.3a": "We build to the customer's design and do no design work", "8.4a": "Approved supplier list", "8.4b": "Goods-in checks are skipped when it is busy", "8.4c": "Agreed with one of two hauliers", "8.5a": "Standard work at each station", "8.5b": "", "8.5d": "Verbal changes on nights are not written down", "8.6a": "Final inspection sheets",
+    "9.1a": "Daily board and monthly trends", "9.1b": "Scorecards for two of five customers", "9.2a": "Audit plan 2026", "9.2b": "3 of 8 findings are past their date", "9.2c": "Scope is set for each audit, objectives for some", "9.3a": "Minutes, June and October", "9.3b": "Risks are covered, opportunities are not",
     "10.1a": "Six improvement projects this year", "10.2a": "8D on the board", "10.2b": "Checked at once, but not again after 30 days"
   };
   for (var k in notes) if (a[k]) a[k].note = notes[k];
