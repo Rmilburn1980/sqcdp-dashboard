@@ -375,43 +375,53 @@ button.tile:focus-visible{outline-offset:-4px}
 }
 </style>
 <style id="toolsStyle">
-/* The side bar of tools: the same on all eight tool pages, so change it on each of them.
+/* The side bar of tools: the same on every page but the board, which has its own, so change it on each of them.
    It is a Tools menu along the top unless the screen is wide and the bar has not been hidden. */
-#tools{position:sticky;top:0;z-index:40;margin-bottom:-1px;padding:4px max(8px,calc((100vw - 1480px)/2 + 8px));background:var(--navy);color:#d6e2f3;font-size:15px}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:500;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:600;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-700-normal.woff2') format('woff2')}
+#tools{position:sticky;top:0;z-index:40;margin-bottom:-1px;padding:4px 8px 4px calc(var(--edge-in,max(16px,calc(50% - 724px))) - 8px);background:var(--navy);color:#d6e2f3;font:15px/1.4 'Special Gothic',system-ui,Arial,sans-serif;text-align:left}
 #tools a,#tools button{display:flex;align-items:center;gap:10px;min-height:44px;box-sizing:border-box;padding:0 8px;border:0;border-radius:6px;background:none;color:#d6e2f3;font:inherit;font-weight:500;text-decoration:none;white-space:nowrap}
 #tools a:hover,#tools button:hover{background:rgba(255,255,255,.1)}
 #tools :focus-visible{outline-color:#ffd27a!important;outline-offset:-3px}
-#tools p{margin:14px 8px 4px;color:#b3c1d6;font-size:14px}
+#tools p{margin:12px 8px 2px;color:#b3c1d6;font-size:14px}
 #tools .k{flex:none;display:grid;place-items:center;width:32px;height:28px;border-radius:6px;background:rgba(255,255,255,.14);color:#fff;font-size:13px;font-weight:700}
 #tools a[aria-current]{background:#fff;color:#14213a;font-weight:600}
 #tools a[aria-current] .k{background:var(--navy)}
 #toolsList{display:none;position:absolute;left:0;top:100%;width:min(290px,100vw);max-height:calc(100vh - 110px);overflow-y:auto;box-sizing:border-box;padding:8px;background:var(--navy);border-radius:0 0 8px 0;box-shadow:0 12px 24px -8px rgba(17,40,90,.6)}
 #tools.open #toolsList{display:block}
 #toolsSide{width:100%;margin-top:14px;border-top:1px solid rgba(255,255,255,.2)!important;border-radius:0!important}
-.hubtop .hub:first-child{display:none}
+.hubtop a[href$=".html"]{display:none}
 .skip:focus{z-index:60}
 @media screen{html{scroll-padding-top:60px}}
 @media screen and (max-width:1239px){#toolsSide{display:none!important}}
 @media screen and (min-width:1240px){
   html:not(.tools-off){scroll-padding-top:0}
   html:not(.tools-off) body{--w:calc(100vw - 240px);padding-left:240px}
-  html:not(.tools-off) #tools{position:fixed;left:0;bottom:0;width:240px;box-sizing:border-box;margin:0;padding:12px;overflow-y:auto}
+  html:not(.tools-off) #tools{position:fixed;left:0;top:0;bottom:0;width:240px;box-sizing:border-box;margin:0;padding:12px 12px 0;overflow-y:auto}
   html:not(.tools-off) #toolsBtn{display:none}
   html:not(.tools-off) #toolsList{display:block;position:static;width:auto;max-height:none;padding:0;box-shadow:none}
 }
 /* With the bar shown the page is narrower than the screen, so panels change shape sooner */
 @media screen and (min-width:1240px) and (max-width:1420px){html:not(.tools-off) :is(.span-5,.span-7){grid-column:span 12}}
-@media print{#tools{display:none}}
+/* With a mouse the links sit closer, so the whole list fits a laptop */
+@media (hover:hover) and (pointer:fine) and (min-width:1240px){#tools #toolsList a{min-height:34px}#tools a .k{height:24px}}
+#toolsList{overscroll-behavior:contain}
+#toolsSide{position:sticky;bottom:0;background:var(--navy)!important}
+@media print{html body{padding-left:0}#tools{display:none}}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the register</a>
 <div class="hubtop no-print"><nav class="hublinks" aria-label="Portfolio"><a class="hub" href="board.html"><span>SQCDP <span class="lg">production </span>board</span></a><a class="hub" href="https://rmilburn1980.github.io/"><span>Back to <span class="lg">portfolio </span>hub</span></a></nav></div>
 <div class="stripe" aria-hidden="true"></div>
-<nav id="tools" class="no-print" aria-label="Tools">
+<nav id="tools" class="no-print" lang="en-GB" dir="ltr" aria-label="Tools">
   <button type="button" id="toolsBtn" aria-expanded="false" aria-controls="toolsList"><span class="k" aria-hidden="true">☰</span><span>Tools</span></button>
   <div id="toolsList">
     <a href="board.html"><span class="k" aria-hidden="true">SQ</span><span>Production board</span></a>
+    <a href="tool-guide.html"><span class="k" aria-hidden="true">?</span><span>Which tool to use</span></a>
+    <a href="tool-demo.html"><span class="k" aria-hidden="true">▶</span><span>Watch the tool demo</span></a>
     <p>Find the cause</p>
     <a href="red-x.html"><span class="k" aria-hidden="true">X</span><span>Red X search</span></a>
     <a href="fta.html"><span class="k" aria-hidden="true">FT</span><span>Fault tree</span></a>
@@ -423,13 +433,20 @@ button.tile:focus-visible{outline-offset:-4px}
     <a href="dmaic.html"><span class="k" aria-hidden="true">DM</span><span>DMAIC project</span></a>
     <a href="5s.html"><span class="k" aria-hidden="true">5S</span><span>5S audit</span></a>
     <a href="iso9001.html"><span class="k" aria-hidden="true">ISO</span><span>ISO 9001 gap check</span></a>
-    <p>Not sure?</p>
-    <a href="tool-guide.html"><span class="k" aria-hidden="true">?</span><span>Which tool to use</span></a>
+    <a href="watermelon.html"><span class="k" aria-hidden="true">WM</span><span>Watermelon check</span></a>
+    <p>Plan and run</p>
+    <a href="strategy.html"><span class="k" aria-hidden="true">ST</span><span>Strategy to shop floor</span></a>
+    <a href="demand.html"><span class="k" aria-hidden="true">TT</span><span>Can we meet demand?</span></a>
+    <a href="handover.html"><span class="k" aria-hidden="true">SH</span><span>Shift handover</span></a>
+    <a href="line.html"><span class="k" aria-hidden="true">SL</span><span>Simulated line</span></a>
+    <p>About my work</p>
+    <a href="index.html"><span class="k" aria-hidden="true">IE</span><span>Interview evidence</span></a>
+    <a href="work-with-me.html"><span class="k" aria-hidden="true">RM</span><span>Work with me</span></a>
     <button type="button" id="toolsSide"><span class="k" aria-hidden="true">⇤</span><span>Hide this bar</span></button>
   </div>
 </nav>
 <script id="toolsScript">
-/* The side bar of tools: opens the menu, and hides or shows the bar. The choice is kept in this browser for all eight pages. */
+/* The side bar of tools: opens the menu, and hides or shows the bar. The choice is kept in this browser for all the pages. */
 (function () {
   var KEY = "sqcdp_tools_bar", root = document.documentElement, nav = document.getElementById("tools"), btn = document.getElementById("toolsBtn"), side = document.getElementById("toolsSide");
   function open(on) { nav.classList.toggle("open", on); btn.setAttribute("aria-expanded", String(on)); }

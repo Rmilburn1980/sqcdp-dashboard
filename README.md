@@ -8,7 +8,7 @@ Interview evidence organised on the SQCDP framework: Safety, Quality, Cost, Deli
 
 The project also has a working production board and a set of problem-solving and risk tools. Each is a single web page with no server. Data stays in your browser. "Back up everything" on the board saves all of it in one file, to restore later or on another device.
 
-The seven problem-solving and risk tools and the ISO 9001 gap check share a side bar for moving between them. You can hide it for more room. On a phone it is a Tools menu.
+Every page has a side bar. On the production board it goes to each part of the board, shows how many actions are overdue, and has an "All tools" button for the other pages. On the other pages it lists every tool, and you can hide it for more room. On a phone it is a menu.
 
 ## The tools
 

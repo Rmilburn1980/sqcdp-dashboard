@@ -635,7 +635,11 @@ a.letter{color:#fff}
 #side .dot.good{background:#23854f;color:#fff}
 #side .dot.warn{background:#f2a922;color:#14213a}
 #side .dot.bad{background:#cf3a32;color:#fff}
-#side .late{margin-left:auto;padding:1px 9px;border-radius:999px;background:#fff;color:#b52d26;font-size:13px;font-weight:700}
+#side .late{margin-left:auto;padding:1px 9px;border-radius:999px;background:#cf3a32;color:#fff;font-size:13px;font-weight:700}
+#side.all{z-index:45}
+#side #sideAll{width:100%}
+#sideAll .go{margin-left:auto}
+#sideTools a .k{width:32px;font-size:13px}
 #side .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #side a[aria-current]{background:#fff;color:#14213a;font-weight:600}
 #side a[aria-current]:not([class*="p-"]) .k{background:var(--navy)}
@@ -646,6 +650,8 @@ a.letter{color:#fff}
   body:not(.embed) header.board-head::after{border-image:linear-gradient(90deg,#2c7f45 calc(50% - 30vw + 72px),#0f7c80 0 calc(50% - 10vw + 24px),#a4660a 0 calc(50% + 10vw - 24px),#5f45bd 0 calc(50% + 30vw - 72px),#ad2a6b 0) fill 0//0 100vmax}
   #side{position:fixed;left:0;top:0;bottom:0;width:240px;box-sizing:border-box;padding:12px;overflow-y:auto}
   #sideBtn,#side .top{display:none!important}
+  #side #sideAll{position:sticky;bottom:-12px;margin-top:10px;border-top:1px solid rgba(255,255,255,.2);border-radius:0;background:var(--navy)}
+  #sideTools{position:fixed;left:240px;bottom:0;width:260px;max-height:100vh;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:4px 12px 12px;background:var(--navy);border-left:1px solid rgba(255,255,255,.2);border-radius:0 8px 0 0;box-shadow:12px 0 24px -8px rgba(17,40,90,.6)}
 }
 /* The side bar narrows the board, so the panels and cards change shape at a wider screen than they would without it */
 @media screen and (min-width:1240px) and (max-width:1420px){
@@ -671,7 +677,8 @@ a.letter{color:#fff}
   #side p,#side .home{display:none}
   #side a,#side button{padding:0 8px}
   #side>#sideMore{display:none;position:absolute;right:0;top:100%;width:min(280px,100vw);box-sizing:border-box;padding:8px;background:var(--navy);border-radius:0 0 0 8px;box-shadow:0 12px 24px -8px rgba(17,40,90,.6)}
-  #side.open>#sideMore{display:block}
+  #side.open>#sideMore{display:block;max-height:calc(100vh - 70px);overflow-y:auto;overscroll-behavior:contain}
+  #sideAll .go{transform:rotate(90deg)}
   #sideMore p{display:block}
 }
 @media screen and (max-width:900px){
@@ -728,6 +735,31 @@ a.letter{color:#fff}
     <a href="#rca"><span class="k" aria-hidden="true">?</span><span class="t">Fishbone and 5 Whys</span></a>
     <a href="#d8"><span class="k" aria-hidden="true">8</span><span class="t">8D tracker</span></a>
     <a href="#ai"><span class="k" aria-hidden="true">AI</span><span class="t">AI initiatives</span></a>
+    <button type="button" id="sideAll" aria-expanded="false" aria-controls="sideTools"><span class="k" aria-hidden="true">▦</span><span class="t">All tools</span><span class="go" aria-hidden="true">›</span></button>
+    <div id="sideTools" role="group" aria-label="All tools" hidden>
+      <a class="page" href="tool-guide.html"><span class="k" aria-hidden="true">?</span><span class="t">Which tool to use</span></a>
+      <a class="page" href="tool-demo.html"><span class="k" aria-hidden="true">▶</span><span class="t">Watch the tool demo</span></a>
+      <p>Find the cause</p>
+      <a class="page" href="red-x.html"><span class="k" aria-hidden="true">X</span><span class="t">Red X search</span></a>
+      <a class="page" href="fta.html"><span class="k" aria-hidden="true">FT</span><span class="t">Fault tree</span></a>
+      <p>Stop it happening</p>
+      <a class="page" href="fmea.html"><span class="k" aria-hidden="true">FM</span><span class="t">Process FMEA</span></a>
+      <a class="page" href="bowtie.html"><span class="k" aria-hidden="true">BT</span><span class="t">Bowtie</span></a>
+      <a class="page" href="moc.html"><span class="k" aria-hidden="true">MC</span><span class="t">Management of Change</span></a>
+      <p>Improve and check</p>
+      <a class="page" href="dmaic.html"><span class="k" aria-hidden="true">DM</span><span class="t">DMAIC project</span></a>
+      <a class="page" href="5s.html"><span class="k" aria-hidden="true">5S</span><span class="t">5S audit</span></a>
+      <a class="page" href="iso9001.html"><span class="k" aria-hidden="true">ISO</span><span class="t">ISO 9001 gap check</span></a>
+      <a class="page" href="watermelon.html"><span class="k" aria-hidden="true">WM</span><span class="t">Watermelon check</span></a>
+      <p>Plan and run</p>
+      <a class="page" href="strategy.html"><span class="k" aria-hidden="true">ST</span><span class="t">Strategy to shop floor</span></a>
+      <a class="page" href="demand.html"><span class="k" aria-hidden="true">TT</span><span class="t">Can we meet demand?</span></a>
+      <a class="page" href="handover.html"><span class="k" aria-hidden="true">SH</span><span class="t">Shift handover</span></a>
+      <a class="page" href="line.html"><span class="k" aria-hidden="true">SL</span><span class="t">Simulated line</span></a>
+      <p>About my work</p>
+      <a class="page" href="index.html"><span class="k" aria-hidden="true">IE</span><span class="t">Interview evidence</span></a>
+      <a class="page" href="work-with-me.html"><span class="k" aria-hidden="true">RM</span><span class="t">Work with me</span></a>
+    </div>
   </div>
 </nav>
 <div class="wrap">
@@ -2055,7 +2087,7 @@ function drawSide(letters, word) {
   markSide();
 }
 var sidePick = null;
-function sideLinks() { return Array.prototype.slice.call(document.querySelectorAll("#side a:not(.top)")); }
+function sideLinks() { return Array.prototype.slice.call(document.querySelectorAll("#side a:not(.top):not(.page)")); }
 /* The part on screen is the last one whose top has passed the upper third. Two side by side share a top, and the last few
    cannot reach the top of the window, so a part that was picked stays marked until the page is scrolled by hand. */
 function markSide() {
@@ -2067,18 +2099,21 @@ function markSide() {
   if (sidePick) now = sidePick;
   links.forEach(function (a) { if (a === now) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
 }
-function sideMenu(on) { $("#side").classList.toggle("open", on); $("#sideBtn").setAttribute("aria-expanded", String(on)); }
+function sideMenu(on) { $("#side").classList.toggle("open", on); $("#sideBtn").setAttribute("aria-expanded", String(on)); if (!on) sideAll(false); }
+/* All tools: the list of the other pages, beside the bar on a wide screen and inside the More menu on a narrow one. */
+function sideAll(on) { $("#side").classList.toggle("all", on); $("#sideTools").hidden = !on; $("#sideAll").setAttribute("aria-expanded", String(on)); }
 function startSide() {
   var wait = false;
   window.addEventListener("scroll", function () { if (!wait) { wait = true; requestAnimationFrame(function () { wait = false; markSide(); }); } }, { passive: true });
   ["wheel", "touchmove", "keydown", "pointerdown"].forEach(function (t) { window.addEventListener(t, function () { sidePick = null; }, { passive: true }); });
   $("#side").addEventListener("click", function (e) {
-    var a = e.target.closest("a"); if (!a) return;
+    var a = e.target.closest("a"); if (!a || a.classList.contains("page")) return;
     sidePick = a.classList.contains("top") ? $("#side .home") : a; sideMenu(false); markSide();
   });
   $("#sideBtn").addEventListener("click", function () { sideMenu(!$("#side").classList.contains("open")); });
+  $("#sideAll").addEventListener("click", function () { sideAll($("#sideTools").hidden); if (!$("#sideTools").hidden) $("#sideTools a").scrollIntoView({ block: "nearest" }); });
   document.addEventListener("click", function (e) { if (!e.target.closest("#side")) sideMenu(false); });
-  $("#side").addEventListener("keydown", function (e) { if (e.key === "Escape" && $("#side").classList.contains("open")) { sideMenu(false); $("#sideBtn").focus(); } });
+  $("#side").addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("#sideTools").hidden) { sideAll(false); $("#sideAll").focus(); } else if (e.key === "Escape" && $("#side").classList.contains("open")) { sideMenu(false); $("#sideBtn").focus(); } });
 }
 /* ---------- the small charts on the summary cards ---------- */
 var TW = 240, TH = 56;
