@@ -1009,6 +1009,7 @@ test.describe('sending to the fault tree and DMAIC', () => {
   });
 
   test('an AI initiative raises a change, and the two records link to each other', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 }); // the table; narrower screens show the same as cards
     const errors = await open(page, 'board');
     const row = page.locator('#tAi tbody tr', { hasText: 'Automatic reorder' });
     await row.getByRole('button', { name: 'Raise a change' }).click();
@@ -1076,6 +1077,7 @@ test.describe('sending to the fault tree and DMAIC', () => {
   });
 
   test('another change can be raised only once the first is finished', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 }); // the table; narrower screens show the same as cards
     const reg = (c) => JSON.stringify({ version: 1, meta: { nextId: 21 }, changes: [Object.assign({ id: 'MOC-020', title: 'Reorder', sourceRef: 'ai-reorder' }, c)] });
     const no = { approvals: [{ role: 'Quality', decision: 'rejected' }] };
     await open(page, 'board');
@@ -1650,6 +1652,7 @@ test.describe('board.html AI initiatives', () => {
   });
 
   test('filling in the approval clears the red flag, and undo brings it back', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 }); // the table; narrower screens show the same as cards
     await open(page, 'board');
     await row(page, 'Automatic reorder').getByRole('button', { name: /^Edit/ }).click();
     const dlg = page.locator('#dlg');
@@ -1682,6 +1685,7 @@ test.describe('board.html AI initiatives', () => {
   });
 
   test('an 8D raised from an initiative links back to it', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 }); // the table; narrower screens show the same as cards
     await open(page, 'board');
     await row(page, 'Automatic reorder').getByRole('button', { name: 'Raise an 8D' }).click();
     const dlg = page.locator('#dlg');
@@ -1742,6 +1746,7 @@ test.describe('board.html AI initiatives: review fixes', () => {
   });
 
   test('another 8D can be raised, and the open one is offered before a closed one', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 }); // the table; narrower screens show the same as cards
     const d8 = (title, status) => ({ title, pillar: 'Q', aiId: 'ai-1', steps: Array.from({ length: 8 }, () => ({ status, owner: '', due: '', notes: '' })) });
     await show(page, [item({})], { d8: { sel: 0, items: [d8('First problem', 'done')] } });
     await expect(row(page).getByRole('button', { name: 'Open closed 8D' })).toBeVisible();
@@ -1755,12 +1760,12 @@ test.describe('board.html AI initiatives: review fixes', () => {
     await expect(page.locator('#d8Sel')).toHaveValue('1');
   });
 
-  for (const width of [1280, 820, 390]) {
+  for (const width of [1440, 1280, 820, 390]) {
     test(`shows every flag without sideways scrolling, with 44px buttons and 12px text, at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await open(page, 'board');
       await expect(page.locator('#ai .status.bad:visible', { hasText: 'Acts on its own' })).toHaveCount(1);
-      await expect(page.locator('#ai .ai-card:visible')).toHaveCount(width > 1180 ? 0 : 5);
+      await expect(page.locator('#ai .ai-card:visible')).toHaveCount(width > 1420 ? 0 : 5);
       const bad = await page.evaluate(() => {
         const out = [], card = document.querySelector('#ai').getBoundingClientRect();
         for (const e of document.querySelectorAll('#ai *')) {
@@ -1775,6 +1780,14 @@ test.describe('board.html AI initiatives: review fixes', () => {
       expect(bad).toEqual([]);
     });
   }
+
+  test('the cards offer the same buttons and links as the table', async ({ page }) => {
+    await open(page, 'board');
+    const all = (root) => page.locator(root).evaluateAll((l) => l.map((r) => [...r.querySelectorAll('button, a')].map((e) => e.textContent.trim()).sort()));
+    const cards = await all('#aiCards .ai-card');
+    expect(cards.flat().length).toBeGreaterThan(5);
+    expect(cards).toEqual(await all('#tAi tbody tr'));
+  });
 
   test('prints as cards with every flag inside the page', async ({ page }) => {
     await open(page, 'board');
@@ -1920,6 +1933,93 @@ test.describe('tool pages: tap sizes and tablet menus', () => {
     const was = await box.isChecked();
     await page.keyboard.press('Space');
     await expect(page.locator('#' + id)).toBeChecked({ checked: !was });
+  });
+});
+
+test.describe('board.html side bar', () => {
+  const current = (page) => page.locator('#side a[aria-current]').evaluateAll((l) => l.map((a) => a.getAttribute('href')));
+
+  test('shows each measure as its card does, and what is overdue', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const errors = await open(page, 'board');
+    for (const k of ['s', 'q', 'c', 'd', 'p']) {
+      const word = await page.locator(`.letter.p-${k} .status`).evaluate((e) => e.lastChild.textContent);
+      await expect(page.locator(`#side .p-${k} .sr`)).toHaveText(word);
+    }
+    await expect(page.locator('#side .late')).toHaveText('2 overdue');
+    /* Filtering the action list does not change the count; finishing an action does. */
+    await page.locator('#acts [data-acts="done"]').click();
+    await expect(page.locator('#side .late')).toHaveText('2 overdue');
+    await page.locator('#acts [data-acts="late"]').click();
+    await page.locator('#acts').getByRole('button', { name: /Mark done/ }).first().click();
+    await expect(page.locator('#side .late')).toHaveText('1 overdue');
+    expect(errors).toEqual([]);
+  });
+
+  test('stays in view, goes to each part and marks the one on screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, 'board');
+    expect(await current(page)).toEqual(['#top']);
+    for (const h of await page.locator('#side a:not(.top)').evaluateAll((l) => l.map((a) => a.getAttribute('href')).reverse())) {
+      await page.locator(`#side a:not(.top)[href="${h}"]`).click();
+      await expect.poll(() => current(page)).toEqual([h]);
+      await expect(page.locator(h === '#top' ? 'h1' : h)).toBeInViewport();
+      await expect(page.locator('#side')).toBeInViewport({ ratio: 1 });
+    }
+    /* Scrolled by hand, it follows the page. */
+    await page.mouse.move(800, 400);
+    await page.mouse.wheel(0, 1);
+    await page.evaluate(() => window.scrollTo(0, document.querySelector('#acts').getBoundingClientRect().top + window.scrollY));
+    await expect.poll(() => current(page)).toEqual(['#acts']);
+  });
+
+  for (const width of [320, 390, 1100]) {
+    test(`is a strip along the top at ${width}px, with a menu for the rest`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const errors = await open(page, 'board');
+      const btn = page.locator('#sideBtn'), more = page.locator('#sideMore');
+      await expect(more).toBeHidden();
+      await btn.click();
+      await expect(more).toBeVisible();
+      await expect(btn).toHaveAttribute('aria-expanded', 'true');
+      const small = await page.locator('#side').evaluate((n) => [...n.querySelectorAll('a, button')].map((e) => e.getBoundingClientRect()).filter((b) => b.width && (b.width < 43.9 || b.height < 43.9 || b.left < 0 || b.right > innerWidth + 0.5)).length);
+      expect(small).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await more.locator('a').first().focus();
+      await page.keyboard.press('Escape');
+      await expect(more).toBeHidden();
+      await expect(btn).toBeFocused();
+      await btn.click();
+      await more.getByRole('link', { name: '8D tracker' }).click();
+      await expect(more).toBeHidden();
+      /* The panel's heading is not hidden under the strip. */
+      await expect.poll(() => page.evaluate(() => document.querySelector('#h-d8').getBoundingClientRect().top - document.querySelector('#side').getBoundingClientRect().bottom)).toBeGreaterThan(0);
+      await expect(page.locator('#h-d8')).toBeInViewport();
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('is left off the printed board and the board inside the simulated line', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, 'board');
+    const pad = () => page.evaluate(() => getComputedStyle(document.body).paddingLeft);
+    expect(await pad()).toBe('240px');
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#side')).toBeHidden();
+    expect(await pad()).toBe('0px');
+    await page.emulateMedia({ media: 'screen' });
+    await open(page, 'line');
+    const frame = page.frameLocator('#frame');
+    await expect(frame.locator('.letter').first()).toBeVisible();
+    await expect(frame.locator('#side')).toBeHidden();
+  });
+
+  test('an empty board shows no data yet for each measure', async ({ page }) => {
+    await open(page, 'board');
+    page.on('dialog', (d) => d.accept());
+    await page.locator('#btnEmpty').click();
+    await expect(page.locator('#side .dot.none')).toHaveCount(5);
+    await expect(page.locator('#side .late')).toHaveCount(0);
   });
 });
 
