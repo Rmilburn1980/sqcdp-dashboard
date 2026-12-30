@@ -9,7 +9,7 @@ const path = require('path');
 const http = require('http');
 
 const ROOT = path.resolve(__dirname, '..');
-const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc', '5s'];
+const TOOLS = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc', '5s', 'iso9001'];
 const EDITABLE = ['board', ...TOOLS];
 const PAGES = ['index', ...EDITABLE, 'tool-guide', 'tool-demo', 'work-with-me', 'line', 'watermelon', 'handover', 'demand', 'strategy'];
 // The example data is dated around late 2026; freeze the clock there so
@@ -1884,7 +1884,7 @@ test.describe('board.html sizes', () => {
 });
 
 test.describe('tool pages: tap sizes and tablet menus', () => {
-  for (const name of ['moc', 'fmea', 'fta', 'red-x', 'bowtie', 'dmaic', '5s']) {
+  for (const name of ['moc', 'fmea', 'fta', 'red-x', 'bowtie', 'dmaic', '5s', 'iso9001']) {
     test(`${name}.html: 44px controls, and the File and data menu fits the screen`, async ({ page }) => {
       const errors = await open(page, name);
       for (const width of [390, 701, 768, 820, 880, 881, 1280]) {
@@ -1924,7 +1924,7 @@ test.describe('tool pages: tap sizes and tablet menus', () => {
 });
 
 test.describe('board.html back up everything', () => {
-  const KEYS = { moc: 'sqcdp_moc_v1', fmea: 'sqcdp_fmea_v1', fta: 'sqcdp_fta_v1', 'red-x': 'sqcdp_redx_v1', bowtie: 'sqcdp_bowtie_v1', dmaic: 'sqcdp_dmaic_v1', '5s': 'sqcdp_5s_v1', board: 'sqcdp_board_v1' };
+  const KEYS = { moc: 'sqcdp_moc_v1', fmea: 'sqcdp_fmea_v1', fta: 'sqcdp_fta_v1', 'red-x': 'sqcdp_redx_v1', bowtie: 'sqcdp_bowtie_v1', dmaic: 'sqcdp_dmaic_v1', '5s': 'sqcdp_5s_v1', iso9001: 'sqcdp_iso9001_v1', board: 'sqcdp_board_v1' };
   const all = (page) => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
   const put = (page, o) => page.evaluate((v) => { localStorage.clear(); Object.entries(v).forEach(([k, x]) => localStorage.setItem(k, x)); }, o);
   const file = (o) => ({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)) });
@@ -1947,7 +1947,7 @@ test.describe('board.html back up everything', () => {
     await put(page, { ...saved, 'rmilburn-risk-register-v2': '{"private":1}' });
     await page.reload();
     await page.click('#btnBackup');
-    await expect(page.locator('#dlg li')).toHaveCount(11);
+    await expect(page.locator('#dlg li')).toHaveCount(12);
     const b = await save(page, 'Save the backup');
     expect(b.name).toBe('sqcdp-backup-2026-12-01.json');
     expect(Object.keys(b.d.data).sort()).toEqual(Object.keys(saved).sort());
@@ -2987,7 +2987,7 @@ test.describe('work-with-me.html', () => {
 });
 
 test.describe('saved data that cannot be read', () => {
-  const KEYS = { index: 'sqcdp_richard_milburn_v1', board: 'sqcdp_board_v1', moc: 'sqcdp_moc_v1', fmea: 'sqcdp_fmea_v1', fta: 'sqcdp_fta_v1', 'red-x': 'sqcdp_redx_v1', bowtie: 'sqcdp_bowtie_v1', dmaic: 'sqcdp_dmaic_v1', '5s': 'sqcdp_5s_v1' };
+  const KEYS = { index: 'sqcdp_richard_milburn_v1', board: 'sqcdp_board_v1', moc: 'sqcdp_moc_v1', fmea: 'sqcdp_fmea_v1', fta: 'sqcdp_fta_v1', 'red-x': 'sqcdp_redx_v1', bowtie: 'sqcdp_bowtie_v1', dmaic: 'sqcdp_dmaic_v1', '5s': 'sqcdp_5s_v1', iso9001: 'sqcdp_iso9001_v1' };
   for (const [name, key] of Object.entries(KEYS)) {
     test(`${name}.html: a warning shows, with 44px buttons, and a copy is kept`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
@@ -3844,6 +3844,7 @@ test.describe('board.html action list', () => {
     sqcdp_moc_v1: { meta: {}, changes: [
       { id: 'MOC-009', impacts: { quality: { a: 'yes' } }, actions: [{ text: 'Prove the press depth', owner: 'S. Whitfield', due: '2026-11-25' }] },
       { id: 'MOC-010', approvals: [{ decision: 'rejected' }], actions: [{ text: 'Never needed', owner: 'A', due: '2026-11-01' }] }] },
+    sqcdp_iso9001_v1: { meta: {}, answers: {}, actions: [] },
   };
   const withTools = async (page) => { for (const k of Object.keys(TOOLS)) await seed(page, k, JSON.stringify(TOOLS[k])); return open(page, 'board'); };
 
@@ -3881,7 +3882,7 @@ test.describe('board.html action list', () => {
 
   test('marks a meeting action done, and shows where the others are kept', async ({ page }) => {
     const errors = await open(page, 'board');
-    await expect(page.locator('#actNote')).toContainText('5S audit, Process FMEA, Management of Change');
+    await expect(page.locator('#actNote')).toContainText('5S audit, Process FMEA, Management of Change, ISO 9001 gap check');
     await rows(page).filter({ hasText: 'Agree the changeover' }).getByRole('button').click();
     await expect(rows(page).filter({ hasText: 'Agree the changeover' })).toHaveCount(0);
     await rows(page).filter({ hasText: '8D' }).first().getByRole('button').click();
@@ -4885,5 +4886,137 @@ test.describe('strategy.html', () => {
     await open(page, 'board');
     await page.getByRole('button', { name: 'Back up everything' }).first().click();
     await expect(page.locator('#dlg')).toContainText('Strategy to shop floor');
+  });
+});
+
+test.describe('iso9001.html', () => {
+  const KEY = 'sqcdp_iso9001_v1';
+  const data = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+  const tile = (page, name) => page.locator('#summary .tile', { hasText: name });
+  const pick = (page, q, v) => page.locator(`dialog[open] input[name="${q}"][value="${v}"]`).check();
+  const saveDlg = (page) => page.locator('dialog[open]').getByRole('button', { name: 'Save' }).click();
+  const own = (o) => JSON.stringify({ version: 1, meta: { title: 'Mine' }, answers: {}, actions: [], ...o });
+
+  test('shows the example figures, and counts questions not checked against the score', async ({ page }) => {
+    const errors = await open(page, 'iso9001');
+    await expect(tile(page, 'Met').first()).toContainText('57%');
+    await expect(tile(page, 'Met').first()).toContainText('29 of 51 that apply');
+    await expect(tile(page, 'Met').first()).toContainText('2 not checked yet');
+    await expect(tile(page, 'Changed since 2015')).toContainText('2 of 14');
+    await expect(tile(page, 'Gaps with no open action').locator('.val')).toHaveText('16');
+    await expect(tile(page, 'Overdue actions').locator('.val')).toHaveText('1');
+    await expect(page.locator('#tCl tbody tr')).toHaveCount(7);
+    await expect(page.locator('#pdca .stage')).toHaveCount(4);
+    await expect(page.locator('#newList li')).toHaveCount(14);
+    await expect(page.locator('#gaps .low')).toHaveCount(20);
+    await page.locator('#onlyNew').check();
+    await expect(page.locator('#gaps .low')).toHaveCount(12);
+    expect(errors).toEqual([]);
+  });
+
+  test('a blank check: an answer becomes a gap, then an action, and Undo steps back', async ({ page }) => {
+    const errors = await open(page, 'iso9001');
+    await page.locator('#fileMenu summary').click();
+    await page.click('#btnBlank');
+    await expect(tile(page, 'Met').first()).toContainText('0 of 52');
+    await page.click('#btnAdd');
+    await expect(page.locator('#dlgTitle')).toHaveText('Clause 4: Context of the organisation');
+    await pick(page, '4.1a', 'met');
+    await pick(page, '4.1b', 'not');
+    await page.locator('#n-4\\.1b').fill('Not <b>discussed</b>');
+    await expect(page.locator('#prog')).toHaveText('2 of 7 answered in this clause');
+    await saveDlg(page);
+    // 1 of 52: questions not checked still count.
+    await expect(tile(page, 'Met').first()).toContainText('2%');
+    await expect(tile(page, 'Met, no evidence noted').locator('.val')).toHaveText('1');
+    await expect(page.locator('#gaps .low')).toHaveCount(1);
+    await expect(page.locator('#gaps')).toContainText('Not <b>discussed</b>');
+    await page.locator('#gaps').getByRole('button', { name: /^Add action/ }).click();
+    const dlg = page.locator('dialog[open]');
+    await saveDlg(page);
+    await expect(dlg).toBeVisible(); // An action needs wording.
+    await dlg.getByLabel('Action', { exact: true }).fill('Put it on the agenda');
+    await dlg.getByLabel('Owner', { exact: true }).fill('Ann');
+    await saveDlg(page);
+    await expect(tile(page, 'Gaps with no open action').locator('.val')).toHaveText('0');
+    const d = await data(page);
+    expect(d.answers['4.1b']).toEqual({ v: 'not', note: 'Not <b>discussed</b>', at: '2026-12-01' });
+    expect(d.actions[0]).toMatchObject({ q: '4.1b', text: 'Put it on the agenda', owner: 'Ann', status: 'open' });
+    await page.click('#btnUndo');
+    await expect(tile(page, 'Gaps with no open action').locator('.val')).toHaveText('1');
+    expect(errors).toEqual([]);
+  });
+
+  test('N/A needs a reason, and is left out of the figures', async ({ page }) => {
+    await seed(page, KEY, own());
+    await open(page, 'iso9001');
+    await page.click('#cl8');
+    await pick(page, '8.3a', 'na');
+    await saveDlg(page);
+    await expect(page.locator('dialog[open]')).toBeVisible();
+    await page.locator('#n-8\\.3a').fill('No design work');
+    await saveDlg(page);
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await expect(tile(page, 'Met').first()).toContainText('0 of 51');
+  });
+
+  test('a finished action does not close its gap until the question is checked again', async ({ page }) => {
+    await seed(page, KEY, own({ answers: { '8.4b': { v: 'part', note: 'Skipped', at: '2026-11-01' } }, actions: [{ id: 'a', q: '8.4b', text: 'Fix it', owner: '', due: '2026-11-20', status: 'done', done: '2026-11-19' }] }));
+    await open(page, 'iso9001');
+    await expect(page.locator('#gaps')).toContainText('Action done 19 Nov: Fix it');
+    await expect(tile(page, 'Gaps with no open action').locator('.val')).toHaveText('1');
+    await page.locator('#gaps').getByRole('button', { name: /^Check again/ }).click();
+    await expect(page.locator('dialog[open] input[name="8.4b"][value="part"]')).toBeFocused();
+    await pick(page, '8.4b', 'met');
+    await saveDlg(page);
+    await expect(page.locator('#gaps .low')).toHaveCount(0);
+  });
+
+  test('closing a clause without saving offers the changes back', async ({ page }) => {
+    await seed(page, KEY, own());
+    await open(page, 'iso9001');
+    await page.click('#cl5');
+    await pick(page, '5.1b', 'part');
+    await page.keyboard.press('Escape');
+    await page.locator('#lostWork').getByRole('button', { name: 'Carry on' }).click();
+    await expect(page.locator('dialog[open] input[name="5.1b"][value="part"]')).toBeChecked();
+    await saveDlg(page);
+    await expect(page.locator('#lostWork')).toHaveCount(0);
+    expect((await data(page)).answers['5.1b'].v).toBe('part');
+  });
+
+  test('each part of the cycle has its own colour, and each answer has its own', async ({ page }) => {
+    await open(page, 'iso9001');
+    const bg = (loc) => loc.evaluate((e) => getComputedStyle(e).backgroundColor);
+    const clause = (n) => bg(page.locator('#tCl .cno', { hasText: new RegExp(`^${n}$`) }));
+    const [c4, c6, c7, c8, c9, c10] = await Promise.all([4, 6, 7, 8, 9, 10].map(clause));
+    expect([c6, c8]).toEqual([c4, c7]);
+    expect(new Set([c4, c7, c9, c10]).size).toBe(4);
+    expect(await bg(page.locator('#gaps .cno', { hasText: '4.1' }))).toBe(c4);
+    await page.click('#cl4');
+    const seen = new Set();
+    for (const v of ['met', 'part', 'not', 'na']) {
+      await pick(page, '4.1a', v);
+      seen.add(await bg(page.locator(`dialog[open] label:has(input[name="4.1a"][value="${v}"])`)));
+    }
+    expect(seen.size).toBe(4);
+  });
+
+  test('odd saved answers are read as not checked, not as an error', async ({ page }) => {
+    await seed(page, KEY, own({ answers: { '4.1a': 5, '4.1b': { v: 'constructor' }, '4.3a': null, zz: { v: 'met' } }, actions: [{ id: 'a', q: 'zz', text: { a: 1 } }] }));
+    const errors = await open(page, 'iso9001');
+    await expect(tile(page, 'Met').first()).toContainText('0 of 52');
+    await expect(page.locator('#tAct tbody tr')).toContainText('General');
+    expect(errors).toEqual([]);
+  });
+
+  test('its actions show in the board\'s action list, under Quality', async ({ page }) => {
+    await seed(page, KEY, own({ actions: [{ id: 'a', q: '4.1b', text: 'Agree the climate decision', owner: 'Ann', due: '2026-11-20', status: 'open' }] }));
+    await open(page, 'board');
+    const row = page.locator('#tActs tbody tr', { hasText: 'Agree the climate decision' });
+    await expect(row).toContainText('ISO 9001 gap check');
+    await expect(row).toContainText('Quality');
+    await expect(row).toContainText('20 Nov overdue');
+    await expect(row.getByRole('link')).toHaveAttribute('href', 'iso9001.html');
   });
 });

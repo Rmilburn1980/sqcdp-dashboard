@@ -31,7 +31,7 @@ The actions are kept in the board's action list, and in exports and backups. The
 The **Action list** gathers every action with an owner or a date in one place:
 
 - **From this board:** the meeting, countermeasures from problem solving, 8D steps, kaizen steps, and suggestions that have a due date or are in progress.
-- **From other pages saved in this browser:** the 5S audit, the Process FMEA and Management of Change. A page still showing its example has saved nothing, so it adds nothing. Changes rejected or withdrawn before going live are left out. The bowtie, fault tree, Red X and DMAIC pages do not hold actions with an owner and a due date.
+- **From other pages saved in this browser:** the 5S audit, the Process FMEA, Management of Change and the [ISO 9001 gap check](iso9001.md). A page still showing its example has saved nothing, so it adds nothing. Changes rejected or withdrawn before going live are left out. The bowtie, fault tree, Red X and DMAIC pages do not hold actions with an owner and a due date.
 
 It counts what is open, overdue, missing an owner or a date, and finished. Show the open, overdue or finished ones, pick one person or one source, and download what is shown as CSV. Meeting actions can be marked done in the list. The rest have a button that goes to where they are kept, as the list only reads the other pages and never changes them. Overdue means before the board's date. Overdue actions, and other pages' actions with no owner, also come up in the meeting under the measure they belong to.
 
