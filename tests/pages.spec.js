@@ -4985,6 +4985,23 @@ test.describe('iso9001.html', () => {
     expect((await data(page)).answers['5.1b'].v).toBe('part');
   });
 
+  test('each part of the cycle has its own colour, and each answer has its own', async ({ page }) => {
+    await open(page, 'iso9001');
+    const bg = (loc) => loc.evaluate((e) => getComputedStyle(e).backgroundColor);
+    const clause = (n) => bg(page.locator('#tCl .cno', { hasText: new RegExp(`^${n}$`) }));
+    const [c4, c6, c7, c8, c9, c10] = await Promise.all([4, 6, 7, 8, 9, 10].map(clause));
+    expect([c6, c8]).toEqual([c4, c7]);
+    expect(new Set([c4, c7, c9, c10]).size).toBe(4);
+    expect(await bg(page.locator('#gaps .cno', { hasText: '4.1' }))).toBe(c4);
+    await page.click('#cl4');
+    const seen = new Set();
+    for (const v of ['met', 'part', 'not', 'na']) {
+      await pick(page, '4.1a', v);
+      seen.add(await bg(page.locator(`dialog[open] label:has(input[name="4.1a"][value="${v}"])`)));
+    }
+    expect(seen.size).toBe(4);
+  });
+
   test('odd saved answers are read as not checked, not as an error', async ({ page }) => {
     await seed(page, KEY, own({ answers: { '4.1a': 5, '4.1b': { v: 'constructor' }, '4.3a': null, zz: { v: 'met' } }, actions: [{ id: 'a', q: 'zz', text: { a: 1 } }] }));
     const errors = await open(page, 'iso9001');

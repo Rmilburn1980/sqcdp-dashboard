@@ -17,7 +17,7 @@
 @font-face{font-family:'Special Gothic';font-style:normal;font-weight:500;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-500-normal.woff2') format('woff2')}
 @font-face{font-family:'Special Gothic';font-style:normal;font-weight:600;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-600-normal.woff2') format('woff2')}
 @font-face{font-family:'Special Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-700-normal.woff2') format('woff2')}
-/* Same palette as the SQCDP interview evidence dashboard and the portfolio hub */
+/* Same palette as the SQCDP interview evidence dashboard and the portfolio hub. This page then goes light: see the "light" styles below. */
 :root {
   color-scheme: dark;
   --page: #070a1a;
@@ -277,6 +277,91 @@ dialog input,dialog select{min-height:44px}
 /* On a tablet the menu opens to the left, so it stays on the screen. */
 @media (min-width:701px) and (max-width:880px){.fm-pop{left:auto;right:0}}
 @media print{.hubtop,.filemenu{display:none!important}}
+</style>
+<style id="light">
+/* This page only: light colours. Each part of Plan, Do, Check, Act has its own colour. Green, amber and red mean answers and warnings only.
+   Kept apart from the shared rules above, which must stay the same on every page. */
+:root{color-scheme:light;--page:#eaf0f8;--surface:#fff;--surface-2:#f6f8fa;--ink:#14213a;--ink-2:#4c5a70;--line:#d3dae4;--grid:#e3e8ef;--axis:#a3aebd;--brand:#2563c9;--violet:#2563c9;--label:#2563c9;--pc:#2563c9;--target:#4c5a70;--good:#2a9d62;--good-ink:#1b7446;--warn:#f2a922;--warn-ink:#855200;--bad:#cf3a32;--bad-ink:#b52d26;--empty:#e3e8ef;--focus:#b45309;--shadow:none;--navy:#11285a;--edge:#b4bfce;--plan:#2563c9;--do:#0a7683;--check:#7048c4;--act:#b8337a}
+.st-plan{--pc:var(--plan)}.st-do{--pc:var(--do)}.st-check{--pc:var(--check)}.st-act{--pc:var(--act)}
+body{background-image:none;font-size:15px}
+.stripe,.kicker{display:none}
+:focus-visible{outline-color:#b45309!important}
+.hubtop :focus-visible,header.board-head :focus-visible{outline-color:#ffd27a!important}
+/* Header */
+.hubtop{background:var(--navy);border:0;margin-bottom:-1px;padding-bottom:0;padding-left:max(16px,calc((100vw - 1480px)/2 + 16px))}
+.hubtop .hub{border:0;padding:8px 14px 8px 0;color:#c9d8ec}
+.hubtop .hub:hover{text-decoration:underline}
+header.board-head{position:relative;background:var(--navy);box-shadow:0 0 0 100vmax var(--navy);clip-path:inset(0 -100vmax);border:0;margin:-16px 0 20px;padding:8px 0 22px}
+header.board-head::after{content:"";position:absolute;left:50%;bottom:0;width:100vw;height:6px;margin-left:-50vw;background:linear-gradient(90deg,var(--plan) 0 25%,var(--do) 25% 50%,var(--check) 50% 75%,var(--act) 75%)}
+header.board-head h1{color:#fff;font-size:clamp(26px,3.4vw,36px);font-weight:600;letter-spacing:-.01em;line-height:1.15;margin-bottom:8px}
+header.board-head .meta{color:#b3c1d6;font-size:15px}
+header.board-head .meta b{color:#fff;font-weight:500}
+header.board-head .meta.links a{color:#c9d8ec}
+/* Buttons and panels */
+.btn,.filemenu>summary{border-radius:4px;border-color:var(--edge);font-weight:500}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.btn.primary:hover{background:#1c4fa6}
+#gaps .btn.primary{background:#fff;color:var(--brand)}
+#gaps .btn.primary:hover{background:#e9f0f8}
+.card{border-color:var(--line);border-radius:4px;padding:20px}
+.card h2{font-size:19px;font-weight:600}
+.card h2 .tag{display:none}
+.status .ic{flex:none}
+.flag,.chip{border-radius:3px;font-weight:500}
+.flag.new{color:#1f57b3;border-color:transparent;background:#e2ecfb}
+.fm-pop{border-color:var(--edge);border-radius:6px;box-shadow:0 10px 28px rgba(20,33,58,.18)}
+#tip{background:var(--navy);color:#fff}
+#tip .tl{color:#c9d8ec}
+.about h3{text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}
+footer{letter-spacing:0}
+/* The five figures sit in one ruled strip */
+.summary{gap:0;background:#fff;border:1px solid var(--line);border-radius:4px}
+.tile{background:none;border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;padding:16px 18px}
+.tile:first-child{border-left:0}
+.tile .name{text-transform:none;letter-spacing:0;font-size:14px;font-weight:500}
+.tile .val{font-size:30px;font-weight:600;letter-spacing:-.01em}
+.tile .sub{font-size:14px}
+/* Plan, Do, Check, Act and the clause numbers */
+.stage{margin:0 0 10px;padding:12px 14px;border-radius:4px;background:color-mix(in srgb,var(--pc) 8%,#fff);border-left:5px solid var(--pc)}
+.stage-h{align-items:center;font-size:16px}
+.stage-h b:first-child{color:var(--pc);font-size:18px}
+.mix{border-radius:2px}
+.k-none{background:#c3cddb}
+.cno{display:inline-grid;place-items:center;flex:none;min-width:34px;height:34px;padding:0 7px;border-radius:4px;background:var(--pc);color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+.cl{display:flex;align-items:center;gap:10px}
+.low{grid-template-columns:auto minmax(0,1fr) auto;align-items:start}
+.low .cno{min-width:44px}
+.low .t{font-weight:600}
+.gap-btns{align-self:center}
+/* Answering a clause */
+dialog{border-radius:6px}
+dialog::backdrop{background:rgba(20,33,58,.55)}
+dialog h4{text-transform:none;letter-spacing:0;font-size:16px;font-weight:600;color:var(--ink)}
+.q-opts label{border-radius:4px;border-color:var(--edge);background:#fff;font-weight:500}
+.q-opts label:has(input:checked){background:#5b6a82;border-color:#5b6a82;color:#fff}
+.q-opts label:has(input[value=met]:checked){background:#1f7d4c;border-color:#1f7d4c}
+.q-opts label:has(input[value=part]:checked){background:#f2a922;border-color:#f2a922;color:#241700}
+.q-opts label:has(input[value=not]:checked){background:#c93a32;border-color:#c93a32}
+.q-opts label:has(input:focus-visible){outline-color:#b45309}
+@media (min-width:701px){#tCl td:not(.mixcell),#tCl td .btn{white-space:nowrap}}
+@media (max-width:1100px){.tile{border-top:1px solid var(--line)}.tile:nth-child(-n+3){border-top:0}.tile:nth-child(4){border-left:0}}
+@media (max-width:640px){
+  header.board-head{margin-top:-12px}
+  .tile:nth-child(3){border-top:1px solid var(--line)}
+  .tile:nth-child(odd){border-left:0}
+  .tile:nth-child(4){border-left:1px solid var(--line)}
+  .tile:nth-child(5){grid-column:1/-1}
+  .card{padding:16px}
+  .low{grid-template-columns:auto minmax(0,1fr)}
+  .gap-btns{grid-column:2}
+}
+@media print{
+  :root{--page:#fff;--ink:#191919;--ink-2:#555}
+  header.board-head{background:none;box-shadow:none;clip-path:none;margin-top:0;padding-top:0}
+  header.board-head::after{display:none}
+  header.board-head h1,header.board-head .meta b{color:#000}
+  header.board-head .meta{color:#444}
+}
 </style>
 </head>
 <body>
@@ -730,7 +815,7 @@ function renderPdca() {
   var box = $("#pdca"), key = $("#key"); box.textContent = ""; key.textContent = "";
   STAGES.forEach(function (s) {
     var cs = CLAUSES.filter(function (c) { return c.stage === s; }), t = tally(QS.filter(function (q) { return q.c.stage === s; }));
-    box.appendChild(el("div", { class: "stage" }, [
+    box.appendChild(el("div", { class: "stage st-" + s.toLowerCase() }, [
       el("div", { class: "stage-h" }, [el("span", null, [el("b", { text: s }), " " + (cs.length > 1 ? "clauses " + cs[0].n + (cs.length > 2 ? " to " : " and ") + cs[cs.length - 1].n : "clause " + cs[0].n)]), el("b", { text: t.pct === null ? "N/A" : t.pct + "% met" })]),
       bar(t), el("div", { class: "why", text: words(t) })]));
   });
@@ -743,7 +828,7 @@ function renderClauses() {
   t.appendChild(el("tbody", null, CLAUSES.map(function (c) {
     var qs = ofClause(c), r = tally(qs), left = r[""], verb = !left ? "Review" : left === qs.length ? "Start" : "Carry on";
     return el("tr", null, [
-      el("th", { scope: "row", style: "color:var(--ink);font-size:14px", text: c.n + " " + c.name }),
+      el("th", { scope: "row", class: "st-" + c.stage.toLowerCase(), style: "color:var(--ink);font-size:14px" }, [el("span", { class: "cl" }, [el("span", { class: "cno", text: String(c.n) }), " " + c.name])]),
       el("td", { class: "mixcell" }, [bar(r), el("span", { class: "why", text: words(r) })]),
       td("Met", r.met + " of " + r.all), td("Gaps", r.gaps),
       td("", el("button", { class: "btn small", type: "button", id: "cl" + c.n, text: verb, "aria-label": verb + " clause " + c.n + ", " + c.name, onclick: function () { editClause(c); } }))]);
@@ -760,8 +845,8 @@ function renderGaps(all) {
       if (fin) btns.appendChild(el("button", { class: "btn primary", type: "button", text: "Check again", "aria-label": "Check again: " + x.q.sub + " " + x.q.text, onclick: function () { editClause(x.q.c, x.q.id); } }));
       btns.appendChild(el("button", { class: "btn" + (fin ? "" : " primary"), type: "button", text: "Add action", "aria-label": "Add action: " + x.q.sub + " " + x.q.text, onclick: function () { editAction(null, x.q.id); } }));
     }
-    return el("li", { class: "low" }, [
-      el("div", null, [el("p", { class: "t", text: x.q.sub + " " + x.q.subName + ": " + x.q.text }),
+    return el("li", { class: "low st-" + x.q.c.stage.toLowerCase() }, [el("span", { class: "cno", text: x.q.sub }),
+      el("div", null, [el("p", { class: "t", text: x.q.subName + ": " + x.q.text }),
         el("div", { class: "flags" }, [statusEl(x.a.v === "not" ? "bad" : "warn", ANS[x.a.v]), x.q.chg ? flag() : null]),
         x.a.note ? el("p", { class: "m", text: "Noted: " + x.a.note }) : null
       ].concat(x.open.map(function (a) { return el("p", { class: "m", text: "Action: " + str(a.text) + (a.owner ? " (" + str(a.owner) + ")" : "") + ", " + (isLate(a) ? "overdue since " + fmtShort(a.due) : (ACT[a.status] || ACT.open).toLowerCase() + (a.due ? ", due " + fmtShort(a.due) : "")) }); }),
