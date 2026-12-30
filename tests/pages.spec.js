@@ -1896,6 +1896,73 @@ test.describe('board.html sizes', () => {
   });
 });
 
+test.describe('tool pages: side bar of tools', () => {
+  const left = (page) => page.evaluate(() => getComputedStyle(document.body).paddingLeft);
+
+  test('goes from tool to tool, and a hidden bar stays hidden on the next page', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const errors = await open(page, 'fmea');
+    const nav = page.locator('#tools'), side = page.locator('#toolsSide'), btn = page.locator('#toolsBtn');
+    expect(await left(page)).toBe('240px');
+    await expect(btn).toBeHidden();
+    await nav.getByRole('link', { name: 'Bowtie' }).click();
+    await expect(page.locator('h1')).toHaveText('Bowtie');
+    await expect(nav.locator('[aria-current="page"]')).toHaveText(/Bowtie/);
+    const width = () => page.locator('.wrap').evaluate((e) => e.getBoundingClientRect().width);
+    const before = await width();
+    await side.click();
+    expect(await left(page)).toBe('0px');
+    expect(await width()).toBeGreaterThan(before + 200);
+    await expect(btn).toBeFocused();
+    await expect(page.locator('#toolsList')).toBeHidden();
+    await settle(page, 'sqcdp_tools_bar');
+    await page.goto(url('5s'));
+    expect(await left(page)).toBe('0px');
+    await btn.click();
+    await expect(side).toHaveText(/Keep at the side/);
+    await side.click();
+    expect(await left(page)).toBe('240px');
+    await expect(side).toHaveText(/Hide this bar/);
+    await expect(side).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
+  for (const width of [320, 390, 1100]) {
+    test(`is a Tools menu at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 640 });
+      const errors = await open(page, 'dmaic');
+      const btn = page.locator('#toolsBtn'), list = page.locator('#toolsList');
+      await expect(list).toBeHidden();
+      await btn.click();
+      await expect(btn).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.locator('#toolsSide')).toBeHidden();
+      /* Nothing on the page covers it, and the last link can be reached on a short screen. */
+      await list.getByRole('link', { name: 'Which tool to use' }).click({ trial: true });
+      const box = await list.boundingBox();
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.y + box.height).toBeLessThanOrEqual(640);
+      expect(await list.evaluate((n) => [...n.querySelectorAll('a')].filter((a) => a.getBoundingClientRect().height < 43.9).length)).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await list.locator('a').first().focus();
+      await page.keyboard.press('Escape');
+      await expect(list).toBeHidden();
+      await expect(btn).toBeFocused();
+      await btn.click();
+      await page.locator('h2').last().click();
+      await expect(list).toBeHidden();
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('is not printed', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, 'moc');
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#tools')).toBeHidden();
+    expect(await left(page)).toBe('0px');
+  });
+});
+
 test.describe('tool pages: tap sizes and tablet menus', () => {
   for (const name of ['moc', 'fmea', 'fta', 'red-x', 'bowtie', 'dmaic', '5s', 'iso9001']) {
     test(`${name}.html: 44px controls, and the File and data menu fits the screen`, async ({ page }) => {

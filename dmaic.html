@@ -341,11 +341,11 @@ body{background-image:none;font-size:15px}
 :focus-visible{outline-color:#b45309!important}
 .hubtop :focus-visible,header.board-head :focus-visible{outline-color:#ffd27a!important}
 /* Header, with a band in the five SQCDP colours */
-.hubtop{background:var(--navy);border:0;margin-bottom:-1px;padding-bottom:0;padding-left:max(16px,calc((100vw - 1480px)/2 + 16px))}
+.hubtop{background:var(--navy);border:0;margin-bottom:-1px;padding-bottom:0;padding-left:max(16px,calc((var(--w,100vw) - 1480px)/2 + 16px))}
 .hubtop .hub{border:0;padding:8px 14px 8px 0;color:#c9d8ec}
 .hubtop .hub:hover{text-decoration:underline}
 header.board-head{position:relative;background:var(--navy);box-shadow:0 0 0 100vmax var(--navy);clip-path:inset(0 -100vmax);border:0;margin:-16px 0 20px;padding:8px 0 22px}
-header.board-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;border-image:linear-gradient(90deg,#2c7f45 calc(50% + -30vw),#0f7c80 0 calc(50% + -10vw),#a4660a 0 calc(50% + 10vw),#5f45bd 0 calc(50% + 30vw),#ad2a6b 0) fill 0//0 100vmax}
+header.board-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;border-image:linear-gradient(90deg,#2c7f45 calc(50% - 0.3*var(--w,100vw)),#0f7c80 0 calc(50% - 0.1*var(--w,100vw)),#a4660a 0 calc(50% + 0.1*var(--w,100vw)),#5f45bd 0 calc(50% + 0.3*var(--w,100vw)),#ad2a6b 0) fill 0//0 100vmax}
 header.board-head h1{color:#fff;font-size:clamp(26px,3.4vw,36px);font-weight:600;letter-spacing:-.01em;line-height:1.15;margin-bottom:8px}
 header.board-head .meta{color:#b3c1d6;font-size:15px}
 header.board-head .meta b{color:#fff;font-weight:500}
@@ -401,11 +401,79 @@ button.tile:focus-visible{outline-offset:-4px}
   header.board-head .meta,header.board-head .meta a,header.board-head .team,.kicker{color:#444}
 }
 </style>
+<style id="toolsStyle">
+/* The side bar of tools: the same on all eight tool pages, so change it on each of them.
+   It is a Tools menu along the top unless the screen is wide and the bar has not been hidden. */
+#tools{position:sticky;top:0;z-index:40;margin-bottom:-1px;padding:4px max(8px,calc((100vw - 1480px)/2 + 8px));background:var(--navy);color:#d6e2f3;font-size:15px}
+#tools a,#tools button{display:flex;align-items:center;gap:10px;min-height:44px;box-sizing:border-box;padding:0 8px;border:0;border-radius:6px;background:none;color:#d6e2f3;font:inherit;font-weight:500;text-decoration:none;white-space:nowrap}
+#tools a:hover,#tools button:hover{background:rgba(255,255,255,.1)}
+#tools :focus-visible{outline-color:#ffd27a!important;outline-offset:-3px}
+#tools p{margin:14px 8px 4px;color:#b3c1d6;font-size:14px}
+#tools .k{flex:none;display:grid;place-items:center;width:32px;height:28px;border-radius:6px;background:rgba(255,255,255,.14);color:#fff;font-size:13px;font-weight:700}
+#tools a[aria-current]{background:#fff;color:#14213a;font-weight:600}
+#tools a[aria-current] .k{background:var(--navy)}
+#toolsList{display:none;position:absolute;left:0;top:100%;width:min(290px,100vw);max-height:calc(100vh - 110px);overflow-y:auto;box-sizing:border-box;padding:8px;background:var(--navy);border-radius:0 0 8px 0;box-shadow:0 12px 24px -8px rgba(17,40,90,.6)}
+#tools.open #toolsList{display:block}
+#toolsSide{width:100%;margin-top:14px;border-top:1px solid rgba(255,255,255,.2)!important;border-radius:0!important}
+.hubtop .hub:first-child{display:none}
+.skip:focus{z-index:60}
+@media screen{html{scroll-padding-top:60px}}
+@media screen and (max-width:1239px){#toolsSide{display:none!important}}
+@media screen and (min-width:1240px){
+  html:not(.tools-off){scroll-padding-top:0}
+  html:not(.tools-off) body{--w:calc(100vw - 240px);padding-left:240px}
+  html:not(.tools-off) #tools{position:fixed;left:0;bottom:0;width:240px;box-sizing:border-box;margin:0;padding:12px;overflow-y:auto}
+  html:not(.tools-off) #toolsBtn{display:none}
+  html:not(.tools-off) #toolsList{display:block;position:static;width:auto;max-height:none;padding:0;box-shadow:none}
+}
+/* With the bar shown the page is narrower than the screen, so panels change shape sooner */
+@media screen and (min-width:1240px) and (max-width:1420px){html:not(.tools-off) :is(.span-5,.span-7){grid-column:span 12}}
+@media print{#tools{display:none}}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the DMAIC project</a>
 <div class="hubtop no-print"><nav class="hublinks" aria-label="Portfolio"><a class="hub" href="board.html"><span>SQCDP <span class="lg">production </span>board</span></a><a class="hub" href="https://rmilburn1980.github.io/"><span>Back to <span class="lg">portfolio </span>hub</span></a></nav></div>
 <div class="stripe" aria-hidden="true"></div>
+<nav id="tools" class="no-print" aria-label="Tools">
+  <button type="button" id="toolsBtn" aria-expanded="false" aria-controls="toolsList"><span class="k" aria-hidden="true">☰</span><span>Tools</span></button>
+  <div id="toolsList">
+    <a href="board.html"><span class="k" aria-hidden="true">SQ</span><span>Production board</span></a>
+    <p>Find the cause</p>
+    <a href="red-x.html"><span class="k" aria-hidden="true">X</span><span>Red X search</span></a>
+    <a href="fta.html"><span class="k" aria-hidden="true">FT</span><span>Fault tree</span></a>
+    <p>Stop it happening</p>
+    <a href="fmea.html"><span class="k" aria-hidden="true">FM</span><span>Process FMEA</span></a>
+    <a href="bowtie.html"><span class="k" aria-hidden="true">BT</span><span>Bowtie</span></a>
+    <a href="moc.html"><span class="k" aria-hidden="true">MC</span><span>Management of Change</span></a>
+    <p>Improve and check</p>
+    <a href="dmaic.html" aria-current="page"><span class="k" aria-hidden="true">DM</span><span>DMAIC project</span></a>
+    <a href="5s.html"><span class="k" aria-hidden="true">5S</span><span>5S audit</span></a>
+    <a href="iso9001.html"><span class="k" aria-hidden="true">ISO</span><span>ISO 9001 gap check</span></a>
+    <p>Not sure?</p>
+    <a href="tool-guide.html"><span class="k" aria-hidden="true">?</span><span>Which tool to use</span></a>
+    <button type="button" id="toolsSide"><span class="k" aria-hidden="true">⇤</span><span>Hide this bar</span></button>
+  </div>
+</nav>
+<script id="toolsScript">
+/* The side bar of tools: opens the menu, and hides or shows the bar. The choice is kept in this browser for all eight pages. */
+(function () {
+  var KEY = "sqcdp_tools_bar", root = document.documentElement, nav = document.getElementById("tools"), btn = document.getElementById("toolsBtn"), side = document.getElementById("toolsSide");
+  function open(on) { nav.classList.toggle("open", on); btn.setAttribute("aria-expanded", String(on)); }
+  function bar(on) { root.classList.toggle("tools-off", !on); side.lastElementChild.textContent = on ? "Hide this bar" : "Keep at the side"; }
+  var off = null; try { off = localStorage.getItem(KEY); } catch (e) {}
+  bar(off !== "off");
+  btn.addEventListener("click", function () { open(!nav.classList.contains("open")); });
+  side.addEventListener("click", function () {
+    var on = root.classList.contains("tools-off");
+    try { if (on) localStorage.removeItem(KEY); else localStorage.setItem(KEY, "off"); } catch (e) {}
+    bar(on); open(false); (on ? side : btn).focus({ preventScroll: true });
+    window.dispatchEvent(new Event("resize"));   // the charts are drawn again at the new width
+  });
+  document.addEventListener("click", function (e) { if (!nav.contains(e.target)) open(false); });
+  nav.addEventListener("keydown", function (e) { if (e.key === "Escape" && nav.classList.contains("open")) { open(false); btn.focus(); } });
+})();
+</script>
 <div class="wrap">
   <header class="board-head">
     <div>

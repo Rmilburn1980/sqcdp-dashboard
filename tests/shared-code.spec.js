@@ -115,9 +115,20 @@ test('links and pictures in the README and the guides point to files and heading
 
 test('the light colours are the same on all seven problem-solving and risk tools', () => {
   const blocks = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc', '5s'].map((p) => {
-    const m = SRC[p].match(/<style id="light">[\s\S]*?<\/style>\n<\/head>/);
-    expect(m, `${p}.html should end its head with the light colours`).not.toBeNull();
+    const m = SRC[p].match(/<style id="light">[\s\S]*?<\/style>/);
+    expect(m, `${p}.html should have the light colours`).not.toBeNull();
     return [p, m[0]];
   });
   expect(groupBy(blocks), 'Make the same change on all seven').toHaveLength(1);
+});
+
+test('the side bar of tools is the same on all eight tool pages, with its own page marked', () => {
+  const parts = PAGES.filter((p) => p !== 'board').map((p) => {
+    const get = (re) => { const m = SRC[p].match(re); expect(m, `${p}.html ${re}`).not.toBeNull(); return m[0]; };
+    const nav = get(/<nav id="tools"[\s\S]*?<\/nav>/);
+    expect(nav.match(/href="([^"]+)" aria-current="page"/)[1]).toBe(`${p}.html`);
+    return [p, get(/<style id="toolsStyle">[\s\S]*?<\/style>/) + nav.replace(' aria-current="page"', '') + get(/<script id="toolsScript">[\s\S]*?<\/script>/)];
+  });
+  expect(parts).toHaveLength(8);
+  expect(groupBy(parts), 'Make the same change on all eight').toHaveLength(1);
 });
