@@ -332,6 +332,75 @@ dialog .itemrow .tick{display:flex;align-items:center;justify-content:center;wid
 @media (max-width:430px){.hubtop{padding:10px 12px}.hubtop .lg{display:none}}
 @media print{.hubtop,.filemenu{display:none!important}}
 </style>
+<style id="light">
+/* Light colours for the problem-solving and risk tools: the same block on all seven pages, so change it on each of them.
+   Green, amber and red mean status only. Kept apart from the shared rules above, which must stay the same on every page. */
+:root{color-scheme:light;--page:#eaf0f8;--surface:#fff;--surface-2:#f6f8fa;--ink:#14213a;--ink-2:#4c5a70;--line:#d3dae4;--grid:#e3e8ef;--axis:#8a96a8;--brand:#2563c9;--violet:#6748b0;--label:#1f57b3;--pc:#2563c9;--target:#4c5a70;--good:#23854f;--good-ink:#1b7446;--warn:#f2a922;--warn-ink:#855200;--bad:#cf3a32;--bad-ink:#b52d26;--empty:#e3e8ef;--focus:#b45309;--shadow:none;--s:#23784b;--q:#0a6a75;--c:#a4660a;--d:#6748b0;--p:#ad2a6b;--navy:#11285a;--edge:#b4bfce}
+body{background-image:none;font-size:15px}
+.stripe{display:none}
+:focus-visible{outline-color:#b45309!important}
+.hubtop :focus-visible,header.board-head :focus-visible{outline-color:#ffd27a!important}
+/* Header, with a band in the five SQCDP colours */
+.hubtop{background:var(--navy);border:0;margin-bottom:-1px;padding-bottom:0;padding-left:max(16px,calc((100vw - 1480px)/2 + 16px))}
+.hubtop .hub{border:0;padding:8px 14px 8px 0;color:#c9d8ec}
+.hubtop .hub:hover{text-decoration:underline}
+header.board-head{position:relative;background:var(--navy);box-shadow:0 0 0 100vmax var(--navy);clip-path:inset(0 -100vmax);border:0;margin:-16px 0 20px;padding:8px 0 22px}
+header.board-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;border-image:linear-gradient(90deg,#2c7f45 calc(50% + -30vw),#0f7c80 0 calc(50% + -10vw),#a4660a 0 calc(50% + 10vw),#5f45bd 0 calc(50% + 30vw),#ad2a6b 0) fill 0//0 100vmax}
+header.board-head h1{color:#fff;font-size:clamp(26px,3.4vw,36px);font-weight:600;letter-spacing:-.01em;line-height:1.15;margin-bottom:8px}
+header.board-head .meta{color:#b3c1d6;font-size:15px}
+header.board-head .meta b{color:#fff;font-weight:500}
+header.board-head .meta a{color:#c9d8ec}
+header.board-head .team{color:#b3c1d6}
+.kicker{color:#b3c1d6;font-size:14px;font-weight:500;text-transform:none;letter-spacing:0}
+/* Buttons and panels */
+.btn,.filemenu>summary{border-radius:4px;border-color:var(--edge);font-weight:500}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.btn.primary:hover{background:#1c4fa6}
+.btn[aria-pressed="true"]{background:#e2ecfb!important;border-color:var(--brand);color:#1f57b3!important}
+.card{border-color:var(--line);border-radius:4px;padding:20px}
+.card h2{font-size:19px;font-weight:600}
+.card h2 .tag{display:none}
+.status .ic{flex:none}
+.flag,.chip{border-radius:3px;font-weight:500}
+.fm-pop{border-color:var(--edge);border-radius:6px;box-shadow:0 10px 28px rgba(20,33,58,.18)}
+#tip{background:var(--navy);color:#fff}
+#tip .tl{color:#c9d8ec}
+.about h3{text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}
+.gy-item .q,.step-note .q,.phase .q{text-transform:none;letter-spacing:0;font-weight:500}
+footer{letter-spacing:0}
+footer .motto{text-transform:none;letter-spacing:0;font-size:14px}
+dialog{border-radius:6px}
+dialog::backdrop{background:rgba(20,33,58,.55)}
+dialog h4{text-transform:none;letter-spacing:0;font-size:16px;font-weight:600;color:var(--ink)}
+/* The headline figures sit in one ruled strip: each tile draws its own edge, so any number of them fits */
+.summary{gap:1px;background:#fff;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.tile{background:#fff;border:0;border-radius:0;box-shadow:0 0 0 1px var(--line);padding:16px 18px}
+.tile .name{text-transform:none;letter-spacing:0;font-size:14px;font-weight:500}
+.tile .val{font-size:26px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.tile .sub{font-size:14px}
+button.tile:focus-visible{outline-offset:-4px}
+/* Fault tree and bowtie diagrams */
+.node:focus-visible .box,.bt .node:focus-visible .knot{stroke:var(--focus)}
+.bt .ctagt{fill:#fff}
+.bt .top .inner{fill:#16161a}
+.bt .top .inner~text{fill:#fff}
+.bt .top .knot~text{fill:var(--ink)}
+/* Text on pale blue needs the darker blue or a paler ground */
+.csc-n{color:#1f57b3}
+.bl-item.sel{background:#edf3fc}
+/* 5S scores */
+.q-opts label{border-radius:4px;border-color:var(--edge);background:#fff;font-weight:500}
+.q-opts label:has(input:checked){background:var(--brand);border-color:var(--brand);color:#fff}
+.q-opts label:has(input:focus-visible){outline-color:#b45309}
+@media (max-width:640px){header.board-head{margin-top:-12px}.card{padding:16px}}
+@media print{
+  :root{--page:#fff;--ink:#191919;--ink-2:#555}
+  header.board-head{background:none;box-shadow:none;clip-path:none;margin-top:0;padding-top:0}
+  header.board-head::after{display:none}
+  header.board-head h1,header.board-head .meta b{color:#000}
+  header.board-head .meta,header.board-head .meta a,header.board-head .team,.kicker{color:#444}
+}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the DMAIC project</a>
