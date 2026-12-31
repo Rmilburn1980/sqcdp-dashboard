@@ -57,6 +57,18 @@ To use the board for your own line, select **Start an empty board**. It clears t
 
 [![The board played back to 26 November: a strip of daily statuses above the turntable, with Quality at the front needing action](board-3d-week-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
 
+#### What if?
+
+**What if?**, in the 3D view, shows what cutting a loss would be worth. Choose a reason from the breakdown log, or all of them, and move the slider. The Delivery tile changes as you move it, with the OEE recorded and the estimate side by side, and the panel says how many more units that is and how big a cut would reach the target. The reasons are listed with the most valuable first.
+
+- **It is an estimate for the latest day, and says so.** The log covers a period, not one day, so its minutes are shared out: the stops logged under availability are taken to explain that day's lost availability, in proportion. Stops that were never logged make the logged ones look bigger than they are.
+- **Time won back runs at the day's usual speed and quality.** The extra units only count if there is work to fill the time, and no other step holds the line up.
+- **Only OEE and output move.** Nothing on the board links a stop to safety, first pass yield, spending, cover or orders on time, so those stay as they are.
+- Reasons with no loss chosen, and quality losses, are left out. Without a day's figures and at least one availability stop in the log, the button is not shown.
+- Nothing is saved, and opening the charts, playing back the week or starting the meeting closes it.
+
+[![What if on the 3D view: cutting all logged stops by 60% takes OEE from 77.7% to 86.8%, past the 85% target](board-3d-whatif-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
 #### Following a problem to its cause
 
 **Follow it to its cause** is on every tile that needs action or watching, and above the charts of any letter you open, in the meeting too. It goes from the figure to the result, and what to expect next, in six steps:

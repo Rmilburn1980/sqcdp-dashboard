@@ -2089,6 +2089,80 @@ test.describe('board.html in 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('What if shows what cutting a loss is worth on the Delivery tile, and changes nothing on the board', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const saved = () => page.evaluate(() => { const o = { ...localStorage }; delete o.sqcdp_board_view; return JSON.stringify(o); });
+    const before = await saved(), tiles = await page.locator('#letters').textContent(), tile = page.locator('.r3-slab.p-d'), others = page.locator('.r3-slab:not(.p-d) .r3-info');
+    const was = await others.allTextContents(), out = page.locator('#wiOut'), cut = page.locator('#wiCut'), pick = page.locator('#wiPick');
+    await page.getByRole('button', { name: 'What if?' }).click();
+    await expect(front(page)).toHaveClass(/p-d/);
+    await expect(cut).toBeFocused();
+    // Mechanical is 46 of the 105 availability minutes, so half of it wins back 2.63 of the 12 points lost: 90.63 x 92 x 96.
+    await expect(pick.locator('option').first()).toHaveText('Mechanical, 46 min: worth up to 4.6 points');
+    await expect(out).toContainText('OEE 77.7% → 80.0%');
+    await expect(out).toContainText('OEE would be 82.4%, short of the 85% target');
+    await cut.press('ArrowRight');   // the slider keeps its place and the focus while the tile is drawn again
+    await expect(cut).toBeFocused();
+    await expect(cut).toHaveValue('55');
+    await pick.selectOption({ label: await pick.locator('option').last().textContent() });
+    await cut.fill('100');
+    await expect(tile).toHaveAttribute('data-lv', 'good');
+    await expect(tile).toContainText('An estimate, not a recorded figure.');
+    await cut.fill('0');
+    await expect(out).toContainText('OEE 77.7% → 77.7%');
+    await expect(tile).toHaveAttribute('data-lv', 'bad');
+    expect(await others.allTextContents()).toEqual(was);
+    expect(await page.locator('#letters').textContent()).toBe(tiles);
+    // Opening the charts closes it, as they show what was recorded.
+    await cut.fill('100');
+    await tile.locator('.r3-go').click();
+    await expect(page.locator('#whatIf')).toHaveCount(0);
+    await expect(tile).toHaveAttribute('data-lv', 'bad');
+    expect(await saved()).toBe(before);
+    expect(errors).toEqual([]);
+  });
+
+  test('What if is offered only when the log can explain lost time, and never takes OEE past what is possible', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const button = page.getByRole('button', { name: 'What if?' }), play = page.getByRole('button', { name: 'Play back the week' });
+    await button.click();
+    await page.locator('#btnMeet').click();   // it is not part of the meeting
+    await expect(page.locator('#whatIf')).toHaveCount(0);
+    await expect(play).toBeVisible();
+    await expect(button).toHaveCount(0);
+    page.once('dialog', (d) => d.accept());
+    await page.keyboard.press('Escape');
+    await expect(button).toBeVisible();
+    await page.locator('#cross button').first().click();   // so there is a saved board to change
+    const withLog = async (downtime, avail = 88) => {
+      await page.evaluate(([log, a]) => {
+        const k = Object.keys(localStorage).find((x) => { try { return JSON.parse(localStorage[x]).days; } catch (e) { return false; } }), d = JSON.parse(localStorage[k]);
+        d.downtime = log; d.days[d.days.length - 1].avail = a; localStorage[k] = JSON.stringify(d);
+      }, [downtime, avail]);
+      await page.reload();
+      await expect(play).toBeVisible();
+    };
+    const row = (reason, mins, loss) => ({ code: '', reason, mins, stops: 1, loss });
+    await withLog([]);
+    await expect(button).toHaveCount(0);
+    await withLog([row('Jams', 20, 'minor'), row('Odd', 9, '')]);   // short stops alone cannot be sized
+    await expect(button).toHaveCount(0);
+    await withLog([row('Mechanical', 20, 'breakdown')], 100);   // no availability was lost
+    await expect(button).toHaveCount(0);
+    // Far more short stops than there was time to lose: the line can run no faster than its ideal rate, so OEE stops at quality.
+    await withLog([row('Mechanical', 10, 'breakdown'), row('Jams', 500, 'minor'), row('Odd', 9, '')]);
+    await button.click();
+    await expect(page.locator('#wiPick option')).toHaveCount(3);
+    await page.locator('#wiPick').selectOption('all');
+    await page.locator('#wiCut').fill('100');
+    await expect(page.locator('#wiOut')).toContainText('→ 96.0%');
+    await page.getByRole('button', { name: 'Close What if' }).click();
+    await expect(button).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
   test('plays back the week as each day stood, saves nothing, and comes back to today', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors = await open3d(page);
