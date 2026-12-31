@@ -8,6 +8,18 @@
 
 The panels follow the same order, S to P, and each tile in the status summary links to its panels. A tile leads with the figure that sets its status: Delivery shows on-time delivery, throughput or OEE, whichever is furthest from its target.
 
+Each tile also has a small chart, with the target as a dashed line:
+
+- **Safety:** near misses and safety observations for the last 12 months.
+- **Quality:** first pass yield over the days shown.
+- **Delivery:** the measure the tile leads with, over the same days. Units are drawn as a percentage of target.
+- **Cost:** each category over or under its budget. Costs are one total for the period, so this is a comparison, not a trend.
+- **People:** qualified people for each task, against the number needed.
+
+Quality and Delivery scale to the figures, so small changes show, and leave out days with no figure (0). A tile's colour only says which measure it is; its status is on the white label.
+
+A side bar stays in view on a wide screen. Its "All tools" button lists the other pages. It goes to each part of the board, marks the part you are looking at, and shows each measure's status and how many actions are overdue. On a tablet or phone it is a strip along the top, with a menu for the rest. It is left off when the board is printed.
+
 A problem-solving panel takes each problem through a fishbone (possible causes under People, Machine, Method, Material, Measurement and Environment, with the likely ones marked) and the 5 Whys to a root cause and a countermeasure with an owner and due date.
 
 An 8D tracker takes bigger problems, such as customer complaints, through the eight disciplines (D1 to D8), each step with a status, owner, due date and notes; its D4 root-cause step links to a fishbone and 5 Whys record, its D5 step can raise a change request for the corrective action, and its D7 step can send a row to the process FMEA, pre-filled with the root cause and the corrective action.
@@ -25,7 +37,7 @@ To use the board for your own line, select **Start an empty board**. It clears t
 **3D view** turns the status summary into five solid panels on a turntable, one for each letter. It opens on the first letter that needs action. Drag to turn it, or choose a letter above it.
 
 - Each panel shows the status, the headline figure, its chart or list, what else to talk about and how many actions are open. These are the board's own figures, so they change as the board does, including with the [simulated line](line.md).
-- Letters that need action stand out wherever they are on the turntable: taller, brighter and glowing red, or amber for one to watch. Letters on target are smaller and darker. The buttons above carry ✕ or ! as well, so it does not depend on colour. The panel at the front is always full size.
+- Letters that need action stand out wherever they are on the turntable: taller, brighter and edged in red, or amber for one to watch. Letters on target are smaller and paler. The buttons above carry ✕ or ! as well, so it does not depend on colour. The panel at the front is always full size.
 - Click a panel at the side or back to bring it to the front. Click the one at the front to open that letter's charts inside the 3D view.
 - The charts that open are the board's own panels, so Edit, the safety cross and the tables work as usual. They are off the board below while they are open. **Close charts** or Escape puts them back.
 - One chart shows at a time, larger than on the board. **Next** and **Back** step through them, and go on to the next or previous letter after the last or first one. Choose a letter to go straight to its first chart.

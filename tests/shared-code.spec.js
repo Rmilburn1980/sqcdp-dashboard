@@ -112,3 +112,37 @@ test('links and pictures in the README and the guides point to files and heading
   expect(files.length).toBeGreaterThan(8);
   expect(bad).toEqual([]);
 });
+
+test('the light colours are the same on all seven problem-solving and risk tools', () => {
+  const blocks = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc', '5s'].map((p) => {
+    const m = SRC[p].match(/<style id="light">[\s\S]*?<\/style>/);
+    expect(m, `${p}.html should have the light colours`).not.toBeNull();
+    return [p, m[0]];
+  });
+  expect(groupBy(blocks), 'Make the same change on all seven').toHaveLength(1);
+});
+
+test('the light colours are the same on all eight flow, handover and guide pages', () => {
+  const parts = ['demand', 'watermelon', 'strategy', 'handover', 'line', 'tool-guide', 'tool-demo', 'work-with-me'].map((p) => {
+    const m = fs.readFileSync(path.join(ROOT, `${p}.html`), 'utf8').match(/<style id="light">[\s\S]*?<\/style>/);
+    expect(m, `${p}.html should have the light colours`).not.toBeNull();
+    return [p, m[0]];
+  });
+  expect(groupBy(parts), 'Make the same change on all eight').toHaveLength(1);
+});
+
+test('every page has a side bar, and it is the same on all but the board, with its own page marked', () => {
+  const pages = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
+  expect(pages.length).toBeGreaterThanOrEqual(18);
+  const board = SRC.board.match(/<nav id="side"[\s\S]*?<\/nav>/)[0];
+  for (const g of pages.filter((f) => f !== 'board.html')) expect(board, `All tools on the board should list ${g}`).toContain(`href="${g}"`);
+  const parts = pages.filter((f) => f !== 'board.html').map((f) => {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    const get = (re) => { const m = src.match(re); expect(m, `${f} ${re}`).not.toBeNull(); return m[0]; };
+    const nav = get(/<nav id="tools"[\s\S]*?<\/nav>/);
+    expect(nav.match(/href="([^"]+)" aria-current="page"/)[1]).toBe(f);
+    for (const g of pages) expect(nav, `the bar should list ${g}`).toContain(`href="${g}"`);
+    return [f, get(/<style id="toolsStyle">[\s\S]*?<\/style>/) + nav.replace(' aria-current="page"', '') + get(/<script id="toolsScript">[\s\S]*?<\/script>/)];
+  });
+  expect(groupBy(parts), 'Make the same change on every page').toHaveLength(1);
+});

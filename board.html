@@ -88,13 +88,13 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 [id^="sec-"] { scroll-margin-top: 16px; }
 
 /* The status summary in 3D: five solid panels on a turntable, placed with CSS transforms, so the text stays real text */
-.r3 { --sh: 640px; position: relative; min-height: var(--sh); margin-bottom: 12px; overflow: hidden; perspective: 1700px; perspective-origin: 50% calc(var(--sh)*.28); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(ellipse at 50% 80%, #1b1f55 0%, #0b0e2a 48%, #070a1a 78%); --w: 340px; --h: 450px; --r: 430px; --t: 32px; }
+.r3 { --sh: 640px; position: relative; min-height: var(--sh); margin-bottom: 12px; overflow: hidden; perspective: 1700px; perspective-origin: 50% calc(var(--sh)*.28); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(ellipse at 50% 80%, #fff 0%, #dde7f4 50%, #cbd8ea 85%); --w: 340px; --h: 450px; --r: 430px; --t: 32px; }
 .r3.held { cursor: grabbing; }
 .r3-turn, .r3-slab { position: absolute; transform-style: preserve-3d; }
 .r3-turn { left: 50%; top: calc(var(--sh)/2); }
 /* A letter opened: its own panels come forward, and the turntable stands back behind them */
 .r3.open { touch-action: auto; cursor: auto; user-select: auto; -webkit-user-select: auto; }
-.r3-open { position: relative; z-index: 2; margin: 170px 28px 28px; padding: 14px 16px 16px; border: 2px solid var(--pc); border-radius: 12px; background: #0b0e2a; box-shadow: 0 -10px 60px #000a, 0 12px 0 -2px color-mix(in srgb, var(--pc) 45%, #000); }
+.r3-open { position: relative; z-index: 2; margin: 170px 28px 28px; padding: 14px 16px 16px; border: 2px solid var(--pc); border-radius: 12px; background: var(--page); box-shadow: 0 -8px 40px #14213a40, 0 12px 0 -2px var(--pc); }
 .r3-open .pillars { align-items: start; }
 .r3-open .pillars > .card { grid-column: 1 / -1; }
 .r3-open .pillars > .r3-off { display: none; }
@@ -105,14 +105,14 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .r3-openhead h2 span { color: var(--pc); font-weight: 900; }
 .r3-count { color: var(--ink-2); font-size: 15px; margin-right: auto; }
 .r3-nav { display: flex; flex-wrap: wrap; gap: 8px; }
-.r3-floor { position: absolute; width: calc(var(--r)*3.1); height: calc(var(--r)*3.1); left: calc(var(--r)*-1.55); top: calc(var(--r)*-1.55); border-radius: 50%; transform: translateY(calc(var(--h)/2 + 4px)) rotateX(90deg); background: radial-gradient(circle, #22d3ee33 0%, #22d3ee14 45%, #12143a 46%, #12143acc 64%, #22d3ee88 64.5%, #22d3ee00 66%); }
+.r3-floor { position: absolute; width: calc(var(--r)*3.1); height: calc(var(--r)*3.1); left: calc(var(--r)*-1.55); top: calc(var(--r)*-1.55); border-radius: 50%; transform: translateY(calc(var(--h)/2 + 4px)) rotateX(90deg); background: radial-gradient(circle, #2563c926 0%, #2563c90d 45%, #fff 46%, #ffffffcc 64%, #2563c999 64.5%, #2563c900 66%); }
 .r3-slab { width: var(--w); height: var(--h); left: calc(var(--w)/-2); top: calc(var(--h)/-2); }
 .r3-face { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--pc); }
-.r3-front, .r3-back { inset: 0; border: 2px solid var(--pc); background: linear-gradient(160deg, #1d2160, #0d1030 70%); }
+.r3-front, .r3-back { inset: 0; border: 2px solid var(--pc); background: var(--surface); }
 .r3-front { transform: translateZ(calc(var(--t)/2)); padding: 14px 16px; display: flex; flex-direction: column; }
-.r3-front::after { content: ""; position: absolute; inset: 0; background: #070a1a; opacity: var(--dim, 0); pointer-events: none; }
+.r3-front::after { content: ""; position: absolute; inset: 0; background: #d5e0ef; opacity: var(--dim, 0); pointer-events: none; }
 .r3-back { transform: rotateY(180deg) translateZ(calc(var(--t)/2)); }
-.r3-side { width: var(--t); height: 100%; left: calc(50% - var(--t)/2); top: 0; filter: brightness(.55); }
+.r3-side { width: var(--t); height: 100%; left: calc(50% - var(--t)/2); top: 0; filter: brightness(.75); }
 .r3-side.l { transform: rotateY(-90deg) translateZ(calc(var(--w)/2)); }
 .r3-side.r { transform: rotateY(90deg) translateZ(calc(var(--w)/2)); }
 .r3-top { width: 100%; height: var(--t); left: 0; top: calc(50% - var(--t)/2); transform: rotateX(90deg) translateZ(calc(var(--h)/2)); filter: brightness(.85); }
@@ -137,14 +137,14 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .r3-open .r3-tr { border-color: var(--pc); }
 .tr-pick { display: block; margin-bottom: 10px; } .tr-pick select { width: 100%; }
 .tr-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 12px; }
-.tr-steps button { min-height: 60px; min-width: 0; padding: 6px 2px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--ink-2); font-size: 14px; }
-.tr-steps button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 700; background: var(--surface-2); }
+.tr-steps button { min-height: 60px; min-width: 0; padding: 6px 2px; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface); color: var(--ink-2); font-size: 14px; }
+.tr-steps button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); font-weight: 700; background: var(--surface-2); }
 .tr-steps i { display: block; width: 22px; height: 22px; margin: 0 auto 4px; border-radius: 50%; font-style: normal; font-weight: 800; font-size: 13px; line-height: 22px; box-shadow: inset 0 0 0 1px var(--line); }
-.tr-steps .lv-good i { background: var(--good); color: #04140d; } .tr-steps .lv-warn i { background: var(--warn); color: #0b0b0b; } .tr-steps .lv-bad i { background: #D92626; color: #fff; }
+.tr-steps .lv-good i { background: var(--good); color: #fff; } .tr-steps .lv-warn i { background: var(--warn); color: #14213a; } .tr-steps .lv-bad i { background: var(--bad); color: #fff; }
 /* The steps still to come stand behind the card, one edge for each */
 .tr-deck { position: relative; padding-top: calc(var(--left) * 9px); }
-.tr-card { position: relative; padding: 16px 18px; border: 2px solid var(--pc); border-radius: 12px; background: linear-gradient(160deg, #1d2160, #0d1030 70%); }
-.tr-deck::before { content: ""; position: absolute; left: calc(var(--left) * 9px); right: calc(var(--left) * 9px); top: 0; height: calc(var(--left) * 9px); border-radius: 10px 10px 0 0; background: repeating-linear-gradient(color-mix(in srgb, var(--pc) 55%, #0b0e2a) 0 2px, #12143a 2px 9px); opacity: .8; }
+.tr-card { position: relative; padding: 16px 18px; border: 2px solid var(--pc); border-radius: 12px; background: var(--surface); }
+.tr-deck::before { content: ""; position: absolute; left: calc(var(--left) * 9px); right: calc(var(--left) * 9px); top: 0; height: calc(var(--left) * 9px); border-radius: 10px 10px 0 0; background: repeating-linear-gradient(color-mix(in srgb, var(--pc) 55%, #fff) 0 2px, #fff 2px 9px); opacity: .8; }
 .tr-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; color: var(--label); font-size: 15px; }
 .tr-none { color: var(--ink-2); }
 .tr-card h3 { margin: 6px 0 10px; font-size: 24px; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; } .tr-card h3:focus { outline: none; } #meetRing .tr-card h3 { margin: 6px 0 10px; font-size: 24px; color: var(--ink); }
@@ -152,36 +152,36 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .tr-p { margin: 6px 0; font-size: 16px; line-height: 1.45; color: var(--ink-2); max-width: 80ch; }
 .tr-pic { max-width: 460px; margin: 12px 0; } .tr-pic .cross { display: grid; justify-content: start; grid-template-columns: repeat(7, 30px); grid-auto-rows: 30px; gap: 3px; } .tr-pic .cross button { min-height: 0; border-radius: 3px; font-size: 13px; } .tr-pic .cross .sym { display: none; } .tr-pic .m-pic svg text { display: none; }
 .tr-whys { list-style: none; margin: 12px 0 0; padding: 0; }
-.tr-whys li { margin: 0 0 6px calc(var(--i) * clamp(6px, 2vw, 30px)); padding: 8px 12px; border-left: 3px solid var(--pc); border-radius: 0 8px 8px 0; background: color-mix(in srgb, var(--pc) calc(6% + var(--i) * 5%), #0b0e2a); font-size: 16px; line-height: 1.4; max-width: 75ch; }
+.tr-whys li { margin: 0 0 6px calc(var(--i) * clamp(6px, 2vw, 30px)); padding: 8px 12px; border-left: 3px solid var(--pc); border-radius: 0 8px 8px 0; background: color-mix(in srgb, var(--pc) calc(5% + var(--i) * 4%), #fff); font-size: 16px; line-height: 1.4; max-width: 75ch; }
 .tr-whys b { display: block; font-size: 13px; color: var(--label); }
 .tr-card .fx-v > .status { flex-direction: row; } .tr-card .fx-v { align-items: center; gap: 8px 18px; margin-top: 8px; } .tr-card .fx-v b { font-size: 28px; }
-.r3-go, .r3-follow { display: grid; place-items: center; min-height: 52px; margin-top: 10px; border: 0; border-radius: 8px; background: var(--pc); color: #05080F; font-weight: 700; }
+.r3-go, .r3-follow { display: grid; place-items: center; min-height: 52px; margin-top: 10px; border: 0; border-radius: 8px; background: var(--pc); color: #fff; font-weight: 700; }
 .r3-follow[hidden], #meetRing .r3-follow, .r3-open .pillars[hidden] { display: none; }
 .r3-bar { padding-top: 8px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-bottom: 12px; }
 .r3-bar .btn { min-width: 44px; }
 .r3-bar .btn[data-lv] { position: relative; }
 .r3-bar .btn[data-lv]::after { position: absolute; top: -7px; right: -6px; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; line-height: 20px; font-weight: 800; }
-.r3-bar .btn[data-lv="bad"]::after { content: "✕"; background: #D92626; color: #fff; }
+.r3-bar .btn[data-lv="bad"]::after { content: "✕"; background: var(--bad); color: #fff; }
 .r3-bar .btn[data-lv="warn"]::after { content: "!"; background: var(--warn); color: #0b0b0b; }
-.r3-bar .btn[aria-pressed="true"] { background: var(--pc); border-color: var(--pc); color: #05080F; }
+.r3-bar .btn[aria-pressed="true"] { background: var(--pc); border-color: var(--pc); color: #fff; }
 /* Playing back the week. The glow stays inside a tile: one outside it makes the browser cut the tiles through each other. */
 #play { margin-bottom: 12px; text-align: center; }
 #play .btn { min-height: 44px; }
 .pb-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 8px; }
 .pb-days { position: relative; display: flex; width: fit-content; max-width: 100%; margin: 0 auto; overflow-x: auto; gap: 3px; padding: 3px; }
 .pb-key, .pb-day { display: grid; grid-template-rows: 20px repeat(5, 18px); gap: 2px; font-size: 12px; line-height: 18px; text-align: center; }
-.pb-key { flex: none; width: 18px; padding: 3px 0; position: sticky; left: 0; background: var(--page, #070a1a); border-radius: 4px; } .pb-key b { color: var(--pc); }
+.pb-key { flex: none; width: 18px; padding: 3px 0; position: sticky; left: 0; background: var(--page); border-radius: 4px; } .pb-key b { color: var(--pc); }
 .pb-day { flex: none; width: 54px; padding: 2px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--ink-2); }
 .pb-day:hover { border-color: var(--line); }
 .pb-day[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 700; background: var(--surface-2); }
-.pb-day i { font-style: normal; font-weight: 700; border-radius: 3px; background: var(--good); color: #04140d; }
-.pb-day i.lv-warn { background: var(--warn); color: #0b0b0b; } .pb-day i.lv-bad { background: #D92626; color: #fff; }
+.pb-day i { font-style: normal; font-weight: 700; border-radius: 3px; background: var(--good); color: #fff; }
+.pb-day i.lv-warn { background: var(--warn); color: #0b0b0b; } .pb-day i.lv-bad { background: var(--bad); color: #fff; }
 .pb-day i.lv-none { background: none; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
 .pb-say { margin: 8px auto 0; max-width: 90ch; min-height: 2.8em; font-size: 14px; line-height: 1.4; color: var(--ink-2); } .pb-say b { color: var(--ink); }
 #board.past > :not(#ringWrap) { opacity: .25; }
 .r3 .r3-front { transition: box-shadow .4s, border-color .4s; }
-.r3 [data-lv="bad"] .r3-front { border-color: var(--bad); box-shadow: inset 0 0 44px color-mix(in srgb, var(--bad) 75%, transparent); }
-.r3 :is([data-lv="good"], [data-lv="none"]) .r3-front { border-color: var(--line); }   /* a letter's own colour here could be taken for a status */
+.r3 [data-lv="bad"] .r3-front { border-color: var(--bad); box-shadow: inset 0 0 44px color-mix(in srgb, var(--bad) 45%, transparent); }
+.r3 :is([data-lv="good"], [data-lv="none"]) .r3-front { border-color: var(--edge); }   /* a letter's own colour here could be taken for a status */
 .r3 [data-lv="warn"] .r3-front { border-color: var(--warn); box-shadow: inset 0 0 30px color-mix(in srgb, var(--warn) 45%, transparent); }
 .r3.past :is([aria-labelledby="h-loss"], [aria-labelledby="h-dt"], [aria-labelledby="h-cost"], .p-p.card)::before { content: "Shown as it is today, as the board does not keep this panel for each day."; display: block; margin-bottom: 10px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 8px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .r3 .r3-front { transition: none; } }
@@ -673,11 +673,217 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 }
 @media print { .ls-steps { grid-template-columns: repeat(5, minmax(0,1fr)); } .ltree { grid-template-columns: repeat(3, minmax(0,1fr)); } }
 </style>
+<style id="light">
+/* This page only: light colours, a navy header and a coloured card for each of S, Q, C, D and P.
+   Green, amber and red on white labels mean status. Kept apart from the shared rules above, which must stay the same on every page. */
+:root{color-scheme:light;--page:#eaf0f8;--surface:#fff;--surface-2:#f6f8fa;--ink:#14213a;--ink-2:#4c5a70;--line:#d3dae4;--grid:#e3e8ef;--axis:#a3aebd;--brand:#2563c9;--violet:#2563c9;--label:#2563c9;--pc:#2563c9;--target:#4c5a70;--good:#23854f;--good-ink:#1b7446;--warn:#f2a922;--warn-ink:#855200;--bad:#cf3a32;--bad-ink:#b52d26;--empty:#e3e8ef;--focus:#b45309;--shadow:none;--s:#23784b;--q:#0a6a75;--c:#805400;--d:#6748b0;--p:#ad2a6b;--miss:#c4553f;--obs:#3672b3;--navy:#11285a;--edge:#b4bfce}
+body{background-image:none;font-size:15px}
+.stripe{display:none}
+:focus-visible{outline-color:#b45309!important}
+.hubbar:focus-visible,header.board-head :focus-visible{outline-color:#ffd27a!important}
+/* Header, with a band in the five letters' colours */
+.hubbar{background:var(--navy);border:0;color:#c9d8ec;margin-bottom:-1px;padding-left:max(16px,calc((100vw - 1480px)/2 + 16px))}
+header.board-head{position:relative;background:var(--navy);box-shadow:0 0 0 100vmax var(--navy);clip-path:inset(0 -100vmax);border:0;margin:-16px 0 20px;padding:8px 0 26px}
+header.board-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;border-image:linear-gradient(90deg,#2c7f45 calc(50% + -30vw),#0f7c80 0 calc(50% + -10vw),#a4660a 0 calc(50% + 10vw),#5f45bd 0 calc(50% + 30vw),#ad2a6b 0) fill 0//0 100vmax}
+header.board-head h1{color:#fff;font-size:clamp(26px,3.4vw,36px);font-weight:600;letter-spacing:-.01em;line-height:1.15;margin-bottom:8px}
+header.board-head .meta{color:#b3c1d6;font-size:15px}
+header.board-head .meta b{color:#fff;font-weight:500}
+header.board-head .meta a{color:#c9d8ec}
+.kicker{color:#b3c1d6;font-size:14px;font-weight:500;text-transform:none;letter-spacing:0}
+/* Buttons and panels */
+.btn{border-radius:4px;border-color:var(--edge);font-weight:500}
+.btn.primary,.btn.run{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.btn.primary:hover,.btn.run:hover{background:#1c4fa6}
+.toolbar .btn.primary{background:#fff;color:var(--ink);border-color:var(--edge);font-weight:500}
+.seg .btn[aria-pressed="true"]{background:#e2ecfb;border-color:#2563c9;color:#1f57b3}
+.card{border-color:var(--line);border-radius:4px;padding:20px}
+.card h2{font-size:19px;font-weight:600}
+.card h2 .tag{display:none}
+.status .ic{flex:none}
+.chip{border-radius:3px;font-weight:500}
+.kpi .k-label{color:var(--ink-2);font-size:14px;font-weight:500;text-transform:none;letter-spacing:0}
+.kpi .k-val{font-weight:600}
+.cross button.ok,.cross button.obs{color:#fff}
+.cross button.incident{background:var(--bad)}
+.about h3{text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}
+footer{letter-spacing:0}
+footer .motto{text-transform:none;letter-spacing:0;font-size:14px}
+#tip{background:var(--navy);color:#fff}
+#tip .tl{color:#c9d8ec}
+#tip .tr i{border-top-color:#8fb8f5}
+#tip .tr i.dash{border-top-color:#c9d8ec}
+dialog{border-radius:6px}
+dialog::backdrop{background:rgba(20,33,58,.55)}
+dialog h4{text-transform:none;letter-spacing:0;font-size:16px;font-weight:600;color:var(--ink)}
+/* The five cards */
+.letters{gap:14px}
+.letter{--ink-2:#fff;--target:#fff;--obs:#b9d8ff;--bar:rgba(255,255,255,.78);--off:#ffd074;border:0;border-radius:14px;padding:18px;align-content:start;color:#fff;background:linear-gradient(165deg,var(--g1),var(--g2));box-shadow:0 8px 20px -12px rgba(17,40,90,.55)}
+a.letter{color:#fff}
+.letter.p-s{--g1:#2c7f45;--g2:#17502c}
+.letter.p-q{--g1:#0f7c80;--g2:#0a4a55}
+.letter.p-c{--g1:#a4660a;--g2:#6b3f05}
+.letter.p-d{--g1:#5f45bd;--g2:#38277d}
+.letter.p-p{--g1:#ad2a6b;--g2:#6c1743}
+.letter .L{border-radius:10px;font-weight:700;color:#fff;background:rgba(255,255,255,.18)}
+.letter .name{font-size:15px;font-weight:600;text-transform:none;letter-spacing:0}
+.letter .name .status{display:flex;width:max-content;margin:3px 0;padding:3px 10px 3px 5px;border-radius:999px;background:#fff}
+.letter .status.none{color:#4c5a70}
+.letter .status.none .ic{border-color:#4c5a70;color:#4c5a70}
+.letter .val{font-weight:600}
+.letter .trend{display:block}
+.letter .trend svg{display:block;width:100%;max-width:280px;height:auto;margin-bottom:6px}
+.letter .trend .bar{fill:var(--bar)}
+.letter .trend .off{fill:var(--off)}
+.letter .trend path{fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.letter .trend circle{fill:#fff}
+.letter .trend line{stroke:#fff;stroke-width:1;stroke-dasharray:4 3}
+@media (max-width:1180px){.card{padding:14px}}
+/* Three cards, then two, where five would be too narrow */
+@media screen and (min-width:761px) and (max-width:1100px){.letters{grid-template-columns:repeat(6,minmax(0,1fr))}.letter{grid-column:span 2}.letter:nth-child(n+4){grid-column:span 3}}
+@media (max-width:760px){header.board-head{margin-top:-12px}}
+/* Side bar: down the left on a wide screen, a strip along the top on anything narrower */
+#side{background:var(--navy);color:#d6e2f3;font-size:15px;z-index:9}
+#side a,#side button{display:flex;align-items:center;gap:10px;min-height:44px;box-sizing:border-box;padding:0 12px;border:0;border-radius:6px;background:none;color:#d6e2f3;font:inherit;font-weight:500;text-decoration:none;white-space:nowrap}
+#side a:hover,#side button:hover{background:rgba(255,255,255,.1)}
+#side :focus-visible{outline-color:#ffd27a!important;outline-offset:-3px}
+#side p{margin:16px 12px 4px;color:#b3c1d6;font-size:14px}
+#side .k{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:6px;background:rgba(255,255,255,.14);color:#fff;font-size:14px;font-weight:700}
+#side .p-s .k{background:#2c7f45}
+#side .p-q .k{background:#0f7c80}
+#side .p-c .k{background:#a4660a}
+#side .p-d .k{background:#6a50cc}
+#side .p-p .k{background:#b93277}
+#side .dot{margin-left:auto;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#fff;color:#4c5a70;font-size:12px;font-weight:800}
+#side .dot.good{background:#23854f;color:#fff}
+#side .dot.warn{background:#f2a922;color:#14213a}
+#side .dot.bad{background:#cf3a32;color:#fff}
+#side .late{margin-left:auto;padding:1px 9px;border-radius:999px;background:#cf3a32;color:#fff;font-size:13px;font-weight:700}
+#side.all{z-index:45}
+#side #sideAll{width:100%}
+#sideAll .go{margin-left:auto}
+#sideTools a .k{width:32px;font-size:13px}
+#side .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#side a[aria-current]{background:#fff;color:#14213a;font-weight:600}
+#side a[aria-current]:not([class*="p-"]) .k{background:var(--navy)}
+.embed #side{display:none}
+@media screen and (min-width:1240px){
+  body:not(.embed){padding-left:240px}
+  body:not(.embed) .hubbar{padding-left:max(16px,calc((100vw - 1720px)/2 + 16px))}
+  body:not(.embed) header.board-head::after{border-image:linear-gradient(90deg,#2c7f45 calc(50% - 30vw + 72px),#0f7c80 0 calc(50% - 10vw + 24px),#a4660a 0 calc(50% + 10vw - 24px),#5f45bd 0 calc(50% + 30vw - 72px),#ad2a6b 0) fill 0//0 100vmax}
+  #side{position:fixed;left:0;top:0;bottom:0;width:240px;box-sizing:border-box;padding:12px;overflow-y:auto}
+  #sideBtn,#side .top{display:none!important}
+  #side #sideAll{position:sticky;bottom:-12px;margin-top:10px;border-top:1px solid rgba(255,255,255,.2);border-radius:0;background:var(--navy)}
+  #sideTools{position:fixed;left:240px;bottom:0;width:260px;max-height:100vh;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:4px 12px 12px;background:var(--navy);border-left:1px solid rgba(255,255,255,.2);border-radius:0 8px 0 0;box-shadow:12px 0 24px -8px rgba(17,40,90,.6)}
+}
+/* The side bar narrows the board, so the panels and cards change shape at a wider screen than they would without it */
+@media screen and (min-width:1240px) and (max-width:1420px){
+  body:not(.embed) :is(.span-3,.span-4,.span-5){grid-column:span 6}
+  body:not(.embed) :is(.span-7,.span-8),body:not(.embed) .pillars>#sec-s{grid-column:span 12}
+  body:not(.embed) :is([aria-labelledby=h-oee],#pareto){grid-column:span 12}
+  body:not(.embed) #aiWrap{display:none}
+  body:not(.embed) .ai-cards{display:grid}
+  body:not(.embed) .steps{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body:not(.embed) .ls-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body:not(.embed) .card{padding:14px}
+}
+@media screen and (min-width:1240px) and (max-width:1500px){
+  body:not(.embed) .letter{padding:14px;column-gap:10px}
+  body:not(.embed) .letter .L{width:36px;height:36px;font-size:21px}
+  body:not(.embed) .letter .val{font-size:18px}
+}
+@media screen and (min-width:1240px) and (max-width:1350px){body:not(.embed) .letters{grid-template-columns:repeat(6,minmax(0,1fr))}body:not(.embed) .letter{grid-column:span 2}body:not(.embed) .letter:nth-child(n+4){grid-column:span 3}}
+@media screen and (max-width:1239px){
+  html{scroll-padding-top:68px}
+  #side{position:sticky;top:0;margin-bottom:-1px;display:flex;justify-content:space-between;padding:6px max(4px,calc((100vw - 1480px)/2 + 4px))}
+  #side>div{display:contents}
+  #side p,#side .home{display:none}
+  #side a,#side button{padding:0 8px}
+  #side>#sideMore{display:none;position:absolute;right:0;top:100%;width:min(280px,100vw);box-sizing:border-box;padding:8px;background:var(--navy);border-radius:0 0 0 8px;box-shadow:0 12px 24px -8px rgba(17,40,90,.6)}
+  #side.open>#sideMore{display:block;max-height:calc(100vh - 70px);overflow-y:auto;overscroll-behavior:contain}
+  #sideAll .go{transform:rotate(90deg)}
+  #sideMore p{display:block}
+}
+@media screen and (max-width:900px){
+  #side>div:not(#sideMore) .t,#sideBtn .t,#side .late .w{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #side>div:not(#sideMore) a,#sideBtn{position:relative;justify-content:center;flex:0 1 48px;min-width:44px;padding:0}
+  #side>div:not(#sideMore) .dot,#side .late{position:absolute;right:0;top:1px;margin:0}
+  #side .dot{width:16px;height:16px;font-size:11px}
+  #side .late{padding:0 5px;font-size:12px}
+}
+@media print{#side{display:none}}
+@media print{
+  :root{--page:#fff;--ink:#191919;--ink-2:#555}
+  header.board-head{background:none;box-shadow:none;clip-path:none;margin-top:0;padding-top:0}
+  header.board-head::after{display:none}
+  header.board-head h1,header.board-head .meta b{color:#000}
+  header.board-head{padding-bottom:0}
+  header.board-head .meta,header.board-head .meta a,.kicker{color:#444}
+  /* White cards with a coloured edge, to save ink */
+  .letter{--ink-2:#555;--target:#555;--bar:var(--pc);--off:var(--warn);--obs:#3f7fc1;color:#191919;background:#fff;border:1px solid var(--line);border-top:4px solid var(--pc);box-shadow:none}
+  a.letter{color:#191919}
+  .letter .L{background:var(--pc)}
+  .letter .name .status{padding:0}
+  .letter .trend path{stroke:var(--pc)}
+  .letter .trend circle{fill:var(--pc)}
+  .letter .trend line{stroke:#555}
+}
+</style>
 </head>
-<body>
+<body id="top">
 <a class="skip" href="#board">Skip to the board</a>
 <a class="hubbar no-print" href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
 <div class="stripe" aria-hidden="true"></div>
+<nav id="side" class="no-print" aria-label="Parts of the board">
+  <a class="home" href="#top"><span class="k" aria-hidden="true">⌂</span><span class="t">Overview</span></a>
+  <div>
+    <p>Measures</p>
+    <a class="p-s" href="#sec-s"><span class="k" aria-hidden="true">S</span><span class="t">Safety</span></a>
+    <a class="p-q" href="#sec-q"><span class="k" aria-hidden="true">Q</span><span class="t">Quality</span></a>
+    <a class="p-c" href="#sec-c"><span class="k" aria-hidden="true">C</span><span class="t">Cost</span></a>
+    <a class="p-d" href="#sec-d"><span class="k" aria-hidden="true">D</span><span class="t">Delivery</span></a>
+    <a class="p-p" href="#sec-p"><span class="k" aria-hidden="true">P</span><span class="t">People</span></a>
+  </div>
+  <div>
+    <p>Follow up</p>
+    <a href="#acts"><span class="k" aria-hidden="true">✓</span><span class="t">Action list</span></a>
+  </div>
+  <button type="button" id="sideBtn" aria-expanded="false" aria-controls="sideMore"><span class="k" aria-hidden="true">☰</span><span class="t">More</span></button>
+  <div id="sideMore">
+    <a class="top" href="#top"><span class="k" aria-hidden="true">⌂</span><span class="t">Back to the top</span></a>
+    <a href="#worked"><span class="k" aria-hidden="true">↗</span><span class="t">Did it work?</span></a>
+    <a href="#saved"><span class="k" aria-hidden="true">£</span><span class="t">Money saved</span></a>
+    <a href="#sec-sugg"><span class="k" aria-hidden="true">+</span><span class="t">Suggestions</span></a>
+    <p>Solve problems</p>
+    <a href="#rca"><span class="k" aria-hidden="true">?</span><span class="t">Fishbone and 5 Whys</span></a>
+    <a href="#d8"><span class="k" aria-hidden="true">8</span><span class="t">8D tracker</span></a>
+    <a href="#ai"><span class="k" aria-hidden="true">AI</span><span class="t">AI initiatives</span></a>
+    <button type="button" id="sideAll" aria-expanded="false" aria-controls="sideTools"><span class="k" aria-hidden="true">▦</span><span class="t">All tools</span><span class="go" aria-hidden="true">›</span></button>
+    <div id="sideTools" role="group" aria-label="All tools" hidden>
+      <a class="page" href="tool-guide.html"><span class="k" aria-hidden="true">?</span><span class="t">Which tool to use</span></a>
+      <a class="page" href="tool-demo.html"><span class="k" aria-hidden="true">▶</span><span class="t">Watch the tool demo</span></a>
+      <p>Find the cause</p>
+      <a class="page" href="red-x.html"><span class="k" aria-hidden="true">X</span><span class="t">Red X search</span></a>
+      <a class="page" href="fta.html"><span class="k" aria-hidden="true">FT</span><span class="t">Fault tree</span></a>
+      <p>Stop it happening</p>
+      <a class="page" href="fmea.html"><span class="k" aria-hidden="true">FM</span><span class="t">Process FMEA</span></a>
+      <a class="page" href="bowtie.html"><span class="k" aria-hidden="true">BT</span><span class="t">Bowtie</span></a>
+      <a class="page" href="moc.html"><span class="k" aria-hidden="true">MC</span><span class="t">Management of Change</span></a>
+      <p>Improve and check</p>
+      <a class="page" href="dmaic.html"><span class="k" aria-hidden="true">DM</span><span class="t">DMAIC project</span></a>
+      <a class="page" href="5s.html"><span class="k" aria-hidden="true">5S</span><span class="t">5S audit</span></a>
+      <a class="page" href="iso9001.html"><span class="k" aria-hidden="true">ISO</span><span class="t">ISO 9001 gap check</span></a>
+      <a class="page" href="watermelon.html"><span class="k" aria-hidden="true">WM</span><span class="t">Watermelon check</span></a>
+      <p>Plan and run</p>
+      <a class="page" href="strategy.html"><span class="k" aria-hidden="true">ST</span><span class="t">Strategy to shop floor</span></a>
+      <a class="page" href="demand.html"><span class="k" aria-hidden="true">TT</span><span class="t">Can we meet demand?</span></a>
+      <a class="page" href="handover.html"><span class="k" aria-hidden="true">SH</span><span class="t">Shift handover</span></a>
+      <a class="page" href="line.html"><span class="k" aria-hidden="true">SL</span><span class="t">Simulated line</span></a>
+      <p>About my work</p>
+      <a class="page" href="index.html"><span class="k" aria-hidden="true">IE</span><span class="t">Interview evidence</span></a>
+      <a class="page" href="work-with-me.html"><span class="k" aria-hidden="true">RM</span><span class="t">Work with me</span></a>
+    </div>
+  </div>
+</nav>
 <div class="wrap">
   <header class="board-head">
     <div>
@@ -723,7 +929,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
         <div class="cross-wrap">
           <div class="cross" id="cross" role="group" aria-label="Safety cross days"></div>
           <div>
-            <div><div class="k-label" style="font-size: 12px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em">Days since last recordable incident</div>
+            <div><div class="k-label" style="font-size: 14px;color:var(--ink-2)">Days since last recordable incident</div>
             <div class="big-num" id="daysSince"></div>
             <div class="record" id="crossRecord"></div></div>
             <div><div class="record" id="nearRecord"></div>
@@ -1961,6 +2167,15 @@ function drawBoard() {
   // Summary letters
   var now = lettersNow(), letters = now.letters;
   LETTERS = letters; MEASURES = now.measures; drawMeeting();
+  // The small charts. An earlier day has its daily figures only; costs and cover have no history to draw.
+  var cr = costRows(), cov = skillCoverage(), dLead = MEASURES[0], seen = PAST ? shown.slice(0, known) : shown;
+  var trends = {
+    Q: trendLine("qTrend", "First pass yield", "FPY", seen, function (d) { return num(d.fpy); }, num(T.fpy)),
+    D: dLead.chart === "#cOtd" ? trendLine("dTrend", "On-time delivery", "On time", seen, function (d) { return num(d.otd); }, num(T.otd))
+      : dLead.chart === "#cThr" ? trendLine("dTrend", "Units made as a share of target", "Units against target", seen, function (d) { return num(d.target) ? num(d.actual) / num(d.target) * 100 : 0; }, 100)
+      : trendLine("dTrend", "OEE", "OEE", seen, function (d) { return d.to ? d.oee : oeeOf(d); }, num(T.oee)),
+    C: PAST ? null : costBars(cr), P: PAST ? null : coverBars(cov)
+  };
   var LW = $("#letters"); LW.textContent = "";
   letters.forEach(function (l) {
     LW.appendChild(el("a", { class: "letter p-" + l[0].toLowerCase(), href: "#sec-" + l[0].toLowerCase(), title: "Go to the " + l[1] + " panels" }, [
@@ -1968,10 +2183,97 @@ function drawBoard() {
       el("div", { class: "name" }, [l[1] + " ", levelEl(l[4], word(l[4]))]),
       el("div", { class: "val", text: l[2] }),
       el("div", { class: "sub", text: l[3] }),
-      l[0] === "S" ? monthSpark("near", "Near misses", "var(--warn)", "nearSpark", num(S.targets.nearMiss) > 0 ? Math.round(num(S.targets.nearMiss)) : 0) : null,
-      l[0] === "S" ? monthSpark("obs", "Safety observations", "var(--obs)", "obsSpark", num(S.targets.obs) > 0 ? Math.round(num(S.targets.obs)) : 0, "Observations") : null]));
+      l[0] === "S" ? monthSpark("near", "Near misses", "var(--off)", "nearSpark", num(S.targets.nearMiss) > 0 ? Math.round(num(S.targets.nearMiss)) : 0) : null,
+      l[0] === "S" ? monthSpark("obs", "Safety observations", "var(--obs)", "obsSpark", num(S.targets.obs) > 0 ? Math.round(num(S.targets.obs)) : 0, "Observations") : null,
+      l[4] !== "none" ? trends[l[0]] || null : null]));
   });
   drawRing();
+  if (!PAST) drawSide(letters, word);
+}
+/* ---------- the side bar: where each measure stands, what is overdue, and which part is on screen ---------- */
+function drawSide(letters, word) {
+  letters.forEach(function (l) {
+    var a = $("#side .p-" + l[0].toLowerCase()), old = a.querySelector(".dot"), lev = l[4];
+    if (old) a.removeChild(old);
+    a.appendChild(el("span", { class: "dot " + lev }, [
+      el("span", { "aria-hidden": "true", text: lev === "good" ? "✓" : lev === "warn" ? "!" : lev === "bad" ? "✕" : "–" }), el("span", { class: "sr", text: " " + word(lev) })]));
+  });
+  var acts = $('#side a[href="#acts"]'), was = acts.querySelector(".late"), late = allActions().filter(function (x) { return !x.done && x.late; }).length;
+  if (was) acts.removeChild(was);
+  if (late) acts.appendChild(el("span", { class: "late" }, [" " + late, el("span", { class: "w", text: " overdue" })]));
+  markSide();
+}
+var sidePick = null;
+function sideLinks() { return Array.prototype.slice.call(document.querySelectorAll("#side a:not(.top):not(.page)")); }
+/* The part on screen is the last one whose top has passed the upper third. Two side by side share a top, and the last few
+   cannot reach the top of the window, so a part that was picked stays marked until the page is scrolled by hand. */
+function markSide() {
+  var now = null, top = -Infinity, lim = window.innerHeight / 3, links = sideLinks();
+  links.forEach(function (a) {
+    var id = a.getAttribute("href").slice(1), y = id === "top" ? -1e6 : document.getElementById(id).getBoundingClientRect().top;
+    if (y <= lim && y > top + 8) { top = y; now = a; }
+  });
+  if (sidePick) now = sidePick;
+  links.forEach(function (a) { if (a === now) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+}
+function sideMenu(on) { $("#side").classList.toggle("open", on); $("#sideBtn").setAttribute("aria-expanded", String(on)); if (!on) sideAll(false); }
+/* All tools: the list of the other pages, beside the bar on a wide screen and inside the More menu on a narrow one. */
+function sideAll(on) { $("#side").classList.toggle("all", on); $("#sideTools").hidden = !on; $("#sideAll").setAttribute("aria-expanded", String(on)); }
+function startSide() {
+  var wait = false;
+  window.addEventListener("scroll", function () { if (!wait) { wait = true; requestAnimationFrame(function () { wait = false; markSide(); }); } }, { passive: true });
+  ["wheel", "touchmove", "keydown", "pointerdown"].forEach(function (t) { window.addEventListener(t, function () { sidePick = null; }, { passive: true }); });
+  $("#side").addEventListener("click", function (e) {
+    var a = e.target.closest("a"); if (!a || a.classList.contains("page")) return;
+    sidePick = a.classList.contains("top") ? $("#side .home") : a; sideMenu(false); markSide();
+  });
+  $("#sideBtn").addEventListener("click", function () { sideMenu(!$("#side").classList.contains("open")); });
+  $("#sideAll").addEventListener("click", function () { sideAll($("#sideTools").hidden); if (!$("#sideTools").hidden) $("#sideTools a").scrollIntoView({ block: "nearest" }); });
+  document.addEventListener("click", function (e) { if (!e.target.closest("#side")) sideMenu(false); });
+  $("#side").addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("#sideTools").hidden) { sideAll(false); $("#sideAll").focus(); } else if (e.key === "Escape" && $("#side").classList.contains("open")) { sideMenu(false); $("#sideBtn").focus(); } });
+}
+/* ---------- the small charts on the summary cards ---------- */
+var TW = 240, TH = 56;
+function trendBox(id, label, caption, parts) {
+  var svg = sv("svg", { width: TW, height: TH, viewBox: "0 0 " + TW + " " + TH, role: "img", "aria-label": label });
+  parts.forEach(function (p) { svg.appendChild(p); });
+  return el("div", { class: "spark trend", id: id }, [svg, el("div", { text: caption })]);
+}
+/* A daily measure in %, over the same days or weeks as the big charts, with its target dashed. Days with no figure (0) are left out. */
+function trendLine(id, name, short, days, get, target) {
+  var v = days.map(get).filter(function (x) { return x > 0; }), n = v.length;
+  if (n < 2) return null;
+  var unit = days[0].to ? "weeks" : "days", all = target > 0 ? v.concat([target]) : v;
+  var mn = Math.min.apply(null, all), mx = Math.max.apply(null, all), span = mx - mn || 1;
+  var x = function (i) { return 5 + i * (TW - 10) / (n - 1); }, y = function (a) { return 6 + (mx - a) / span * (TH - 12); };
+  var avg = mean(v), last = fmtN(v[n - 1], 1) + "%", parts = [];
+  if (target > 0) parts.push(sv("line", { x1: 0, x2: TW, y1: y(target), y2: y(target) }));
+  parts.push(sv("path", { d: v.map(function (a, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(a).toFixed(1); }).join(" ") }));
+  parts.push(sv("circle", { cx: x(n - 1), cy: y(v[n - 1]), r: 4 }));
+  return trendBox(id, name + ", last " + n + " " + unit + ": latest " + last + ", average " + fmtN(avg, 1) + "%" + (target > 0 ? ", target " + fmtN(target, 1) + "%" : ""),
+    short + ", " + n + " " + unit + ": " + last + " latest · avg " + fmtN(avg, 1) + "%", parts);
+}
+/* Costs are one total for the period, with no history, so this compares the categories: up is over budget, down is under. */
+function costBars(rows) {
+  rows = rows.filter(function (r) { return r.b > 0; });
+  if (rows.length < 2) return null;
+  var sign = function (p) { return (p > 0 ? "+" : p < 0 ? "−" : "") + fmtN(Math.abs(p), 1) + "%"; };
+  var top = Math.max.apply(null, [0].concat(rows.map(function (r) { return r.pct; }))), low = Math.min.apply(null, [0].concat(rows.map(function (r) { return r.pct; }))), span = top - low || 1;
+  var y = function (p) { return 3 + (top - p) / span * (TH - 6); }, slot = TW / rows.length, bw = Math.min(40, slot * .66);
+  var parts = rows.map(function (r, i) { return sv("rect", { class: r.level === "good" ? "bar" : "off", x: i * slot + (slot - bw) / 2, y: Math.min(y(r.pct), y(0)), width: bw, height: Math.max(1, Math.abs(y(r.pct) - y(0))), rx: 2 }); });
+  parts.push(sv("line", { x1: 0, x2: TW, y1: y(0), y2: y(0) }));
+  var worst = rows.reduce(function (a, r) { return r.pct > a.pct ? r : a; });
+  return trendBox("cBars", "Spend against budget by category: " + rows.map(function (r) { return r.cat + " " + sign(r.pct); }).join(", "), "Against budget: highest is " + worst.cat + ", " + sign(worst.pct), parts);
+}
+/* Qualified people for each task, with the number needed dashed. */
+function coverBars(cov) {
+  if (cov.length < 2) return null;
+  var need = num(S.meta.minQualified, 3), mx = Math.max.apply(null, [1, need].concat(cov.map(function (c) { return c.q; })));
+  var slot = TW / cov.length, bw = Math.min(40, slot * .66), y = function (q) { return TH - q / mx * (TH - 4); };
+  var parts = cov.map(function (c, i) { var h = Math.max(1, TH - y(c.q)); return sv("rect", { class: c.ok ? "bar" : "off", x: i * slot + (slot - bw) / 2, y: TH - h, width: bw, height: h, rx: 2 }); });
+  if (need > 0) parts.push(sv("line", { x1: 0, x2: TW, y1: y(need), y2: y(need) }));
+  var low = Math.min.apply(null, cov.map(function (c) { return c.q; }));
+  return trendBox("pBars", "Qualified people for each task, " + need + " needed: " + cov.map(function (c) { return c.task + " " + c.q; }).join(", "), "Qualified people per task: lowest " + low + ", need " + need, parts);
 }
 /* The five letters as { letters: [letter, name, headline, detail, level], measures }, from the figures alone, so any day can be asked for. */
 function costFig(a, b) { var none = !b && a > 0, pct = b ? (a - b) / b * 100 : 0; return { none: none, pct: pct, level: none ? "bad" : pct <= 5 ? "good" : pct <= 10 ? "warn" : "bad" }; }
@@ -3976,8 +4278,13 @@ function renderRCA() {
   fishbone(fish, it);
 }
 function newId(prefix) { return prefix + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-/* Goes straight there: while a page is still gliding, a tap lands on whatever has moved under the finger. */
-function goTo(id, focusSel) { var n = document.getElementById(id); if (n) n.scrollIntoView({ block: "start" }); var f = $(focusSel); if (f) f.focus({ preventScroll: true }); }
+/* Goes straight there: while a page is still gliding, a tap lands on whatever has moved under the finger. It lands on a whole
+   pixel, as sections can start part way between two, and Firefox then moves the page one pixel more a moment later. */
+function goTo(id, focusSel) {
+  var n = document.getElementById(id), f = $(focusSel), px = function (v) { return parseFloat(v) || 0; };
+  if (n) window.scrollTo(0, Math.round(n.getBoundingClientRect().top + window.scrollY - px(getComputedStyle(n).scrollMarginTop) - px(getComputedStyle(document.documentElement).scrollPaddingTop)));
+  if (f) f.focus({ preventScroll: true });
+}
 function blankProblem() { return { id: newId("rca"), problem: "", pillar: "Q", owner: S.meta.owner || "", raised: S.meta.date, status: "open", causes: [], whys: ["", "", "", "", ""], root: "", action: "", actionOwner: "", due: "" }; }
 function editRCA(index, preset) {
   var R = rcaState(), isNew = index < 0, it = isNew ? Object.assign(blankProblem(), preset || {}) : clone(R.items[index]);
@@ -4807,6 +5114,7 @@ function startDemo() {
 S = load();
 if (DEMO && !S.run) S = demoBoard();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
+startSide();
 startUp();
 if (!DEMO) try { if (localStorage.getItem(VIEW_KEY) === "3d") set3d(true); } catch (e) {}
 if (DEMO) startDemo(); else { backupReminder(); checkHandover(); }
