@@ -112,3 +112,12 @@ test('links and pictures in the README and the guides point to files and heading
   expect(files.length).toBeGreaterThan(8);
   expect(bad).toEqual([]);
 });
+
+test('the light colours are the same on all seven problem-solving and risk tools', () => {
+  const blocks = ['fmea', 'fta', 'red-x', 'bowtie', 'dmaic', 'moc', '5s'].map((p) => {
+    const m = SRC[p].match(/<style id="light">[\s\S]*?<\/style>\n<\/head>/);
+    expect(m, `${p}.html should end its head with the light colours`).not.toBeNull();
+    return [p, m[0]];
+  });
+  expect(groupBy(blocks), 'Make the same change on all seven').toHaveLength(1);
+});
