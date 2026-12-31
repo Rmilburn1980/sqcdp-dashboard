@@ -96,12 +96,15 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .r3.open { touch-action: auto; cursor: auto; user-select: auto; -webkit-user-select: auto; }
 .r3-open { position: relative; z-index: 2; margin: 170px 28px 28px; padding: 14px 16px 16px; border: 2px solid var(--pc); border-radius: 12px; background: #0b0e2a; box-shadow: 0 -10px 60px #000a, 0 12px 0 -2px color-mix(in srgb, var(--pc) 45%, #000); }
 .r3-open .pillars { align-items: start; }
-.r3-open .pillars > #pareto, .r3-open .pillars > #sec-p, .r3-open .pillars > #sec-q, .r3-open .pillars > #sec-c { grid-column: span 12; }
+.r3-open .pillars > .card { grid-column: 1 / -1; }
+.r3-open .pillars > .r3-off { display: none; }
+@media (min-width: 1000px) { .r3-open .pillars > .card:not([aria-labelledby="h-loss"]):not([aria-labelledby="h-kaizen"]) { zoom: 1.35; } }   /* larger, to be read from further away; the two tallest stay as they are */
 .r3-open .head { flex-wrap: wrap; }
 .r3-openhead { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 12px; }
 .r3-openhead h2 { margin: 0; font-size: 22px; }
 .r3-openhead h2 span { color: var(--pc); font-weight: 900; }
-.r3-openhead .btn { margin-left: auto; }
+.r3-count { color: var(--ink-2); font-size: 15px; margin-right: auto; }
+.r3-nav { display: flex; flex-wrap: wrap; gap: 8px; }
 .r3-floor { position: absolute; width: calc(var(--r)*3.1); height: calc(var(--r)*3.1); left: calc(var(--r)*-1.55); top: calc(var(--r)*-1.55); border-radius: 50%; transform: translateY(calc(var(--h)/2 + 4px)) rotateX(90deg); background: radial-gradient(circle, #22d3ee33 0%, #22d3ee14 45%, #12143a 46%, #12143acc 64%, #22d3ee88 64.5%, #22d3ee00 66%); }
 .r3-slab { width: var(--w); height: var(--h); left: calc(var(--w)/-2); top: calc(var(--h)/-2); }
 .r3-face { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--pc); }
@@ -1983,29 +1986,51 @@ function makeRing() {
   function settle() {
     front = ((Math.round(-goal / STEP) % 5) + 5) % 5;
     slabs.forEach(function (s, i) { s.setAttribute("aria-hidden", String(i !== front)); links[i].tabIndex = i === front ? 0 : -1; picks[i].setAttribute("aria-pressed", String(i === front)); });
-    note.textContent = LETTERS[front][1] + (opened ? " charts are open. Choose another letter to see its charts." : " is at the front. Drag to turn, or click it to open its charts.");
     if (opened && opened.at !== front) { putBack(); bringIn(); }
+    note.textContent = LETTERS[front][1] + (opened ? ": chart " + (opened.n + 1) + " of " + opened.marks.length + ", " + titleOf(opened.marks[opened.n][1]) + "." : " is at the front. Drag to turn, or click it to open its charts.");
     run();
   }
   /* Opening a letter moves its own panels into the view, not copies, so Edit, the safety cross and the tables work as they do
      on the board. A marker keeps each one's place, and closing puts them back. */
+  var enter = 0;   // the way the reader is going: 1 for Next, -1 for Back, 0 when a letter was chosen
+  function titleOf(card) { return card.querySelector("h2").lastChild.textContent;   /* after the letter badge */ }
   function bringIn() {
     var l = LETTERS[front], p = l[0].toLowerCase(), grid = el("div", { class: "pillars" }), marks = [];
     Array.prototype.forEach.call(document.querySelectorAll(".pillars > section.p-" + p), function (n) {
       var m = document.createComment(""); n.parentNode.insertBefore(m, n); marks.push([m, n]); grid.appendChild(n);
     });
+    var count = el("span", { class: "r3-count" });
+    var back = el("button", { class: "btn", type: "button", onclick: function () { stepChart(-1); } }), next = el("button", { class: "btn", type: "button", onclick: function () { stepChart(1); } });
     var box = el("section", { class: "r3-open p-" + p, "aria-label": l[1] + " charts" }, [
-      el("div", { class: "r3-openhead" }, [el("h2", { tabindex: "-1" }, [el("span", { text: l[0] }), " " + l[1]]), el("button", { class: "btn", type: "button", text: "Back to the tiles", onclick: function () { closeLetter(true); } })]), grid]);
-    opened = { at: front, box: box, marks: marks };
-    stage.appendChild(box); render();   // the charts are drawn to fit the room they have
+      el("div", { class: "r3-openhead" }, [el("h2", { tabindex: "-1" }, [el("span", { text: l[0] }), " " + l[1]]), count, el("div", { class: "r3-nav" }, [back, next, el("button", { class: "btn", type: "button", text: "Close charts", onclick: function () { closeLetter(true); } })])]), grid]);
+    opened = { at: front, box: box, marks: marks, n: enter < 0 ? marks.length - 1 : 0, count: count, back: back, next: next };
+    stage.appendChild(box); pickChart();
     if (!calm.matches && box.animate) box.animate([{ transform: "translateY(60px) translateZ(-900px) rotateY(-75deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 480, easing: "cubic-bezier(.2,.7,.2,1)" });
   }
-  function putBack() { opened.marks.forEach(function (x) { x[0].parentNode.replaceChild(x[1], x[0]); }); opened.box.remove(); opened = null; }
+  /* One chart shows at a time. Next goes on from a letter's last chart to the next letter's first, so it steps through the board. */
+  function pickChart() {
+    var o = opened, last = o.marks.length - 1;
+    o.marks.forEach(function (x, i) { x[1].classList.toggle("r3-off", i !== o.n); });
+    o.count.textContent = "Chart " + (o.n + 1) + " of " + (last + 1);
+    o.back.textContent = "‹ Back" + (o.n ? "" : ": " + LETTERS[(front + 4) % 5][1]);
+    o.next.textContent = "Next" + (o.n < last ? "" : ": " + LETTERS[(front + 1) % 5][1]) + " ›";
+    render();   // the chart is drawn to fit the room it has
+  }
+  function stepChart(d) {
+    var to = opened.n + d;
+    if (to >= 0 && to < opened.marks.length) {
+      opened.n = to; pickChart(); settle();
+      var card = opened.marks[to][1];
+      if (!calm.matches && card.animate) card.animate([{ transform: "perspective(1400px) translateX(" + d * 160 + "px) rotateY(" + d * 28 + "deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.2,.7,.2,1)" });
+    } else { enter = d; step(d); enter = 0; }
+    toTop(); opened[d < 0 ? "back" : "next"].focus({ preventScroll: true });
+  }
+  function putBack() { opened.marks.forEach(function (x) { x[1].classList.remove("r3-off"); x[0].parentNode.replaceChild(x[1], x[0]); }); opened.box.remove(); opened = null; }
   function toTop() { if (stage.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: "start" }); }
   function openLetter() {
     if (opened) return;
     leanX = leanY = 0; deep = 620; stage.classList.add("open"); table.inert = true;
-    bringIn(); settle(); opened.box.querySelector("h2").focus({ preventScroll: true });
+    bringIn(); settle(); bar.scrollIntoView({ block: "start" }); opened.box.querySelector("h2").focus({ preventScroll: true });
   }
   function closeLetter(focus) {
     if (!opened) return;

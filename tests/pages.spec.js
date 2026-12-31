@@ -1956,12 +1956,43 @@ test.describe('board.html in 3D', () => {
     // Another letter swaps the charts, and every Delivery panel comes with it.
     await pick(page, 'Delivery').click();
     await expect(box).toHaveCount(1);
-    for (const id of ['#cThr', '#cOtd', '#cOee', '#loss', '#pareto']) await expect(box.locator(id)).toBeVisible();
+    for (const id of ['#cThr', '#cOtd', '#cOee', '#loss', '#pareto']) await expect(box.locator(id)).toHaveCount(1);
+    await expect(box.locator('.pillars > section:visible')).toHaveCount(1);
     await expect(page.locator('#board > .pillars #cFpy')).toHaveCount(1);
-    await box.getByRole('button', { name: 'Back to the tiles' }).click();
+    await box.getByRole('button', { name: 'Close charts' }).click();
     await expect(box).toHaveCount(0);
     await expect(page.locator('.r3-go[tabindex="0"]')).toBeFocused();
     expect(await order(page)).toEqual(was);
+    expect(errors).toEqual([]);
+  });
+
+  test('Next and Back show one chart at a time and go on to the next letter', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const total = (await order(page)).length, box = page.locator('.r3-open'), shown = box.locator('.pillars > section:visible');
+    const next = box.getByRole('button', { name: /^Next/ }), back = box.getByRole('button', { name: /Back/ });
+    await page.locator('.r3-go[tabindex="0"]').click();
+    await expect(box.locator('.r3-count')).toHaveText('Chart 1 of 2');
+    const title = () => shown.locator('h2').first().textContent();
+    const first = await title(), seen = [first];
+    await next.click();
+    await expect(next).toBeFocused();
+    await expect(box.locator('.r3-count')).toHaveText('Chart 2 of 2');
+    await expect(next).toHaveText('Next: Quality ›');
+    seen.push(await title());
+    // All the way round: every S, Q, C, D and P chart once, one at a time, then back to the first.
+    const letters = await page.locator('.pillars > section').evaluateAll((n) => n.filter((x) => /(^| )p-[sqcdp]( |$)/.test(x.className)).length);
+    expect(letters).toBeLessThanOrEqual(total);
+    while (seen.length < letters) { await next.click(); await expect(shown).toHaveCount(1); seen.push(await title()); }
+    expect(new Set(seen).size).toBe(letters);
+    await next.click();
+    expect(await title()).toBe(first);
+    // Back from a letter's first chart goes to the last chart of the letter before.
+    await back.click();
+    expect(await title()).toBe(seen[letters - 1]);
+    await expect(back).toBeFocused();
+    await expect(front(page)).toHaveClass(/p-p/);
+    await expect(page.locator('.r3-bar [role=status]')).toHaveText('People: chart 3 of 3, Kaizen in six steps.');
     expect(errors).toEqual([]);
   });
 
@@ -2009,8 +2040,12 @@ test.describe('board.html in 3D', () => {
       await page.waitForTimeout(200);   // the charts redraw a moment after a resize
       for (const name of ['Safety', 'Quality', 'Cost', 'Delivery', 'People']) {
         await pick(page, name).click();
+        const charts = await page.locator('.r3-open .pillars > section').count();
+        for (let c = 0; c < charts; c++) {
+        if (c) await page.locator('.r3-nav .btn').nth(1).click();
         const out = await page.locator('.r3-open').evaluate((b) => { const r = b.getBoundingClientRect(); return [...b.querySelectorAll('.card, .card .chart svg, .btn')].filter((n) => n.checkVisibility() && !n.closest('.scroll-x') && n.getBoundingClientRect().right > r.right + 1).map((n) => n.id || n.className.baseVal || n.className); });
-        expect(out, `${name} at ${width}px`).toEqual([]);
+        expect(out, `${name} chart ${c + 1} at ${width}px`).toEqual([]);
+        }
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       }
     }
