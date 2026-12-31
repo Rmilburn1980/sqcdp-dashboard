@@ -6,7 +6,20 @@
 
 A strategy often stops at a slide, and a daily board often has no link to it. [`strategy.html`](../strategy.html) puts the whole chain on one page: vision and mission, objectives, the projects under each, and the board measure each project should move. Then it shows what needs sorting out.
 
-[Watch the demo](strategy-demo.mp4) (1 min 33 s, with captions and a computer-generated voice). It is also at the top of the page, with the words written out.
+[Watch the demo](strategy-demo.mp4) (1 min 33 s, with captions and a computer-generated voice). It shows the flat view. It is also on the page, with the words written out.
+
+## The 3D view
+
+![The plan as seven solid tiles on a turntable, with an objective that is behind plan at the front](strategy-3d-screenshot.png)
+
+The page opens in 3D. Each part of the plan is a solid tile on a turntable: the vision and mission, each objective, any projects that serve no objective, and the costs and savings.
+
+- A tile that needs action is taller and brighter, with a cross and a red edge. One with something smaller to sort out has an exclamation mark and an amber edge.
+- An objective's tile shows how far it has come towards its target. The dashed line is where the plan expects it to be today.
+- Turn it with the numbered buttons, the arrows or by dragging. Click the front tile to open it and change what is in it. Next and Back go round the others, and Close or the Escape key puts it back.
+- "Go to it" in the list opens the right tile for you.
+
+Press "3D view" at the top for the flat view, with everything on one long page. Your browser remembers which you chose. If your device is set to reduce motion, the tiles move without animation.
 
 ## What you enter
 
