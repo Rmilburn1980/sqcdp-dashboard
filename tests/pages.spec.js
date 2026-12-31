@@ -2404,6 +2404,53 @@ test.describe('board.html in 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('Have we seen this before finds earlier problems by the words they share, in the trail and while one is typed', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const seen = card(page).locator('.seen li');
+    await pick(page, 'Quality').click();
+    await page.locator('.r3-follow[tabindex="0"]').click();
+    await step(page, 1).click();
+    await expect(seen).toHaveCount(1);   // the 8D is for this same problem, so it is not listed as an earlier one
+    await expect(seen).toContainText('Torque failures at station 4: 9 units below spec');
+    await expect(seen).toContainText('Both mention station 4, torque, driver, clutch, drifted, calibration');
+    await expect(seen).toContainText('written on the paper calibration sheet');
+    await expect(seen).toContainText('The board has no figures to show it.');
+    await expect(seen).toContainText('that fix did not hold');
+    await seen.getByRole('button', { name: /^Open: Torque failures/ }).click();
+    const dlg = page.locator('#dlg'), statement = dlg.getByLabel('Problem statement'), found = page.locator('#seenBox .seen li');
+    await expect(statement).toHaveValue(/^Torque failures at station 4/);
+    await expect(found).toHaveCount(0);   // nothing was raised before August
+    await dlg.getByRole('button', { name: 'Cancel' }).click();
+    await page.locator('.r3-close').click();
+    await pick(page, 'Delivery').click();
+    await page.locator('.r3-follow[tabindex="0"]').click();
+    await step(page, 1).click();
+    await expect(card(page)).toContainText('Nothing recorded earlier shares two or more telling words with it.');
+    await page.locator('.r3-close').click();
+    await page.locator('#btn3d').click();
+
+    await page.locator('#rcaNew').click();
+    for (const [text, titles] of [
+      ['Torque', []],   // one word is not enough
+      ['OEE 77.7% below target: downtime at the station this week', []],   // nor are words any problem could have
+      ['Torque low at Station 14', []],   // nor is another station
+      ['Low torque at STATIONS 4', [/^First pass yield fell/, /^Torque failures/]],
+      ['Clutches drifting', [/^First pass yield fell/, /^Torque failures/]],
+      ['Strip jammed in the press at station 3', [/^Press at station 3/]],
+      ['', []],
+    ]) {
+      await statement.fill(text);
+      await expect(found.locator('h5')).toHaveText(titles);
+    }
+    await statement.fill('Strip jammed in the press at station 3');
+    await expect(page.locator('#seenBox [role=status]')).toHaveText('Have we seen this before? One earlier problem looks like this.');
+    await expect(found).toContainText('This one is still open');
+    await dlg.getByLabel('Raised', { exact: true }).fill('2026-11-01');   // before that one
+    await expect(found).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test('a trail with gaps says where it stops, and can be filled in from there', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors = await open3d(page);

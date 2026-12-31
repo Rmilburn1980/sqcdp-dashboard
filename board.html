@@ -138,7 +138,7 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .r3-talk p { margin: 2px 0 0; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .r3-front .r3-follow { background: none; border: 2px solid var(--pc); color: var(--ink); } .r3-follow:not([hidden]) + .r3-go { margin-top: 8px; }
 .r3-open .r3-tr { border-color: var(--pc); }
-.tr-pick { display: block; margin-bottom: 10px; } .tr-pick select { width: 100%; }
+.tr-pick { display: block; margin-bottom: 10px; } .tr-pick select { width: 100%; min-height: 44px; margin-top: 4px; padding: 0 8px; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
 .tr-steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 12px; }
 @container (max-width: 520px) { .tr-steps { grid-template-columns: repeat(3, 1fr); } }
 .r3-trail { container-type: inline-size; }
@@ -158,6 +158,9 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .tr-big { font-size: 40px; line-height: 1.1; font-weight: 800; }
 .tr-p { margin: 6px 0; font-size: 16px; line-height: 1.45; color: var(--ink-2); max-width: 80ch; }
 .tr-pic { max-width: 460px; margin: 12px 0; } .tr-pic .cross { display: grid; justify-content: start; grid-template-columns: repeat(7, 30px); grid-auto-rows: 30px; gap: 3px; } .tr-pic .cross button { min-height: 0; border-radius: 3px; font-size: 13px; } .tr-pic .cross .sym { display: none; } .tr-pic .m-pic svg text { display: none; }
+.seen-h { margin: 18px 0 6px; font-size: 18px; } .seen { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.seen li { padding: 12px 14px; border-left: 3px solid var(--label); border-radius: 0 8px 8px 0; background: var(--surface-2); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.seen h5 { margin: 0; font-size: 16px; } .seen p { margin: 4px 0; max-width: 80ch; } .seen .seen-sub { color: var(--ink-2); font-size: 14px; } .seen .seen-tip { font-weight: 600; } #seenBox .hint:empty { display: none; }
 .tr-whys { list-style: none; margin: 12px 0 0; padding: 0; }
 .tr-whys li { margin: 0 0 6px calc(var(--i) * clamp(6px, 2vw, 30px)); padding: 8px 12px; border-left: 3px solid var(--pc); border-radius: 0 8px 8px 0; background: color-mix(in srgb, var(--pc) calc(5% + var(--i) * 4%), #fff); font-size: 16px; line-height: 1.4; max-width: 75ch; }
 .tr-whys b { display: block; font-size: 13px; color: var(--label); }
@@ -1365,7 +1368,16 @@ function example() {
         whys: ["14 units had joints below the torque spec.", "The driver's clutch setting had drifted low.", "The driver had not been calibrated since August.", "Its due date was on a paper sheet that was missed."],
         root: "Tool calibration due dates are not in a tracked system with reminders.",
         action: "Checked and recalibrated all station 4 drivers. All torque drivers added to the calibration register with due-date reminders.",
-        actionOwner: "Quality engineer", due: "2026-11-28" }
+        actionOwner: "Quality engineer", due: "2026-11-28" },
+      { id: "rca-torque-aug", problem: "Torque failures at station 4: 9 units below spec at the end-of-line check", pillar: "Q", measure: "fpy", owner: "Quality engineer", raised: "2026-08-12", status: "closed",
+        causes: [
+          { cat: "machine", text: "Torque driver clutch drifted low", likely: "y" },
+          { cat: "method", text: "No calibration interval set", likely: "" }
+        ],
+        whys: ["9 joints were below the torque spec.", "The driver's clutch had drifted low.", "It had no date set for its next calibration."],
+        root: "The driver had no calibration interval.",
+        action: "Driver recalibrated, and its next due date written on the paper calibration sheet.",
+        actionOwner: "Quality engineer", due: "2026-08-14" }
     ] },
     d8: { sel: 0, items: [
       { id: "d8-fasteners", title: "Customer return: 6 units with loose fasteners, built 26 Nov, found at customer goods-in on 28 Nov", pillar: "Q", champion: "Operations manager", raised: "2026-11-28",
@@ -2578,6 +2590,52 @@ function problemsFor(p) {
   return rcaState().items.filter(function (it) { return it.pillar === p || (MEAS[it.measure] && MEAS[it.measure].p === p); })
     .sort(function (a, b) { return (rank[a.status] || 0) - (rank[b.status] || 0) || (a.raised > b.raised ? -1 : a.raised < b.raised ? 1 : 0); });
 }
+/* ---------- have we seen this before? ----------
+   Earlier problems, and 8Ds with no problem of their own, that share at least two telling words with this one. A place with its
+   number, such as station 4, counts as one word. It is plain word matching, so the words are always shown and people judge. */
+var SEEN_PLACE = "station|line|press|machine|cell|bay|robot|oven|lane|tool|zone|conveyor|pump|tank";
+var SEEN_SKIP = {}; ("the and for with from that this was were are has had have not but its into onto after before again been they them than then when where while there their our out off all any one two three per each more most less " +
+  "problem problems issue fail failed failure failures fault faults fell fall drop dropped keep keeps kept found built stop stops stopped stopping downtime minute minutes min mins hour hours day days week weeks month today yesterday shift top low high below above target goal " +
+  "first pass yield fpy oee availability performance quality delivery safety cost people throughput time percent unit units part parts order orders budget pareto breakdown breakdowns check checks checked end start set number no none nobody still only next last late " +
+  "jan feb mar apr may jun jul aug sep oct nov dec january february march april june july august september october november december monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun " + SEEN_PLACE.replace(/\|/g, " ")).split(" ").forEach(function (w) { SEEN_SKIP[w] = 1; });
+function seenWords(text) {   // { stem: the word as written }
+  var out = {}, t = String(text || "").toLowerCase().replace(new RegExp("\\b(" + SEEN_PLACE + ")s?\\s*(?:no\\.?\\s*)?(\\d+)\\b", "g"), function (all, place, n) { out[place + " " + num(n)] = place + " " + num(n); return " "; });
+  (t.match(/[a-z\u00c0-\u024f]{3,}/g) || []).forEach(function (w) {
+    if (SEEN_SKIP[w]) return;
+    var k = w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "").replace(/([b-df-hj-np-tv-z])\1$/, "$1").replace(/e$/, "") : w.replace(/s$/, "");
+    if (k.length > 2 && !out[k]) out[k] = w;
+  });
+  return out;
+}
+function seenBefore(it) {
+  var mine = seenWords([it.problem].concat(objs(it.causes).filter(function (c) { return c.likely; }).map(function (c) { return c.text; }), it.root || "").join(" . ")), list = rcaState().items, all = [];
+  list.forEach(function (x, i) {
+    if (x.id === it.id) return;
+    var done = fixes().filter(function (f) { return f.ref === x.id; }), res = done.length ? fixResult(done[done.length - 1]) : null;
+    all.push({ index: i, title: x.problem || "Untitled problem", raised: x.raised, closed: x.status === "closed", state: RCA_STATUS[x.status] || x.status, text: [x.problem].concat(x.causes.filter(function (c) { return c.likely; }).map(function (c) { return c.text; }), x.root || "").join(" . "),
+      root: x.root, fix: x.action || (done.length ? done[done.length - 1].text : ""), res: res });
+  });
+  d8State().items.forEach(function (x) {
+    if (x.rcaId && (x.rcaId === it.id || list.some(function (y) { return y.id === x.rcaId; }))) return;   // its problem is already in the list
+    var shut = d8Summary(x).closed, n = function (i) { return x.steps[i].notes || ""; };
+    all.push({ index: -1, title: "8D: " + (x.title || "Untitled 8D"), raised: x.raised, closed: shut, state: shut ? "Closed" : "Open", text: [x.title, n(1), n(3)].join(" . "), root: n(3), fix: n(5) || n(4), res: null });
+  });
+  return all.filter(function (x) {
+    if (x.raised && it.raised && x.raised > it.raised) return false;
+    var its = seenWords(x.text); x.same = Object.keys(mine).filter(function (k) { return its[k]; }).map(function (k) { return mine[k]; });
+    return x.same.length > 1;
+  }).sort(function (a, b) { return b.same.length - a.same.length || ((a.raised || "") < (b.raised || "") ? 1 : -1); }).slice(0, 3);
+}
+function seenList(found, open) {
+  return el("ul", { class: "seen" }, found.map(function (x) {
+    function line(name, text) { return el("p", null, [el("b", { text: name + (/\?$/.test(name) ? " " : ": ") }), text]); }
+    return el("li", null, [el("h5", { text: x.title }), el("p", { class: "seen-sub", text: [x.raised ? "Raised " + fmtDate(x.raised) : "", x.state, "Both mention " + x.same.slice(0, 6).join(", ")].filter(Boolean).join(" · ") }),
+      line("Root cause", x.root || "Not recorded."), line("What was done", x.fix || "Not recorded."),
+      line("Did it work?", x.res && x.res.level ? x.res.word + ". " + x.res.why : "The board has no figures to show it."),
+      el("p", { class: "seen-tip", text: x.closed ? "If this is the same problem, that fix did not hold. Ask what it missed." : "This one is still open, so check that they are not the same problem." }),
+      open && x.index >= 0 ? el("button", { class: "btn small", type: "button", text: "Open it", "aria-label": "Open: " + x.title, onclick: function () { open(x.index); } }) : null]);
+  }));
+}
 function measureDays(k) { return sortedDays(S.days).filter(function (d) { return dayOK(d.date); }).map(function (d) { return { date: d.date, v: k === "oee" ? oeeOf(d) : num(d[k]), target: k === "actual" ? num(d.target) : { fpy: num(S.targets.fpy), otd: num(S.targets.otd), oee: num(S.targets.oee) }[k] }; }).filter(function (x) { return x.v > 0; }); }
 function measureNow(k) {
   var M = MEAS[k], pts = measureDays(k), last = pts[pts.length - 1]; if (!last) return null;
@@ -2610,9 +2668,10 @@ function trailSteps(l, it) {
     return out;
   }
   // 2. The problem
+  var seen = seenBefore(it), seenHere = [el("h4", { class: "seen-h", text: "Have we seen this before?" }), seen.length ? seenList(seen, function (i) { editRCA(i); }) : para("Nothing recorded earlier shares two or more telling words with it.")];
   var linked8 = d8State().items.filter(function (x) { return x.rcaId === it.id; });
   out.push({ level: it.status === "closed" ? "good" : "", word: RCA_STATUS[it.status] || it.status, title: it.problem || "Untitled problem",
-    body: [para([it.raised ? "Raised " + fmtDate(it.raised) : "", it.owner ? "Owner: " + it.owner : "No owner"].filter(Boolean).join(" · "))].concat(linked8.map(function (x) { return para("8D: " + (x.title || "Untitled 8D")); })), acts: [edit("Edit problem")] });
+    body: [para([it.raised ? "Raised " + fmtDate(it.raised) : "", it.owner ? "Owner: " + it.owner : "No owner"].filter(Boolean).join(" · "))].concat(linked8.map(function (x) { return para("8D: " + (x.title || "Untitled 8D")); }), seenHere), acts: [edit("Edit problem")] });
   // 3. The cause
   var whys = it.whys.filter(function (w) { return w && String(w).trim(); }), likely = it.causes.filter(function (c) { return c.likely && c.text; });
   out.push({ level: it.root ? "good" : "warn", word: it.root ? "Root cause agreed" : "Not agreed yet", title: it.root || (whys.length ? "The 5 Whys have not reached a root cause" : "Nobody has asked why yet"),
@@ -4573,6 +4632,17 @@ function editRCA(index, preset) {
   I.status = el("select"); Object.keys(RCA_STATUS).forEach(function (k) { var o = el("option", { value: k, text: RCA_STATUS[k] }); if (it.status === k) o.selected = true; I.status.appendChild(o); });
   f.appendChild(field("Status", I.status));
   body.appendChild(f);
+  // Earlier problems like this one, looked for again as the statement is typed.
+  var seenBox = el("div", { id: "seenBox" }), seenSay = el("p", { class: "hint", role: "status" }), seenAt = "";
+  function look() {
+    var found = seenBefore({ id: it.id, problem: I.problem.value, raised: I.raised.value, causes: it.causes, root: it.root }), now = JSON.stringify(found.map(function (x) { return [x.title, x.same]; }));
+    if (now === seenAt) return; seenAt = now;
+    var text = !found.length ? "" : "Have we seen this before? " + (found.length === 1 ? "One earlier problem looks like this." : found.length + " earlier problems look like this.");
+    seenSay.textContent = text; if (seenBox.lastChild !== seenSay) seenBox.removeChild(seenBox.lastChild);
+    if (found.length) seenBox.appendChild(seenList(found));
+  }
+  seenBox.appendChild(seenSay); body.appendChild(seenBox); look();
+  I.problem.addEventListener("input", look); I.raised.addEventListener("input", look);
   body.appendChild(el("h4", { text: "Fishbone causes" }));
   var ed = rowEditor([{ key: "cat", label: "Category", options: CATS }, { key: "text", label: "Possible cause", width: "260px" }, { key: "likely", label: "Likely?", options: { "": "No", y: "Likely" } }],
     it.causes, { cat: "machine", text: "", likely: "" }, "List every possible cause the team can think of, then mark the ones the evidence points to as likely. Up to five per category show on the diagram; the rest are in its table.");

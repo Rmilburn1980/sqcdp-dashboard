@@ -86,6 +86,15 @@ The row at the top shows how far the trail goes. Where a step is missing, the bo
 - Safety, cost and people have no daily figure to compare, so their trail starts from the tile and cannot show a result unless the problem affects one of the daily figures.
 - It is hidden while the week is played back, because the 5 Whys have no dates.
 
+**Have we seen this before?** is on the Problem step, and appears in the problem window as you type a new one. It lists up to three earlier problems that look alike, with the root cause, what was done and whether it worked.
+
+- **It matches words, and shows which ones.** Two problems match when they share at least two telling words. A place with its number, such as station 4, counts as one, and general words such as downtime, target and failure do not count. It cannot tell that two different words mean the same thing, so name the place and the fault in the problem statement.
+- It searches the problems on this board, and 8Ds that have no problem of their own. The more a team records, the more use it is.
+- **If a closed problem comes back, it asks what the last fix missed.** "Did it work?" answers only where the board has figures from before and after that fix.
+- It never copies an old cause into a new problem, because the same symptom can have a different cause.
+
+[![Have we seen this before: a torque problem at station 4 in November matched to one closed in August, with its cause and fix](board-3d-seen-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
 **Look ahead** says only what the figures can support:
 
 - **With no clear direction,** it gives the range most days should land in, and whether the target is inside it: "Should hold", "Could dip below", "Likely to fall short" or "Not enough as it is".
