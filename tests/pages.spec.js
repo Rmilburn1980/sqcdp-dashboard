@@ -2031,6 +2031,81 @@ test.describe('board.html in 3D', () => {
     await expect(page.locator('#cross')).toBeVisible();
   });
 
+  test('plays back the week as each day stood, saves nothing, and comes back to today', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const day = (n) => page.locator(`#play [data-k="d${n}"]`), text = (p) => page.locator(`.r3-slab.p-${p} .r3-info`);
+    const saved = () => page.evaluate(() => { const o = { ...localStorage }; delete o.sqcdp_board_view; return JSON.stringify(o); });
+    const before = await saved(), today = await page.locator('.r3-info').allTextContents(), tiles = await page.locator('#letters').textContent();
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await expect(page.locator('.pb-day')).toHaveCount(8);
+    await expect(day(1)).toHaveAttribute('aria-pressed', 'true', { timeout: 5000 });   // it plays on by itself
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await day(3).click();
+    // 26 November: yield fell to 96.2%, the problem was raised and the fix made. Later days are not on the charts.
+    await expect(front(page)).toHaveClass(/p-q/);
+    await expect(text('q')).toContainText('96.2% FPY');
+    await expect(text('q')).toContainText('Worse than Wed 25');
+    await expect(text('s')).toContainText('14 days safe');
+    await expect(text('c')).toContainText('+5.8% vs budget');
+    await expect(page.locator('.pb-say')).toContainText('Fix made: Station 4 torque drivers');
+    await expect(page.locator('#cFpy .dot')).toHaveCount(4);
+    await expect(page.locator('#cThr .bar')).toHaveCount(4);
+    await expect(page.locator('#board > .pillars')).toHaveAttribute('inert', '');
+    await day(3).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(day(4)).toBeFocused();
+    await expect(text('q')).not.toContainText('96.2% FPY');
+    // An opened letter's own chart cannot be edited for an earlier day.
+    await pick(page, 'Cost').click();
+    await page.locator('.r3-go[tabindex="0"]').click();
+    await expect(page.locator('.r3-open .pillars')).toHaveAttribute('inert', '');
+    await page.getByRole('button', { name: 'Close charts' }).click();
+    await page.getByRole('button', { name: 'Back to today' }).click();
+    expect(await page.locator('.r3-info').allTextContents()).toEqual(today);
+    expect(await page.locator('#letters').textContent()).toBe(tiles);
+    await expect(page.locator('#board > [inert]')).toHaveCount(0);
+    expect(await saved()).toBe(before);
+    expect(errors).toEqual([]);
+  });
+
+  test('a change during playback is made to today, and past days without a total say so', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open3d(page);
+    // One change is one thing to undo, although the day's totals are kept with it.
+    await page.locator('#cross button').first().click();
+    await page.locator('#btnUndo').click();
+    await expect(page.locator('#btnUndo')).toBeDisabled();
+    // A board saved before daily totals were kept has none.
+    const key = await page.evaluate(() => { for (const k of Object.keys(localStorage)) { let d; try { d = JSON.parse(localStorage[k]); } catch (e) { continue; } if (d && d.trail) { delete d.trail; localStorage[k] = JSON.stringify(d); return k; } } });
+    await page.reload();
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await page.locator('#play [data-k="d2"]').click();
+    for (const p of ['c', 'p']) await expect(page.locator(`.r3-slab.p-${p} .r3-info`)).toContainText('Not recorded');
+    await page.locator('#play [data-k="d7"]').click();
+    await expect(page.locator('.r3-slab.p-c .r3-info')).toContainText('+3.9% vs budget');
+    await page.click('#btnMeet');
+    await expect(page.locator('.pb-day')).toHaveCount(0);   // the meeting starts on today
+    await page.locator('#meetNav').getByRole('button', { name: 'Delivery' }).click();
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await page.locator('#play [data-k="d3"]').click();
+    await expect(page.locator('#meetFacts')).toContainText('91% on time');
+    await expect(page.locator('#meetFacts').getByRole('button')).toHaveCount(0);
+    const form = page.locator('#meetForm');
+    await form.getByLabel('Action').fill('Check the feeder');
+    await form.getByLabel('Owner').fill('Op C');
+    await form.getByLabel('Due').fill('2026-12-03');
+    await form.getByRole('button', { name: 'Add action' }).click();
+    await expect(page.locator('.pb-day')).toHaveCount(0);
+    await expect(page.locator('#meetFacts')).toContainText('OEE 77.7%');
+    await expect(page.locator('#meetFacts')).toContainText('Check the feeder');
+    const d = await page.evaluate((k) => JSON.parse(localStorage[k]), key);
+    expect(d.days.length).toBe(8);
+    expect(d.actions[d.actions.length - 1]).toMatchObject({ text: 'Check the feeder', raised: '2026-11-30' });
+    expect(Object.keys(d.trail)).toEqual(['2026-11-30']);
+    expect(d.trail['2026-11-30'].cost).toEqual({ a: 92290, b: 88800 });
+  });
+
   test('every letter opened fits a phone and a tablet', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open3d(page);

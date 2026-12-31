@@ -34,6 +34,16 @@ To use the board for your own line, select **Start an empty board**. It clears t
 - The browser remembers your choice. Select **3D view** again for the flat tiles, which show all five statuses side by side. Printing always uses the tiles.
 - The full charts stay flat, because depth makes values harder to compare.
 
+#### Playing back the week
+
+**Play back the week**, in the 3D view and in the meeting, shows the board as it stood on each of the last 8 days recorded. A strip gives every letter's status on every day. Press play, or choose a day. The tiles, figures and charts change to that day, the turntable turns to a letter that got worse or better, and a line says what was dated to that day: safety marks, problems raised, fixes, actions and suggestions.
+
+- **Known for each day:** quality, delivery and safety, and which actions were open. Today's targets are used throughout.
+- **Cost and people:** the board keeps one total a day for each, whenever something on it changes. A day without one, such as any day before this was added, says "Not recorded". Their tables, the loss tree and the Pareto are shown as they are today, and say so.
+- **Nothing can be changed in the past.** The panels are locked while an earlier day is shown. Adding an action, or any other change, goes back to today first.
+
+[![The board played back to 26 November: a strip of daily statuses above the turntable, with Quality at the front needing action](board-3d-week-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
 ### Everyday use
 
 Once the board has more than 14 days of figures, the yield, throughput, on-time delivery and OEE charts show the latest 14, and **Weekly** switches them to the average of each week, for up to 13 weeks. A day with no figure (0) is left out of the average. Every day is kept, and the headline figures and statuses are always the latest day's.
