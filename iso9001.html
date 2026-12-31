@@ -292,7 +292,7 @@ body{background-image:none;font-size:15px}
 .hubtop .hub{border:0;padding:8px 14px 8px 0;color:#c9d8ec}
 .hubtop .hub:hover{text-decoration:underline}
 header.board-head{position:relative;background:var(--navy);box-shadow:0 0 0 100vmax var(--navy);clip-path:inset(0 -100vmax);border:0;margin:-16px 0 20px;padding:8px 0 22px}
-header.board-head::after{content:"";position:absolute;left:50%;bottom:0;width:100vw;height:6px;margin-left:-50vw;background:linear-gradient(90deg,var(--plan) 0 25%,var(--do) 25% 50%,var(--check) 50% 75%,var(--act) 75%)}
+header.board-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;border-image:linear-gradient(90deg,var(--plan) calc(50% + -25vw),var(--do) 0 calc(50% + 0vw),var(--check) 0 calc(50% + 25vw),var(--act) 0) fill 0//0 100vmax}
 header.board-head h1{color:#fff;font-size:clamp(26px,3.4vw,36px);font-weight:600;letter-spacing:-.01em;line-height:1.15;margin-bottom:8px}
 header.board-head .meta{color:#b3c1d6;font-size:15px}
 header.board-head .meta b{color:#fff;font-weight:500}

@@ -2715,6 +2715,44 @@ test.describe('board.html status summary', () => {
     expect(errors).toEqual([]);
   });
 
+  test('each tile has a small chart of its own figures, against its target', async ({ page }) => {
+    const errors = await open(page, 'board');
+    const label = (id) => page.locator(`#letters #${id} svg`);
+    await expect(label('qTrend')).toHaveAttribute('aria-label', 'First pass yield, last 8 days: latest 97.2%, average 97.1%, target 98.0%');
+    await expect(page.locator('#qTrend')).toContainText('FPY, 8 days: 97.2% latest · avg 97.1%');
+    // Delivery draws the measure the tile leads with, which is OEE here.
+    await expect(label('dTrend')).toHaveAttribute('aria-label', /^OEE, last 8 days: latest 77\.7%, average 78\.0%, target 85\.0%$/);
+    await expect(label('cBars')).toHaveAttribute('aria-label', 'Spend against budget by category: Labour +6.0%, Material +4.8%, Energy −6.1%, Consumables −7.0%');
+    await expect(page.locator('#cBars rect.off')).toHaveCount(1); // Labour, the only one more than 5% over
+    await expect(page.locator('#pBars rect')).toHaveCount(7);
+    await expect(page.locator('#pBars')).toContainText('Qualified people per task: lowest 3, need 3');
+    // Each tile has its own colour, and the status stays on a white label.
+    const bg = await page.locator('#letters .letter').evaluateAll((a) => a.map((e) => getComputedStyle(e).backgroundImage));
+    expect(new Set(bg).size).toBe(5);
+    for (const c of await page.locator('#letters .status').evaluateAll((a) => a.map((e) => getComputedStyle(e).backgroundColor))) expect(c).toBe('rgb(255, 255, 255)');
+    expect(errors).toEqual([]);
+  });
+
+  test('a chart leaves out days with no figure, and is not drawn with nothing to compare', async ({ page }) => {
+    const day = (date, fpy) => ({ date, fpy, actual: 400, target: 400, otd: 98, avail: 95, perf: 95, qual: 99 });
+    await seed(page, 'sqcdp_board_v1', JSON.stringify({ meta: { date: '2026-11-30' }, cost: [], skills: { people: [], tasks: [], levels: {} },
+      days: [day('2026-11-28', 99), day('2026-11-29', 0), day('2026-11-30', 97)] }));
+    const errors = await open(page, 'board');
+    await expect(page.locator('#qTrend')).toContainText('FPY, 2 days: 97.0% latest · avg 98.0%');
+    await expect(page.locator('#dTrend')).toContainText('On time, 3 days: 98.0% latest');
+    await expect(page.locator('#cBars, #pBars')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('a board with one day draws no trend', async ({ page }) => {
+    await seed(page, 'sqcdp_board_v1', JSON.stringify({ meta: { date: '2026-11-30' },
+      days: [{ date: '2026-11-30', fpy: 99, actual: 400, target: 400, otd: 98, avail: 95, perf: 95, qual: 99 }] }));
+    const errors = await open(page, 'board');
+    await expect(page.locator('#letters .letter')).toHaveCount(5);
+    await expect(page.locator('#qTrend, #dTrend')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test('each tile links to its pillar, and the panels follow S, Q, C, D, P', async ({ page }) => {
     await open(page, 'board');
     for (const l of ['s', 'q', 'c', 'd', 'p']) {
