@@ -5198,6 +5198,8 @@ test.describe('strategy.html in 3D', () => {
     await page.locator('#btnEmpty').click();
     await expect(page.locator('#h-top')).toBeFocused();
     await expect(page.locator('.r3-slab')).toHaveCount(2);
+    await page.locator('#vision').fill('V');
+    await expect(page.locator('.r3-bar [data-lv]').nth(1)).toHaveAttribute('aria-label', 'Objective 1');   // no tick for one nobody has written
     await page.locator('#btnObj').click();
     await expect(page.locator('.r3-slab')).toHaveCount(3);
     await expect(page.locator('.r3-openhead h2')).toHaveText('2 Objective 2');
@@ -5209,7 +5211,7 @@ test.describe('strategy.html in 3D', () => {
     await front(page).getByRole('button').click();
     await page.getByRole('button', { name: 'Remove objective 1' }).click();
     await expect(page.locator('.r3-slab')).toHaveCount(1);
-    await expect(front(page)).toContainText('No vision yet');
+    await expect(front(page)).toContainText('No mission yet');
     expect(errors).toEqual([]);
   });
 
