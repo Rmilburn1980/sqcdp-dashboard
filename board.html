@@ -619,6 +619,69 @@ a.letter{color:#fff}
 /* Three cards, then two, where five would be too narrow */
 @media screen and (min-width:761px) and (max-width:1100px){.letters{grid-template-columns:repeat(6,minmax(0,1fr))}.letter{grid-column:span 2}.letter:nth-child(n+4){grid-column:span 3}}
 @media (max-width:760px){header.board-head{margin-top:-12px}}
+/* Side bar: down the left on a wide screen, a strip along the top on anything narrower */
+#side{background:var(--navy);color:#d6e2f3;font-size:15px;z-index:9}
+#side a,#side button{display:flex;align-items:center;gap:10px;min-height:44px;box-sizing:border-box;padding:0 12px;border:0;border-radius:6px;background:none;color:#d6e2f3;font:inherit;font-weight:500;text-decoration:none;white-space:nowrap}
+#side a:hover,#side button:hover{background:rgba(255,255,255,.1)}
+#side :focus-visible{outline-color:#ffd27a!important;outline-offset:-3px}
+#side p{margin:16px 12px 4px;color:#b3c1d6;font-size:14px}
+#side .k{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:6px;background:rgba(255,255,255,.14);color:#fff;font-size:14px;font-weight:700}
+#side .p-s .k{background:#2c7f45}
+#side .p-q .k{background:#0f7c80}
+#side .p-c .k{background:#a4660a}
+#side .p-d .k{background:#6a50cc}
+#side .p-p .k{background:#b93277}
+#side .dot{margin-left:auto;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#fff;color:#4c5a70;font-size:12px;font-weight:800}
+#side .dot.good{background:#23854f;color:#fff}
+#side .dot.warn{background:#f2a922;color:#14213a}
+#side .dot.bad{background:#cf3a32;color:#fff}
+#side .late{margin-left:auto;padding:1px 9px;border-radius:999px;background:#fff;color:#b52d26;font-size:13px;font-weight:700}
+#side .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#side a[aria-current]{background:#fff;color:#14213a;font-weight:600}
+#side a[aria-current]:not([class*="p-"]) .k{background:var(--navy)}
+.embed #side{display:none}
+@media screen and (min-width:1240px){
+  body:not(.embed){padding-left:240px}
+  body:not(.embed) .hubbar{padding-left:max(16px,calc((100vw - 1720px)/2 + 16px))}
+  body:not(.embed) header.board-head::after{border-image:linear-gradient(90deg,#2c7f45 calc(50% - 30vw + 72px),#0f7c80 0 calc(50% - 10vw + 24px),#a4660a 0 calc(50% + 10vw - 24px),#5f45bd 0 calc(50% + 30vw - 72px),#ad2a6b 0) fill 0//0 100vmax}
+  #side{position:fixed;left:0;top:0;bottom:0;width:240px;box-sizing:border-box;padding:12px;overflow-y:auto}
+  #sideBtn,#side .top{display:none!important}
+}
+/* The side bar narrows the board, so the panels and cards change shape at a wider screen than they would without it */
+@media screen and (min-width:1240px) and (max-width:1420px){
+  body:not(.embed) :is(.span-3,.span-4,.span-5){grid-column:span 6}
+  body:not(.embed) :is(.span-7,.span-8),body:not(.embed) .pillars>#sec-s{grid-column:span 12}
+  body:not(.embed) :is([aria-labelledby=h-oee],#pareto){grid-column:span 12}
+  body:not(.embed) #aiWrap{display:none}
+  body:not(.embed) .ai-cards{display:grid}
+  body:not(.embed) .steps{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body:not(.embed) .ls-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body:not(.embed) .card{padding:14px}
+}
+@media screen and (min-width:1240px) and (max-width:1500px){
+  body:not(.embed) .letter{padding:14px;column-gap:10px}
+  body:not(.embed) .letter .L{width:36px;height:36px;font-size:21px}
+  body:not(.embed) .letter .val{font-size:18px}
+}
+@media screen and (min-width:1240px) and (max-width:1350px){body:not(.embed) .letters{grid-template-columns:repeat(6,minmax(0,1fr))}body:not(.embed) .letter{grid-column:span 2}body:not(.embed) .letter:nth-child(n+4){grid-column:span 3}}
+@media screen and (max-width:1239px){
+  html{scroll-padding-top:68px}
+  #side{position:sticky;top:0;margin-bottom:-1px;display:flex;justify-content:space-between;padding:6px max(4px,calc((100vw - 1480px)/2 + 4px))}
+  #side>div{display:contents}
+  #side p,#side .home{display:none}
+  #side a,#side button{padding:0 8px}
+  #side>#sideMore{display:none;position:absolute;right:0;top:100%;width:min(280px,100vw);box-sizing:border-box;padding:8px;background:var(--navy);border-radius:0 0 0 8px;box-shadow:0 12px 24px -8px rgba(17,40,90,.6)}
+  #side.open>#sideMore{display:block}
+  #sideMore p{display:block}
+}
+@media screen and (max-width:900px){
+  #side>div:not(#sideMore) .t,#sideBtn .t,#side .late .w{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #side>div:not(#sideMore) a,#sideBtn{position:relative;justify-content:center;flex:0 1 48px;min-width:44px;padding:0}
+  #side>div:not(#sideMore) .dot,#side .late{position:absolute;right:0;top:1px;margin:0}
+  #side .dot{width:16px;height:16px;font-size:11px}
+  #side .late{padding:0 5px;font-size:12px}
+}
+@media print{#side{display:none}}
 @media print{
   :root{--page:#fff;--ink:#191919;--ink-2:#555}
   header.board-head{background:none;box-shadow:none;clip-path:none;margin-top:0;padding-top:0}
@@ -637,10 +700,36 @@ a.letter{color:#fff}
 }
 </style>
 </head>
-<body>
+<body id="top">
 <a class="skip" href="#board">Skip to the board</a>
 <a class="hubbar no-print" href="https://rmilburn1980.github.io/">&larr; Back to portfolio hub</a>
 <div class="stripe" aria-hidden="true"></div>
+<nav id="side" class="no-print" aria-label="Parts of the board">
+  <a class="home" href="#top"><span class="k" aria-hidden="true">⌂</span><span class="t">Overview</span></a>
+  <div>
+    <p>Measures</p>
+    <a class="p-s" href="#sec-s"><span class="k" aria-hidden="true">S</span><span class="t">Safety</span></a>
+    <a class="p-q" href="#sec-q"><span class="k" aria-hidden="true">Q</span><span class="t">Quality</span></a>
+    <a class="p-c" href="#sec-c"><span class="k" aria-hidden="true">C</span><span class="t">Cost</span></a>
+    <a class="p-d" href="#sec-d"><span class="k" aria-hidden="true">D</span><span class="t">Delivery</span></a>
+    <a class="p-p" href="#sec-p"><span class="k" aria-hidden="true">P</span><span class="t">People</span></a>
+  </div>
+  <div>
+    <p>Follow up</p>
+    <a href="#acts"><span class="k" aria-hidden="true">✓</span><span class="t">Action list</span></a>
+  </div>
+  <button type="button" id="sideBtn" aria-expanded="false" aria-controls="sideMore"><span class="k" aria-hidden="true">☰</span><span class="t">More</span></button>
+  <div id="sideMore">
+    <a class="top" href="#top"><span class="k" aria-hidden="true">⌂</span><span class="t">Back to the top</span></a>
+    <a href="#worked"><span class="k" aria-hidden="true">↗</span><span class="t">Did it work?</span></a>
+    <a href="#saved"><span class="k" aria-hidden="true">£</span><span class="t">Money saved</span></a>
+    <a href="#sec-sugg"><span class="k" aria-hidden="true">+</span><span class="t">Suggestions</span></a>
+    <p>Solve problems</p>
+    <a href="#rca"><span class="k" aria-hidden="true">?</span><span class="t">Fishbone and 5 Whys</span></a>
+    <a href="#d8"><span class="k" aria-hidden="true">8</span><span class="t">8D tracker</span></a>
+    <a href="#ai"><span class="k" aria-hidden="true">AI</span><span class="t">AI initiatives</span></a>
+  </div>
+</nav>
 <div class="wrap">
   <header class="board-head">
     <div>
@@ -1950,6 +2039,46 @@ function render() {
       l[0] === "S" ? monthSpark("obs", "Safety observations", "var(--obs)", "obsSpark", num(S.targets.obs) > 0 ? Math.round(num(S.targets.obs)) : 0, "Observations") : null,
       l[4] !== "none" ? trends[l[0]] || null : null]));
   });
+  drawSide(letters, word);
+}
+/* ---------- the side bar: where each measure stands, what is overdue, and which part is on screen ---------- */
+function drawSide(letters, word) {
+  letters.forEach(function (l) {
+    var a = $("#side .p-" + l[0].toLowerCase()), old = a.querySelector(".dot"), lev = l[4];
+    if (old) a.removeChild(old);
+    a.appendChild(el("span", { class: "dot " + lev }, [
+      el("span", { "aria-hidden": "true", text: lev === "good" ? "✓" : lev === "warn" ? "!" : lev === "bad" ? "✕" : "–" }), el("span", { class: "sr", text: " " + word(lev) })]));
+  });
+  var acts = $('#side a[href="#acts"]'), was = acts.querySelector(".late"), late = allActions().filter(function (x) { return !x.done && x.late; }).length;
+  if (was) acts.removeChild(was);
+  if (late) acts.appendChild(el("span", { class: "late" }, [" " + late, el("span", { class: "w", text: " overdue" })]));
+  markSide();
+}
+var sidePick = null;
+function sideLinks() { return Array.prototype.slice.call(document.querySelectorAll("#side a:not(.top)")); }
+/* The part on screen is the last one whose top has passed the upper third. Two side by side share a top, and the last few
+   cannot reach the top of the window, so a part that was picked stays marked until the page is scrolled by hand. */
+function markSide() {
+  var now = null, top = -Infinity, lim = window.innerHeight / 3, links = sideLinks();
+  links.forEach(function (a) {
+    var id = a.getAttribute("href").slice(1), y = id === "top" ? -1e6 : document.getElementById(id).getBoundingClientRect().top;
+    if (y <= lim && y > top + 8) { top = y; now = a; }
+  });
+  if (sidePick) now = sidePick;
+  links.forEach(function (a) { if (a === now) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+}
+function sideMenu(on) { $("#side").classList.toggle("open", on); $("#sideBtn").setAttribute("aria-expanded", String(on)); }
+function startSide() {
+  var wait = false;
+  window.addEventListener("scroll", function () { if (!wait) { wait = true; requestAnimationFrame(function () { wait = false; markSide(); }); } }, { passive: true });
+  ["wheel", "touchmove", "keydown", "pointerdown"].forEach(function (t) { window.addEventListener(t, function () { sidePick = null; }, { passive: true }); });
+  $("#side").addEventListener("click", function (e) {
+    var a = e.target.closest("a"); if (!a) return;
+    sidePick = a.classList.contains("top") ? $("#side .home") : a; sideMenu(false); markSide();
+  });
+  $("#sideBtn").addEventListener("click", function () { sideMenu(!$("#side").classList.contains("open")); });
+  document.addEventListener("click", function (e) { if (!e.target.closest("#side")) sideMenu(false); });
+  $("#side").addEventListener("keydown", function (e) { if (e.key === "Escape" && $("#side").classList.contains("open")) { sideMenu(false); $("#sideBtn").focus(); } });
 }
 /* ---------- the small charts on the summary cards ---------- */
 var TW = 240, TH = 56;
@@ -4311,6 +4440,7 @@ function startDemo() {
 S = load();
 if (DEMO && !S.run) S = demoBoard();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
+startSide();
 startUp();
 if (DEMO) startDemo(); else { backupReminder(); checkHandover(); }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
