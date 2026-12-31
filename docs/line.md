@@ -64,6 +64,16 @@ The margin on each unit starts at £12, which is only an example. Type in your o
 
 The board's own cost panel is not changed by this, as it shows spend against budget.
 
+## The board's 3D view with the line running
+
+Choose **3D view** on the board under the line. The [one-minute briefing, What if and the other 3D features](board.md) work there too, with some differences:
+
+- **The briefing and What if hold the board's figures still** until you close them, and the board says so. The line keeps running, and the board then catches up.
+- **What if uses every day on the board together,** as the line logs its stops over all of them. On the board's own page it uses the latest day.
+- **Report from the machine** offers this line's five stations and uses the line's clock. A report does not stop or change the line.
+- **One earlier feeder problem is on the demo board,** made up like the rest, so that raising a new feeder jam shows "Have we seen this before?".
+- Play back the week is not offered here, as the demo board does not keep each day's Cost and People totals.
+
 ## Your own board is separate
 
 The demo board is `board.html?feed=demo`. It keeps its own copy in the browser and does not read or change your saved board, the other pages' data or your backups. It does not send rows to the FMEA or Management of Change pages. Reloading the line page starts the demo again.

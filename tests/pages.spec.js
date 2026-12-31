@@ -4010,11 +4010,11 @@ test.describe('line.html', () => {
     await b.getByRole('button', { name: /Start a fishbone: Feeder jams/ }).click();
     await expect(b.locator('dialog input').first()).toHaveValue(/Feeder jams.* stops .*last 7 full shifts\. Source: simulated line feed, 30 Nov, 09:00/);
     await b.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(b.locator('#rcaSel option')).toContainText(['Feeder jams']);
+    await expect(b.locator('#rcaSel option').filter({ hasText: '(Open)' })).toContainText(['Feeder jams']);
     await page.locator('#endDay').click();
-    await expect(b.locator('#rcaSel option')).toContainText(['Feeder jams']);
+    await expect(b.locator('#rcaSel option').filter({ hasText: '(Open)' })).toContainText(['Feeder jams']);
     await page.locator('#reset').click();
-    await expect(b.locator('#rcaSel option')).toHaveText('No problems yet');
+    await expect(b.locator('#rcaSel option')).toHaveText('D · Feeder jams: parts sticking on the feeder track (Closed)');
   });
 
   test('an update waits while a dialog is open on the board', async ({ page }) => {
@@ -4153,6 +4153,53 @@ test.describe('line.html', () => {
     for (const id of ['#btnToday', '[data-edit=stop]', '#btnExport', 'label[for=fileImport]', '#btnBackup', '#btnEmpty', '#btnReset']) await expect(b.locator(id)).toBeHidden();
     const now = await page.evaluate((ks) => ks.map((k) => localStorage.getItem(k)), keys);
     expect(now).toEqual(keys.map(() => own));
+  });
+
+  test('the 3D features work on the board under the running line', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open(page, 'line');
+    const b = board(page), note = b.locator('#feedNote'), key = (k) => b.locator(`#play [data-k=${k}]`), tile = b.locator('.r3-slab.p-d');
+    await expect(note).toContainText('Feed last updated');
+    await page.locator('#run').click();
+    await b.locator('#btn3d').click();
+    await expect(key('play')).toHaveCount(0);
+
+    // What if: all the days together, and the figures are held while it is open.
+    await key('what').click();
+    await expect(b.locator('#whatIf')).toContainText('days on this board, put together');
+    await expect(b.locator('#wiPick option').first()).toContainText('Feeder jams');   // the biggest loss over these days
+    const points = +(await b.locator('#wiPick option').first().innerText()).match(/up to ([\d.]+) points/)[1];
+    expect(points).toBeGreaterThan(3);
+    await expect(note).toContainText('on hold here until you close What if');
+    const held = await note.innerText();
+    await page.waitForTimeout(1500);
+    expect(await note.innerText()).toBe(held);
+    await b.getByRole('button', { name: 'Close What if' }).click();
+    await expect(note).not.toContainText('on hold');
+    await expect(note).not.toHaveText(held);
+
+    await key('brief').click();
+    await expect(b.locator('.br-say')).toContainText('Simulated line');
+    await expect(note).toContainText('on hold here until you close the briefing');
+    await key('bend').click();
+    await expect(note).not.toContainText('on hold');
+
+    // A report uses the line's stations, survives the feed while it is typed, and finds the earlier feeder problem.
+    await key('report').click();
+    await expect(b.locator('.rep-code')).toHaveText(['Feeder', 'Press', 'Assembly', 'Test', 'Pack']);
+    await b.locator('.rep-code').first().click();
+    await b.locator('.rep-phone').getByRole('button', { name: 'Jam or short stop' }).click();
+    await b.locator('.rep-phone input').pressSequentially('third time today', { delay: 60 });
+    await b.locator('.rep-phone').getByRole('button', { name: 'Send report' }).click();
+    await expect(tile).toContainText('Feeder: jam or short stop. third time today');
+    await b.getByRole('button', { name: 'Raise it as a problem' }).click();
+    await expect(b.locator('#seenBox')).toContainText('Feeder jams: parts sticking on the feeder track');
+    await b.locator('#dlg').getByRole('button', { name: 'Save' }).click();
+    await expect(b.locator('.rep-lead')).toContainText('Raised as a problem on this demo board');
+
+    // Your own board is untouched.
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_board_v1'))).toBeNull();
+    expect(errors).toEqual([]);
   });
 
   test('the demo board opened on its own says it is waiting, and ignores a feed it cannot read', async ({ page }) => {

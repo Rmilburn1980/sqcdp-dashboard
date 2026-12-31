@@ -2425,7 +2425,7 @@ function onReal(fn) { if (!REAL) { fn(); return; } var then = S; S = REAL; try {
    How it would feel to scan a code at a station and report a problem from a phone. The phone is drawn on this page, and a report
    is only held here until the mock-up is closed. A real one needs a server that every phone and the board can reach. */
 var REP = null;   // { at, station, kind, note, list, sig }
-var REP_STATIONS = ["Station 1, loading", "Station 2, assembly", "Station 3, press", "Station 4, torque", "Station 5, labelling"];
+var REP_STATIONS = DEMO ? ["Feeder", "Press", "Assembly", "Test", "Pack"] : ["Station 1, loading", "Station 2, assembly", "Station 3, press", "Station 4, torque", "Station 5, labelling"];   // the simulated line has its own
 var REP_KINDS = [["Machine has stopped", "D", "avail"], ["Jam or short stop", "D", "perf"], ["Out of material", "D", "perf"], ["Bad parts", "Q", "fpy"], ["Something unsafe", "S", ""]];
 function startRep() { stopWhat(true); stopBrief(true); REP = { at: "scan", station: 2, kind: 0, note: "", list: [], sig: "" }; drawRing(); repFocus(); }
 function stopRep(quiet) {
@@ -2437,7 +2437,7 @@ function repGo(at) { REP.at = at; drawRing(); repFocus(); }
 function repFocus() { var h = $("#rep h3"); if (h) h.focus({ preventScroll: true }); }
 function repSend() {
   var k = REP_KINDS[REP.kind];
-  REP.list.unshift({ id: newId("rca"), p: k[1], measure: k[2], text: REP_STATIONS[REP.station] + ": " + k[0].charAt(0).toLowerCase() + k[0].slice(1) + (REP.note ? ". " + REP.note : ""), time: new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) });
+  REP.list.unshift({ id: newId("rca"), p: k[1], measure: k[2], text: REP_STATIONS[REP.station] + ": " + k[0].charAt(0).toLowerCase() + k[0].slice(1) + (REP.note ? ". " + REP.note : ""), time: FEED ? FEED.time : new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) });
   repGo("sent"); RING.bring(M_LETTERS.indexOf(k[1]));
   $(".r3").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });   // to see it arrive
 }
@@ -2464,8 +2464,8 @@ function drawRep(box) {
     el("div", { class: "rep-about" }, [el("p", { class: "rep-tag", text: "Mock-up" }), el("h4", { text: "Report from the machine" }),
       el("p", { text: "Each station has its own code. Someone scans it with their phone, says what is wrong in two taps, and it appears on the board straight away." }),
       last ? el("div", { class: "rep-lead" }, [el("b", { text: "On the board" }), el("p", { text: last.time + ". " + last.text }),
-        raised ? el("p", { text: "Raised as a problem, so it is saved with the board." }) : btn("Raise it as a problem", function () { editRCA(-1, { id: last.id, problem: last.text, pillar: last.p, measure: last.measure }); }, true)]) : null,
-      el("p", { class: "br-n", text: "The phone, the codes and the stations are only drawn here. For real, the board would need a shared server, because it saves in one browser. Reports here go when you close this, unless you raise one as a problem." }),
+        raised ? el("p", { text: DEMO ? "Raised as a problem on this demo board." : "Raised as a problem, so it is saved with the board." }) : btn("Raise it as a problem", function () { editRCA(-1, { id: last.id, problem: last.text, pillar: last.p, measure: last.measure }); }, true)]) : null,
+      el("p", { class: "br-n", text: (DEMO ? "The phone and the codes are only drawn here, and a report does not change the line." : "The phone, the codes and the stations are only drawn here.") + " For real, the board would need a shared server, because it saves in one browser. Reports here go when you close this, unless you raise one as a problem." }),
       btn("Close the mock-up", function () { stopRep(); })])]));
   if (held) repFocus();
 }
@@ -2555,9 +2555,17 @@ function drawBrief(box) {
    its minutes are turned into points: the stops logged under availability are taken to explain that day's lost availability,
    in proportion, and a minute of short stops is worth the same as a minute of any other. Nothing here is saved. */
 var WHAT = null;   // { key, cut } while it is open
+/* The simulated line logs its stops over every day on the board, not one, so there the days are put together, each counted by its planned units. */
+function whatDays(days) {
+  function sum(f) { return days.reduce(function (s, d) { return s + num(d.target) * f(d); }, 0); }
+  var A = function (d) { return num(d.avail); }, P = function (d) { return A(d) * num(d.perf); }, Q = function (d) { return P(d) * num(d.qual); }, plan = sum(function () { return 1; }), a = sum(A), p = sum(P);
+  if (!plan || !a || !p) return null;
+  return { date: days[days.length - 1].date, avail: a / plan, perf: p / a, qual: sum(Q) / p, target: plan, actual: days.reduce(function (s, d) { return s + num(d.actual); }, 0),
+    otd: days[days.length - 1].otd, fpy: days[days.length - 1].fpy };   // these two do not move, so they stay as they are today
+}
 function whatBase() {
-  var days = sortedDays(S.days), d = days[days.length - 1];
-  if (!d || DEMO || (dtFrom() && d.date < dtFrom())) return null;
+  var days = sortedDays(S.days), d = DEMO && FEED ? whatDays(days) : days[days.length - 1];
+  if (!d || (!DEMO && dtFrom() && d.date < dtFrom())) return null;
   var rows = [], stopped = 0;
   S.downtime.forEach(function (r, i) {
     var L = LOSSES[lossOf(r)], m = num(r.mins); if (!L || L.f === "Q" || !(m > 0)) return;
@@ -2566,7 +2574,7 @@ function whatBase() {
   });
   var lost = 100 - num(d.avail);
   if (!stopped || lost <= 0 || !oeeOf(d)) return null;
-  return { day: d, rows: rows, point: lost / stopped };
+  return { day: d, rows: rows, point: lost / stopped, span: DEMO && FEED ? days.length : 0 };
 }
 /* The day with a share (0 to 1) of one reason's minutes, or of all of them, won back. */
 function whatDay(b, key, cut) {
@@ -2585,7 +2593,7 @@ function whatNow() {
   var b = WHAT && whatBase(); if (!b) return null;
   var d = whatDay(b, WHAT.key, WHAT.cut / 100), was = oeeOf(b.day), now = oeeOf(d), full = oeeOf(whatDay(b, WHAT.key, 1)), T = num(S.targets.oee), need = 0;
   if (was < T && full >= T) { need = 1; while (need < 100 && oeeOf(whatDay(b, WHAT.key, need / 100)) < T) need++; }
-  var then = Object.assign({}, S, { days: S.days.map(function (x) { return x === b.day ? d : x; }) }), real = S, l;
+  var then = Object.assign({}, S, { days: b.span ? [d] : S.days.map(function (x) { return x === b.day ? d : x; }) }), real = S, l;
   S = then; try { l = lettersNow().letters[3]; } finally { S = real; }
   return { base: b, day: d, was: was, now: now, full: full, target: T, need: need, letter: l };
 }
@@ -2595,7 +2603,7 @@ function whatWords(w) {
     "Even with " + (all ? "every logged stop" : "all of it") + " gone, OEE would be " + fmtN(w.full, 1) + "%, short of the " + fmtN(w.target) + "% target" + (all ? ". The rest is lost speed and quality." : ", so this alone is not enough.");
   return [
     el("b", { class: "wi-big", text: "OEE " + fmtN(w.was, 1) + "% → " + fmtN(w.now, 1) + "%" }),
-    el("span", { text: more > 0 ? "About " + fmtN(more) + " more unit" + (more === 1 ? "" : "s") + " that day, if there was work to fill the time." : "No whole extra unit that day." }),
+    el("span", { text: more > 0 ? "About " + fmtN(more) + " more unit" + (more === 1 ? "" : "s") + (w.base.span ? " over these " + w.base.span + " days" : " that day") + ", if there was work to fill the time." : "No whole extra unit" + (w.base.span ? "." : " that day.") }),
     goal ? el("span", { text: goal }) : null];
 }
 function startWhat() {
@@ -2620,7 +2628,7 @@ function drawWhat(box) {
     old = el("section", { id: "whatIf", "aria-label": "What if" }, [
       el("div", { class: "wi-row" }, [el("label", null, ["What if we cut", pick]), el("label", null, [el("span", { id: "wiBy" }), cut])]),
       el("p", { id: "wiOut", role: "status" }),
-      el("p", { class: "wi-note", text: "An estimate for " + fmtDate(b.day.date) + ". It shares out that day's lost availability in line with the breakdown log, and moves OEE and output only: safety, quality, cost, people and orders on time stay as they are. Nothing is saved." }),
+      el("p", { class: "wi-note", text: "An estimate for " + (b.span ? "the " + b.span + " days on this board, put together" : fmtDate(b.day.date)) + ". It shares out " + (b.span ? "their" : "that day's") + " lost availability in line with the breakdown log, and moves OEE and output only: safety, quality, cost, people and orders on time stay as they are. Nothing is saved." }),
       el("button", { class: "btn", type: "button", text: "Close What if", onclick: function () { stopWhat(); } })]);
     old.sig = sig; box.textContent = ""; box.appendChild(old);
   }
@@ -2695,7 +2703,7 @@ function drawPlay() {
     !MT && LETTERS.some(function (l) { return l[4] !== "none"; }) ? el("button", { class: "btn", type: "button", "data-k": "brief", text: "▶ One-minute briefing", onclick: startBrief }) : null,
     playDays().length > 1 ? el("button", { class: "btn", type: "button", "data-k": "play", text: "▶ Play back the week", onclick: startPast }) : null,
     !MT && whatBase() ? el("button", { class: "btn", type: "button", "data-k": "what", text: "What if?", onclick: startWhat }) : null,
-    !MT && !DEMO ? el("button", { class: "btn", type: "button", "data-k": "report", text: "Report from the machine", onclick: startRep }) : null]));
+    !MT ? el("button", { class: "btn", type: "button", "data-k": "report", text: "Report from the machine", onclick: startRep }) : null]));
   else {
     var ev = PB.events[PB.at], sym = { good: "✓", warn: "!", bad: "✕", none: "–" };
     box.appendChild(el("div", { class: "pb-acts" }, [
@@ -5534,14 +5542,19 @@ function readFeed(d) {
   return { run: clip(d.run, 40), date: d.date, time: clip(d.time, 5), running: d.running === true, shift: clip(d.shift, 10), days: days,
     downtime: d.downtime.filter(Boolean).slice(0, 12).map(function (x) { return { code: clip(x.code, 6), reason: clip(x.reason, 60), mins: Math.max(0, Math.round(num(x.mins))), stops: Math.max(0, Math.round(num(x.stops))), loss: LOSSES[x.loss] ? x.loss : "", note: clip(x.note, 200) }; }) };
 }
-function demoBoard() { var d = example(); d.meta.line = "Simulated line"; d.rca = { sel: 0, items: [] }; d.fixes = []; d.savings = []; return d; }
+function demoBoard() {
+  var d = example(); d.meta.line = "Simulated line"; d.fixes = []; d.savings = [];
+  // One earlier problem on this line, so that a new feeder jam has something to be compared with.
+  d.rca = { sel: 0, items: [Object.assign(blankProblem(), { id: "rca-feeder-sep", problem: "Feeder jams: parts sticking on the feeder track", pillar: "D", measure: "perf", owner: "Maintenance lead", raised: "2026-09-08", status: "closed",
+    causes: [{ cat: "machine", text: "Dirt on the feeder track", likely: "y" }], whys: ["Parts stuck on the track.", "Dirt had built up on it."], root: "The feeder track was dirty.", action: "Feeder track cleaned once.", actionOwner: "Maintenance lead", due: "2026-09-10" })] };
+  return d; }
 function overlayFeed() {
   if (!FEED) return;
   S.days = clone(FEED.days); S.downtime = clone(FEED.downtime); S.meta.date = FEED.date; S.meta.shift = FEED.shift;
 }
 function feedNote() {
   var when = FEED ? fmtShort(FEED.date) + ", " + FEED.time : "";
-  $("#feedNote").textContent = FEED ? (FEED.running ? "Line running" : "Line paused") + ". Feed last updated " + when + " (line time)." : "Waiting for the line. Open the simulated line page to start the feed; until then every figure here is example data.";
+  $("#feedNote").textContent = FEED ? (FEED.running ? "Line running" : "Line paused") + ". " + (holdFeed() ? "Its figures are on hold here until you close " + (WHAT ? "What if" : "the briefing") + ". " : "") + "Feed last updated " + when + " (line time)." : "Waiting for the line. Open the simulated line page to start the feed; until then every figure here is example data.";
   Array.prototype.forEach.call(document.querySelectorAll(".fed"), function (n) { n.textContent = FEED ? "From the feed · " + when : "Example data"; });
 }
 /* Where the keyboard focus is, as a path of child positions, so it can be put back after the board is redrawn. */
@@ -5551,8 +5564,12 @@ function focusPath() {
   for (var x = n; x !== main; x = x.parentNode) path.unshift(Array.prototype.indexOf.call(x.parentNode.children, x));
   return { node: n, path: path };
 }
+/* The briefing and What if stand on one set of figures, so the feed waits until they are closed. */
+function holdFeed() { return !!(WHAT || BRIEF); }
 function takeFeed(f) {
   if (!f) return;
+  if (S.run !== f.run) { stopWhat(true); stopBrief(true); stopRep(true); }   // the line has been started again
+  if (holdFeed()) { feedWaiting = f; feedNote(); return; }
   if (pointerDown || Date.now() < busyUntil || dlg.open || meet.open) { feedWaiting = f; return; }   // do not redraw under a click, an open list or a dialog
   feedWaiting = null;
   if (S.run !== f.run) { S = demoBoard(); S.run = f.run; UNDO = []; }
@@ -5566,6 +5583,7 @@ function takeFeed(f) {
 /* The line page's tour shows the summary tiles, or the losses ranked by stops. Only this frame scrolls, not the page around it. */
 function tourTo(id) {
   if ((id !== "loss" && id !== "letters") || dlg.open) return;
+  if (holdFeed()) { stopWhat(true); stopBrief(true); render(); }
   if (id === "loss") { PARETO_BY = "stops"; render(); }
   window.scrollTo(0, $(id === "letters" && show3d ? "#ringWrap" : "#" + id).getBoundingClientRect().top + window.scrollY - 12);
 }
