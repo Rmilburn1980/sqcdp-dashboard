@@ -3681,6 +3681,21 @@ test.describe('line.html', () => {
     await expect(b.locator('#feedNote')).toContainText('1 Dec, 06:00');
   });
 
+  // Safari drops a click if the words under the pointer are replaced between press and release, and the line redraws four times a second.
+  test('a slow press on Pause is not lost while the line runs', async ({ page }) => {
+    const errors = await open(page, 'line');
+    const run = page.locator('#run');
+    await run.click();
+    await expect(run).toHaveText('Pause');
+    await run.evaluate((b) => { window.words = b.firstChild; });
+    const clock = await page.locator('#clock').innerText();
+    await expect(page.locator('#clock')).not.toHaveText(clock);
+    expect(await run.evaluate((b) => b.firstChild === window.words)).toBe(true);
+    await run.click({ delay: 700 });
+    await expect(run).toHaveText('Start the line');
+    expect(errors).toEqual([]);
+  });
+
   // A browser with no WebGL shows the message instead, which the last 3D test covers. Chromium always has it.
   const has3d = async (page, browserName) => {
     const ok = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));

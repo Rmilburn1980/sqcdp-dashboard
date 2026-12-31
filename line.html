@@ -499,7 +499,8 @@ function stationStates() {
 function draw() {
   var d = SIM.day, f = figures(d);
   $("#clock").textContent = dateOf(d.n).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + timeOf(d.tick);
-  $("#run").textContent = running ? "Pause" : "Start the line";
+  var word = running ? "Pause" : "Start the line";
+  if ($("#run").textContent !== word) $("#run").textContent = word;   // only when it changes: Safari loses a click if the words are replaced during the press
   put("#stations", stationStates().map(function (x, i) { return el("li", { class: x.cls }, [el("b", { text: STATIONS[i] }), el("span", { text: x.word })]); }));
   var stops = 0; for (var c in d.stops) stops += d.stops[c][1];
   put("#nums", [["Good units today", d.good], ["OEE", d.total ? r1(f.avail * f.perf * f.qual / 10000) + "%" : "–"], ["First pass yield", d.total ? f.fpy + "%" : "–"], ["Orders on time", d.due ? d.ontime + " of " + d.due : "–"], ["Stops today", stops]].map(function (x) {
