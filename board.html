@@ -139,7 +139,11 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .r3-front .r3-follow { background: none; border: 2px solid var(--pc); color: var(--ink); } .r3-follow:not([hidden]) + .r3-go { margin-top: 8px; }
 .r3-open .r3-tr { border-color: var(--pc); }
 .tr-pick { display: block; margin-bottom: 10px; } .tr-pick select { width: 100%; }
-.tr-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 12px; }
+.tr-steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 12px; }
+@container (max-width: 520px) { .tr-steps { grid-template-columns: repeat(3, 1fr); } }
+.r3-trail { container-type: inline-size; }
+.ahead { fill: var(--pc); opacity: .16; } .ahead-mid { fill: none; stroke: var(--pc); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; }
+.legend .ahead-key { width: 18px; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--pc) 22%, #fff); }
 .tr-steps button { min-height: 60px; min-width: 0; padding: 6px 2px; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface); color: var(--ink-2); font-size: 14px; }
 .tr-steps button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); font-weight: 700; background: var(--surface-2); }
 .tr-steps i { display: block; width: 22px; height: 22px; margin: 0 auto 4px; border-radius: 50%; font-style: normal; font-weight: 800; font-size: 13px; line-height: 22px; box-shadow: inset 0 0 0 1px var(--line); }
@@ -1526,7 +1530,7 @@ function lineChart(id, opt) {
   var N = opt.values.length, vals = opt.known ? opt.values.slice(0, opt.known) : opt.values, n = vals.length;   // played back, the axis keeps the whole period and the line grows along it
   var aim = opt.target !== undefined;   // some figures have no target
   if (!n) { b.c.textContent = "No data yet."; return; }
-  var rg = niceRange(aim ? opt.values.concat([opt.target]) : opt.values, opt.floor, opt.ceil), mn = rg[0], mx = rg[1];
+  var rg = niceRange(opt.values.concat(aim ? [opt.target] : [], opt.ahead ? opt.ahead.lo.concat(opt.ahead.hi) : []), opt.floor, opt.ceil), mn = rg[0], mx = rg[1];
   var x = function (i) { return m.l + (N === 1 ? (W - m.l - m.r) / 2 : i * (W - m.l - m.r) / (N - 1)); };
   var y = function (v) { return m.t + (1 - (v - mn) / (mx - mn)) * (H - m.t - m.b); };
   var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": opt.aria });
@@ -1538,12 +1542,17 @@ function lineChart(id, opt) {
   var every = Math.ceil(N / Math.max(1, Math.floor((W - m.l) / 52)));
   opt.labels.forEach(function (l, i) { if ((i % every === 0 && N - 1 - i >= every) || i === N - 1) svg.appendChild(sv("text", { x: x(i), y: H - 7, "text-anchor": "middle" }, l)); });
   if (aim) svg.appendChild(sv("line", { class: "target", x1: m.l, x2: W - m.r, y1: y(opt.target), y2: y(opt.target) }));
+  if (opt.ahead) {   // the days to come: a shaded range with its middle dashed
+    var A = opt.ahead, p = function (v, i) { return x(n + i) + " " + y(v); };
+    svg.appendChild(sv("path", { class: "ahead", d: "M" + A.hi.map(p).join("L") + "L" + A.lo.map(p).reverse().join("L") + "Z" }));
+    svg.appendChild(sv("path", { class: "ahead-mid", d: "M" + x(n - 1) + " " + y(vals[n - 1]) + "L" + A.mid.map(p).join("L") }));
+  }
   svg.appendChild(sv("path", { class: "series", d: vals.map(function (v, i) { return (i ? "L" : "M") + x(i) + " " + y(v); }).join(" ") }));
   var xh = sv("line", { class: "xhair", x1: 0, x2: 0, y1: m.t, y2: H - m.b, visibility: "hidden" }); svg.appendChild(xh);
   vals.forEach(function (v, i) { svg.appendChild(sv("circle", { class: "dot", cx: x(i), cy: y(v), r: i === n - 1 ? 5 : 4 })); });
   drawMarks(svg, opt.marks, x, m.t, H - m.b);
   // last value direct label
-  svg.appendChild(sv("text", { x: Math.min(x(n - 1), W - m.r), y: y(vals[n - 1]) - 9, "text-anchor": n === 1 && N > 1 ? "start" : "end", style: "fill:var(--ink);font-weight:700" }, fmtN(vals[n - 1], opt.dp) + opt.unit));
+  svg.appendChild(sv("text", { x: Math.min(x(n - 1), W - m.r), y: y(vals[n - 1]) + (opt.ahead ? 20 : -9), "text-anchor": n === 1 && N > 1 ? "start" : "end", style: "fill:var(--ink);font-weight:700" }, fmtN(vals[n - 1], opt.dp) + opt.unit));
   var hit = sv("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent", tabindex: 0, role: "img", "aria-label": opt.aria + ". Use the left and right arrow keys to read each day." });
   var cur = n - 1;
   function at(i, evt) {
@@ -1562,7 +1571,7 @@ function lineChart(id, opt) {
   hit.addEventListener("pointerleave", off); hit.addEventListener("blur", off);
   svg.appendChild(hit);
   b.c.appendChild(svg);
-  var lg = el("div", { class: "legend" }, [el("span", null, [el("i", { class: "ln" }), opt.name]), aim ? el("span", null, [el("i", { class: "ln dash" }), "Target " + fmtN(opt.target, opt.dp) + opt.unit]) : null]);
+  var lg = el("div", { class: "legend" }, [el("span", null, [el("i", { class: "ln" }), opt.name]), aim ? el("span", null, [el("i", { class: "ln dash" }), "Target " + fmtN(opt.target, opt.dp) + opt.unit]) : null, opt.ahead ? el("span", null, [el("i", { class: "ahead-key" }), "Where most days should land"]) : null]);
   b.c.appendChild(lg);
   dataTable(b.c, opt.aria, [opt.aria.indexOf(" by week") > 0 ? "Week" : "Day", opt.name].concat(aim ? ["Target"] : []), vals.map(function (v, i) { return [opt.full[i], fmtN(v, opt.dp) + opt.unit].concat(aim ? [fmtN(opt.target, opt.dp) + opt.unit] : []); }));
 }
@@ -2449,9 +2458,9 @@ function drawPastFacts(box, step) {
   box.appendChild(open.length ? el("ul", { class: "m-list" }, open.map(function (a) { return el("li", { class: isLate(a.due) ? "bad" : "" }, [el("span", { class: "m-what" }, [el("b", { text: a.text }), el("span", null, [(a.owner || "No owner") + " · ", dueEl(a)])])]); })) : el("p", { class: "m-none", text: "None open." }));
 }
 /* ---------- following a problem to its cause ----------
-   Five steps from a letter's figure to whether it recovered. Each is read from what the board holds: a problem says which figure
+   Six steps from a letter's figure to whether it recovered, and where it is heading. Each is read from what the board holds: a problem says which figure
    it affects (measure) and a fix says which problem it was for (ref). A link that was never made is shown as missing, not guessed. */
-var TRAIL = ["Figure", "Problem", "Cause", "Fix", "Result"];
+var TRAIL = ["Figure", "Problem", "Cause", "Fix", "Result", "Look ahead"];
 function problemsFor(p) {
   var rank = { open: 0, progress: 0, check: 1, closed: 2 };
   return rcaState().items.filter(function (it) { return it.pillar === p || (MEAS[it.measure] && MEAS[it.measure].p === p); })
@@ -2484,8 +2493,8 @@ function trailSteps(l, it) {
   } else out.push({ level: l[4] === "none" ? "" : l[4], word: word(l[4]), title: l[1], body: [big(l[2], l[3]), el("div", { class: "tr-pic" }, letterPicture(l)), it ? para("This problem is not linked to a daily figure, so the board cannot show whether the figure recovered.") : null], acts: it ? [edit("Choose the figure")] : [] });
   if (!it) {
     out.push({ level: l[4] === "bad" || l[4] === "warn" ? "warn" : "", word: "None raised", title: "No problem raised", body: [para("Nothing on the board explains this figure yet, so the trail stops here.")], acts: [raise(true)] });
-    ["The cause is found with the 5 Whys, once a problem is raised.", "The fix follows from the cause.", "The board compares the figure before and after the fix."].forEach(function (t) { out.push(none(t)); });
-    out[2].title = "Cause"; out[3].title = "Fix"; out[4].title = "Result";
+    ["The cause is found with the 5 Whys, once a problem is raised.", "The fix follows from the cause.", "The board compares the figure before and after the fix.", "The board looks ahead once a problem is linked to a daily figure."].forEach(function (t) { out.push(none(t)); });
+    out[2].title = "Cause"; out[3].title = "Fix"; out[4].title = "Result"; out[5].title = "Look ahead";
     return out;
   }
   // 2. The problem
@@ -2510,16 +2519,65 @@ function trailSteps(l, it) {
     body: mine.map(function (f, i) { var x = res[i]; return el("div", null, [mine.length > 1 ? para(f.text) : null, el("div", { class: "fx-v" }, [el("span", null, [el("small", { text: "Before, " + x.nb + (x.nb === 1 ? " day" : " days") }), el("b", { text: x.before })]), el("span", { "aria-hidden": "true", class: "fx-a", text: "→" }), el("span", null, [el("small", { text: "After, " + x.na + (x.na === 1 ? " day" : " days") }), el("b", { text: x.after })]), mine.length > 1 ? fixWord(x) : null]),
       para(x.M.name + ". " + x.why + (x.also.length ? " Fix " + x.also.join(" and ") + " was made in the same days, so the change may not be down to this one alone." : ""))]); })
       .concat(now && now.aim ? [para("The latest figure, " + now.fig(now.last.v) + ", is " + (now.last.v >= now.last.target ? "on target." : "still below the target of " + now.fig(now.last.target) + "."))] : []), acts: [] });
+  // 6. Look ahead
+  if (!now) { out.push({ level: "", word: "Not known", title: "Where is it heading?", body: [para("This problem is not linked to a daily figure, so there is nothing to look ahead with.")], acts: [edit("Choose the figure")] }); return out; }
+  var A = lookAhead(k, now);
+  out.push({ level: A.level, word: A.word, title: A.title, chart: A.band ? { k: k, now: now, it: it, fixes: mine, ahead: A } : null,
+    body: [A.range ? big(A.range, A.sub) : null].concat(A.why.map(function (t) { return para(t); })), acts: A.short ? [edit("Look for the next cause", true)] : [] });
   return out;
+}
+/* Where a figure is heading if nothing else changes: { level, word, title, range, sub, why, band, short }.
+   It uses only the days since the last fix for that figure (for OEE, or any of its three parts), so the jump a fix makes is not read as a trend. A direction is given
+   only when a straight line fits better than chance at 95%, and never further ahead than the number of days it was worked out from. */
+var AHEAD_MIN = 6;
+function lookAhead(k, now) {
+  var made = fixes().filter(function (f) { return f.measure === k || (k === "oee" && MEAS[f.measure].chart === "oee"); }).pop(), pts = now.pts.filter(function (x) { return !made || x.date > made.date; }).slice(-FIX_MAX), n = pts.length, T = now.aim ? now.last.target : null, name = now.M.name;
+  var since = made ? " since the fix on " + fmtShort(made.date) : "", days = n + (n === 1 ? " day" : " days") + " of figures" + since;
+  if (n < FIX_MIN) return { level: "", word: "Too early to say", title: "Too early to look ahead", range: "", why: ["It needs at least " + FIX_MIN + " days of figures" + since + " and has " + n + "."], band: null };
+  var v = pts.map(function (x) { return x.v; }), m = mean(v), xm = (n - 1) / 2, sxx = 0, sxy = 0, top = now.M.units ? Infinity : 100;
+  v.forEach(function (y, i) { sxx += (i - xm) * (i - xm); sxy += (i - xm) * (y - m); });
+  var b = sxy / sxx, t = T95[Math.max(1, Math.min(20, n - 2)) - 1], s2 = v.reduce(function (s, y, i) { var e = y - m - b * (i - xm); return s + e * e; }, 0) / Math.max(1, n - 2);
+  var moving = n >= AHEAD_MIN && Math.abs(b) > 1e-6 && b * b > t * t * s2 / sxx + 1e-12;
+  function keep(x) { return Math.max(0, Math.min(top, x)); }
+  function band(h, mid, half) { var o = { mid: [], lo: [], hi: [] }; for (var i = 1; i <= h; i++) { o.mid.push(keep(mid(i))); o.lo.push(keep(mid(i) - half(i))); o.hi.push(keep(mid(i) + half(i))); } return o; }
+  function done(o, bd) { o.band = bd; o.why.push("Worked out from " + days + ", and only if nothing else changes."); return o; }
+  function more(d) { return d + " more " + (d === 1 ? "day" : "days"); }
+  if (!moving) {
+    // No direction: the next days should fall in the same range as the days so far.
+    var half = T95[Math.min(20, n - 1) - 1] * Math.sqrt(variance(v) * (1 + 1 / n)), lo = keep(m - half), hi = keep(m + half);
+    var o = { range: now.fig(lo) + " to " + now.fig(hi), sub: "Where most days should land. The average is " + now.fig(m) + (now.aim ? ", and the target is " + now.fig(T) + "." : "."), why: [], short: now.aim && m < T };
+    if (!now.aim) { o.level = ""; o.word = "Steady"; o.title = name + " is likely to stay about where it is"; }
+    else if (hi < T) { o.level = "bad"; o.word = "Not enough as it is"; o.title = "As it is, " + name.toLowerCase().replace("oee", "OEE") + " will not reach the target"; }
+    else if (m < T) { o.level = "warn"; o.word = "Likely to fall short"; o.title = "Some days may reach the target, but the average falls short"; }
+    else if (lo < T) { o.level = "warn"; o.word = "Could dip below"; o.title = "On target on average, but some days may miss it"; }
+    else { o.level = "good"; o.word = "Should hold"; o.title = "It should stay on target"; }
+    o.why.push(n < AHEAD_MIN ? "It takes " + AHEAD_MIN + " days to tell whether it is rising or falling, so this shows the range only." : "It is not clearly rising or falling: the ups and downs could be chance.");
+    return done(o, band(5, function () { return m; }, function () { return half; }));
+  }
+  var end = m + b * xm, up = b > 0, rate = "It is " + (up ? "rising" : "falling") + " by about " + fmtN(Math.abs(b), now.M.units || Math.abs(b) >= 1 ? 1 : 2) + (now.M.units ? " units" : " points") + " a day.";
+  function mid(i) { return end + b * i; }
+  function spread(i) { return t * Math.sqrt(s2 * (1 + 1 / n + (xm + i) * (xm + i) / sxx)); }
+  var bd = band(Math.min(n, 10), mid, spread), r = { why: [rate], range: "", short: now.aim && end < T && !up };
+  if (!now.aim) { r.level = ""; r.word = up ? "Rising" : "Falling"; r.title = name + " is " + (up ? "rising" : "falling"); return done(r, bd); }
+  if (up ? end >= T : end < T) { r.level = up ? "good" : "bad"; r.word = up ? "Above target" : "Moving away"; r.title = up ? "It is above target and still rising" : "It is below target and still falling"; return done(r, bd); }
+  // When the line meets the target, and the range for that day (Fieller's method, 95%).
+  var q = t * t * s2, a2 = b * b - q / sxx, b2 = b * (m - T), c2 = (m - T) * (m - T) - q / n, root = Math.sqrt(Math.max(0, b2 * b2 - a2 * c2));
+  var est = Math.max(1, Math.ceil((T - end) / b - 1e-9)), early = Math.max(1, Math.ceil((-b2 - root) / a2 - xm - 1e-9)), late = Math.max(1, Math.ceil((-b2 + root) / a2 - xm - 1e-9));
+  if (est > n) { r.level = "warn"; r.word = up ? "Rising slowly" : "Falling slowly"; r.title = up ? "It is rising, but the target is a long way off" : "It is falling, but is not close to missing the target yet"; r.why.push("At this rate it would take more than " + n + " more days, which is further ahead than these figures can show."); return done(r, bd); }
+  r.level = up ? "good" : "warn"; r.word = up ? "Heading for target" : "Heading below target";
+  r.title = up ? "At this rate, it reaches the target in about " + more(est) : "At this rate, it drops below the target in about " + more(est);
+  r.why.push(early === late && late === est ? "The figures are steady enough to give one day." : late > n ? "It could be as soon as " + more(early) + ", or later than these figures can show." : "The likely range is " + early + " to " + more(late) + ".");
+  return done(r, bd);
 }
 /* The figure by day, with the day the problem was raised and the day each fix went in. */
 function trailChart(id, c) {
   var pts = c.now.pts.slice(-SHOW_DAYS), at = {}, M = c.now.M, gone = false;
   function mark(date, text) { if (!date || !pts.length || date < pts[0].date) { gone = gone || !!date; return; } for (var i = 0; i < pts.length; i++) if (pts[i].date >= date) { (at[i] = at[i] || []).push(text); return; } }
   mark(c.it.raised, "!"); c.fixes.forEach(function (f) { mark(f.date, "✓"); });
-  lineChart(id, { marks: Object.keys(at).map(function (i) { return { i: +i, text: at[i].join(" ") }; }), values: pts.map(function (x) { return x.v; }), labels: pts.map(function (x) { return fmtDay(x.date); }), full: pts.map(function (x) { return fmtDate(x.date); }),
-    target: c.now.aim ? c.now.last.target : undefined, unit: M.units ? "" : "%", dp: M.dp, ceil: M.units ? undefined : 100, name: M.name, aria: M.name + " by day" });
-  $("#" + id).appendChild(el("p", { class: "tr-p", text: "! problem raised" + (c.it.raised ? " " + fmtShort(c.it.raised) : ": no date") + (c.fixes.length ? " · ✓ fix in place " + c.fixes.map(function (f) { return fmtShort(f.date); }).join(", ") : "") + (gone ? ". Dates before the first day shown are not marked." : "") }));
+  var bd = c.ahead && c.ahead.band, next = bd ? bd.mid.map(function (v, i) { return "+" + (i + 1); }) : [];
+  lineChart(id, { ahead: bd, known: bd ? pts.length : 0, marks: Object.keys(at).map(function (i) { return { i: +i, text: at[i].join(" ") }; }), values: pts.map(function (x) { return x.v; }).concat(bd ? bd.mid : []), labels: pts.map(function (x) { return fmtDay(x.date); }).concat(next), full: pts.map(function (x) { return fmtDate(x.date); }),
+    target: c.now.aim ? c.now.last.target : undefined, unit: M.units ? "" : "%", dp: M.dp, ceil: M.units ? undefined : 100, name: M.name, aria: M.name + " by day" + (bd ? ", and the next " + bd.mid.length + " days if nothing changes" : "") });
+  $("#" + id).appendChild(el("p", { class: "tr-p", text: "! problem raised" + (c.it.raised ? " " + fmtShort(c.it.raised) : ": no date") + (c.fixes.length ? " · ✓ fix in place " + c.fixes.map(function (f) { return fmtShort(f.date); }).join(", ") : "") + (gone ? ". Dates before the first day shown are not marked." : "") + (bd ? " · +1 is the next day of figures" : "") }));
 }
 /* ---------- the status summary in 3D ----------
    The same statuses, figures and charts as the tiles and panels, on five solid panels that turn. Each redraw refills the
@@ -2630,7 +2688,7 @@ function makeRing() {
     if (held !== front) ground();
     slabs.forEach(function (s, i) { s.setAttribute("aria-hidden", String(i !== front)); links[i].tabIndex = follows[i].tabIndex = i === front ? 0 : -1; picks[i].setAttribute("aria-pressed", String(i === front)); });
     if (opened && opened.at !== front) { putBack(); bringIn(); }
-    note.textContent = LETTERS[front][1] + (opened && opened.trail ? ": step " + (opened.trail.n + 1) + " of 5, " + TRAIL[opened.trail.n] + "." : opened ? ": chart " + (opened.n + 1) + " of " + opened.marks.length + ", " + titleOf(opened.marks[opened.n][1]) + "." : " is at the front. Drag to turn, or click it to open its charts.");
+    note.textContent = LETTERS[front][1] + (opened && opened.trail ? ": step " + (opened.trail.n + 1) + " of " + TRAIL.length + ", " + TRAIL[opened.trail.n] + "." : opened ? ": chart " + (opened.n + 1) + " of " + opened.marks.length + ", " + titleOf(opened.marks[opened.n][1]) + "." : " is at the front. Drag to turn, or click it to open its charts.");
     run();
   }
   /* Opening a letter moves its own panels into the view, not copies, so Edit, the safety cross and the tables work as they do
@@ -2666,7 +2724,7 @@ function makeRing() {
     if (!MT) o.next.textContent = "Next" + (o.n < last ? "" : ": " + LETTERS[(front + 1) % 5][1]) + " ›";
     render();   // the chart is drawn to fit the room it has
   }
-  /* Following a problem: the letter's charts give way to five steps, each coming forward from behind the last. */
+  /* Following a problem: the letter's charts give way to six steps, each coming forward from behind the last. */
   function startTrail() {
     if (!opened || PAST) return;
     opened.grid.hidden = true; opened.trail = { n: 0, id: "", node: el("div", { class: "r3-trail" }) }; opened.box.appendChild(opened.trail.node);
@@ -2694,17 +2752,17 @@ function makeRing() {
     t.node.appendChild(el("div", { class: "tr-steps", role: "group", "aria-label": "Steps from the figure to the result" }, steps.map(function (x, i) {
       return el("button", { type: "button", class: "lv-" + (x.level || "none"), "data-t": "s" + i, "aria-pressed": String(i === t.n), "aria-label": TRAIL[i] + ": " + x.word, onclick: function () { goTrail(i); } }, [el("i", { "aria-hidden": "true", text: sym[x.level] || "–" }), TRAIL[i]]);
     })));
-    t.node.appendChild(el("div", { class: "tr-deck", style: "--left:" + (4 - t.n) }, [el("section", { class: "tr-card", "aria-label": "Step " + (t.n + 1) + ", " + TRAIL[t.n] }, [
-      el("div", { class: "tr-top" }, [el("span", { text: (t.n + 1) + ". " + ["The figure", "The problem", "The cause", "The fix", "The result"][t.n] }), toggleWord(st.level, st.word)]),
+    t.node.appendChild(el("div", { class: "tr-deck", style: "--left:" + (TRAIL.length - 1 - t.n) }, [el("section", { class: "tr-card", "aria-label": "Step " + (t.n + 1) + ", " + TRAIL[t.n] }, [
+      el("div", { class: "tr-top" }, [el("span", { text: (t.n + 1) + ". " + ["The figure", "The problem", "The cause", "The fix", "The result", "Look ahead"][t.n] }), toggleWord(st.level, st.word)]),
       el("h3", { tabindex: "-1", text: st.title })].concat(st.body, [st.chart ? el("div", { class: "chart", id: "trailChart" }) : null, st.acts.length ? el("div", { class: "m-acts" }, st.acts) : null]))]));
     if (st.chart) trailChart("trailChart", st.chart);
-    o.count.textContent = "Step " + (t.n + 1) + " of 5"; o.follow.textContent = "Back to the charts";
-    o.back.hidden = o.next.hidden = false; o.back.disabled = !t.n; o.next.disabled = t.n === 4;
-    o.back.textContent = "‹ " + (t.n ? TRAIL[t.n - 1] : "Back"); o.next.textContent = (t.n < 4 ? TRAIL[t.n + 1] : "Next") + " ›";
+    o.count.textContent = "Step " + (t.n + 1) + " of " + TRAIL.length; o.follow.textContent = "Back to the charts";
+    o.back.hidden = o.next.hidden = false; o.back.disabled = !t.n; o.next.disabled = t.n === TRAIL.length - 1;
+    o.back.textContent = "‹ " + (t.n ? TRAIL[t.n - 1] : "Back"); o.next.textContent = (t.n < TRAIL.length - 1 ? TRAIL[t.n + 1] : "Next") + " ›";
     if (active) (t.node.querySelector('[data-t="' + chip + '"]') || t.node.querySelector("h3")).focus({ preventScroll: true });
   }
   function stepChart(d) {
-    if (opened.trail) { var n = opened.trail.n + d; if (n >= 0 && n < 5) goTrail(n); return; }
+    if (opened.trail) { var n = opened.trail.n + d; if (n >= 0 && n < TRAIL.length) goTrail(n); return; }
     var to = opened.n + d;
     if (to >= 0 && to < opened.marks.length) {
       opened.n = to; pickChart(); settle();

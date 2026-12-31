@@ -59,13 +59,14 @@ To use the board for your own line, select **Start an empty board**. It clears t
 
 #### Following a problem to its cause
 
-**Follow it to its cause** is on every tile that needs action or watching, and above the charts of any letter you open, in the meeting too. It goes from the figure to the result in five steps:
+**Follow it to its cause** is on every tile that needs action or watching, and above the charts of any letter you open, in the meeting too. It goes from the figure to the result, and what to expect next, in six steps:
 
 1. **Figure:** the latest value against its target, with the days the problem was raised and the fix went in marked on the chart.
 2. **Problem:** what was raised, by whom and when, and any 8D linked to it.
 3. **Cause:** the likely causes, the 5 Whys and the root cause.
 4. **Fix:** the countermeasure, its owner and due date, and the day it was in place.
 5. **Result:** the figure before and after the fix, whether the change is bigger than chance, and whether it is on target now.
+6. **Look ahead:** where the figure is heading if nothing else changes, shaded on the chart.
 
 The row at the top shows how far the trail goes. Where a step is missing, the board says so and offers the next thing to do, such as **Start a 5 Whys** or **Mark the fix in place**.
 
@@ -73,7 +74,17 @@ The row at the top shows how far the trail goes. Where a step is missing, the bo
 - Safety, cost and people have no daily figure to compare, so their trail starts from the tile and cannot show a result unless the problem affects one of the daily figures.
 - It is hidden while the week is played back, because the 5 Whys have no dates.
 
-[![Following a quality problem to its cause: the third of five steps, with the 5 Whys stepping down to the root cause](board-3d-trail-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+**Look ahead** says only what the figures can support:
+
+- **With no clear direction,** it gives the range most days should land in, and whether the target is inside it: "Should hold", "Could dip below", "Likely to fall short" or "Not enough as it is".
+- **When it is clearly rising or falling,** it says about how many more days of figures it would take to reach the target, or to drop below it, with the likely range. It never looks further ahead than the number of days it has to go on.
+- **It counts only the days since the last fix** for that figure, so the jump a fix makes is not mistaken for a trend. It needs 3 days for a range and 6 for a direction, and uses up to 20. With fewer it says "Too early to say".
+- It assumes the days so far are typical and that nothing else changes. The ranges are at 95%, so about 1 day in 20 will fall outside, and about 1 time in 20 it will see a direction that is only chance. Use it to decide what to talk about, not as a promise.
+- It is for the daily quality and delivery figures only. The board does not predict accidents.
+
+[![Look ahead for first pass yield: 96.8% to 98.0% shaded on the chart for the next 5 days, just short of the 98% target](board-3d-ahead-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
+[![Following a quality problem to its cause: the third of six steps, with the 5 Whys stepping down to the root cause](board-3d-trail-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
 
 ### Everyday use
 

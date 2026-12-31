@@ -2204,6 +2204,11 @@ test.describe('board.html in 3D', () => {
     // The same answer as Did it work? on the board, and it is not called a recovery when it could be chance.
     await expect(card(page)).toContainText('No clear change');
     await expect(card(page)).toContainText('still below the target of 98.0%');
+    await next.click();
+    // Only the 4 days since the fix are used, which is enough for a range but not for a direction.
+    await expect(card(page).locator('.tr-big')).toHaveText('96.8% to 98.0%');
+    await expect(card(page)).toContainText('Worked out from 4 days of figures since the fix on 26 Nov');
+    await expect(card(page).locator('.ahead')).toHaveCount(1);
     await expect(next).toBeDisabled();
     await page.getByRole('button', { name: 'Back to the charts' }).click();
     await expect(page.locator('#cFpy svg')).toBeVisible();
@@ -2213,6 +2218,7 @@ test.describe('board.html in 3D', () => {
     await page.locator('.r3-follow[tabindex="0"]').click();
     await expect(card(page)).toContainText('one of the three parts of OEE, which is 77.7% against a target of 85.0%');
     await expect(step(page, 4)).toHaveAttribute('aria-label', 'Result: Too early to say');
+    await expect(step(page, 5)).toHaveAttribute('aria-label', 'Look ahead: Too early to say');
     // Playing back the week leaves the trail.
     await page.getByRole('button', { name: 'Play back the week' }).click();
     await expect(page.locator('.r3-trail')).toHaveCount(0);
@@ -2221,6 +2227,37 @@ test.describe('board.html in 3D', () => {
     await expect(page.locator('.r3-tr')).toBeVisible();
     await page.keyboard.press('Escape');
     expect(await saved()).toBe(before);
+    expect(errors).toEqual([]);
+  });
+
+  test('Look ahead gives a direction only when the figures show one, and says how far off the target is', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    await page.locator('#cross button').first().click();   // so there is a saved board to change
+    const cases = [
+      [[90, 91.2, 91.8, 93.3, 93.8, 95], 'Heading for target', 'reaches the target in about 4 more days', 'likely range is 3 to 5 more days'],
+      [[90, 90.3, 90.2, 90.6, 90.7, 90.8, 91], 'Rising slowly', 'the target is a long way off', 'further ahead than these figures can show'],
+      [[96, 95.5, 95.7, 95, 94.8, 94.2], 'Moving away', 'below target and still falling', 'falling by about 0.34 points a day'],
+      [[95, 95.2, 94.9, 95.1, 95, 94.8, 95.1], 'Not enough as it is', 'first pass yield will not reach the target', 'could be chance'],
+      [[99.5, 98.6, 99.2, 98.4, 99.1, 98.7], 'Could dip below', 'On target on average', 'could be chance'],
+      [[99, 99, 99], 'Should hold', 'It should stay on target', 'It takes 6 days'],
+      [[97, 98], 'Too early to say', 'Too early to look ahead', 'at least 3 days of figures and has 2'],
+    ];
+    for (const [fpy, word, title, why] of cases) {
+      await page.evaluate((v) => {
+        const k = Object.keys(localStorage).find((x) => { try { return JSON.parse(localStorage[x]).days; } catch (e) { return false; } }), d = JSON.parse(localStorage[k]), day = d.days[0];
+        d.days = v.map((f, i) => ({ ...day, date: `2026-11-${30 - v.length + 1 + i}`, fpy: f })); d.fixes = [];
+        localStorage[k] = JSON.stringify(d);
+      }, fpy);
+      await page.reload();
+      await pick(page, 'Quality').click();
+      await page.locator('.r3-go[tabindex="0"]').click();
+      await page.locator('.r3-tr').click();
+      await expect(step(page, 5)).toHaveAttribute('aria-label', `Look ahead: ${word}`);
+      await step(page, 5).click();
+      await expect(card(page).locator('h3')).toContainText(title);
+      await expect(card(page)).toContainText(why);
+    }
     expect(errors).toEqual([]);
   });
 
@@ -2270,7 +2307,7 @@ test.describe('board.html in 3D', () => {
       await pick(page, name).click();
       await page.locator('.r3-go[tabindex="0"]').click();
       await page.locator('.r3-tr').click();
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 6; i++) {
         await step(page, i).click();
         const bad = await page.evaluate(() => [document.documentElement.scrollWidth > innerWidth && 'page', ...[...document.querySelectorAll('.r3-open button, .r3-open select')].filter((n) => n.offsetParent && !n.closest('[inert]') && (n.getBoundingClientRect().height < 43.9 || n.getBoundingClientRect().width < 43.9 || n.getBoundingClientRect().right > innerWidth)).map((n) => n.textContent)].filter(Boolean));
         expect(bad, `${name}, step ${i + 1}`).toEqual([]);
