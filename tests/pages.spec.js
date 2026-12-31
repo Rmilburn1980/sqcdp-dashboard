@@ -4137,7 +4137,64 @@ test.describe('board.html run the meeting', () => {
     await expect(page.locator('#meetPrint')).toBeHidden();
   });
 
+  test('the 3D view opens each letter\'s own charts beside it, and goes back to the board afterwards', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open(page, 'board');
+    const order = () => page.locator('#board > .pillars > section').evaluateAll((n) => n.map((x) => x.querySelector('h2').textContent));
+    const was = await order(), ring = page.locator('#meetRing'), step = (name) => page.locator('#meetNav').getByRole('button', { name }).click();
+    await page.click('#btnMeet');
+    await expect(ring.locator('.r3-slab')).toHaveCount(5);
+    await expect(ring.locator('.r3-open')).toHaveCount(0);
+    // The front tile goes to its letter's step.
+    await ring.locator('.r3-go[tabindex="0"]').click();
+    await expect(title(page)).toHaveText('Safety');
+    await expect(title(page)).toBeFocused();
+    await add(page, 'Half typed', '', '');
+    await ring.locator('#cross button.near').first().click();
+    await expect(ring.locator('#cross button.near')).toHaveCount(1);
+    await expect(page.locator('#meetForm').getByLabel('Action')).toHaveValue('Half typed');
+    await page.locator('#meetForm').getByLabel('Action').fill('');
+    await step('Delivery');
+    await step('Delivery');
+    await expect(title(page)).toHaveText('Delivery');
+    await expect(ring.locator('.r3-count')).toHaveText('Chart 1 of 5');
+    await expect(ring.getByRole('button', { name: 'Previous chart' })).toBeDisabled();
+    for (let i = 0; i < 4; i++) await ring.getByRole('button', { name: 'Next chart' }).click();
+    await expect(ring.locator('.r3-count')).toHaveText('Chart 5 of 5');
+    await expect(ring.getByRole('button', { name: 'Next chart' })).toBeDisabled();
+    await expect(ring.getByRole('button', { name: 'Previous chart' })).toBeFocused();
+    await expect(title(page)).toHaveText('Delivery');
+    // A link to another letter's chart goes to that letter's step.
+    await ring.getByRole('button', { name: 'Previous chart' }).click();
+    await ring.getByRole('link', { name: 'See first pass yield' }).first().click();
+    await expect(title(page)).toHaveText('Quality');
+    // Turned off, the meeting shows its plain picture and the panels are back on the board. The choice is kept.
+    await page.click('#meet3d');
+    await expect(ring).toBeHidden();
+    await expect(page.locator('#meetFacts .m-pic svg')).toBeVisible();
+    expect(await order()).toEqual(was);
+    await page.reload();
+    await page.click('#btnMeet');
+    await expect(ring).toBeHidden();
+    await page.click('#meet3d');
+    await step('Safety');
+    await expect(ring.locator('#cross')).toBeVisible();
+    // Printing from the browser mid-meeting puts the panels back for the page, then returns them.
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    expect(await order()).toEqual(was);
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect(ring.locator('#cross')).toBeVisible();
+    page.on('dialog', (d) => d.accept());
+    await page.click('#meetLeave');
+    await expect(page.locator('#meet')).toBeHidden();
+    expect(await order()).toEqual(was);
+    await expect(page.locator('#ringWrap')).toBeHidden();
+    await expect(page.locator('#letters')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('every step fits a phone, with 44px controls', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });   // the 3D view is measured at rest, not as it turns
     await page.setViewportSize({ width: 390, height: 844 });
     await begin(page);
     for (let i = 0; i < 7; i++) {

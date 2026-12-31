@@ -44,6 +44,10 @@ Once the board has more than 14 days of figures, the yield, throughput, on-time 
 2. **Safety, Quality, Cost, Delivery and People** each get their own step, with a timer, the figure that sets the status, what needs attention and the open actions. Add an action with an owner and a due date, mark one done, or start a 5 Whys with the problem filled in. If a letter needs action and has no open action, it asks once before moving on.
 3. **Summary** lists the statuses, the actions agreed and finished in the meeting, and what is still overdue. Print it, copy it as text or open it in an email.
 
+On a wide screen the [3D view](#the-board-in-3d) sits beside each step. **Start** shows the five tiles on the turntable; click the front one to go to that letter. Each letter then opens its own charts, one at a time, with **Previous chart** and **Next chart**, next to its figure, actions and timer. They are the board's own panels, so a day on the safety cross can be changed there and then. On a phone or small tablet they come below the actions. **3D view** at the top of the meeting turns it off, for a plain picture of the main chart, and the choice is remembered.
+
+[![The Safety step of the meeting: the figure and the action form on the left, the safety cross in the 3D view on the right](board-3d-meeting-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
 The actions are kept in the board's action list, and in exports and backups. The summary is not kept once the meeting is closed, so print or copy it first.
 
 The **Action list** gathers every action with an owner or a date in one place:

@@ -132,12 +132,12 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .r3-list .status { flex: none; }
 .r3-talk { margin-top: auto; font-size: 14px; line-height: 1.35; }
 .r3-talk p { margin: 2px 0 0; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.r3-go { display: grid; place-items: center; min-height: 44px; margin-top: 10px; border: 0; border-radius: 8px; background: var(--pc); color: #05080F; font-weight: 700; }
+.r3-go { display: grid; place-items: center; min-height: 52px; margin-top: 10px; border: 0; border-radius: 8px; background: var(--pc); color: #05080F; font-weight: 700; }
 .r3-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-bottom: 12px; }
 .r3-bar .btn { min-width: 44px; }
 .r3-bar .btn[aria-pressed="true"] { background: var(--pc); border-color: var(--pc); color: #05080F; }
 @media (max-width: 1000px) { .r3 { --r: 300px; } }
-@media (max-width: 680px) { .r3 { --w: 256px; --h: 450px; --r: 210px; --t: 22px; --sh: 580px; perspective: 1100px; } .r3-open { margin: 130px 6px 14px; padding: 10px; } .r3-front { padding: 12px; } .r3-val { font-size: 24px; } .r3-bar { gap: 6px; } .r3-bar .btn { padding: 8px; } }
+@media (max-width: 680px) { .r3 { --w: 256px; --h: 450px; --r: 210px; --t: 22px; --sh: 580px; perspective: 1100px; } .r3-open { margin: 130px 0 14px; padding: 10px 2px 2px; border-width: 1px; } .r3-openhead { padding: 0 8px; } .r3-open .pillars > .card { padding: 12px 8px; } .r3-front { padding: 12px; } .r3-val { font-size: 24px; } .r3-bar { gap: 6px; } .r3-bar .btn { padding: 8px; } }
 .show3d #letters { display: none; }
 @media print { #ringWrap { display: none; } .show3d #letters { display: grid; } }
 @media (prefers-reduced-motion: reduce) { a.letter { transition: none; } a.letter:hover { transform: none; } }
@@ -588,6 +588,25 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 #meetForm textarea { margin-top: 12px; }
 #meetForm > .fields { margin-top: 1.2em; }
 #meetPrint { display: none; }
+/* The 3D view inside the meeting: figures and actions on the left, the turntable or the letter's charts on the right */
+#meetRing { min-width: 0; font-size: 16px; }
+#meetRing .r3-bar, #meetRing .r3-openhead h2, #meetRing .r3-close { display: none; }
+#meetRing .r3 { margin: 0; }
+@media (min-width: 681px) { #meetRing .r3-open { margin: 118px 14px 22px; } }
+#meetRing h3 { margin: 0 0 4px; font-size: 14px; color: var(--ink-2); }
+#meetRing .ltree h3 { color: var(--fc); }
+#btn3d[aria-pressed="true"], #meet3d[aria-pressed="true"] { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 22%, transparent); }
+#meetRing .ltree { grid-template-columns: minmax(0, 1fr); }
+#meetRing .ls-steps { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+@media (max-width: 1699px) { #meetRing .r3-open .pillars > .card { zoom: 1 !important; } }
+@media (min-width: 1000px) and (max-width: 1699px) { #meetRing .r3 { --w: 290px; --h: 390px; --r: 250px; --sh: 480px; perspective: 1300px; } #meetRing .r3-open { margin-top: 84px; } #meetRing .r3-val { font-size: 24px; } }
+@media (min-width: 1000px) {
+  #meetCols.ring { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: clamp(16px, 2vw, 40px); align-items: start; }
+  #meetCols.ring .m-tiles { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  #meetCols.ring .m-tile { flex-flow: row wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; border-top-width: 1px; border-left: 4px solid var(--pc); }
+  #meetCols.ring .m-tile .m-l { font-size: 1.4em; } #meetCols.ring .m-tile > :last-child { margin-left: auto; }
+  #meetCols.ring .m-form .fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #meetCols.ring .m-form .fields > :first-child { grid-column: 1 / -1; }
+}
 @media (max-width: 760px) {
   .m-head.pic, #meet .m-form .fields { grid-template-columns: minmax(0, 1fr); }
   .m-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -902,8 +921,8 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
   <div class="d-foot" id="dlgFoot"></div>
 </form></dialog>
 <dialog id="meet" aria-labelledby="meetTitle">
-  <div class="m-bar"><ol id="meetNav" aria-label="Meeting steps"></ol><div class="m-acts" style="margin:0"><button class="btn" type="button" id="meetBig">Full screen</button><button class="btn" type="button" id="meetLeave">Leave</button></div></div>
-  <div id="meetBody"><div class="m-top"><h2 id="meetTitle" tabindex="-1"></h2><div class="m-clock" id="meetClock" role="timer"></div></div><div id="meetFacts"></div><div id="meetForm"></div></div>
+  <div class="m-bar"><ol id="meetNav" aria-label="Meeting steps"></ol><div class="m-acts" style="margin:0"><button class="btn" type="button" id="meet3d">3D view</button><button class="btn" type="button" id="meetBig">Full screen</button><button class="btn" type="button" id="meetLeave">Leave</button></div></div>
+  <div id="meetBody"><div class="m-top"><h2 id="meetTitle" tabindex="-1"></h2><div class="m-clock" id="meetClock" role="timer"></div></div><div id="meetCols"><div><div id="meetFacts"></div><div id="meetForm"></div></div><div id="meetRing"></div></div></div>
   <div class="m-bar foot"><button class="btn" type="button" id="meetBack">Back</button><p id="meetSay" role="status"></p><button class="btn run" type="button" id="meetNext"></button></div>
 </dialog>
 <div id="meetPrint"></div>
@@ -1935,7 +1954,7 @@ function ringInfo(l, points) {
     pts.length ? el("p", { text: pts[0].text }) : null])]);
 }
 function drawRing() {
-  if (!show3d) return;
+  if (!show3d && !(MT && MT.ring)) return;
   if (!RING) RING = makeRing();
   var pts = talkingPoints();
   LETTERS.forEach(function (l, i) { var b = RING.info[i]; b.textContent = ""; ringInfo(l, pts).forEach(function (n) { if (n) b.appendChild(n); }); });
@@ -1951,7 +1970,7 @@ function makeRing() {
     var s = el("div", { class: "r3-slab p-" + p }, ["back", "side l", "side r", "top"].map(function (f) { return el("div", { class: "r3-face r3-" + f }); }).concat(el("div", { class: "r3-face r3-front" }, [info[i], links[i]])));
     s.addEventListener("click", function () {   // anywhere on the panel, its button included: it comes to the front, then opens
       if (dragged) return;
-      if (i !== front) show(i); else openLetter();
+      if (i !== front) show(i); else if (MT) goStep(i + 1); else openLetter();
     });
     picks[i] = el("button", { class: "btn p-" + p, type: "button", "aria-label": l[1], text: l[0], onclick: function () { show(i); } });
     return s;
@@ -2002,7 +2021,7 @@ function makeRing() {
     var count = el("span", { class: "r3-count" });
     var back = el("button", { class: "btn", type: "button", onclick: function () { stepChart(-1); } }), next = el("button", { class: "btn", type: "button", onclick: function () { stepChart(1); } });
     var box = el("section", { class: "r3-open p-" + p, "aria-label": l[1] + " charts" }, [
-      el("div", { class: "r3-openhead" }, [el("h2", { tabindex: "-1" }, [el("span", { text: l[0] }), " " + l[1]]), count, el("div", { class: "r3-nav" }, [back, next, el("button", { class: "btn", type: "button", text: "Close charts", onclick: function () { closeLetter(true); } })])]), grid]);
+      el("div", { class: "r3-openhead" }, [el("h2", { tabindex: "-1" }, [el("span", { text: l[0] }), " " + l[1]]), count, el("div", { class: "r3-nav" }, [back, next, el("button", { class: "btn r3-close", type: "button", text: "Close charts", onclick: function () { closeLetter(true); } })])]), grid]);
     opened = { at: front, box: box, marks: marks, n: enter < 0 ? marks.length - 1 : 0, count: count, back: back, next: next };
     stage.appendChild(box); pickChart();
     if (!calm.matches && box.animate) box.animate([{ transform: "translateY(60px) translateZ(-900px) rotateY(-75deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 480, easing: "cubic-bezier(.2,.7,.2,1)" });
@@ -2012,8 +2031,11 @@ function makeRing() {
     var o = opened, last = o.marks.length - 1;
     o.marks.forEach(function (x, i) { x[1].classList.toggle("r3-off", i !== o.n); });
     o.count.textContent = "Chart " + (o.n + 1) + " of " + (last + 1);
-    o.back.textContent = "‹ Back" + (o.n ? "" : ": " + LETTERS[(front + 4) % 5][1]);
-    o.next.textContent = "Next" + (o.n < last ? "" : ": " + LETTERS[(front + 1) % 5][1]) + " ›";
+    if (MT) {   // in the meeting these stay within the letter, as the meeting's own buttons change letter
+      o.back.textContent = "‹ Previous chart"; o.next.textContent = "Next chart ›";
+      o.back.disabled = !o.n; o.next.disabled = o.n === last; o.back.hidden = o.next.hidden = !last;
+    } else o.back.textContent = "‹ Back" + (o.n ? "" : ": " + LETTERS[(front + 4) % 5][1]);
+    if (!MT) o.next.textContent = "Next" + (o.n < last ? "" : ": " + LETTERS[(front + 1) % 5][1]) + " ›";
     render();   // the chart is drawn to fit the room it has
   }
   function stepChart(d) {
@@ -2023,14 +2045,17 @@ function makeRing() {
       var card = opened.marks[to][1];
       if (!calm.matches && card.animate) card.animate([{ transform: "perspective(1400px) translateX(" + d * 160 + "px) rotateY(" + d * 28 + "deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.2,.7,.2,1)" });
     } else { enter = d; step(d); enter = 0; }
-    toTop(); opened[d < 0 ? "back" : "next"].focus({ preventScroll: true });
+    if (!MT) toTop();
+    var btn = opened[d < 0 ? "back" : "next"]; if (btn.disabled) btn = opened[d < 0 ? "next" : "back"];
+    btn.focus({ preventScroll: true });
   }
   function putBack() { opened.marks.forEach(function (x) { x[1].classList.remove("r3-off"); x[0].parentNode.replaceChild(x[1], x[0]); }); opened.box.remove(); opened = null; }
   function toTop() { if (stage.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: "start" }); }
   function openLetter() {
     if (opened) return;
     leanX = leanY = 0; deep = 620; stage.classList.add("open"); table.inert = true;
-    bringIn(); settle(); bar.scrollIntoView({ block: "start" }); opened.box.querySelector("h2").focus({ preventScroll: true });
+    bringIn(); settle(); if (MT) return;
+    bar.scrollIntoView({ block: "start" }); opened.box.querySelector("h2").focus({ preventScroll: true });
   }
   function closeLetter(focus) {
     if (!opened) return;
@@ -2066,7 +2091,18 @@ function makeRing() {
   // It opens on the first letter that needs action, or failing that the first to watch.
   var worst = ["bad", "warn"].map(function (lv) { return LETTERS.map(function (l) { return l[4]; }).indexOf(lv); }).filter(function (i) { return i >= 0; })[0] || 0;
   goal = turn = -worst * STEP; settle();
-  return { info: info, close: closeLetter };
+  /* The meeting turns it to a letter and opens that letter's charts, or shows the tiles when i is -1. */
+  function meetAt(i) {
+    if (i < 0) { closeLetter(false); return; }
+    if (i !== front) show(i);
+    openLetter();
+  }
+  stage.addEventListener("click", function (e) {   // a link to another letter's panel would scroll the board behind the meeting
+    var a = MT && e.target.closest('a[href^="#"]'), to = a && document.getElementById(a.getAttribute("href").slice(1)); if (!to) return;
+    e.preventDefault();
+    LETTERS.forEach(function (l, i) { if (to.closest(".card.p-" + l[0].toLowerCase())) goStep(i + 1); });
+  });
+  return { info: info, close: closeLetter, at: meetAt };
 }
 function set3d(on) {
   if (!on && RING) RING.close(false);
@@ -2635,7 +2671,8 @@ function editSaving(v, preset) {
 function savingButton(ref, text, date) {
   var has = savings().some(function (v) { return (ref && v.ref === ref) || v.text === text; });
   return el("button", { class: "btn small", type: "button", text: has ? "See saving" : "Add saving", "aria-label": (has ? "See saving: " : "Add saving: ") + text, onclick: function () {
-    if (has) goTo("saved", "#saveNew"); else editSaving(null, { ref: ref || "", text: text, date: date && dayOK(date) ? date : S.meta.date });
+    if (has && MT) editSaving(savings().filter(function (v) { return (ref && v.ref === ref) || v.text === text; })[0]);
+    else if (has) goTo("saved", "#saveNew"); else editSaving(null, { ref: ref || "", text: text, date: date && dayOK(date) ? date : S.meta.date });
   } });
 }
 /* What the meeting should talk about, as { p: letter, level, text }. The letters' own statuses are kept apart, in LETTERS. */
@@ -2720,7 +2757,7 @@ function drawMeeting() {
   } else if (step === "Summary") {
     box.appendChild(meetSummary());
   } else {
-    var l = letterOf(step), pic = meetPicture(step);
+    var l = letterOf(step), pic = MT.ring ? null : meetPicture(step);   // in 3D the chart itself is beside it
     box.appendChild(el("div", { class: "m-head" + (pic ? " pic" : "") }, [el("div", null, [levelEl(l[4], word(l[4])), el("div", { class: "m-val", text: l[2] }), el("div", { class: "m-sub", text: l[3] })]), pic]));
     box.appendChild(el("h3", { text: "What needs attention" }));
     box.appendChild(pointList(pts.filter(function (x) { return x.p === step; }), l[4] === "none" ? "Nothing is flagged, as there is no data yet." : l[4] === "good" ? "Nothing else is flagged." : "Nothing more than the figure above."));
@@ -2796,7 +2833,7 @@ function drawStep() {
     f.addEventListener("submit", function (e) { e.preventDefault(); addFromForm(); });
     box.appendChild(f); MT.form = { el: f, I: I, p: step };
   }
-  drawMeeting(); tick();
+  drawMeeting(); tick(); meetRing();
 }
 function draft() { var F = MT && MT.form; return !!F && [F.I.text, F.I.owner, F.I.due].some(function (n) { return n.value.trim(); }); }
 /* Adds what is in the form. False when something is missing, with the browser pointing at the box to fill in. */
@@ -2826,9 +2863,29 @@ function tick() {
   c.hidden = !on; if (!on) return;
   c.className = "m-clock" + (left < 0 ? " over" : ""); c.textContent = left < 0 ? clock(-left) + " over" : clock(left) + " left";
 }
+/* The board's own 3D view is moved into the meeting, and goes back when the meeting ends or 3D is turned off there. */
+var MEET3D_KEY = "sqcdp_board_meet3d", meet3d = true;
+try { meet3d = localStorage.getItem(MEET3D_KEY) !== "flat"; } catch (e) {}
+function meetRing() {
+  var step = M_STEPS[MT.at], on = MT.ring && step !== "Summary", w = $("#ringWrap");
+  $("#meetCols").classList.toggle("ring", on); $("#meetRing").hidden = !on; $("#meet3d").setAttribute("aria-pressed", String(MT.ring));
+  $("#meet3d").hidden = step === "Summary";
+  if (!on) { ringHome(); return; }
+  if (w.parentNode !== $("#meetRing")) { if (RING) RING.close(false); $("#meetRing").appendChild(w); w.hidden = false; }
+  drawRing(); RING.at(M_LETTERS.indexOf(step));
+}
+function ringHome() {
+  var w = $("#ringWrap"); if (w.parentNode !== $("#meetRing")) return;
+  if (RING) RING.close(false);
+  $("#board").insertBefore(w, $("#letters").nextSibling); w.hidden = !show3d;
+}
+$("#meet3d").addEventListener("click", function () {
+  meet3d = MT.ring = !MT.ring; meetRing(); drawMeeting();
+  if (!DEMO) try { localStorage.setItem(MEET3D_KEY, meet3d ? "3d" : "flat"); } catch (e) {}
+});
 function startMeeting() {
-  MT = { at: 0, since: Date.now(), spent: {}, added: [], closed: [], form: null, asked: "" };
-  drawStep(); meet.showModal(); $("#meetTitle").focus(); MT.timer = setInterval(tick, 500);
+  MT = { ring: meet3d, at: 0, since: Date.now(), spent: {}, added: [], closed: [], form: null, asked: "" };
+  meet.showModal(); drawStep(); $("#meetTitle").focus(); MT.timer = setInterval(tick, 500);
 }
 function leaveMeeting() {
   var last = MT.at === M_STEPS.length - 1;
@@ -2849,13 +2906,13 @@ function printMeeting() {
   p.appendChild(el("h1", { text: S.meta.title || "SQCDP Production Board" })); p.appendChild(meetSummary());
   document.body.classList.add("print-meeting"); window.print();
 }
-window.addEventListener("afterprint", function () { document.body.classList.remove("print-meeting"); $("#meetPrint").textContent = ""; });
+window.addEventListener("afterprint", function () { document.body.classList.remove("print-meeting"); $("#meetPrint").textContent = ""; if (MT) meetRing(); });
 document.addEventListener("fullscreenchange", function () { $("#meetBig").textContent = document.fullscreenElement ? "Leave full screen" : "Full screen"; });
 meet.addEventListener("cancel", function (e) { if (e.target !== meet) return; e.preventDefault(); leaveMeeting(); });
 meet.addEventListener("close", function () {
   if (!MT) return;
   if (MT.moving) { MT.moving = false; return; }
-  clearInterval(MT.timer); MT = null;
+  clearInterval(MT.timer); MT = null; ringHome();
   if (document.fullscreenElement) document.exitFullscreen();
   $("#btnMeet").focus();
 });
