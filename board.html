@@ -88,7 +88,7 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 [id^="sec-"] { scroll-margin-top: 16px; }
 
 /* The status summary in 3D: five solid panels on a turntable, placed with CSS transforms, so the text stays real text */
-.r3 { --sh: 640px; position: relative; min-height: var(--sh); margin-bottom: 12px; overflow: hidden; perspective: 1700px; perspective-origin: 50% calc(var(--sh)*.28); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(ellipse at 50% 80%, #fff 0%, #dde7f4 50%, #cbd8ea 85%); --w: 340px; --h: 450px; --r: 430px; --t: 32px; }
+.r3 { --sh: 640px; position: relative; min-height: var(--sh); margin-bottom: 12px; overflow: hidden; perspective: 1700px; perspective-origin: 50% calc(var(--sh)*.28); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(ellipse at 50% 78%, #eaf1fb 0%, #a9c0e0 52%, #7291bf 100%); --w: 340px; --h: 450px; --r: 430px; --t: 32px; }
 .r3.held { cursor: grabbing; }
 .r3-turn, .r3-slab { position: absolute; transform-style: preserve-3d; }
 .r3-turn { left: 50%; top: calc(var(--sh)/2); }
@@ -105,8 +105,10 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .r3-openhead h2 span { color: var(--pc); font-weight: 900; }
 .r3-count { color: var(--ink-2); font-size: 15px; margin-right: auto; }
 .r3-nav { display: flex; flex-wrap: wrap; gap: 8px; }
-.r3-floor { position: absolute; width: calc(var(--r)*3.1); height: calc(var(--r)*3.1); left: calc(var(--r)*-1.55); top: calc(var(--r)*-1.55); border-radius: 50%; transform: translateY(calc(var(--h)/2 + 4px)) rotateX(90deg); background: radial-gradient(circle, #2563c926 0%, #2563c90d 45%, #fff 46%, #ffffffcc 64%, #2563c999 64.5%, #2563c900 66%); }
+.r3-floor { position: absolute; width: calc(var(--r)*3.1); height: calc(var(--r)*3.1); left: calc(var(--r)*-1.55); top: calc(var(--r)*-1.55); border-radius: 50%; transform: translateY(calc(var(--h)/2 + 4px)) rotateX(90deg); background: radial-gradient(circle, #c3d4ec 0%, #dbe6f5 45%, #f4f8fd 46%, #e3ecf8 64%, #2563c9 64.5%, #2563c900 66%); }
 .r3-slab { width: var(--w); height: var(--h); left: calc(var(--w)/-2); top: calc(var(--h)/-2); }
+/* Each tile's shadow lies on the turntable: the tile's own lift and size are taken back out, so it stays on the floor */
+.r3-slab::before { content: ""; position: absolute; left: -9%; width: 118%; height: 210px; top: calc(50% - 105px); pointer-events: none; transform: translateY(calc((var(--h)/2 + 2px - var(--lift, 1) * var(--up, 0px)) / var(--size, 1))) rotateX(90deg); background: radial-gradient(closest-side, #14213a8c 0%, #14213a59 45%, #14213a00 100%); }
 .r3-face { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--pc); }
 .r3-front, .r3-back { inset: 0; border: 2px solid var(--pc); background: var(--surface); }
 .r3-front { transform: translateZ(calc(var(--t)/2)); padding: 14px 16px; display: flex; flex-direction: column; }
@@ -2591,7 +2593,9 @@ function makeRing() {
     slabs.forEach(function (n, i) {
       var a = i * STEP + turn, rad = a * Math.PI / 180, up = stand[i] || 0, away = Math.min(1, (1 - Math.cos(rad)) * 1.4);
       // Each panel goes round the circle but stays turned mostly towards the reader, so its status can be read from any place.
-      n.style.transform = "rotateY(" + a + "deg) translateZ(var(--r)) rotateY(" + (-a + 34 * Math.sin(rad)) + "deg) translateY(calc(var(--lift, 1) * " + (away * (12 - 46 * up)).toFixed(1) + "px)) scale(" + (1 - away * 0.2 * (1 - up)).toFixed(3) + ")";
+      var size = (1 - away * 0.2 * (1 - up)).toFixed(3), lift = (away * (12 - 46 * up)).toFixed(1) + "px";
+      n.style.transform = "rotateY(" + a + "deg) translateZ(var(--r)) rotateY(" + (-a + 34 * Math.sin(rad)) + "deg) translateY(calc(var(--lift, 1) * " + lift + ")) scale(" + size + ")";
+      n.style.setProperty("--size", size); n.style.setProperty("--up", lift);   // for its shadow
       n.style.setProperty("--dim", (away * (0.5 - 0.42 * up)).toFixed(3));
     });
   }
