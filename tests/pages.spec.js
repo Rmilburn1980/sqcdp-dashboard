@@ -4014,7 +4014,7 @@ test.describe('line.html', () => {
     await page.locator('#endDay').click();
     await expect(b.locator('#rcaSel option').filter({ hasText: '(Open)' })).toContainText(['Feeder jams']);
     await page.locator('#reset').click();
-    await expect(b.locator('#rcaSel option')).toHaveText('D · Feeder jams: parts sticking on the feeder track (Closed)');
+    await expect(b.locator('#rcaSel option')).toHaveText(['D · Feeder jams: parts sticking on the feeder track (Closed)']);
   });
 
   test('an update waits while a dialog is open on the board', async ({ page }) => {
