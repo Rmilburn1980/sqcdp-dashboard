@@ -3477,8 +3477,13 @@ function renderRCA() {
   fishbone(fish, it);
 }
 function newId(prefix) { return prefix + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-/* Goes straight there: while a page is still gliding, a tap lands on whatever has moved under the finger. */
-function goTo(id, focusSel) { var n = document.getElementById(id); if (n) { n.scrollIntoView({ block: "start" }); window.scrollTo(0, Math.round(window.scrollY)); /* on a whole pixel, or Firefox can settle a pixel away a moment later */ } var f = $(focusSel); if (f) f.focus({ preventScroll: true }); }
+/* Goes straight there: while a page is still gliding, a tap lands on whatever has moved under the finger. It lands on a whole
+   pixel, as sections can start part way between two, and Firefox then moves the page one pixel more a moment later. */
+function goTo(id, focusSel) {
+  var n = document.getElementById(id), f = $(focusSel), px = function (v) { return parseFloat(v) || 0; };
+  if (n) window.scrollTo(0, Math.round(n.getBoundingClientRect().top + window.scrollY - px(getComputedStyle(n).scrollMarginTop) - px(getComputedStyle(document.documentElement).scrollPaddingTop)));
+  if (f) f.focus({ preventScroll: true });
+}
 function blankProblem() { return { id: newId("rca"), problem: "", pillar: "Q", owner: S.meta.owner || "", raised: S.meta.date, status: "open", causes: [], whys: ["", "", "", "", ""], root: "", action: "", actionOwner: "", due: "" }; }
 function editRCA(index, preset) {
   var R = rcaState(), isNew = index < 0, it = isNew ? Object.assign(blankProblem(), preset || {}) : clone(R.items[index]);
