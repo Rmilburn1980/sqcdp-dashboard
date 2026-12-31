@@ -111,13 +111,14 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .r3-slab::before { content: ""; position: absolute; left: -9%; width: 118%; height: 210px; top: calc(50% - 105px); pointer-events: none; transform: translateY(calc((var(--h)/2 + 2px - var(--lift, 1) * var(--up, 0px)) / var(--size, 1))) rotateX(90deg); background: radial-gradient(closest-side, #14213a8c 0%, #14213a59 45%, #14213a00 100%); }
 .r3-face { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--pc); }
 .r3-front, .r3-back { inset: 0; border: 2px solid var(--pc); background: var(--surface); }
-.r3-front { transform: translateZ(calc(var(--t)/2)); padding: 14px 16px; display: flex; flex-direction: column; }
+.r3-front { background: linear-gradient(135deg, #fff 0 30%, #f3f8ff 30.2% 46%, #fff 46.2%); transform: translateZ(calc(var(--t)/2)); padding: 14px 16px; display: flex; flex-direction: column; }
 .r3-front::after { content: ""; position: absolute; inset: 0; background: #d5e0ef; opacity: var(--dim, 0); pointer-events: none; }
 .r3-back { transform: rotateY(180deg) translateZ(calc(var(--t)/2)); }
-.r3-side { width: var(--t); height: 100%; left: calc(50% - var(--t)/2); top: 0; filter: brightness(.75); }
+/* Glass edges: the sides let the colour behind through. The front stays solid, with a faint shine, so the figures are easy to read */
+.r3-side { width: var(--t); height: 100%; left: calc(50% - var(--t)/2); top: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 80%, transparent), color-mix(in srgb, var(--pc) 45%, transparent) 50%, color-mix(in srgb, var(--pc) 85%, transparent)); box-shadow: inset 0 0 0 1px #ffffff90; }
 .r3-side.l { transform: rotateY(-90deg) translateZ(calc(var(--w)/2)); }
 .r3-side.r { transform: rotateY(90deg) translateZ(calc(var(--w)/2)); }
-.r3-top { width: 100%; height: var(--t); left: 0; top: calc(50% - var(--t)/2); transform: rotateX(90deg) translateZ(calc(var(--h)/2)); filter: brightness(.85); }
+.r3-top { width: 100%; height: var(--t); left: 0; top: calc(50% - var(--t)/2); transform: rotateX(90deg) translateZ(calc(var(--h)/2)); background: linear-gradient(color-mix(in srgb, var(--pc) 45%, #fff), color-mix(in srgb, var(--pc) 75%, #fff)); box-shadow: inset 0 0 0 1px #fffc; }
 .r3-info { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
 .r3-head { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; }
 .r3-head .R { font-size: 32px; line-height: 1; font-weight: 900; color: var(--pc); }
