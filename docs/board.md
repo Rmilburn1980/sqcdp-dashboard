@@ -38,7 +38,7 @@ To use the board for your own line, select **Start an empty board**. It clears t
 
 - Each panel shows the status, the headline figure, its chart or list, what else to talk about and how many actions are open. These are the board's own figures, so they change as the board does, including with the [simulated line](line.md).
 - Letters that need action stand out wherever they are on the turntable: taller, brighter and edged in red, or amber for one to watch. Letters on target are smaller and paler. The buttons above carry ✕ or ! as well, so it does not depend on colour. The panel at the front is always full size.
-- Click a panel at the side or back to bring it to the front. Click the one at the front to open that letter's charts inside the 3D view.
+- Click a panel at the side or back and it comes round to the front and floats nearer to you. Click the one at the front and it floats right up to you, then that letter's charts open out of it, inside the 3D view. If your device is set to reduce motion, this happens at once, without the movement.
 - The charts that open are the board's own panels, so Edit, the safety cross and the tables work as usual. They are off the board below while they are open. **Close charts** or Escape puts them back.
 - One chart shows at a time, larger than on the board. **Next** and **Back** step through them, and go on to the next or previous letter after the last or first one. Choose a letter to go straight to its first chart.
 

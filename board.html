@@ -88,7 +88,7 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 [id^="sec-"] { scroll-margin-top: 16px; }
 
 /* The status summary in 3D: five solid panels on a turntable, placed with CSS transforms, so the text stays real text */
-.r3 { --sh: 640px; position: relative; min-height: var(--sh); margin-bottom: 12px; overflow: hidden; perspective: 1700px; perspective-origin: 50% calc(var(--sh)*.28); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(ellipse at 50% 78%, #eaf1fb 0%, #a9c0e0 52%, #7291bf 100%); --w: 340px; --h: 450px; --r: 430px; --t: 32px; }
+.r3 { --sh: 640px; position: relative; min-height: var(--sh); margin-bottom: 12px; overflow: hidden; perspective: 1700px; perspective-origin: 50% calc(var(--sh)*.28); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(ellipse at 50% 78%, #eaf1fb 0%, #a9c0e0 52%, #7291bf 100%); --w: 340px; --h: 450px; --r: 430px; --t: 32px; --near: 250px; --rise: 158px; }
 .r3.held { cursor: grabbing; }
 .r3-turn, .r3-slab { position: absolute; transform-style: preserve-3d; }
 .r3-turn { left: 50%; top: calc(var(--sh)/2); }
@@ -107,8 +107,8 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .r3-nav { display: flex; flex-wrap: wrap; gap: 8px; }
 .r3-floor { position: absolute; width: calc(var(--r)*3.1); height: calc(var(--r)*3.1); left: calc(var(--r)*-1.55); top: calc(var(--r)*-1.55); border-radius: 50%; transform: translateY(calc(var(--h)/2 + 4px)) rotateX(90deg); background: radial-gradient(circle, #c3d4ec 0%, #dbe6f5 45%, #f4f8fd 46%, #e3ecf8 64%, #2563c9 64.5%, #2563c900 66%); }
 .r3-slab { width: var(--w); height: var(--h); left: calc(var(--w)/-2); top: calc(var(--h)/-2); }
-/* Each tile's shadow lies on the turntable: the tile's own lift and size are taken back out, so it stays on the floor */
-.r3-slab::before { content: ""; position: absolute; left: -9%; width: 118%; height: 210px; top: calc(50% - 105px); pointer-events: none; transform: translateY(calc((var(--h)/2 + 2px - var(--lift, 1) * var(--up, 0px)) / var(--size, 1))) rotateX(90deg); background: radial-gradient(closest-side, #14213a8c 0%, #14213a59 45%, #14213a00 100%); }
+/* Each tile's shadow lies on the turntable: the tile's own lift, size and float are taken back out, so it stays on the floor */
+.r3-slab::before { content: ""; position: absolute; left: -9%; width: 118%; height: 210px; top: calc(50% - 105px); pointer-events: none; opacity: calc(1 - var(--fly, 0) * .45); transform: rotateX(calc(var(--fly, 0) * -13deg)) translateZ(calc(var(--fly, 0) * var(--near) / var(--size, 1) * -1)) translateY(calc((var(--h)/2 + 2px - var(--lift, 1) * var(--up, 0px) + var(--fly, 0) * var(--rise)) / var(--size, 1))) rotateX(90deg); background: radial-gradient(closest-side, #14213a8c 0%, #14213a59 45%, #14213a00 100%); }
 .r3-face { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--pc); }
 .r3-front, .r3-back { inset: 0; border: 2px solid var(--pc); background: var(--surface); }
 .r3-front { background: linear-gradient(135deg, #fff 0 30%, #f3f8ff 30.2% 46%, #fff 46.2%); transform: translateZ(calc(var(--t)/2)); padding: 14px 16px; display: flex; flex-direction: column; }
@@ -189,7 +189,7 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .r3.past :is([aria-labelledby="h-loss"], [aria-labelledby="h-dt"], [aria-labelledby="h-cost"], .p-p.card)::before { content: "Shown as it is today, as the board does not keep this panel for each day."; display: block; margin-bottom: 10px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 8px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .r3 .r3-front { transition: none; } }
 @media (max-width: 1000px) { .r3 { --r: 300px; } }
-@media (max-width: 680px) { .r3 { --w: 256px; --h: 500px; --r: 210px; --t: 22px; --sh: 610px; perspective: 1100px; } .r3-open { margin: 130px 0 14px; padding: 10px 2px 2px; border-width: 1px; } .r3-openhead { padding: 0 8px; } .r3-open .pillars > .card { padding: 12px 8px; } .r3-front { padding: 12px; } .r3-val { font-size: 24px; } .r3-bar { gap: 6px; } .r3-bar .btn { padding: 8px; } }
+@media (max-width: 680px) { .r3 { --w: 256px; --h: 500px; --r: 210px; --t: 22px; --near: 90px; --rise: 76px; --sh: 610px; perspective: 1100px; } .r3-open { margin: 130px 0 14px; padding: 10px 2px 2px; border-width: 1px; } .r3-openhead { padding: 0 8px; } .r3-open .pillars > .card { padding: 12px 8px; } .r3-front { padding: 12px; } .r3-val { font-size: 24px; } .r3-bar { gap: 6px; } .r3-bar .btn { padding: 8px; } }
 .show3d #letters { display: none; }
 @media print { #ringWrap { display: none; } .show3d #letters { display: grid; } }
 @media (prefers-reduced-motion: reduce) { a.letter { transition: none; } a.letter:hover { transform: none; } }
@@ -651,7 +651,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 #meetRing .ltree { grid-template-columns: minmax(0, 1fr); }
 #meetRing .ls-steps { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 @media (max-width: 1699px) { #meetRing .r3-open .pillars > .card { zoom: 1 !important; } }
-@media (min-width: 1000px) and (max-width: 1699px) { #meetRing .r3 { --lift: .35; --w: 290px; --h: 390px; --r: 250px; --sh: 480px; perspective: 1300px; } #meetRing .r3-open { margin-top: 84px; } #meetRing .r3-val { font-size: 24px; } }
+@media (min-width: 1000px) and (max-width: 1699px) { #meetRing .r3 { --lift: .35; --w: 290px; --h: 390px; --r: 250px; --near: 140px; --rise: 92px; --sh: 480px; perspective: 1300px; } #meetRing .r3-open { margin-top: 84px; } #meetRing .r3-val { font-size: 24px; } }
 @media (min-width: 1000px) {
   #meetCols.ring { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: clamp(16px, 2vw, 40px); align-items: start; }
   #meetCols.ring .m-tiles { grid-template-columns: minmax(0, 1fr); gap: 6px; }
@@ -2561,16 +2561,19 @@ function makeRing() {
   var follows = [], STEP = 72, turn = 0, goal = 0, leanX = 0, leanY = 0, frame = 0, drag = null, dragged = false, front = 0, info = [], links = [], picks = [];
   var opened = null, depth = 0, deep = 0;   // the letter whose panels are in the view, and how far back the turntable stands
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  /* A tile that is clicked floats towards the reader: part of the way (HOVER) when it is brought to the front, and all the way
+     before its charts open out of it. fly is how far each has come, from 0 on the turntable to 1. */
+  var HOVER = 0.4, FLIGHT = 420, fly = [0, 0, 0, 0, 0], held = -1, leaving = 0;
   var slabs = LETTERS.map(function (l, i) {
     var p = l[0].toLowerCase();
     info[i] = el("div", { class: "r3-info" });
     links[i] = el("button", { class: "r3-go", type: "button", text: "Open the " + l[1] + " charts" });
     follows[i] = el("button", { class: "r3-follow", type: "button", text: "Follow it to its cause" });
-    follows[i].addEventListener("click", function (e) { e.stopPropagation(); if (dragged) return; if (i !== front) { show(i); return; } openLetter(); startTrail(); });
+    follows[i].addEventListener("click", function (e) { e.stopPropagation(); if (dragged) return; if (i !== front) { lift(i); return; } launch(function () { openLetter(true); startTrail(); }); });
     var s = el("div", { class: "r3-slab p-" + p }, ["back", "side l", "side r", "top"].map(function (f) { return el("div", { class: "r3-face r3-" + f }); }).concat(el("div", { class: "r3-face r3-front" }, [info[i], follows[i], links[i]])));
     s.addEventListener("click", function () {   // anywhere on the panel, its button included: it comes to the front, then opens
       if (dragged) return;
-      if (i !== front) show(i); else if (MT) goStep(i + 1); else openLetter();
+      if (i !== front) lift(i); else launch(function () { if (MT) goStep(i + 1); else openLetter(true); });
     });
     picks[i] = el("button", { class: "btn p-" + p, type: "button", "aria-label": l[1], text: l[0], onclick: function () { show(i); } });
     return s;
@@ -2594,26 +2597,37 @@ function makeRing() {
     slabs.forEach(function (n, i) {
       var a = i * STEP + turn, rad = a * Math.PI / 180, up = stand[i] || 0, away = Math.min(1, (1 - Math.cos(rad)) * 1.4);
       // Each panel goes round the circle but stays turned mostly towards the reader, so its status can be read from any place.
-      var size = (1 - away * 0.2 * (1 - up)).toFixed(3), lift = (away * (12 - 46 * up)).toFixed(1) + "px";
-      n.style.transform = "rotateY(" + a + "deg) translateZ(var(--r)) rotateY(" + (-a + 34 * Math.sin(rad)) + "deg) translateY(calc(var(--lift, 1) * " + lift + ")) scale(" + size + ")";
-      n.style.setProperty("--size", size); n.style.setProperty("--up", lift);   // for its shadow
+      var size = (1 - away * 0.2 * (1 - up)).toFixed(3), lift = (away * (12 - 46 * up)).toFixed(1) + "px", near = (fly[i] * Math.max(0, Math.cos(rad))).toFixed(3);
+      n.style.transform = "rotateY(" + a + "deg) translateZ(var(--r)) rotateY(" + (-a + 34 * Math.sin(rad)) + "deg) translateY(calc(var(--lift, 1) * " + lift + " - " + near + " * var(--rise))) translateZ(calc(" + near + " * var(--near))) rotateX(" + (near * 13).toFixed(2) + "deg) scale(" + size + ")";
+      n.style.setProperty("--size", size); n.style.setProperty("--up", lift); n.style.setProperty("--fly", near);   // for its shadow
       n.style.setProperty("--dim", (away * (0.5 - 0.42 * up)).toFixed(3));
     });
   }
+  function flyTo(i) { return i !== held || opened ? 0 : leaving ? 1 : HOVER; }
+  function lift(i) { ground(); held = i; show(i); }
+  /* The front tile comes all the way, then what was asked for happens. Anything else done in the meantime calls it off. */
+  function launch(then) {
+    if (leaving || opened) return;
+    if (calm.matches) { then(); return; }
+    held = front; leaving = setTimeout(function () { leaving = 0; then(); }, FLIGHT); run();
+  }
+  function ground() { clearTimeout(leaving); leaving = 0; held = -1; }
   function run() {
     cancelAnimationFrame(frame);
-    if (calm.matches) { turn = goal; depth = deep; stand = standTo.slice(); place(); return; }
+    if (calm.matches) { turn = goal; depth = deep; stand = standTo.slice(); fly = fly.map(function (x, i) { return flyTo(i); }); place(); return; }
     var then = performance.now();
     frame = requestAnimationFrame(function go(now) {
       var k = 1 - Math.exp(-(now - then) / 130); then = now;
       turn += (goal - turn) * k; depth += (deep - depth) * k;
-      var still = true; standTo.forEach(function (to, i) { stand[i] += (to - stand[i]) * k; if (Math.abs(to - stand[i]) < 0.01) stand[i] = to; else still = false; });
+      var still = true; standTo.forEach(function (to, i) { stand[i] += (to - stand[i]) * k; if (Math.abs(to - stand[i]) < 0.01) stand[i] = to; else still = false;
+        var f = flyTo(i); fly[i] += (f - fly[i]) * k; if (Math.abs(f - fly[i]) < 0.004) fly[i] = f; else still = false; });
       if (still && Math.abs(goal - turn) < 0.05 && Math.abs(deep - depth) < 1) { turn = goal; depth = deep; } else frame = requestAnimationFrame(go);
       place();
     });
   }
   function settle() {
     front = ((Math.round(-goal / STEP) % 5) + 5) % 5;
+    if (held !== front) ground();
     slabs.forEach(function (s, i) { s.setAttribute("aria-hidden", String(i !== front)); links[i].tabIndex = follows[i].tabIndex = i === front ? 0 : -1; picks[i].setAttribute("aria-pressed", String(i === front)); });
     if (opened && opened.at !== front) { putBack(); bringIn(); }
     note.textContent = LETTERS[front][1] + (opened && opened.trail ? ": step " + (opened.trail.n + 1) + " of 5, " + TRAIL[opened.trail.n] + "." : opened ? ": chart " + (opened.n + 1) + " of " + opened.marks.length + ", " + titleOf(opened.marks[opened.n][1]) + "." : " is at the front. Drag to turn, or click it to open its charts.");
@@ -2623,7 +2637,7 @@ function makeRing() {
      on the board. A marker keeps each one's place, and closing puts them back. */
   var enter = 0;   // the way the reader is going: 1 for Next, -1 for Back, 0 when a letter was chosen
   function titleOf(card) { return card.querySelector("h2").lastChild.textContent;   /* after the letter badge */ }
-  function bringIn() {
+  function bringIn(from) {   // from is where the tile had floated to, so that its charts open out of it
     var l = LETTERS[front], p = l[0].toLowerCase(), grid = el("div", { class: "pillars" }), marks = [];
     Array.prototype.forEach.call(document.querySelectorAll(".pillars > section.p-" + p), function (n) {
       var m = document.createComment(""); n.parentNode.insertBefore(m, n); marks.push([m, n]); grid.appendChild(n);
@@ -2635,7 +2649,10 @@ function makeRing() {
       el("div", { class: "r3-openhead" }, [el("h2", { tabindex: "-1" }, [el("span", { text: l[0] }), " " + l[1]]), count, el("div", { class: "r3-nav" }, [follow, back, next, el("button", { class: "btn r3-close", type: "button", text: "Close charts", onclick: function () { closeLetter(true); } })])]), grid]);
     opened = { at: front, box: box, grid: grid, marks: marks, n: enter < 0 ? marks.length - 1 : 0, count: count, back: back, next: next, follow: follow, trail: null };
     stage.appendChild(box); pickChart();
-    if (!calm.matches && box.animate) box.animate([{ transform: "translateY(60px) translateZ(-900px) rotateY(-75deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 480, easing: "cubic-bezier(.2,.7,.2,1)" });
+    if (calm.matches || !box.animate) return;
+    var b = box.getBoundingClientRect(), start = !from ? "translateY(60px) translateZ(-900px) rotateY(-75deg)" :
+      "translate(" + (from.left + from.width / 2 - b.left - b.width / 2) + "px," + (from.top - b.top) + "px) scale(" + from.width / b.width + ")";
+    box.animate([{ transform: start, transformOrigin: from ? "50% 0" : "50% 50%", opacity: from ? 0.35 : 0 }, { transform: "none", transformOrigin: from ? "50% 0" : "50% 50%", opacity: 1 }], { duration: 480, easing: "cubic-bezier(.2,.7,.2,1)" });
   }
   /* One chart shows at a time. Next goes on from a letter's last chart to the next letter's first, so it steps through the board. */
   function pickChart() {
@@ -2700,15 +2717,17 @@ function makeRing() {
   }
   function putBack() { opened.marks.forEach(function (x) { x[1].classList.remove("r3-off"); x[0].parentNode.replaceChild(x[1], x[0]); }); opened.box.remove(); opened = null; }
   function toTop() { if (stage.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: "start" }); }
-  function openLetter() {
+  function openLetter(floated) {
     if (opened) return;
+    var from = floated && !calm.matches ? slabs[front].querySelector(".r3-front").getBoundingClientRect() : null; ground();
     leanX = leanY = 0; deep = 620; stage.classList.add("open"); table.inert = true;
-    bringIn(); settle(); if (MT) return;
+    bringIn(from); settle(); if (MT) return;
     bar.scrollIntoView({ block: "start" }); opened.box.querySelector("h2").focus({ preventScroll: true });
   }
   function closeLetter(focus) {
-    if (!opened) return;
-    putBack(); deep = 0; stage.classList.remove("open"); table.inert = false; settle(); render();
+    ground(); if (!opened) return;
+    putBack(); deep = 0; if (focus) fly[front] = 1;   // the tile drifts back down to its place
+    stage.classList.remove("open"); table.inert = false; settle(); render();
     if (focus) { toTop(); links[front].focus({ preventScroll: true }); }
   }
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && opened && !e.defaultPrevented && !document.querySelector("dialog[open]")) closeLetter(true); });
@@ -2716,7 +2735,7 @@ function makeRing() {
   function show(i) { goal += ((-i * STEP - goal) % 360 + 540) % 360 - 180; settle(); }   // the short way round
   function step(n) { goal = Math.round(goal / STEP) * STEP - n * STEP; settle(); }
 
-  stage.addEventListener("pointerdown", function (e) { dragged = false; if (!e.button && !drag && !opened) drag = { id: e.pointerId, x: e.clientX, from: goal }; });
+  stage.addEventListener("pointerdown", function (e) { dragged = false; if (!e.button && !drag && !opened && !leaving) drag = { id: e.pointerId, x: e.clientX, from: goal }; });
   stage.addEventListener("pointermove", function (e) {
     if (drag && e.pointerId === drag.id) {
       var dx = e.clientX - drag.x;
@@ -2752,7 +2771,7 @@ function makeRing() {
     LETTERS.forEach(function (l, i) { if (to.closest(".card.p-" + l[0].toLowerCase())) goStep(i + 1); });
   });
   function past(on) { stage.classList.toggle("past", on); if (!opened) return; opened.grid.inert = opened.follow.hidden = on; if (on && opened.trail) { opened.trail.node.remove(); opened.trail = null; opened.grid.hidden = false; pickChart(); settle(); } else if (opened.trail) drawTrail(); }
-  return { info: info, level: level, run: run, close: closeLetter, at: meetAt, past: past, turn: function (i) { if (!opened && !drag && i !== front) show(i); } };
+  return { info: info, level: level, run: run, close: closeLetter, at: meetAt, past: past, turn: function (i) { if (!opened && !drag && !leaving && i !== front) show(i); } };
 }
 function set3d(on) {
   stopPast();

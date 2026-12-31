@@ -2279,6 +2279,40 @@ test.describe('board.html in 3D', () => {
     }
   });
 
+  test('a tile that is clicked floats nearer, and its charts open once it has arrived', async ({ page }) => {
+    const errors = await open3d(page), box = page.locator('.r3-open');
+    const fly = (p) => page.locator(`.r3-slab.p-${p}`).evaluate((n) => +n.style.getPropertyValue('--fly'));
+    const wide = (p) => page.locator(`.r3-slab.p-${p} .r3-front`).evaluate((n) => n.getBoundingClientRect().width);
+    // A letter chosen from the buttons turns to the front and stays on the turntable. The same tile clicked comes nearer.
+    await pick(page, 'Quality').click();
+    await expect.poll(() => fly('q')).toBe(0);
+    await expect.poll(async () => Math.round(await wide('q'))).toBeGreaterThan(335);
+    const flat = await wide('q');
+    await pick(page, 'Safety').click();
+    await page.locator('.r3-slab.p-q').dispatchEvent('click');
+    await expect(front(page)).toHaveClass(/p-q/);
+    await expect.poll(() => fly('q')).toBe(0.4);
+    expect(await wide('q')).toBeGreaterThan(flat * 1.04);
+    await expect(box).toHaveCount(0);
+    // Turning away sets it down again.
+    await pick(page, 'Cost').click();
+    await expect.poll(() => fly('q')).toBe(0);
+    // The front tile comes closer still before anything opens.
+    const early = await page.evaluate(() => { document.querySelector('.r3-go[tabindex="0"]').click(); return document.querySelectorAll('.r3-open').length; });
+    expect(early).toBe(0);
+    await expect(box).toHaveCount(1);
+    await expect(box.locator('h2').first()).toBeFocused();
+    await box.getByRole('button', { name: 'Close charts' }).click();
+    await expect.poll(() => fly('c')).toBe(0);
+    // Turned off on the way, it opens nothing afterwards and every panel stays on the board.
+    const was = await order(page);
+    await page.evaluate(() => { document.querySelector('.r3-go[tabindex="0"]').click(); document.querySelector('#btn3d').click(); });
+    await page.waitForTimeout(700);
+    await expect(box).toHaveCount(0);
+    expect(await order(page)).toEqual(was);
+    expect(errors).toEqual([]);
+  });
+
   test('dragging turns it by one and does not open it', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open3d(page);
