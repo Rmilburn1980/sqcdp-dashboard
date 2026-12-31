@@ -2381,7 +2381,7 @@ function peopleTotals() {
 }
 function trail() { if (!S.trail || typeof S.trail !== "object" || Array.isArray(S.trail)) S.trail = {}; return S.trail; }
 function keepDay() {
-  if (DEMO || !dayOK(S.meta.date)) return false;
+  if (!dayOK(S.meta.date)) return false;
   var t = trail(), was = JSON.stringify(t), days = Object.keys(t).filter(dayOK).sort(), d = S.meta.date, c = costTotals(), p = peopleTotals();
   if (days.length && days[days.length - 1] > d) return false;   // going back to correct an earlier day must not give it today's totals
   if (c || p) t[d] = { cost: c, people: p }; else delete t[d];
@@ -2655,7 +2655,6 @@ function dayEvents(d) {
   return out;
 }
 function playDays() {
-  if (DEMO) return [];
   var seen = {}; S.days.forEach(function (d) { if (dayOK(d.date) && d.date <= S.meta.date) seen[d.date] = 1; });
   return Object.keys(seen).sort().slice(-PB_DAYS);
 }
@@ -5549,12 +5548,12 @@ function demoBoard() {
     causes: [{ cat: "machine", text: "Dirt on the feeder track", likely: "y" }], whys: ["Parts stuck on the track.", "Dirt had built up on it."], root: "The feeder track was dirty.", action: "Feeder track cleaned once.", actionOwner: "Maintenance lead", due: "2026-09-10" })] };
   return d; }
 function overlayFeed() {
-  if (!FEED) return;
+  if (!FEED || PAST) return;   // an earlier day is drawn from its own figures
   S.days = clone(FEED.days); S.downtime = clone(FEED.downtime); S.meta.date = FEED.date; S.meta.shift = FEED.shift;
 }
 function feedNote() {
   var when = FEED ? fmtShort(FEED.date) + ", " + FEED.time : "";
-  $("#feedNote").textContent = FEED ? (FEED.running ? "Line running" : "Line paused") + ". " + (holdFeed() ? "Its figures are on hold here until you close " + (WHAT ? "What if" : "the briefing") + ". " : "") + "Feed last updated " + when + " (line time)." : "Waiting for the line. Open the simulated line page to start the feed; until then every figure here is example data.";
+  $("#feedNote").textContent = FEED ? (FEED.running ? "Line running" : "Line paused") + ". " + (holdFeed() ? "Its figures are on hold here until you " + (PB ? "go back to today" : "close " + (WHAT ? "What if" : "the briefing")) + ". " : "") + "Feed last updated " + when + " (line time)." : "Waiting for the line. Open the simulated line page to start the feed; until then every figure here is example data.";
   Array.prototype.forEach.call(document.querySelectorAll(".fed"), function (n) { n.textContent = FEED ? "From the feed · " + when : "Example data"; });
 }
 /* Where the keyboard focus is, as a path of child positions, so it can be put back after the board is redrawn. */
@@ -5564,16 +5563,22 @@ function focusPath() {
   for (var x = n; x !== main; x = x.parentNode) path.unshift(Array.prototype.indexOf.call(x.parentNode.children, x));
   return { node: n, path: path };
 }
-/* The briefing and What if stand on one set of figures, so the feed waits until they are closed. */
-function holdFeed() { return !!(WHAT || BRIEF); }
+/* The briefing, What if and playing back the week stand on one set of figures, so the feed waits until they are closed. */
+function holdFeed() { return !!(WHAT || BRIEF || PB); }
+/* The line can move on several days at once. Cost and People are example data that did not change on them, so each new day gets the totals as they are. */
+function keepFedDays() {
+  var t = trail(), last = Object.keys(t).filter(dayOK).sort().pop() || "", c = costTotals(), p = peopleTotals();
+  FEED.days.forEach(function (d) { if (d.date > last && (c || p)) t[d.date] = { cost: c, people: p }; });
+  Object.keys(t).sort().slice(0, -TRAIL_MAX).forEach(function (x) { delete t[x]; });
+}
 function takeFeed(f) {
   if (!f) return;
-  if (S.run !== f.run) { stopWhat(true); stopBrief(true); stopRep(true); }   // the line has been started again
+  if (S.run !== f.run) { stopPast(true); stopWhat(true); stopBrief(true); stopRep(true); }   // the line has been started again
   if (holdFeed()) { feedWaiting = f; feedNote(); return; }
   if (pointerDown || Date.now() < busyUntil || dlg.open || meet.open) { feedWaiting = f; return; }   // do not redraw under a click, an open list or a dialog
   feedWaiting = null;
   if (S.run !== f.run) { S = demoBoard(); S.run = f.run; UNDO = []; }
-  FEED = f;
+  FEED = f; keepFedDays();
   var at = focusPath(); render(); LAST = snapshot(); syncUndo(); feedNote();
   if (at && !document.contains(at.node)) {
     var n = $("#board"); at.path.forEach(function (i) { n = n && n.children[i]; });
@@ -5583,7 +5588,7 @@ function takeFeed(f) {
 /* The line page's tour shows the summary tiles, or the losses ranked by stops. Only this frame scrolls, not the page around it. */
 function tourTo(id) {
   if ((id !== "loss" && id !== "letters") || dlg.open) return;
-  if (holdFeed()) { stopWhat(true); stopBrief(true); render(); }
+  if (holdFeed()) { stopPast(true); stopWhat(true); stopBrief(true); render(); }
   if (id === "loss") { PARETO_BY = "stops"; render(); }
   window.scrollTo(0, $(id === "letters" && show3d ? "#ringWrap" : "#" + id).getBoundingClientRect().top + window.scrollY - 12);
 }

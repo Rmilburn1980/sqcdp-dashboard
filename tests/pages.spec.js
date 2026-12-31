@@ -4162,7 +4162,7 @@ test.describe('line.html', () => {
     await expect(note).toContainText('Feed last updated');
     await page.locator('#run').click();
     await b.locator('#btn3d').click();
-    await expect(key('play')).toHaveCount(0);
+    await expect(key('play')).toBeVisible();
 
     // What if: all the days together, and the figures are held while it is open.
     await key('what').click();
@@ -4199,6 +4199,43 @@ test.describe('line.html', () => {
 
     // Your own board is untouched.
     expect(await page.evaluate(() => localStorage.getItem('sqcdp_board_v1'))).toBeNull();
+    expect(errors).toEqual([]);
+  });
+
+  test('the week plays back on the board under the line, with the feed on hold, and after the line has moved on', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open(page, 'line');
+    const b = board(page), note = b.locator('#feedNote'), key = (k) => b.locator(`#play [data-k=${k}]`), oee = b.locator('.r3-slab.p-d .r3-sub');
+    await expect(note).toContainText('Feed last updated');
+    await b.locator('#btn3d').click();
+    await page.locator('#endDay').click();
+    await page.locator('#endDay').click();
+    await expect(note).toContainText('2 Dec');
+    await page.locator('#run').click();
+    await key('play').click();
+    await expect(b.locator('.pb-day')).toHaveCount(8);
+    await key('play').click();   // pause it, and choose the days
+    await expect(note).toContainText('on hold here until you go back to today');
+    const held = await note.innerText();
+    const seen = new Set();
+    for (let i = 0; i < 8; i++) {
+      await key('d' + i).click();
+      await expect(key('d' + i)).toHaveAttribute('aria-pressed', 'true');
+      for (const p of ['s', 'q', 'c', 'd', 'p']) await expect(b.locator(`.r3-slab.p-${p}`)).not.toHaveAttribute('data-lv', 'none');   // every day has every letter
+      seen.add(await oee.innerText());
+    }
+    expect(seen.size).toBeGreaterThan(5);   // the days differ
+    expect(await note.innerText()).toBe(held);
+    await b.getByRole('button', { name: 'Back to today' }).click();
+    await expect(note).not.toContainText('on hold');
+    await expect(b.locator('.pb-day')).toHaveCount(0);
+
+    // Starting the line again ends a playback.
+    await key('play').click();
+    await expect(b.locator('.pb-day')).toHaveCount(8);
+    await page.locator('#reset').click();
+    await expect(b.locator('.pb-day')).toHaveCount(0);
+    await expect(note).toContainText('30 Nov');
     expect(errors).toEqual([]);
   });
 
