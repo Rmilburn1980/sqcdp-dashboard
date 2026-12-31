@@ -2024,7 +2024,7 @@ test.describe('board.html in 3D', () => {
     expect(await title()).toBe(seen[letters - 1]);
     await expect(back).toBeFocused();
     await expect(front(page)).toHaveClass(/p-p/);
-    await expect(page.locator('.r3-bar [role=status]')).toHaveText('People: chart 3 of 3, Kaizen in six steps.');
+    await expect(page.locator('.r3-bar [role=status]')).toHaveText('People: chart 4 of 4, Kaizen in six steps.');
     expect(errors).toEqual([]);
   });
 
@@ -2160,6 +2160,75 @@ test.describe('board.html in 3D', () => {
     await expect(page.locator('#wiOut')).toContainText('→ 96.0%');
     await page.getByRole('button', { name: 'Close What if' }).click();
     await expect(button).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
+  test('Weekly morale shows on the People tile, keeps only the average, and gives no score for fewer than 5 answers', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const tile = page.locator('.r3-slab.p-p .r3-info'), card = page.locator('#sec-morale'), dlg = page.locator('#dlg'), count = page.locator('#moCount');
+    const kept = () => page.evaluate(() => { for (const k in localStorage) { try { const d = JSON.parse(localStorage[k]); if (d.morale) return d.morale; } catch (e) { /* not the board */ } } return null; });
+    const vote = async (counts, way = '') => {
+      await card.getByRole('button', { name: 'Add a vote' }).click();
+      for (const [i, c] of counts.entries()) await dlg.locator('input[type=number]').nth(i).fill(String(c));
+      await dlg.getByLabel(/What got in the way/).fill(way);
+    };
+    const save = () => dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(tile).toContainText('morale 3.5 of 5');
+    await expect(tile).toContainText('3.5 of 5, was 3.2');
+    const status = await page.locator('.r3-slab.p-p').getAttribute('data-lv');
+    await pick(page, 'People').click();
+    await page.locator('.r3-go[tabindex="0"]').click();
+    await page.locator('.r3-open').getByRole('button', { name: /^Next/ }).click();
+    await expect(card).toContainText('No score for 21 Oct: fewer than 5 people answered.');
+    await expect(card).toContainText('Book changeover training for Op E and Op F');
+    await expect(page.locator('#cMorale .dot')).toHaveCount(7);
+
+    // Nothing typed is refused. Four answers keep the number who answered, and nothing they said.
+    await vote([]);
+    await save();
+    await expect(dlg).toBeVisible();
+    await dlg.locator('input[type=number]').nth(0).fill('4');
+    await dlg.getByLabel(/What got in the way/).fill('Could point to someone');
+    await expect(count).toContainText('4 answers are too few for a score');
+    await save();
+    await expect(dlg).toBeHidden();
+    expect((await kept()).pop()).toEqual({ date: '2026-11-30', n: 4, avg: null, way: '' });
+    await expect(tile).not.toContainText('orale');
+    await expect(card).not.toContainText('Could point to someone');
+
+    // A second vote in the same week replaces the first. The counts themselves are never kept.
+    await vote([1, 0, 2, 2, 0], 'Late material');
+    await expect(count).toHaveText('5 answers, average 3.0 of 5. This replaces the vote of 30 Nov 2026, in the same week.');
+    await save();
+    expect((await kept()).slice(-2).map((v) => v.date)).toEqual(['2026-11-25', '2026-11-30']);
+    expect((await kept()).pop()).toEqual({ date: '2026-11-30', n: 5, avg: 3, way: 'Late material' });
+    await expect(tile).toContainText('3.0 of 5, was 3.5');
+    expect(await page.locator('.r3-slab.p-p').getAttribute('data-lv')).toBe(status);   // a low score never turns the tile red
+
+    // Nothing has been agreed since, so it asks for an action.
+    await expect(card).toContainText('No People action has been agreed since this vote.');
+    await card.getByRole('button', { name: 'Add an action' }).click();
+    await save();
+    await expect(dlg).toBeVisible();   // it needs an owner and a date
+    await dlg.getByLabel('Action', { exact: true }).fill('Order material a day sooner');
+    await dlg.getByLabel('Owner').fill('Planner');
+    await dlg.getByLabel('Due').fill('2026-12-04');
+    await save();
+    await expect(card).toContainText('People actions agreed since: Order material a day sooner (Planner)');
+    await expect(card.getByRole('button', { name: 'Add a vote' })).toBeFocused();
+
+    // An earlier day shows the vote as it was then, and a vote can be taken out again.
+    await page.getByRole('button', { name: 'Close charts' }).click();
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await page.locator('#play [data-k="d0"]').click();
+    await expect(tile).toContainText('morale 3.2 of 5');
+    await page.getByRole('button', { name: 'Back to today' }).click();
+    await page.locator('#btn3d').click();
+    page.once('dialog', (d) => d.accept());
+    await card.getByRole('button', { name: 'Add a vote' }).click();
+    await dlg.getByRole('button', { name: 'Delete the vote of 30 Nov' }).click();
+    await expect(page.locator('#letters .p-p')).toContainText('morale 3.5 of 5');
     expect(errors).toEqual([]);
   });
 

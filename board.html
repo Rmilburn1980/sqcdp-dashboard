@@ -174,6 +174,7 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Playing back the week. The glow stays inside a tile: one outside it makes the browser cut the tiles through each other. */
 #play { margin-bottom: 12px; text-align: center; }
 #play .btn { min-height: 44px; }
+#moraleSay p { margin: 6px 0 0; } .mo-note { color: var(--ink-2); font-size: 14px; }
 /* What if. The Delivery tile gets a dashed edge while it shows an estimate. */
 #whatIf { max-width: 860px; margin: 0 auto; padding: 14px; border: 1px dashed var(--ink-2); border-radius: 12px; background: var(--surface); }
 .wi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; text-align: left; } .wi-row label { display: grid; gap: 4px; min-width: 0; font-size: 14px; color: var(--ink-2); }
@@ -1022,6 +1023,13 @@ a.letter{color:#fff}
         <div class="pie-key" id="pieKey"></div>
       </section>
 
+      <section class="card span-12 p-p" aria-labelledby="h-morale" id="sec-morale">
+        <div class="head"><h2 id="h-morale"><span class="tag">P</span>Weekly morale</h2><button class="btn small" type="button" data-edit="morale">Add a vote</button></div>
+        <p class="desc">The team's average answer to "How was this week?", from 1, very bad, to 5, very good. It has no target and does not change the People status.</p>
+        <div class="chart-row"><div class="chart" id="cMorale"></div><div class="kpi" id="kMorale"></div></div>
+        <div id="moraleSay"></div>
+      </section>
+
       <section class="card span-12 p-p" aria-labelledby="h-sugg" id="sec-sugg">
         <div class="head"><h2 id="h-sugg"><span class="tag">P</span>Suggestions</h2><button class="btn small" type="button" data-edit="suggestions">Edit</button></div>
         <div class="scroll-x"><table class="data" id="tSugg"></table></div>
@@ -1294,6 +1302,9 @@ function example() {
       { title: "5S shadow board for tools", owner: "Op E", raised: "2026-11-23", status: "review", due: "2026-12-07", benefit: "Find tools faster" },
       { title: "Repaint floor walkway markings", owner: "Op D", raised: "2026-11-24", status: "new", due: "2026-12-11", benefit: "Safer walkways" }
     ],
+    // Illustrative weekly votes. The week with 4 answers has no score, as fewer than 5 are never averaged.
+    morale: [["2026-10-07", 6, 3.5], ["2026-10-14", 6, 3.7], ["2026-10-21", 4], ["2026-10-28", 6, 3.7], ["2026-11-04", 5, 3.8], ["2026-11-11", 6, 3.8], ["2026-11-18", 6, 3.2], ["2026-11-25", 6, 3.5, "Too few of us are trained to do changeovers"]]
+      .map(function (v) { return { date: v[0], n: v[1], avg: v[2] === undefined ? null : v[2], way: v[3] || "" }; }),
     kaizen: { title: "Workbench 5S at station 2", before: "Cluttered station, tools stored loose", after: "Shadow board, labelled locations, clear access", improvement: "Tidy bench, 5S layout, clear access and labelling.", by: "Team", date: "2026-11-26", beforeImg: "", afterImg: "",
       steps: [
         { status: "done", owner: "Op E", due: "", notes: "Tools stored loose, so time goes on looking for them at every job change." },
@@ -1411,12 +1422,12 @@ function emptyBoard(old) {
     meta: { title: M.title, line: "", shift: "", date: today, owner: "", currency: M.currency, motto: M.motto, minQualified: M.minQualified },
     targets: clone(old.targets), days: [], downtime: [], cost: [],
     safety: { month: today.slice(0, 7), days: {}, accidentDates: [], monthly: [] },
-    skills: { people: [], tasks: [], levels: {} }, suggestions: [], kaizen: blankKaizen(), pastKaizens: [],
+    skills: { people: [], tasks: [], levels: {} }, suggestions: [], morale: [], kaizen: blankKaizen(), pastKaizens: [],
     actions: [], fixes: [], savings: [], rca: { sel: 0, items: [] }, d8: { sel: 0, items: [] }, ai: { items: [] }, trail: {}
   };
 }
 /* Fills in the parts a saved or imported board does not have. The register of AI tools, the past kaizens, the meeting actions, the fixes and the savings start empty, as the example's are not this line's. */
-function fillBoard(d) { return Object.assign(example(), { ai: { items: [] }, pastKaizens: [], actions: [], fixes: [], savings: [], trail: {} }, d); }
+function fillBoard(d) { return Object.assign(example(), { ai: { items: [] }, pastKaizens: [], actions: [], fixes: [], savings: [], morale: [], trail: {} }, d); }
 function load() {
   var raw = null;
   try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
@@ -1541,7 +1552,7 @@ function lineChart(id, opt) {
   var N = opt.values.length, vals = opt.known ? opt.values.slice(0, opt.known) : opt.values, n = vals.length;   // played back, the axis keeps the whole period and the line grows along it
   var aim = opt.target !== undefined;   // some figures have no target
   if (!n) { b.c.textContent = "No data yet."; return; }
-  var rg = niceRange(opt.values.concat(aim ? [opt.target] : [], opt.ahead ? opt.ahead.lo.concat(opt.ahead.hi) : []), opt.floor, opt.ceil), mn = rg[0], mx = rg[1];
+  var rg = opt.range || niceRange(opt.values.concat(aim ? [opt.target] : [], opt.ahead ? opt.ahead.lo.concat(opt.ahead.hi) : []), opt.floor, opt.ceil), mn = rg[0], mx = rg[1];
   var x = function (i) { return m.l + (N === 1 ? (W - m.l - m.r) / 2 : i * (W - m.l - m.r) / (N - 1)); };
   var y = function (v) { return m.t + (1 - (v - mn) / (mx - mn)) * (H - m.t - m.b); };
   var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": opt.aria });
@@ -2176,6 +2187,7 @@ function drawBoard() {
 
   // People
   renderSkills();
+  renderMorale();
   renderSuggestions();
   renderKaizen();
   renderActions();
@@ -2305,6 +2317,7 @@ function lettersNow() {
   var lo = oeeOf(last), thrPct = num(last.target) ? num(last.actual) / num(last.target) * 100 : 0;
   var dt = tenth(S.downtime.reduce(function (s, r) { return s + num(r.mins); }, 0));
   var K = past ? past.cost : costTotals(), W = past ? past.people : peopleTotals(), C = K && costFig(K.a, K.b), tv = K ? K.a - K.b : 0;
+  var mood = moraleNow();
   // Delivery: the tile leads with the measure that sets its status, so the headline never contradicts it.
   var units = fmtN(num(last.actual)) + "/" + fmtN(num(last.target)) + " units";
   var dM = [
@@ -2320,7 +2333,7 @@ function lettersNow() {
     ["Q", "Quality", fmtN(num(last.fpy), 1) + "% FPY", "Goal " + fmtN(num(T.fpy), 1) + "%", vsTarget(num(last.fpy), num(T.fpy), 1)],
     K ? ["C", "Cost", C.none ? "No budget set" : (C.pct > 0 ? "+" : "") + fmtN(C.pct, 1) + "% vs budget", cur + fmtN(Math.abs(tv)) + (tv > 0 ? " over" : " under") + (past ? "" : " · " + dt + " min downtime"), C.level] : ["C", "Cost"],
     ["D", "Delivery", dLead.val, dLead.sub, dLevel],
-    W ? ["P", "People", W.ok + "/" + W.of + " tasks covered", W.open + " open suggestion" + (W.open === 1 ? "" : "s"), W.ok === W.of ? "good" : W.ok >= W.of - 1 ? "warn" : "bad"] : ["P", "People"]
+    W ? ["P", "People", W.ok + "/" + W.of + " tasks covered", W.open + " open suggestion" + (W.open === 1 ? "" : "s") + (mood ? " · morale " + fmtN(mood.avg, 1) + " of 5" : ""), W.ok === W.of ? "good" : W.ok >= W.of - 1 ? "warn" : "bad"] : ["P", "People"]
   ];
   // A measure with nothing recorded says so, and what to fill in, rather than showing 0 as if it had been measured.
   [[nothingOnSafety(ss), "Select each day on the safety cross"], [noDays, "Select Add today's figures"], [!K, "Add costs with Edit"], [noDays, "Select Add today's figures"], [!W, "Add people and tasks with Edit"]].forEach(function (x, i) {
@@ -2376,7 +2389,7 @@ function pastState(d) {
     meta: Object.assign({}, S.meta, { date: d }), days: S.days.filter(function (x) { return x.date <= d; }),
     safety: Object.assign({}, was, { month: m, days: days, monthly: monthly, events: null, past: past }),
     actions: actions().filter(function (a) { return !a.raised || a.raised <= d; }).map(function (a) { return a.status === "done" && a.closed > d ? Object.assign({}, a, { status: "open", closed: "" }) : a; }),
-    fixes: fixes().filter(function (f) { return f.date <= d; }), savings: savings().filter(function (v) { return v.date <= d; }),
+    fixes: fixes().filter(function (f) { return f.date <= d; }), savings: savings().filter(function (v) { return v.date <= d; }), morale: morale().filter(function (v) { return v.date <= d; }),
     asOf: d === S.meta.date ? null : trailOn(d)
   });
 }
@@ -2686,7 +2699,7 @@ function r3List(list) { return el("ul", { class: "r3-list" }, list); }
 function letterPicture(l) {
   if (l[4] === "none") return [];
   if (l[0] === "C") return [r3List(costRows().slice(0, 5).map(function (r) { return el("li", null, [el("span", { text: r.cat }), statusEl(r.level, r.none ? "No budget" : (r.pct > 0 ? "+" : "") + fmtN(r.pct, 1) + "%")]); }))];
-  if (l[0] === "P") return [r3List(skillCoverage().sort(function (a, b) { return a.ok - b.ok; }).slice(0, 5).map(function (c) { return el("li", null, [el("span", { text: c.task }), statusEl(c.ok ? "good" : "warn", c.q + " qualified")]); }))];
+  if (l[0] === "P") return [r3List(skillCoverage().sort(function (a, b) { return a.ok - b.ok; }).slice(0, 5).map(function (c) { return el("li", null, [el("span", { text: c.task }), statusEl(c.ok ? "good" : "warn", c.q + " qualified")]); }).concat(moraleRow()))];
   return [meetPicture(l[0])];
 }
 function ringInfo(l, points) {
@@ -3068,6 +3081,56 @@ function renderSuggestions() {
       el("td", null, s.sent5s ? ["Sent to 5S " + fmtShort(s.sent5s)] : open ? [el("button", { class: "btn small", type: "button", text: "Send to 5S", "aria-label": "Send to 5S: " + s.title, title: "Send this suggestion to the 5S audit page as an action", onclick: function () { sendTo5s(s); } })] : [])]));
   });
   t.appendChild(tb);
+}
+/* ---------- weekly morale ----------
+   An anonymous vote, 1 to 5, typed in as totals. Only the average and the number of answers are kept, as { date, n, avg, way }:
+   the counts are dropped once it is worked out, so the file never shows how the answers were spread. With fewer than MORALE_MIN
+   answers one person's could be guessed, so only the number of answers is kept. */
+var MORALE_MIN = 5, MORALE_WORDS = ["Very bad", "Bad", "All right", "Good", "Very good"];
+function morale() {   // oldest first
+  return objs(S.morale).filter(function (v) { return dayOK(v.date) && num(v.n) > 0; }).map(function (v) {
+    var avg = num(v.n) >= MORALE_MIN && num(v.avg) >= 1 && num(v.avg) <= 5 ? num(v.avg) : null;
+    return { date: v.date, n: num(v.n), avg: avg, way: avg === null ? "" : String(v.way || "") };
+  }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+}
+/* The latest vote, for the tile: only while it is under two weeks old, and only if it has a score. */
+function moraleNow() {
+  var all = morale().filter(function (v) { return v.date <= S.meta.date; }), v = all[all.length - 1];
+  return v && v.avg !== null && Math.round((parseISO(S.meta.date) - parseISO(v.date)) / 864e5) < 14 ? v : null;
+}
+function moraleBefore(v) { return morale().filter(function (x) { return x.date < v.date && x.avg !== null; }).pop(); }
+function moraleRow() {
+  var v = moraleNow(), was = v && moraleBefore(v);
+  return v ? [el("li", null, [el("span", { text: "Morale" }), el("b", { text: fmtN(v.avg, 1) + " of 5" + (was ? ", was " + fmtN(was.avg, 1) : "") })])] : [];
+}
+function renderMorale() {
+  var all = morale(), v = all[all.length - 1], shown = all.filter(function (x) { return x.avg !== null; }).slice(-12), top = shown[shown.length - 1], k = $("#kMorale"), say = $("#moraleSay");
+  k.textContent = ""; say.textContent = "";
+  if (shown.length) lineChart("cMorale", { values: shown.map(function (x) { return x.avg; }), labels: shown.map(function (x) { return fmtShort(x.date); }), full: shown.map(function (x) { return fmtDate(x.date) + ", " + x.n + " answers"; }), range: [1, 5], unit: "", dp: 1, name: "Average answer", aria: "Average morale answer, 1 to 5, by week" });
+  else $("#cMorale").textContent = v ? "No score yet: it needs at least " + MORALE_MIN + " answers." : "No votes yet. Ask \"How was this week?\" on paper, then select Add a vote.";
+  if (!v) return;
+  if (top) { var was = moraleBefore(top); kpi("kMorale", fmtShort(top.date), fmtN(top.avg, 1) + " of 5", top.n + " answers"); if (was) k.appendChild(el("div", { class: "k-sub", text: "Was " + fmtN(was.avg, 1) + " on " + fmtShort(was.date) })); }
+  var few = all.filter(function (x) { return x.avg === null; }), lines = [], old = Math.floor((parseISO(S.meta.date) - parseISO(v.date)) / 864e5);
+  if (v.way) lines.push(el("p", null, [el("b", { text: "What got in the way most: " }), v.way]));
+  var did = actions().filter(function (a) { return a.pillar === "P" && a.raised && a.raised >= v.date; });
+  if (did.length) lines.push(el("p", null, [el("b", { text: "People actions agreed since: " }), did.map(function (a) { return a.text + " (" + (a.owner || "no owner") + (a.status === "done" ? ", done" : "") + ")"; }).join("; ")]));
+  else if (v.avg !== null) lines.push(el("p", null, ["No People action has been agreed since this vote. ", el("button", { class: "btn small", type: "button", id: "moraleAct", text: "Add an action", onclick: function () { moraleAction(v); } })]));
+  if (old >= 14) lines.push(el("p", { text: "The team was last asked " + Math.floor(old / 7) + " weeks ago, so the tile no longer shows it." }));
+  if (few.length) lines.push(el("p", { class: "mo-note", text: "No score for " + few.slice(-4).map(function (x) { return fmtShort(x.date); }).join(", ") + (few.length > 4 ? " and " + (few.length - 4) + " earlier" : "") + ": fewer than " + MORALE_MIN + " people answered." }));
+  if (top) lines.push(el("p", { class: "mo-note", text: "In a team this size, a change of " + fmtN(Math.max(0.1, 2 / top.n), 1) + " can be one or two people. Look for a run of weeks before reading much into it." }));
+  lines.forEach(function (n) { say.appendChild(n); });
+}
+function moraleAction(v) {
+  var I = { text: inp("text", "", { required: "", maxlength: 200 }), owner: inp("text", "", { required: "" }), due: inp("date", "", { required: "", min: S.meta.date }) };
+  openDialog("What will we do about it?", el("div", null, [
+    v.way ? el("p", { class: "hint", text: "What got in the way most: " + v.way }) : null,
+    el("div", { class: "fields" }, [el("label", { class: "f wide" }, ["Action", I.text]), field("Owner", I.owner), field("Due", I.due)])].filter(Boolean)), function () {
+    I.text.value = I.text.value.trim(); I.owner.value = I.owner.value.trim();
+    var bad = Object.keys(I).filter(function (k) { return !I[k].checkValidity(); })[0];
+    if (bad) { I[bad].reportValidity(); return false; }
+    actions().push({ id: newId("act"), pillar: "P", text: I.text.value, owner: I.owner.value, due: I.due.value, raised: S.meta.date, status: "open", closed: "" });
+    setTimeout(function () { $("[data-edit=morale]").focus({ preventScroll: true }); });   // the button that opened this has gone
+  });
 }
 /* The six steps of a kaizen: name, and what the step asks for. */
 var K_STEPS = [
@@ -4252,6 +4315,31 @@ var editors = {
     var ed = rowEditor([{ key: "title", label: "Suggestion", width: "180px" }, { key: "owner", label: "Owner" }, { key: "raised", label: "Raised", type: "date" }, { key: "status", label: "Status", options: SUGG }, { key: "due", label: "Due", type: "date" }, { key: "benefit", label: "Expected benefit" }],
       S.suggestions, function () { return { title: "", owner: "", raised: S.meta.date, status: "new", due: "", benefit: "" }; });
     openDialog("Suggestions", ed.node, function () { S.suggestions = ed.get().filter(function (s) { return s.title; }); });
+  },
+  morale: function () {
+    var date = inp("date", S.meta.date, { required: "", max: S.meta.date }), way = inp("text", "", { maxlength: 160 }), say = el("p", { class: "hint", role: "status", id: "moCount" });
+    var C = MORALE_WORDS.map(function () { return inp("number", "", { min: "0", max: "500", step: "1", inputmode: "numeric" }); });
+    function same() { return morale().filter(function (v) { return date.value && monday(v.date) === monday(date.value); })[0]; }
+    function sums() { return C.reduce(function (t, c, i) { var x = Math.max(0, Math.floor(num(c.value))); return { n: t.n + x, sum: t.sum + x * (i + 1) }; }, { n: 0, sum: 0 }); }
+    function tell() {
+      var t = sums(), was = same(); C[0].setCustomValidity("");
+      say.textContent = (!t.n ? "Type how many people chose each answer." : t.n < MORALE_MIN ? t.n + (t.n === 1 ? " answer is" : " answers are") + " too few for a score, as someone's answer could be guessed. The board will keep only how many answered." : t.n + " answers, average " + fmtN(t.sum / t.n, 1) + " of 5.") + (was ? " This replaces the vote of " + fmtDate(was.date) + ", in the same week." : "");
+    }
+    C.concat([date]).forEach(function (x) { x.addEventListener("input", tell); }); tell();
+    var last = morale().pop();
+    openDialog("Add a weekly vote", el("div", null, [
+      el("p", { class: "hint", text: "Ask the team \"How was this week?\" on paper, with no names. Type in the totals: the board keeps the average and the number of answers, not how they were spread." }),
+      el("div", { class: "fields" }, [field("Date of the vote", date)].concat(MORALE_WORDS.map(function (w, i) { return field((i + 1) + ", " + w.toLowerCase(), C[i]); }), [el("label", { class: "f wide" }, ["What got in the way most? In your own words, with no names (optional)", way])])), say
+    ]), function () {
+      var bad = [date].concat(C).filter(function (x) { return !x.checkValidity(); })[0], t = sums();
+      if (!bad && !t.n) { bad = C[0]; bad.setCustomValidity("Type how many people chose at least one of the answers."); }
+      if (bad) { bad.reportValidity(); return false; }
+      var ok = t.n >= MORALE_MIN, was = same();
+      S.morale = morale().filter(function (v) { return !was || v.date !== was.date; }).concat([{ date: date.value, n: t.n, avg: ok ? Math.round(t.sum / t.n * 10) / 10 : null, way: ok ? way.value.trim() : "" }]);
+    }, last ? [el("button", { class: "btn", type: "button", text: "Delete the vote of " + fmtShort(last.date), onclick: function () {
+      if (!confirm("Delete the vote of " + fmtDate(last.date) + "?")) return;
+      S.morale = morale().slice(0, -1); dlg.close(); commit(); $("[data-edit=morale]").focus();
+    } })] : []);
   },
   actions: function () {
     var ed = rowEditor([{ key: "text", label: "Action", width: "260px" }, { key: "pillar", label: "Measure", options: PILLARS }, { key: "owner", label: "Owner" }, { key: "due", label: "Due", type: "date" }, { key: "status", label: "Status", options: ACT_STATUS }],

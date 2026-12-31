@@ -98,6 +98,18 @@ The row at the top shows how far the trail goes. Where a step is missing, the bo
 
 [![Following a quality problem to its cause: the third of six steps, with the 5 Whys stepping down to the root cause](board-3d-trail-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
 
+### Weekly morale
+
+**Weekly morale**, in the People panels, keeps the team's answer to one question a week: "How was this week?", from 1, very bad, to 5, very good. Ask it on paper with no names, then select **Add a vote** and type how many people chose each answer. The People tile shows the latest score beside the one before.
+
+- **It is anonymous.** The board works out the average and then drops the counts, so neither the board nor its data file shows how the answers were spread. With fewer than 5 answers there is no score, as one person's answer could be guessed: it keeps only how many people answered.
+- **It has no target and no red or green,** and it never changes the People status. People soon give the score they think is wanted.
+- **It asks what will be done.** Under the chart is what got in the way most, in the team leader's words, and the People actions agreed since. If there are none, it offers to add one.
+- In a small team one or two people can move the score, so look for a run of weeks. The tile leaves the score out once it is two weeks old.
+- The board saves in one browser, so people cannot vote from their own phones. That would need a shared server.
+
+[![Weekly morale: a line from 1 to 5 by week, the latest score of 3.5, what got in the way and the action agreed since](board-morale-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
 ### Everyday use
 
 Once the board has more than 14 days of figures, the yield, throughput, on-time delivery and OEE charts show the latest 14, and **Weekly** switches them to the average of each week, for up to 13 weeks. A day with no figure (0) is left out of the average. Every day is kept, and the headline figures and statuses are always the latest day's.
