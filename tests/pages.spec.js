@@ -2144,6 +2144,109 @@ test.describe('board.html in 3D', () => {
     expect(d.trail['2026-11-30'].cost).toEqual({ a: 92290, b: 88800 });
   });
 
+  const step = (page, n) => page.locator(`.tr-steps [data-t="s${n}"]`);
+  const card = (page) => page.locator('.tr-card');
+
+  test('follows a problem from the figure to its cause, the fix and the result', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const saved = () => page.evaluate(() => { const o = { ...localStorage }; delete o.sqcdp_board_view; return JSON.stringify(o); }), before = await saved();
+    await pick(page, 'Cost').click();
+    await expect(page.locator('.r3-follow[tabindex="0"]')).toBeHidden();   // on target, so there is nothing to follow
+    await pick(page, 'Quality').click();
+    await page.locator('.r3-follow[tabindex="0"]').click();
+    await expect(page.locator('.r3-open .pillars')).toBeHidden();
+    await expect(card(page)).toContainText('It was 96.2% on the day the problem was raised');
+    await expect(card(page).locator('.fixmark text')).toHaveText('! ✓');
+    const next = page.locator('.r3-nav .btn').nth(2);
+    await next.click();
+    await expect(card(page)).toContainText('torque failures at station 4');
+    await expect(card(page)).toContainText('8D: Customer return');
+    await next.click();
+    await expect(card(page).locator('h3')).toHaveText('Tool calibration due dates are not in a tracked system with reminders.');
+    await expect(card(page).locator('h3')).toBeFocused();
+    await expect(card(page).locator('.tr-whys li')).toHaveCount(4);
+    await next.click();
+    await expect(card(page)).toContainText('In place 26 Nov 2026: Station 4 torque drivers');
+    await next.click();
+    // The same answer as Did it work? on the board, and it is not called a recovery when it could be chance.
+    await expect(card(page)).toContainText('No clear change');
+    await expect(card(page)).toContainText('still below the target of 98.0%');
+    await expect(next).toBeDisabled();
+    await page.getByRole('button', { name: 'Back to the charts' }).click();
+    await expect(page.locator('#cFpy svg')).toBeVisible();
+    await page.getByRole('button', { name: 'Close charts' }).click();
+    // The press problem is filed under Cost but affects availability, so Delivery's trail finds it.
+    await pick(page, 'Delivery').click();
+    await page.locator('.r3-follow[tabindex="0"]').click();
+    await expect(card(page)).toContainText('one of the three parts of OEE, which is 77.7% against a target of 85.0%');
+    await expect(step(page, 4)).toHaveAttribute('aria-label', 'Result: Too early to say');
+    // Playing back the week leaves the trail.
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await expect(page.locator('.r3-trail')).toHaveCount(0);
+    await expect(page.locator('.r3-tr')).toBeHidden();
+    await page.getByRole('button', { name: 'Back to today' }).click();
+    await expect(page.locator('.r3-tr')).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(await saved()).toBe(before);
+    expect(errors).toEqual([]);
+  });
+
+  test('a trail with gaps says where it stops, and can be filled in from there', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    await page.locator('.r3-follow[tabindex="0"]').click();   // Safety, which has no problem raised
+    await step(page, 1).click();
+    await expect(card(page)).toContainText('the trail stops here');
+    await card(page).getByRole('button', { name: 'Start a 5 Whys' }).click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Problem statement').fill('Slip on <b>wet</b> floor');
+    await dlg.getByLabel('Daily figure it affects').selectOption('fpy');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(card(page).locator('h3')).toHaveText('Slip on <b>wet</b> floor');
+    await step(page, 2).click();
+    await expect(card(page)).toContainText('Nobody has asked why yet');
+    await step(page, 3).click();
+    await card(page).getByRole('button', { name: 'Add a countermeasure' }).click();
+    await dlg.getByLabel('Countermeasure', { exact: true }).fill('New mats');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await card(page).getByRole('button', { name: 'Mark the fix in place' }).click();
+    await expect(dlg.getByLabel('Problem it was for (optional)').locator('option:checked')).toHaveText('Slip on <b>wet</b> floor');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(card(page)).toContainText('In place 30 Nov 2026: New mats');
+    await step(page, 4).click();
+    await expect(card(page)).toContainText('Too early to say');
+    // Editing the fix on the board keeps its link, and taking the link off offers it again.
+    await page.getByRole('button', { name: 'Close charts' }).click();
+    await page.getByRole('button', { name: 'Edit fix: New mats' }).click();
+    await dlg.getByLabel('Problem it was for (optional)').selectOption('');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await pick(page, 'Safety').click();
+    await page.locator('.r3-follow[tabindex="0"]').click();
+    await step(page, 3).click();
+    await expect(card(page)).toContainText('not linked to a problem');
+    await card(page).getByRole('button', { name: 'Link: New mats' }).click();
+    await expect(card(page)).toContainText('In place 30 Nov 2026: New mats');
+    expect(errors).toEqual([]);
+  });
+
+  test('the trail fits a phone, with 44px controls, on every letter', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 320, height: 720 });
+    await open3d(page);
+    for (const name of ['Safety', 'Quality', 'Cost', 'Delivery', 'People']) {
+      await pick(page, name).click();
+      await page.locator('.r3-go[tabindex="0"]').click();
+      await page.locator('.r3-tr').click();
+      for (let i = 0; i < 5; i++) {
+        await step(page, i).click();
+        const bad = await page.evaluate(() => [document.documentElement.scrollWidth > innerWidth && 'page', ...[...document.querySelectorAll('.r3-open button, .r3-open select')].filter((n) => n.offsetParent && !n.closest('[inert]') && (n.getBoundingClientRect().height < 43.9 || n.getBoundingClientRect().width < 43.9 || n.getBoundingClientRect().right > innerWidth)).map((n) => n.textContent)].filter(Boolean));
+        expect(bad, `${name}, step ${i + 1}`).toEqual([]);
+      }
+      await page.getByRole('button', { name: 'Close charts' }).click();
+    }
+  });
+
   test('every letter opened fits a phone and a tablet', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open3d(page);
@@ -2183,7 +2286,7 @@ test.describe('board.html in 3D', () => {
       const cut = await page.locator('.r3-info').evaluateAll((n) => n.filter((f) => f.scrollWidth > f.clientWidth || f.scrollHeight > f.clientHeight).map((f) => f.innerText));
       expect(cut, `${width}px`).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-      const small = await page.locator('.r3-bar button, .r3-go, #btn3d').evaluateAll((n) => n.filter((e) => e.offsetHeight < 44 || e.offsetWidth < 44).map((e) => e.textContent));
+      const small = await page.locator('.r3-bar button, .r3-go, .r3-follow:not([hidden]), #btn3d').evaluateAll((n) => n.filter((e) => e.offsetHeight < 44 || e.offsetWidth < 44).map((e) => e.textContent));
       expect(small, `${width}px`).toEqual([]);
     }
     await page.emulateMedia({ media: 'print' });

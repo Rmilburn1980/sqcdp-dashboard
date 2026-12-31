@@ -45,6 +45,24 @@ To use the board for your own line, select **Start an empty board**. It clears t
 
 [![The board played back to 26 November: a strip of daily statuses above the turntable, with Quality at the front needing action](board-3d-week-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
 
+#### Following a problem to its cause
+
+**Follow it to its cause** is on every tile that needs action or watching, and above the charts of any letter you open, in the meeting too. It goes from the figure to the result in five steps:
+
+1. **Figure:** the latest value against its target, with the days the problem was raised and the fix went in marked on the chart.
+2. **Problem:** what was raised, by whom and when, and any 8D linked to it.
+3. **Cause:** the likely causes, the 5 Whys and the root cause.
+4. **Fix:** the countermeasure, its owner and due date, and the day it was in place.
+5. **Result:** the figure before and after the fix, whether the change is bigger than chance, and whether it is on target now.
+
+The row at the top shows how far the trail goes. Where a step is missing, the board says so and offers the next thing to do, such as **Start a 5 Whys** or **Mark the fix in place**.
+
+- **Two links make the trail.** A problem can name the daily figure it affects, and a fix can name the problem it was for. Both are optional, and are in the Edit windows. The board never guesses a link. If a fix for the same figure has none, it offers to link it.
+- Safety, cost and people have no daily figure to compare, so their trail starts from the tile and cannot show a result unless the problem affects one of the daily figures.
+- It is hidden while the week is played back, because the 5 Whys have no dates.
+
+[![Following a quality problem to its cause: the third of five steps, with the 5 Whys stepping down to the root cause](board-3d-trail-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
 ### Everyday use
 
 Once the board has more than 14 days of figures, the yield, throughput, on-time delivery and OEE charts show the latest 14, and **Weekly** switches them to the average of each week, for up to 13 weeks. A day with no figure (0) is left out of the average. Every day is kept, and the headline figures and statuses are always the latest day's.
