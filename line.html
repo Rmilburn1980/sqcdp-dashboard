@@ -470,7 +470,8 @@ function put(sel, kids) { var n = $(sel); n.textContent = ""; kids.forEach(funct
 function draw() {
   var d = SIM.day, s = SIM.stop, at = s ? STOPS[s.code].at : -1, f = figures(d);
   $("#clock").textContent = dateOf(d.n).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + timeOf(d.tick);
-  $("#run").textContent = running ? "Pause" : "Start the line";
+  var word = running ? "Pause" : "Start the line";
+  if ($("#run").textContent !== word) $("#run").textContent = word;   // only when it changes: Safari loses a click if the words are replaced during the press
   put("#stations", STATIONS.map(function (name, i) {
     var cls = "", word;
     if (s) { cls = i === at ? "stop" : ""; word = i === at ? STOPS[s.code].word : i < at ? "Blocked" : "Waiting for parts"; }
