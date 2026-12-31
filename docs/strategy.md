@@ -6,7 +6,7 @@
 
 A strategy often stops at a slide, and a daily board often has no link to it. [`strategy.html`](../strategy.html) puts the whole chain on one page: vision and mission, objectives, the projects under each, and the board measure each project should move. Then it shows what needs sorting out.
 
-[Watch the demo](strategy-demo.mp4) (1 min 33 s, with captions and a computer-generated voice). It shows the flat view. It is also on the page, with the words written out.
+[Watch the demo](strategy-demo.mp4) (1 min 44 s, with captions and a computer-generated voice). It is also on the page, with the words written out.
 
 ## The 3D view
 
