@@ -4741,6 +4741,7 @@ test.describe('handover.html', () => {
 });
 
 test.describe('strategy.html', () => {
+  test.beforeEach(({ page }) => seed(page, 'sqcdp_strategy_view', 'flat'));   // the 3D view has its own tests below
   const start = async (page) => { page.on('dialog', (d) => d.accept()); await page.locator('#btnEmpty').click(); };
   const own = (more) => JSON.stringify({ v: 1, made: false, vision: 'V', mission: 'M', objectives: [{ id: 'o1', text: 'On time', owner: 'Bea', due: '2028-12-31', since: '2026-11-20', what: 'Late orders', unit: '', from: '20', goal: '0', now: '19', nowOn: '2026-11-20', reviews: [] }],
     projects: [{ id: 'p1', obj: 'o1', text: 'Faster changeovers', owner: 'Ann', due: '2027-03-01', m: 'oee', other: '', status: 'doing' }], ...more });
@@ -5133,6 +5134,144 @@ test.describe('strategy.html', () => {
     await open(page, 'board');
     await page.getByRole('button', { name: 'Back up everything' }).first().click();
     await expect(page.locator('#dlg')).toContainText('Strategy to shop floor');
+  });
+});
+
+test.describe('strategy.html in 3D', () => {
+  const front = (page) => page.locator('.r3-slab[aria-hidden="false"]');
+  const pick = (page, name) => page.locator('.r3-bar').getByRole('button', { name });
+  const facing = (page) => page.evaluate(() => { const r = document.querySelector('.r3').getBoundingClientRect(), f = document.querySelector('.r3-slab[aria-hidden="false"] .r3-front').getBoundingClientRect(); return Math.abs(f.left + f.width / 2 - r.left - r.width / 2); });
+
+  test('it opens in 3D, with a tile for each part and the first that needs action at the front', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    await expect(page.locator('#btn3d')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.r3-slab')).toHaveCount(7);
+    await expect(front(page)).toContainText('Halve the cost of poor quality');
+    await expect(front(page)).toContainText('Action needed');
+    await expect(front(page)).toContainText('18% of the way. The plan expects 35%');
+    // A mark as well as a colour, and the same in words
+    expect(await page.locator('.r3-bar [data-lv]').evaluateAll((l) => l.map((b) => [b.textContent, b.getAttribute('aria-label'), getComputedStyle(b, '::after').content]))).toEqual([
+      ['V', 'Vision and mission', 'none'], ['1', 'Objective 1: nothing found', 'none'], ['2', 'Objective 2: action needed', '"✕"'], ['3', 'Objective 3: action needed', '"✕"'],
+      ['4', 'Objective 4: to sort out', '"!"'], ['?', 'No objective: to sort out', '"!"'], ['£', 'Costs and savings', 'none']]);
+    await expect(page.locator('#text-ex-o2')).toBeHidden();
+    await expect(page.locator('#verdict')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('a tile opens its own boxes, and what is typed shows on the tile', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    await front(page).getByRole('button', { name: 'Open objective 2' }).click();
+    await expect(page.locator('#text-ex-o2')).toBeVisible();
+    await expect(page.locator('.r3-openhead h2')).toBeFocused();
+    await expect(page.locator('#text-ex-o1')).toBeHidden();
+    await page.locator('#text-ex-o2').fill('Scrap down by half');
+    await page.locator('#card-ex-o2').getByRole('button', { name: '+ Add a project' }).click();
+    await expect(page.locator('#card-ex-o2 .proj input:focus')).toHaveCount(1);
+    await page.keyboard.type('Scales');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#text-ex-o2')).toBeHidden();
+    await expect(front(page)).toContainText('Scrap down by half');
+    await expect(front(page)).toContainText('Scales');
+    await expect(front(page).getByRole('button')).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
+  test('Go to it opens the right tile, and Back and Next go round', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    await page.locator('#gaps li').nth(3).getByRole('button').click();
+    await expect(page.locator('#owner-ex-p4')).toBeFocused();
+    await expect(page.locator('.r3-openhead h2')).toHaveText('3 Objective 3');
+    for (const name of ['4 Objective 4', '? No objective', '£ Costs and savings', 'V Vision and mission']) {
+      await page.locator('.r3-openhead').getByRole('button', { name: 'Next' }).click();
+      await expect(page.locator('.r3-openhead h2')).toHaveText(name);
+    }
+    await expect(page.locator('#vision')).toBeVisible();
+    expect(await page.locator('#vision').evaluate((x) => x.clientHeight)).toBeGreaterThan(30);
+    await page.locator('.r3-openhead').getByRole('button', { name: 'Back' }).click();
+    await expect(page.locator('#sums')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('tiles come and go with the plan', async ({ page }) => {
+    page.on('dialog', (d) => d.accept());
+    const errors = await open(page, 'strategy');
+    await page.locator('#btnEmpty').click();
+    await expect(page.locator('#h-top')).toBeFocused();
+    await expect(page.locator('.r3-slab')).toHaveCount(2);
+    await page.locator('#btnObj').click();
+    await expect(page.locator('.r3-slab')).toHaveCount(3);
+    await expect(page.locator('.r3-openhead h2')).toHaveText('2 Objective 2');
+    await page.getByRole('button', { name: 'Remove objective 2' }).click();
+    await expect(page.locator('.r3-slab')).toHaveCount(2);
+    await expect(page.locator('#btnObj')).toBeFocused();
+    await expect(page.locator('.r3-open')).toBeHidden();
+    await page.locator('.r3-bar [data-lv]').last().click();
+    await front(page).getByRole('button').click();
+    await page.getByRole('button', { name: 'Remove objective 1' }).click();
+    await expect(page.locator('.r3-slab')).toHaveCount(1);
+    await expect(front(page)).toContainText('No vision yet');
+    expect(errors).toEqual([]);
+  });
+
+  test('it turns with the buttons and by dragging', async ({ page }) => {
+    const errors = await open(page, 'strategy');
+    await pick(page, 'Costs and savings').click();
+    await expect(front(page)).toContainText('Pays back in about 4 months');
+    await expect.poll(() => facing(page)).toBeLessThan(30);
+    await pick(page, 'Next tile').click();
+    await expect(front(page)).toContainText('Vision and mission');
+    await expect.poll(() => facing(page)).toBeLessThan(30);
+    const r = await page.locator('.r3').boundingBox(), y = r.y + 60;
+    await page.mouse.move(r.x + r.width / 2, y); await page.mouse.down(); await page.mouse.move(r.x + r.width / 2 - 120, y, { steps: 5 }); await page.mouse.up();
+    await expect(front(page)).toContainText('Objective 1');
+    await expect(page.locator('.r3-open')).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test('the flat view is as it was, and the choice is kept', async ({ page }) => {
+    await open(page, 'strategy');
+    await front(page).getByRole('button').click();
+    await expect(page.locator('.r3-open')).toBeVisible();
+    await page.locator('#btn3d').click();
+    await expect(page.locator('#ring')).toBeHidden();
+    const order = () => page.evaluate(() => [...document.querySelectorAll('main section, main > .card, #addRow')].filter((x) => x.offsetParent).map((x) => x.id || x.getAttribute('aria-labelledby') || x.className));
+    const flat = await order();
+    await page.reload();
+    await expect(page.locator('#btn3d')).toHaveAttribute('aria-pressed', 'false');
+    expect(await order()).toEqual(flat);
+    expect(flat.slice(0, 5)).toEqual(['demo', 'files', 'h-gaps', 'top', 'card-ex-o1']);
+    await page.locator('#btn3d').click();
+    await page.reload();
+    await expect(page.locator('.r3')).toBeVisible();
+  });
+
+  test('a plan as full as it can be still fits its tiles', async ({ page }) => {
+    const L = 'A long objective that goes on for a while to see what happens when somebody types a great deal into the box, far more than fits', ids = [...Array(8).keys()];
+    await seed(page, 'sqcdp_strategy_v1', JSON.stringify({ v: 1, made: false, vision: L, mission: L,
+      objectives: ids.map((i) => ({ id: 'o' + i, text: L, owner: 'Operations and engineering manager', due: '2028-12-31', since: '2025-01-01', added: '2026-11-20', what: 'Complaints from customers in a month', unit: 'complaints', from: '20', goal: '0', now: '19', nowOn: '2026-11-20', reviews: [] })),
+      projects: [...ids.flatMap((i) => [1, 2, 3, 4].map((j) => ({ id: `p${i}${j}`, obj: 'o' + i, text: 'Project with a long name ' + j, owner: 'Ann', due: '2027-03-01', m: 'oee', status: 'doing', save: '9' }))), { id: 'x', obj: '', text: 'Loose', owner: 'B', due: '2027-03-01', m: 'oee', status: 'doing' }] }));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const width of [1280, 800, 360]) {
+      await page.setViewportSize({ width, height: 900 });
+      const errors = await open(page, 'strategy');
+      await expect(page.locator('.r3-slab')).toHaveCount(11);
+      await expect(front(page)).toContainText('and 2 more');
+      expect(await page.locator('.r3-info').evaluateAll((l) => l.filter((x) => x.scrollHeight > x.clientHeight + 1).length), `cut off at ${width}`).toBe(0);
+      expect(await page.evaluate(() => document.querySelector('.r3').getBoundingClientRect().bottom - document.querySelector('.r3-slab[aria-hidden="false"] .r3-go').getBoundingClientRect().bottom), `button in view at ${width}`).toBeGreaterThan(0);
+      expect(errors).toEqual([]);
+    }
+  });
+
+  test('on a phone with less motion it fits, and opens at once', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open(page, 'strategy');
+    const cut = await page.locator('.r3-slab').evaluateAll((l) => l.flatMap((s) => [...s.querySelectorAll('.r3-info, .r3-head')].filter((x) => x.scrollHeight > x.clientHeight + 1 || x.scrollWidth > x.clientWidth + 1).map((x) => s.dataset.k + ' ' + x.className)));
+    expect(cut).toEqual([]);
+    await front(page).getByRole('button').click();
+    await expect(page.locator('#text-ex-o2')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    expect(errors).toEqual([]);
   });
 });
 

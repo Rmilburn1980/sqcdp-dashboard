@@ -212,6 +212,71 @@ details:not(.proj,.card *){border-radius:4px}
 #toolsSide{position:sticky;bottom:0;background:var(--navy)!important}
 @media print{html body{padding-left:0}#tools{display:none}}
 </style>
+<style id="ring3d">
+/* The plan in 3D: a solid tile for each part, on a turntable. Placed with CSS transforms, so the text stays real text. The same look as the board's 3D view. */
+.mast .row{margin-top:14px}
+.r3{--sh:640px;--w:340px;--h:450px;--r0:430px;--r:max(var(--r0),calc(var(--w)*var(--n,5)*.17));--t:32px;--near:390px;--rise:216px;position:relative;min-height:var(--sh);margin-bottom:12px;overflow:hidden;overflow:clip;perspective:1700px;perspective-origin:50% calc(var(--sh)*.28);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;border:1px solid var(--line);border-radius:12px;background:radial-gradient(ellipse at 50% 78%,#eaf1fb 0%,#a9c0e0 52%,#7291bf 100%)}
+.r3.held{cursor:grabbing}
+.r3-turn,.r3-slab{position:absolute;transform-style:preserve-3d}
+.r3-turn{left:50%;top:calc(var(--sh)/2)}
+.r3-floor{position:absolute;width:calc(var(--r)*3.1);height:calc(var(--r)*3.1);left:calc(var(--r)*-1.55);top:calc(var(--r)*-1.55);border-radius:50%;transform:translateY(calc(var(--h)/2 + 4px)) rotateX(90deg);background:radial-gradient(circle,#c3d4ec 0%,#dbe6f5 45%,#f4f8fd 46%,#e3ecf8 64%,#2563c9 64.5%,#2563c900 66%)}
+.r3-slab{width:var(--w);height:var(--h);left:calc(var(--w)/-2);top:calc(var(--h)/-2)}
+/* Each tile's shadow stays on the turntable: the tile's own lift, size and float are taken back out */
+.r3-slab::before{content:"";position:absolute;left:-9%;width:118%;height:210px;top:calc(50% - 105px);pointer-events:none;opacity:calc(1 - var(--fly,0)*.45);transform:rotateX(calc(var(--fly,0)*-13deg)) translateZ(calc(var(--fly,0)*var(--near)/var(--size,1)*-1)) translateY(calc((var(--h)/2 + 2px - var(--up,0px) + var(--fly,0)*var(--rise))/var(--size,1))) rotateX(90deg);background:radial-gradient(closest-side,#14213a8c 0%,#14213a59 45%,#14213a00 100%)}
+.r3-face{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--pc)}
+.r3-front,.r3-back{inset:0;border:2px solid var(--edge);background:#fff}
+.r3-front{background:linear-gradient(135deg,#fff 0 30%,#f3f8ff 30.2% 46%,#fff 46.2%);transform:translateZ(calc(var(--t)/2));padding:14px 16px;display:flex;flex-direction:column}
+.r3-front::after{content:"";position:absolute;inset:0;background:#d5e0ef;opacity:var(--dim,0);pointer-events:none}
+.r3-back{transform:rotateY(180deg) translateZ(calc(var(--t)/2));border-color:var(--pc)}
+.r3-side{width:var(--t);height:100%;left:calc(50% - var(--t)/2);top:0;background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 80%,transparent),color-mix(in srgb,var(--pc) 45%,transparent) 50%,color-mix(in srgb,var(--pc) 85%,transparent));box-shadow:inset 0 0 0 1px #ffffff90}
+.r3-side.l{transform:rotateY(-90deg) translateZ(calc(var(--w)/2))}
+.r3-side.r{transform:rotateY(90deg) translateZ(calc(var(--w)/2))}
+.r3-top{width:100%;height:var(--t);left:0;top:calc(50% - var(--t)/2);transform:rotateX(90deg) translateZ(calc(var(--h)/2));background:linear-gradient(color-mix(in srgb,var(--pc) 45%,#fff),color-mix(in srgb,var(--pc) 75%,#fff));box-shadow:inset 0 0 0 1px #fffc}
+.r3 [data-lv=bad] .r3-front{border-color:var(--bad);box-shadow:inset 0 0 44px color-mix(in srgb,var(--bad) 45%,transparent)}
+.r3 [data-lv=warn] .r3-front{border-color:#f2a922;box-shadow:inset 0 0 30px color-mix(in srgb,#f2a922 45%,transparent)}
+.r3-info>*{flex:none}
+.r3-info{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:8px;line-height:1.35}
+.r3-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-weight:700}
+.r3-head .R{font-size:32px;line-height:1.2;color:var(--pc)}
+.r3-head span{white-space:nowrap}
+.r3-st{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:600;white-space:nowrap}
+.r3-head .r3-st{margin-left:auto}
+.r3-st i,.r3-bar [data-lv]::after{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;font-style:normal;font-size:12px;font-weight:700;line-height:1}
+.r3-st i{color:#fff;background:currentColor}
+.r3-st.good i{background:var(--good)}.r3-st.bad i{background:var(--bad)}.r3-st.warn i{background:#f2a922;color:#14213a}
+.r3-val{font-size:23px;line-height:1.15;font-weight:700}
+.r3-val,.r3-talk{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.r3-sub{font-size:14px;color:var(--ink2)}
+.r3-way{position:relative;height:12px;margin:7px 0 6px;border-radius:3px;background:#e3e8ef}
+.r3-way i{display:block;height:100%;border-radius:3px;background:var(--pc)}
+.r3-way s{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--ink)}
+.r3-list{list-style:none;margin:0;padding:0;font-size:14px}
+.r3-list li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.r3-list li>:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r3-list li>:last-child{flex:none;color:var(--ink2)}
+.r3-talk{flex:none;margin-top:auto;font-size:14px;font-weight:600}
+/* A tile with a lot on it: fewer lines of each */
+.r3-info.tight :is(.r3-val,.r3-talk){-webkit-line-clamp:2}
+.r3-info.tight .r3-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r3-go{display:grid;place-items:center;min-height:52px;margin-top:10px;border:0;border-radius:8px;background:var(--pc);color:#fff;font-weight:700}
+.r3-bar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-bottom:12px;padding-top:8px}
+.r3-bar .b{position:relative;min-width:44px}
+.r3-bar p{flex-basis:100%;max-width:none;margin:0;text-align:center}
+.r3-bar [data-lv]::after{position:absolute;top:-8px;right:-7px}
+.r3-bar [data-lv=bad]::after{content:"✕";background:var(--bad);color:#fff}
+.r3-bar [data-lv=warn]::after{content:"!";background:#f2a922;color:#14213a}
+/* A tile opened: its own boxes come forward, and the turntable stands back behind them */
+.r3.open{touch-action:auto;cursor:auto;user-select:auto;-webkit-user-select:auto}
+.r3-open{position:relative;z-index:2;margin:170px 28px 28px;padding:14px 16px 1px;border:2px solid var(--pc);border-radius:12px;background:var(--bg);box-shadow:0 -8px 40px #14213a40}
+.r3-openhead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
+.r3-openhead h2{margin:0 auto 0 0;font-size:22px}
+.r3-openhead h2 span{color:var(--pc)}
+.r3-open #objectives{display:contents}
+.r3-open :is(#chain>:not(#objectives),#objectives>*):not(.on3){display:none}
+.show3d .cols{grid-template-columns:3fr 2fr;grid-template-rows:auto}
+@media(max-width:1000px){.r3{--r0:300px;--rise:186px}}
+@media(max-width:680px){.r3{--w:256px;--h:500px;--r0:210px;--t:22px;--near:160px;--rise:98px;--sh:610px;perspective:1100px}.r3-open{margin:130px 0 14px;padding:10px 2px 1px;border-width:1px}.r3-openhead{gap:6px;padding:0 6px}.r3-openhead h2{font-size:18px}.r3-openhead .b{padding:8px}.r3-front{padding:12px}.r3-head{gap:2px 6px;font-size:15px}.r3-head .R{font-size:26px}.r3-bar{gap:10px 6px}.r3-bar .b{padding:8px}}
+</style>
 </head>
 <body style="--edge-in:max(16px,calc(50% - 604px))">
 <nav class="hubtop" aria-label="Portfolio"><a href="board.html">Production board</a><a href="tool-guide.html">Which tool should I use?</a><a href="https://rmilburn1980.github.io/">Back to portfolio hub</a></nav>
@@ -268,14 +333,16 @@ details:not(.proj,.card *){border-radius:4px}
   <div class="mast">
   <h1>Strategy to shop floor</h1>
   <p class="lede">Write down where you are going, the projects that get you there, and the board measure each one should move. The page then shows what needs sorting out, such as an objective behind plan or a problem nobody is working on.</p>
+  <div class="row"><button class="b" type="button" id="btn3d" aria-pressed="false">3D view</button></div>
   </div>
+  <div id="ring" hidden></div>
   <details class="card" id="demo">
     <summary>Watch the demo (1 min 33 s, with captions)</summary>
     <video controls playsinline preload="none" width="1280" height="720" poster="docs/strategy-demo.jpg" src="docs/strategy-demo.mp4" aria-label="Demo: a made-up bakery's plan, from an empty page to a picture"><a href="docs/strategy-demo.mp4">Download the demo video</a></video>
     <p class="hint">A made-up bakery. The voice is computer-generated.</p>
     <details><summary>Read what it says</summary><p>This is Strategy to shop floor. It links where a business is going to the work being done today. I'll show you with a made-up bakery.</p><p>First, the name, the vision and the mission.</p><p>Next, an objective. This bakery wants to cut its waste in half. Priya answers for it, and it has an end date.</p><p>Now the numbers. Waste was 800 kilos a week. The target is 400, and it is 700 today.</p><p>The page works out where waste should be by now, and says it is behind plan.</p><p>An objective needs a project. This one fixes a machine that cuts loaves short. Sam owns it, and it should improve the overall equipment effectiveness.</p><p>It costs four thousand pounds, and should save fifteen thousand a year.</p><p>The project is in trouble, so I'll mark it at risk.</p><p>Straight away, the page asks for a next step. This button takes me to the right box.</p><p>This list shows everything that needs sorting out, with problems in the figures first.</p><p>Each month, you review the objective. Waste is down to 590 kilos, so I enter that, choose keep going, and say why.</p><p>The objective is now on plan, and the review is kept.</p><p>I've added two more projects, to show costs and savings. The page adds up what they cost, what they should save, and what has been confirmed.</p><p>The whole plan also becomes a picture, ready for a slide or a noticeboard. There are nine layouts.</p><p>To share the plan, save it as a file and send it. There are no logins, so one person should keep the master copy.</p><p>That is Strategy to shop floor. The plan stays in your browser, unless you choose to share it.</p></details>
   </details>
-  <div class="card row">
+  <div class="card row" id="files">
     <span class="hint" id="made" style="flex:1 1 260px;max-width:none">This is a made-up example. You can try things out in it, but start empty for your own: the example never shows your board's figures.</span>
     <button class="b" type="button" id="btnEmpty">Start empty</button><button class="b" type="button" id="btnExample">Show the example</button>
     <button class="b" type="button" id="btnFile">Save as a file</button><button class="b" type="button" id="btnOpen">Open a file</button><input type="file" id="file" accept=".json,application/json" hidden>
@@ -289,14 +356,14 @@ details:not(.proj,.card *){border-radius:4px}
       <div class="row"><button class="b" type="button" id="btnCopy">Copy as text</button> <button class="b" type="button" id="btnPrint">Print one page</button> <button class="b main" type="button" id="btnPics">See it as a picture</button> <span class="hint" id="copySay" role="status"></span></div>
     </section>
     <div id="chain">
-      <section class="card" aria-labelledby="h-top">
+      <section class="card" id="top" aria-labelledby="h-top">
         <h2 id="h-top" tabindex="-1">Vision and mission</h2>
         <label class="f"><span>Business or site name (shown on what you print and save)</span><input id="org" maxlength="60" autocomplete="organization"></label>
         <label class="f"><span>Vision: where do we want to be?</span><textarea id="vision" rows="1" maxlength="300"></textarea></label>
         <label class="f" style="margin:0"><span>Mission: why are we here, and who for?</span><textarea id="mission" rows="1" maxlength="300"></textarea></label>
       </section>
       <div id="objectives"></div>
-      <div class="row" style="margin-bottom:16px"><button class="b main" type="button" id="btnObj">+ Add an objective</button> <span class="hint" id="many" role="status"></span></div>
+      <div class="row" id="addRow" style="margin-bottom:16px"><button class="b main" type="button" id="btnObj">+ Add an objective</button> <span class="hint" id="many" role="status"></span></div>
       <section class="card" id="loose" aria-labelledby="h-loose">
         <h2 id="h-loose">Projects that serve no objective</h2>
         <p class="hint">Choose the objective each one serves. If there isn't one, ask whether the project should go on.</p>
@@ -431,10 +498,10 @@ var PLAN = { good: "on plan", warn: "close to plan", bad: "behind plan", none: "
 function result(o) {   // { l level, say, now, goal, due: what the plan expects today }
   var a = num(o.from), g = num(o.goal), n = num(o.now); if (g === null || n === null) return null;
   var R = { l: "none", say: PLAN.none, now: amount(o, n), goal: amount(o, g), due: "" }; if (a === null) return R;
-  var done = a === g ? (n === g ? 1 : 0) : (n - a) / (g - a); if (done >= 1) { R.l = "good"; R.say = "target met"; return R; }
+  var done = a === g ? (n === g ? 1 : 0) : (n - a) / (g - a); R.p = Math.min(1, Math.max(0, done)); if (done >= 1) { R.l = "good"; R.say = "target met"; return R; }
   if (!o.due || !o.since) return R;
   var all = Date.parse(o.due) - Date.parse(o.since), t = all > 0 ? Math.min(1, Math.max(0, (Date.parse(day()) - Date.parse(o.since)) / all)) : 1;
-  R.l = o.due < day() || a === g ? "bad" : t - done <= 1e-9 ? "good" : t - done <= 0.1 ? "warn" : "bad"; R.say = PLAN[R.l];
+  R.t = t; R.l = o.due < day() || a === g ? "bad" : t - done <= 1e-9 ? "good" : t - done <= 0.1 ? "warn" : "bad"; R.say = PLAN[R.l];
   var e = a + (g - a) * t; R.due = amount(o, Math.abs(g - a) >= 20 ? Math.round(e) : Math.round(e * 10) / 10); return R;
 }
 function rText(o) { var R = result(o); return R ? (o.what.trim() || "Result") + ": " + R.now + ", target " + R.goal : ""; }
@@ -512,7 +579,7 @@ var S = null, NOW = null, DRAFT = {}, SAY = {}, OPEN = {}, LATER = 0;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { $("#saved").textContent = "This browser blocked saving, so what you type goes when the page closes. Nothing is sent."; } }
 function changed() { save(); draw(); }
 function grow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
-function go(id) { var x = byId(id); if (!x) return; var d = x.closest("details"); if (d) d.open = true; x.focus({ preventScroll: true }); x.scrollIntoView({ block: "center" }); }
+function go(id) { var x = byId(id); if (!x) return; if (RING) RING.reach(x); var d = x.closest("details"); if (d) d.open = true; x.focus({ preventScroll: true }); x.scrollIntoView({ block: "center" }); }
 function box(id, label, o, k, at, also) {   // a labelled box tied to one field
   var x = el(at.rows ? "textarea" : "input", Object.assign({ id: id, autocomplete: "off" }, at)); x.value = o[k];
   x.addEventListener("input", function () { o[k] = x.value; if (at.rows) grow(x); if (also) also(); changed(); });
@@ -661,6 +728,7 @@ function draw() {
   $("#moneySay").textContent = !K.list.length ? "No figures yet. Open a project and enter what it costs and what it should save in a year." : (K.back ? "Together it " + K.back + "." : "") + mMiss(K);
   if (K.list.length) [["Cost to do it all", K.cost], ["Expected saving a year", K.save], ["Confirmed so far, a year", K.got]].forEach(function (x) { T.appendChild(el("div", {}, [el("span", { class: "hint", text: x[0] }), el("b", { text: cash(x[1]) })])); });
   K.list.forEach(function (p) { var t = mLine(p); Q.appendChild(el("li", {}, [el("b", { text: p.text.trim() || "Project with no name" }), el("span", { class: "hint", text: t.charAt(0).toUpperCase() + t.slice(1) + "." })])); });
+  if (RING) RING.draw(G);
   clearTimeout(LATER); LATER = setTimeout(drawPic, 200);   // the picture waits for a pause in the typing
   var old = NOW && NOW.to ? age(NOW.to) : 0;
   $("#btnLive").hidden = S.made || !NOW || NOW !== S.shared;
@@ -1021,6 +1089,164 @@ function clean(d) {
   });
   return o;
 }
+/* ---------- the plan in 3D ----------
+   A solid tile for each part of the plan, on a turntable. Opening a tile brings its own boxes forward, not copies, so everything
+   works as it does in the flat view. */
+var RING = null, VIEW = "sqcdp_strategy_view";
+/* The parts of the plan: { k key, tag, name, c colour, node: the panel it opens, say: what goes on the tile }. */
+function parts() {
+  var P = [{ k: "top", tag: "V", name: "Vision and mission", c: "#2563c9", node: byId("top"), say: function () { return [val(S.vision, "No vision yet"), el("div", { class: "r3-sub", text: clip(S.mission, 170) || "No mission yet" })]; } }];
+  S.objectives.forEach(function (o, i) { P.push({ k: o.id, tag: String(i + 1), name: "Objective " + (i + 1), c: ["#5f45bd", "#0f7c80", "#ad2a6b", "#2563c9"][i % 4], node: byId("card-" + o.id), stop: stopped(o), say: function () {
+    var R = result(o), L = under(o);
+    return [val(o.text, "Not written yet"), el("div", { class: "r3-sub", text: (o.owner.trim() || "No owner") + " · " + (o.due ? "by " + fmtDate(o.due) : "no end date") }),
+      R ? el("div", {}, [el("div", { class: "r3-sub", text: rText(o) }), R.p === undefined ? null : el("div", { class: "r3-way" }, [el("i", { style: "width:" + R.p * 100 + "%" }), R.t === undefined ? null : el("s", { style: "left:" + R.t * 100 + "%" })]), el("div", { class: "r3-sub", text: R.p === undefined ? "" : show(R.p * 100, 0) + "% of the way" + (R.t === undefined ? "" : ". The plan expects " + show(R.t * 100, 0) + "%") })]) : null, projs(L)];
+  } }); });
+  var loose = S.projects.filter(function (p) { return !p.obj; });
+  if (loose.length) P.push({ k: "loose", tag: "?", name: "No objective", c: "#4c5a70", node: byId("loose"), say: function () { return [val(loose.length === 1 ? "1 project serves no objective" : loose.length + " projects serve no objective"), projs(loose)]; } });
+  if (S.projects.length) P.push({ k: "money", tag: S.cur, name: "Costs and savings", c: "#a4660a", node: byId("money"), say: function () {
+    var K = money(); if (!K.list.length) return [val("No figures yet")];
+    return [val(K.back ? K.back.charAt(0).toUpperCase() + K.back.slice(1) : K.save ? "No payback given yet" : "No savings yet"), rows([["Cost", K.cost], ["Expected a year", K.save], ["Confirmed a year", K.got]].map(function (x) { return [x[0], cash(x[1])]; })), el("div", { class: "r3-sub", text: mMiss(K).trim() })];
+  } });
+  function val(t, none) { return el("div", { class: "r3-val", text: t.trim() || none }); }
+  function rows(L) { return el("ul", { class: "r3-list" }, L.map(function (x) { return el("li", {}, [el("span", { text: x[0] }), el("span", { text: x[1] })]); })); }
+  function projs(L) { return !L.length ? el("div", { class: "r3-sub", text: "No projects yet" }) : rows(L.slice(0, L.length > 3 ? 2 : 3).map(function (p) { return [p.text.trim() || "New project", STATUS.filter(function (s) { return s[0] === p.status; })[0][1]]; }).concat(L.length > 3 ? [["and " + (L.length - 2) + " more", ""]] : [])); }
+  return P;
+}
+function makeRing() {
+  var ALL = [], T = [], STEP = 72, turn = 0, goal = 0, leanX = 0, leanY = 0, depth = 0, deep = 0, frame = 0, drag = null, dragged = false, front = 0, opened = "", shown = null, on = false, first = true;
+  var HOVER = 0.4, FLIGHT = 750, held = "", leaving = 0;   // a tile that is clicked floats part of the way, and all the way before it opens
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)"), host = $("#ring"), main = $("main"), chain = $("#chain");
+  function btn(text, f, label, cls) { var b = el("button", { class: cls || "b", type: "button", text: text, "aria-label": label || null }); b.addEventListener("click", f); return b; }
+  var floor = el("div", { class: "r3-floor" }), table = el("div", { class: "r3-turn" }, [floor]), picks = el("span", { style: "display:contents" });
+  var h = el("h2", { tabindex: "-1" }), back = btn("‹ Back", function () { next(-1); }), fore = btn("Next ›", function () { next(1); });
+  var box = el("section", { class: "r3-open" }, [el("div", { class: "r3-openhead" }, [h, back, fore, btn("Close", function () { close(true); })])]); box.hidden = true;
+  var stage = el("div", { class: "r3", role: "group", "aria-label": "Your plan in 3D. The tile at the front is the one read out." }, [table, box]);
+  var note = el("p", { class: "hint", role: "status" });
+  var bar = el("div", { class: "r3-bar", role: "group", "aria-label": "Turn the 3D view" }, [btn("‹", function () { step(-1); }, "Previous tile"), picks, btn("›", function () { step(1); }, "Next tile"), note]);
+  host.appendChild(bar); host.appendChild(stage);
+
+  /* In 3D some panels move, so that the turntable comes first. A marker keeps each one's place in the flat view. */
+  var away = [[$("#money"), chain], [chain, box], [$("#addRow"), host], [$("#files"), ".cols"], [$("#demo"), "#pics"]].map(function (x) { var m = document.createComment(""); x[0].parentNode.insertBefore(m, x[0]); return { n: x[0], to: x[1], m: m }; });
+  function set(to) {
+    if (to === on) return; if (!to) close(false);
+    on = to; host.hidden = !on; main.classList.toggle("show3d", on); $("#btn3d").setAttribute("aria-pressed", String(on));
+    away.forEach(function (x) { if (!on) x.m.parentNode.insertBefore(x.n, x.m); else if (typeof x.to === "string") main.insertBefore(x.n, $(x.to)); else x.to.appendChild(x.n); });
+    if (on) draw(); document.querySelectorAll("textarea").forEach(grow);
+  }
+  function make(p) {
+    var t = { k: p.k, stand: 0, to: 0, fly: 0, info: el("div", { class: "r3-info" }), go: el("button", { class: "r3-go", type: "button" }) };
+    t.el = el("div", { class: "r3-slab", "data-k": p.k }, ["back", "side l", "side r", "top"].map(function (f) { return el("div", { class: "r3-face r3-" + f }); }).concat(el("div", { class: "r3-face r3-front" }, [t.info, t.go])));
+    t.el.addEventListener("click", function () {   // anywhere on the tile, its button included: it comes to the front, then opens
+      if (dragged) return; var i = T.indexOf(t);
+      if (i !== front) { ground(); held = t.k; show(i); } else launch();
+    });
+    t.pick = btn("", function () { ground(); show(T.indexOf(t)); }); return t;
+  }
+  /* Each redraw refills the tiles and leaves the turntable where it is. Tiles are added or taken away as the plan changes. */
+  function fill(G) {
+    if (!on) return;
+    var was = T[front] && T[front].k, old = {}, P = parts(), same; T.forEach(function (t) { old[t.k] = t; });
+    same = P.length === T.length && P.every(function (p, i) { return T[i].k === p.k; });
+    T = P.map(function (p) { return old[p.k] || make(p); }); ALL = P;
+    if (!same) {
+      table.textContent = picks.textContent = ""; table.appendChild(floor); T.forEach(function (t) { table.appendChild(t.el); picks.appendChild(t.pick); });
+      STEP = 360 / T.length; stage.style.setProperty("--n", Math.max(5, T.length));
+      T.forEach(function (t, i) { if (t.k === was) front = i; }); front = Math.min(front, T.length - 1); goal = turn = -front * STEP;
+    }
+    P.forEach(function (p, i) {
+      var t = T[i], mine = G.filter(function (g) { var x = g.go && byId(g.go); return x && p.node.contains(x); }), lv = p.stop && !mine.length ? "none" : mine.some(function (g) { return g.bad; }) ? "bad" : mine.length ? "warn" : p.k === "top" || p.k === "money" || !started() ? "none" : "good";
+      var word = { bad: "Action needed", warn: "To sort out", good: "Nothing found", none: p.stop ? "Stopped" : "" }[lv];
+      t.to = { bad: 1, warn: 0.5 }[lv] || 0; t.name = p.name; t.word = word; t.el.style.setProperty("--pc", p.c); t.el.setAttribute("data-lv", lv); t.pick.setAttribute("data-lv", lv);
+      t.pick.textContent = p.tag; t.pick.setAttribute("aria-label", p.name + (word ? ": " + word.toLowerCase() : "")); t.go.textContent = "Open " + (/^\S+ \d/.test(p.name) ? p.name.toLowerCase() : p.k === "loose" ? "these projects" : p.name.toLowerCase());
+      t.info.textContent = ""; [el("div", { class: "r3-head" }, [el("span", { class: "R", text: p.tag }), el("span", { text: p.name }), word ? el("span", { class: "r3-st " + lv }, [lv === "none" ? null : el("i", { "aria-hidden": "true", text: { bad: "✕", warn: "!", good: "✓" }[lv] }), word]) : null])]
+        .concat(p.say(), mine.length ? el("div", { class: "r3-talk", text: mine[0].text + (mine.length > 1 ? " And " + (mine.length - 1) + " more." : "") }) : null).forEach(function (n) { if (n) t.info.appendChild(n); });
+      t.info.classList.remove("tight"); if (t.info.scrollHeight > t.info.clientHeight) t.info.classList.add("tight");
+    });
+    if (first) { first = false; ["warn", "bad"].forEach(function (lv) { var i = T.map(function (t) { return t.el.getAttribute("data-lv"); }).indexOf(lv); if (i >= 0) front = i; }); goal = turn = -front * STEP; T.forEach(function (t) { t.stand = t.to; }); }
+    if (opened && !T.some(function (t) { return t.k === opened; })) close(false);
+    settle();
+  }
+  /* A tile that needs action stands tall and bright wherever it is. The others are smaller and paler towards the back. */
+  function place() {
+    table.style.transform = "translateY(calc((var(--r) - var(--r0))*-.22 - " + (10 + depth * 0.1) + "px)) translateZ(calc(var(--r)*-1 - " + depth + "px)) rotateX(" + (-13 + leanX) + "deg) rotateY(" + leanY + "deg)";
+    T.forEach(function (t, i) {
+      var a = i * STEP + turn, rad = a * Math.PI / 180, far = Math.min(1, (1 - Math.cos(rad)) * 1.4), up = t.stand, s = t.el.style;
+      var size = (1 - far * 0.2 * (1 - up)).toFixed(3), lift = (far * (12 - 46 * up)).toFixed(1) + "px", near = (t.fly * Math.max(0, Math.cos(rad))).toFixed(3);
+      s.transform = "rotateY(" + a + "deg) translateZ(var(--r)) rotateY(" + (-a + 34 * Math.sin(rad)) + "deg) translateY(calc(" + lift + " - " + near + "*var(--rise))) translateZ(calc(" + near + "*var(--near))) rotateX(" + (near * 13).toFixed(2) + "deg) scale(" + size + ")";
+      s.setProperty("--size", size); s.setProperty("--up", lift); s.setProperty("--fly", near); s.setProperty("--dim", (far * (0.5 - 0.42 * up)).toFixed(3));
+    });
+  }
+  function flyTo(t) { return t.k !== held || opened ? 0 : leaving ? 1 : HOVER; }
+  function run() {
+    cancelAnimationFrame(frame);
+    if (calm.matches) { turn = goal; depth = deep; T.forEach(function (t) { t.stand = t.to; t.fly = flyTo(t); }); place(); return; }
+    var then = performance.now();
+    frame = requestAnimationFrame(function step(now) {
+      var k = 1 - Math.exp(-(now - then) / 130), slow = 1 - Math.exp(-(now - then) / 230), still = true; then = now;
+      turn += (goal - turn) * k; depth += (deep - depth) * k;
+      T.forEach(function (t) { var f = flyTo(t); t.stand += (t.to - t.stand) * k; t.fly += (f - t.fly) * slow; if (Math.abs(t.to - t.stand) < 0.01) t.stand = t.to; else still = false; if (Math.abs(f - t.fly) < 0.004) t.fly = f; else still = false; });
+      if (still && Math.abs(goal - turn) < 0.05 && Math.abs(deep - depth) < 1) { turn = goal; depth = deep; } else frame = requestAnimationFrame(step);
+      place();
+    });
+  }
+  function ground() { clearTimeout(leaving); leaving = 0; held = ""; }
+  function launch() {   // the front tile comes all the way, then opens. Anything else done in the meantime calls it off
+    if (leaving || opened) return; if (calm.matches) { open(T[front].k, true); return; }
+    held = T[front].k; leaving = setTimeout(function () { leaving = 0; open(T[front].k, true); }, FLIGHT); run();
+  }
+  function settle() {
+    var n = T.length, t, say; front = ((Math.round(-goal / STEP) % n) + n) % n; t = T[front]; if (held !== t.k) ground();
+    if (opened && opened !== t.k) opened = t.k;
+    T.forEach(function (x, i) { var f = i === front; x.el.setAttribute("aria-hidden", String(!f)); x.go.tabIndex = f ? 0 : -1; x.pick.setAttribute("aria-pressed", String(f)); });
+    say = t.name + (opened ? " is open." : (t.word ? ": " + t.word.toLowerCase() + "." : "") + " Drag to turn, or click the front tile to open it."); if (note.textContent !== say) note.textContent = say;
+    panel(); run();
+  }
+  /* Shows the open tile's own panel. The page builds its boxes afresh at times, so this is checked after each redraw. */
+  function panel() {
+    var p = opened && ALL[front], node = p ? p.node : null; box.hidden = !p; stage.classList.toggle("open", !!p); table.inert = !!p; deep = p ? 620 : 0;
+    chain.querySelectorAll(".on3").forEach(function (x) { if (x !== node) x.classList.remove("on3"); });
+    if (p) { box.style.setProperty("--pc", p.c); h.textContent = ""; h.appendChild(el("span", { text: p.tag })); h.appendChild(document.createTextNode(" " + p.name)); box.setAttribute("aria-label", p.name); back.hidden = fore.hidden = T.length < 2; node.classList.add("on3"); }
+    if (node && node !== shown) node.querySelectorAll("textarea").forEach(grow);   // a hidden box has no height to measure
+    shown = node;
+  }
+  function show(i) { goal += ((-i * STEP - goal) % 360 + 540) % 360 - 180; settle(); }   // the short way round
+  function step(n) { ground(); goal = Math.round(goal / STEP) * STEP - n * STEP; settle(); }
+  function next(n) { step(n); bar.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); }
+  function open(k, byHand) {
+    var i = T.map(function (t) { return t.k; }).indexOf(k), from = byHand && !calm.matches && box.animate ? T[i].el.querySelector(".r3-front").getBoundingClientRect() : null, b;
+    ground(); leanX = leanY = 0; opened = k; show(i); if (!byHand) return;
+    if (from) { b = box.getBoundingClientRect(); box.animate([{ transform: "translate(" + (from.left + from.width / 2 - b.left - b.width / 2) + "px," + (from.top - b.top) + "px) scale(" + from.width / b.width + ")", transformOrigin: "50% 0", opacity: 0.35 }, { transform: "none", transformOrigin: "50% 0", opacity: 1 }], { duration: 480, easing: "cubic-bezier(.2,.7,.2,1)" }); }
+    bar.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true });
+  }
+  function close(focus) {
+    ground(); if (!opened) return; opened = ""; if (focus) T[front].fly = 1; settle();   // the tile drifts back to its place
+    if (focus) { if (stage.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: "start" }); T[front].go.focus({ preventScroll: true }); }
+  }
+  /* The page wants to show this box: open the tile it is in, or put the tiles back if it is somewhere else. */
+  function reach(x) { if (!on) return; var p = ALL.filter(function (p) { return p.node.contains(x); })[0]; if (p) open(p.k); else close(false); }
+
+  stage.addEventListener("pointerdown", function (e) { dragged = false; if (!e.button && !drag && !opened && !leaving) drag = { id: e.pointerId, x: e.clientX, from: goal }; });
+  stage.addEventListener("pointermove", function (e) {
+    if (drag && e.pointerId === drag.id) {
+      var dx = e.clientX - drag.x; if (!dragged && Math.abs(dx) < 6) return;
+      if (!dragged) { dragged = true; stage.setPointerCapture(e.pointerId); stage.classList.add("held"); cancelAnimationFrame(frame); }
+      goal = turn = drag.from + dx * 0.22; place();
+    } else if (e.pointerType === "mouse" && !calm.matches && !opened) {   // the view leans a little with the mouse
+      var r = stage.getBoundingClientRect(); leanY = ((e.clientX - r.left) / r.width - 0.5) * 7; leanX = (0.5 - (e.clientY - r.top) / r.height) * 4; place();
+    }
+  });
+  function up(e) {
+    if (!drag || e.pointerId !== drag.id) return; var from = drag.from, to = Math.round(goal / STEP) * STEP; drag = null; stage.classList.remove("held"); if (!dragged) return;
+    if (to === from && Math.abs(goal - from) > 8) to += goal > from ? STEP : -STEP;   // a short drag still turns it by one
+    goal = to; settle();
+  }
+  stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+  stage.addEventListener("pointerleave", function () { if (!drag && !opened && !calm.matches) { leanX = leanY = 0; place(); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && opened && !e.defaultPrevented) close(true); });
+  $("#btn3d").addEventListener("click", function () { set(!on); try { localStorage.setItem(VIEW, on ? "3d" : "flat"); } catch (e) {} });
+  return { draw: fill, reach: reach, set: set };
+}
+
 function load() { try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return null; } }
 window.addEventListener("storage", function (e) { if (e.key === BOARD) draw(); else if (e.key === KEY) { S = load() || example(); drawInputs(); draw(); } });
 window.addEventListener("resize", function () { document.querySelectorAll("textarea").forEach(grow); });
@@ -1028,6 +1254,8 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(function (
 if (document.fonts && document.fonts.load) Promise.all([400, 700].map(function (w) { return document.fonts.load(w + " 28px 'Special Gothic'"); })).then(drawPic, function () {});
 S = load() || example();
 drawInputs(); draw();
+RING = makeRing();
+(function () { var v = null; try { v = localStorage.getItem(VIEW); } catch (e) {} RING.set(v !== "flat"); })();   // 3D unless the flat view was chosen
 </script>
 </body>
 </html>
