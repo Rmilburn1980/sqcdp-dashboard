@@ -6,7 +6,7 @@
 
 Interview evidence organised on the SQCDP framework: Safety, Quality, Cost, Delivery and People. Each pillar has headline figures, a short narrative of what I did, and the actions still open. A scorecard radar compares the pillars.
 
-"3D view" on the Overview, and on the [production board](docs/board.md#the-board-in-3d), puts the five pillars on a turntable you can drag round.
+"3D view" on the Overview, and on the [production board](docs/board.md#the-board-in-3d), puts the five pillars on a turntable you can drag round. Click one and it floats towards you, then opens.
 
 The project also has a working production board and a set of problem-solving and risk tools. Each is a single web page with no server. Data stays in your browser. "Back up everything" on the board saves all of it in one file, to restore later or on another device.
 

@@ -1877,6 +1877,25 @@ test.describe('index.html: the Overview in 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a panel that is clicked floats nearer, and its page opens once it has arrived', async ({ page }) => {
+    const errors = await open3d(page), tab = page.locator('.sqcdp-tab[aria-current]');
+    const fly = (p) => page.locator(`.sq3d-slab[data-pillar=${p}]`).evaluate((n) => +n.style.getPropertyValue('--fly'));
+    await page.locator('.sq3d-slab[data-pillar=Q]').dispatchEvent('click');
+    await expect(front(page)).toHaveAttribute('data-pillar', 'Q');
+    await expect.poll(() => fly('Q')).toBe(0.4);
+    await expect(tab).toContainText(/overview/i);
+    // Turning away sets it down, and calls off a page that was about to open.
+    await page.evaluate(() => { document.querySelector('.sq3d-open[tabindex="0"]').click(); document.querySelector('.sq3d-bar [aria-label=Cost]').click(); });
+    await expect.poll(() => fly('Q')).toBe(0);
+    await page.waitForTimeout(1000);
+    await expect(tab).toContainText(/overview/i);
+    // Clicked anywhere, the front panel comes to the reader before its page opens.
+    const early = await page.evaluate(() => { document.querySelector('.sq3d-slab[data-pillar=C]').click(); return document.querySelectorAll('.sq3d').length; });
+    expect(early).toBe(1);
+    await expect(tab).toContainText(/cost/i);
+    expect(errors).toEqual([]);
+  });
+
   test('dragging turns it by one, and does not open a pillar', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open3d(page);
