@@ -4163,6 +4163,11 @@ test.describe('line.html', () => {
     await page.locator('#run').click();
     await b.locator('#btn3d').click();
     await expect(key('play')).toBeVisible();
+    // The buttons stay the same ones while the line runs, or Safari loses a press on them.
+    await key('what').evaluate((n) => { n.same = true; });
+    const first = await note.innerText();
+    await expect(note).not.toHaveText(first);
+    expect(await key('what').evaluate((n) => n.same)).toBe(true);
 
     // What if: all the days together, and the figures are held while it is open.
     await key('what').click();

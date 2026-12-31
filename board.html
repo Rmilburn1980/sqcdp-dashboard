@@ -2696,13 +2696,15 @@ function drawPlay() {
   var box = $("#play"); if (!box) return;
   if (WHAT) { drawWhat(box); return; }
   if (REP) { drawRep(box); return; }
+  var can = [!MT && LETTERS.some(function (l) { return l[4] !== "none"; }), playDays().length > 1, !MT && !!whatBase(), !MT], sig = can.join(), row = box.firstChild;
+  if (!BRIEF && !PB && row && row.sig === sig) return;   // the same buttons stay: a live feed redraws often, and Safari loses a press on a button that is replaced
   var keep = box.contains(document.activeElement) && document.activeElement.getAttribute("data-k"); box.textContent = "";
   if (BRIEF) drawBrief(box);
-  else if (!PB) box.appendChild(el("div", { class: "pb-acts" }, [
-    !MT && LETTERS.some(function (l) { return l[4] !== "none"; }) ? el("button", { class: "btn", type: "button", "data-k": "brief", text: "▶ One-minute briefing", onclick: startBrief }) : null,
-    playDays().length > 1 ? el("button", { class: "btn", type: "button", "data-k": "play", text: "▶ Play back the week", onclick: startPast }) : null,
-    !MT && whatBase() ? el("button", { class: "btn", type: "button", "data-k": "what", text: "What if?", onclick: startWhat }) : null,
-    !MT ? el("button", { class: "btn", type: "button", "data-k": "report", text: "Report from the machine", onclick: startRep }) : null]));
+  else if (!PB) box.appendChild(Object.assign(el("div", { class: "pb-acts" }, [
+    can[0] ? el("button", { class: "btn", type: "button", "data-k": "brief", text: "▶ One-minute briefing", onclick: startBrief }) : null,
+    can[1] ? el("button", { class: "btn", type: "button", "data-k": "play", text: "▶ Play back the week", onclick: startPast }) : null,
+    can[2] ? el("button", { class: "btn", type: "button", "data-k": "what", text: "What if?", onclick: startWhat }) : null,
+    can[3] ? el("button", { class: "btn", type: "button", "data-k": "report", text: "Report from the machine", onclick: startRep }) : null]), { sig: sig }));
   else {
     var ev = PB.events[PB.at], sym = { good: "✓", warn: "!", bad: "✕", none: "–" };
     box.appendChild(el("div", { class: "pb-acts" }, [
