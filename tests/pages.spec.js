@@ -2031,6 +2031,32 @@ test.describe('board.html in 3D', () => {
     await expect(page.locator('#cross')).toBeVisible();
   });
 
+  test('letters that need action stand out, and the front panel is always full size', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const look = (p) => page.locator(`.r3-slab.p-${p}`).evaluate((n) => ({ lv: n.dataset.lv, scale: +/scale\(([\d.]+)\)/.exec(n.style.transform)[1], dim: +n.style.getPropertyValue('--dim') }));
+    // Cost at the front: Quality and Delivery are at its sides, Safety and People behind it.
+    await pick(page, 'Cost').click();
+    const at = {}; for (const p of ['s', 'q', 'c', 'd', 'p']) at[p] = await look(p);
+    expect(Object.values(at).map((x) => x.lv)).toEqual(['bad', 'warn', 'good', 'bad', 'good']);
+    expect(at.c).toMatchObject({ scale: 1, dim: 0 });
+    expect(at.s.scale).toBe(1);
+    expect(at.p.scale).toBeLessThan(at.s.scale);
+    expect(at.p.dim).toBeGreaterThan(at.s.dim);
+    expect(at.q.scale).toBeLessThan(at.d.scale);
+    expect(at.q.dim).toBeGreaterThan(at.d.dim);
+    const mark = (n) => pick(page, n).evaluate((b) => getComputedStyle(b, '::after').content);
+    expect([await mark('Safety'), await mark('Quality'), await mark('Cost')]).toEqual(['"✕"', '"!"', 'none']);
+    // It follows the day played back: Cost was still to watch on 25 November.
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await page.locator('#play [data-k="d2"]').click();
+    await pick(page, 'Quality').click();
+    expect((await look('c')).lv).toBe('warn');
+    await page.getByRole('button', { name: 'Back to today' }).click();
+    expect((await look('c')).lv).toBe('good');
+    expect(errors).toEqual([]);
+  });
+
   test('plays back the week as each day stood, saves nothing, and comes back to today', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors = await open3d(page);
@@ -2091,6 +2117,18 @@ test.describe('board.html in 3D', () => {
     await page.locator('#play [data-k="d3"]').click();
     await expect(page.locator('#meetFacts')).toContainText('91% on time');
     await expect(page.locator('#meetFacts').getByRole('button')).toHaveCount(0);
+    // The form's heading goes by the day on show, and back again.
+    const ask = page.locator('#meetAsk');
+    await page.locator('#meetNav').getByRole('button', { name: 'Quality' }).click();
+    await expect(ask).toHaveText('Quality needs watching. Who will do what, and by when?');
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await page.locator('#play [data-k="d3"]').click();
+    await expect(ask).toHaveText('Quality needed action on Thu 26. Who will do what, and by when?');
+    await page.getByRole('button', { name: 'Back to today' }).click();
+    await expect(ask).toHaveText('Quality needs watching. Who will do what, and by when?');
+    await page.locator('#meetNav').getByRole('button', { name: 'Delivery' }).click();
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await page.locator('#play [data-k="d3"]').click();
     const form = page.locator('#meetForm');
     await form.getByLabel('Action').fill('Check the feeder');
     await form.getByLabel('Owner').fill('Op C');

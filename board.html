@@ -133,8 +133,12 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .r3-talk { margin-top: auto; font-size: 14px; line-height: 1.35; }
 .r3-talk p { margin: 2px 0 0; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .r3-go { display: grid; place-items: center; min-height: 52px; margin-top: 10px; border: 0; border-radius: 8px; background: var(--pc); color: #05080F; font-weight: 700; }
-.r3-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-bottom: 12px; }
+.r3-bar { padding-top: 8px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-bottom: 12px; }
 .r3-bar .btn { min-width: 44px; }
+.r3-bar .btn[data-lv] { position: relative; }
+.r3-bar .btn[data-lv]::after { position: absolute; top: -7px; right: -6px; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; line-height: 20px; font-weight: 800; }
+.r3-bar .btn[data-lv="bad"]::after { content: "✕"; background: #D92626; color: #fff; }
+.r3-bar .btn[data-lv="warn"]::after { content: "!"; background: var(--warn); color: #0b0b0b; }
 .r3-bar .btn[aria-pressed="true"] { background: var(--pc); border-color: var(--pc); color: #05080F; }
 /* Playing back the week. The glow stays inside a tile: one outside it makes the browser cut the tiles through each other. */
 #play { margin-bottom: 12px; text-align: center; }
@@ -151,11 +155,12 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pb-day i.lv-none { background: none; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
 .pb-say { margin: 8px auto 0; max-width: 90ch; min-height: 2.8em; font-size: 14px; line-height: 1.4; color: var(--ink-2); } .pb-say b { color: var(--ink); }
 #board.past > :not(#ringWrap) { opacity: .25; }
-.r3.past .r3-front { transition: box-shadow .4s, border-color .4s; }
-.r3.past [data-lv="bad"] .r3-front { border-color: var(--bad); box-shadow: inset 0 0 44px color-mix(in srgb, var(--bad) 75%, transparent); }
-.r3.past [data-lv="warn"] .r3-front { border-color: var(--warn); box-shadow: inset 0 0 30px color-mix(in srgb, var(--warn) 45%, transparent); }
+.r3 .r3-front { transition: box-shadow .4s, border-color .4s; }
+.r3 [data-lv="bad"] .r3-front { border-color: var(--bad); box-shadow: inset 0 0 44px color-mix(in srgb, var(--bad) 75%, transparent); }
+.r3 :is([data-lv="good"], [data-lv="none"]) .r3-front { border-color: var(--line); }   /* a letter's own colour here could be taken for a status */
+.r3 [data-lv="warn"] .r3-front { border-color: var(--warn); box-shadow: inset 0 0 30px color-mix(in srgb, var(--warn) 45%, transparent); }
 .r3.past :is([aria-labelledby="h-loss"], [aria-labelledby="h-dt"], [aria-labelledby="h-cost"], .p-p.card)::before { content: "Shown as it is today, as the board does not keep this panel for each day."; display: block; margin-bottom: 10px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 8px; font-size: 14px; }
-@media (prefers-reduced-motion: reduce) { .r3.past .r3-front { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .r3 .r3-front { transition: none; } }
 @media (max-width: 1000px) { .r3 { --r: 300px; } }
 @media (max-width: 680px) { .r3 { --w: 256px; --h: 450px; --r: 210px; --t: 22px; --sh: 580px; perspective: 1100px; } .r3-open { margin: 130px 0 14px; padding: 10px 2px 2px; border-width: 1px; } .r3-openhead { padding: 0 8px; } .r3-open .pillars > .card { padding: 12px 8px; } .r3-front { padding: 12px; } .r3-val { font-size: 24px; } .r3-bar { gap: 6px; } .r3-bar .btn { padding: 8px; } }
 .show3d #letters { display: none; }
@@ -619,7 +624,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 #meetRing .ltree { grid-template-columns: minmax(0, 1fr); }
 #meetRing .ls-steps { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 @media (max-width: 1699px) { #meetRing .r3-open .pillars > .card { zoom: 1 !important; } }
-@media (min-width: 1000px) and (max-width: 1699px) { #meetRing .r3 { --w: 290px; --h: 390px; --r: 250px; --sh: 480px; perspective: 1300px; } #meetRing .r3-open { margin-top: 84px; } #meetRing .r3-val { font-size: 24px; } }
+@media (min-width: 1000px) and (max-width: 1699px) { #meetRing .r3 { --lift: .35; --w: 290px; --h: 390px; --r: 250px; --sh: 480px; perspective: 1300px; } #meetRing .r3-open { margin-top: 84px; } #meetRing .r3-val { font-size: 24px; } }
 @media (min-width: 1000px) {
   #meetCols.ring { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: clamp(16px, 2vw, 40px); align-items: start; }
   #meetCols.ring .m-tiles { grid-template-columns: minmax(0, 1fr); gap: 6px; }
@@ -2144,7 +2149,8 @@ function drawRing() {
   if (!RING) RING = makeRing();
   var pts = PAST ? [] : talkingPoints();
   RING.past(!!PAST); onReal(drawPlay);
-  LETTERS.forEach(function (l, i) { RING.slabs[i].setAttribute("data-lv", l[4]); var b = RING.info[i]; b.textContent = ""; ringInfo(l, pts).forEach(function (n) { if (n) b.appendChild(n); }); });
+  LETTERS.forEach(function (l, i) { RING.level(i, l); var b = RING.info[i]; b.textContent = ""; ringInfo(l, pts).forEach(function (n) { if (n) b.appendChild(n); }); });
+  RING.run();
 }
 function makeRing() {
   var STEP = 72, turn = 0, goal = 0, leanX = 0, leanY = 0, frame = 0, drag = null, dragged = false, front = 0, info = [], links = [], picks = [];
@@ -2169,23 +2175,31 @@ function makeRing() {
     .concat(picks, el("button", { class: "btn", type: "button", "aria-label": "Next letter", text: "›", onclick: function () { step(1); } }), note));
   $("#ringWrap").appendChild(bar); $("#ringWrap").appendChild(el("div", { id: "play" })); $("#ringWrap").appendChild(stage);
 
+  /* A letter that needs action stands tall and bright wherever it is on the turntable. One on target is smaller and darker.
+     The panel at the front is always full size. */
+  var STAND = { bad: 1, warn: 0.5, good: 0, none: 0 }, stand = [], standTo = [];
+  function level(i, l) {
+    slabs[i].setAttribute("data-lv", l[4]); picks[i].setAttribute("data-lv", l[4]); picks[i].title = l[1] + ": " + word(l[4]);
+    standTo[i] = STAND[l[4]]; if (stand[i] === undefined) stand[i] = standTo[i];
+  }
   function place() {
     table.style.transform = "translateY(" + (-10 - depth * 0.1) + "px) translateZ(calc(var(--r) * -1 - " + depth + "px)) rotateX(" + (-13 + leanX) + "deg) rotateY(" + leanY + "deg)";
     slabs.forEach(function (n, i) {
-      var a = i * STEP + turn, rad = a * Math.PI / 180;
+      var a = i * STEP + turn, rad = a * Math.PI / 180, up = stand[i] || 0, away = Math.min(1, (1 - Math.cos(rad)) * 1.4);
       // Each panel goes round the circle but stays turned mostly towards the reader, so its status can be read from any place.
-      n.style.transform = "rotateY(" + a + "deg) translateZ(var(--r)) rotateY(" + (-a + 34 * Math.sin(rad)) + "deg)";
-      n.style.setProperty("--dim", (0.45 * (1 - Math.cos(rad)) / 2).toFixed(3));
+      n.style.transform = "rotateY(" + a + "deg) translateZ(var(--r)) rotateY(" + (-a + 34 * Math.sin(rad)) + "deg) translateY(calc(var(--lift, 1) * " + (away * (12 - 46 * up)).toFixed(1) + "px)) scale(" + (1 - away * 0.2 * (1 - up)).toFixed(3) + ")";
+      n.style.setProperty("--dim", (away * (0.5 - 0.42 * up)).toFixed(3));
     });
   }
   function run() {
     cancelAnimationFrame(frame);
-    if (calm.matches) { turn = goal; depth = deep; place(); return; }
+    if (calm.matches) { turn = goal; depth = deep; stand = standTo.slice(); place(); return; }
     var then = performance.now();
     frame = requestAnimationFrame(function go(now) {
       var k = 1 - Math.exp(-(now - then) / 130); then = now;
       turn += (goal - turn) * k; depth += (deep - depth) * k;
-      if (Math.abs(goal - turn) < 0.05 && Math.abs(deep - depth) < 1) { turn = goal; depth = deep; } else frame = requestAnimationFrame(go);
+      var still = true; standTo.forEach(function (to, i) { stand[i] += (to - stand[i]) * k; if (Math.abs(to - stand[i]) < 0.01) stand[i] = to; else still = false; });
+      if (still && Math.abs(goal - turn) < 0.05 && Math.abs(deep - depth) < 1) { turn = goal; depth = deep; } else frame = requestAnimationFrame(go);
       place();
     });
   }
@@ -2290,7 +2304,7 @@ function makeRing() {
     LETTERS.forEach(function (l, i) { if (to.closest(".card.p-" + l[0].toLowerCase())) goStep(i + 1); });
   });
   function past(on) { stage.classList.toggle("past", on); if (opened) opened.grid.inert = on; }
-  return { info: info, slabs: slabs, close: closeLetter, at: meetAt, past: past, turn: function (i) { if (!opened && !drag && i !== front) show(i); } };
+  return { info: info, level: level, run: run, close: closeLetter, at: meetAt, past: past, turn: function (i) { if (!opened && !drag && i !== front) show(i); } };
 }
 function set3d(on) {
   stopPast();
@@ -2934,8 +2948,14 @@ function letterTiles() {
     return el("div", { class: "m-tile p-" + l[0].toLowerCase() }, [el("span", { class: "m-l", "aria-hidden": "true", text: l[0] }), el("b", { text: l[1] }), levelEl(l[4], word(l[4])), el("span", { text: l[2] })]);
   }));
 }
+/* The action form's heading goes by the day on show. */
+function askFor(l) {
+  if (l[4] === "good" || l[4] === "none") return "Add an action";
+  return l[1] + (PAST ? (l[4] === "bad" ? " needed action" : " needed watching") + " on " + fmtDay(PAST) : l[4] === "bad" ? " needs action" : " needs watching") + ". Who will do what, and by when?";
+}
 function drawMeeting() {
   if (!MT) return;
+  var ask = $("#meetAsk"), of = letterOf(M_STEPS[MT.at]); if (ask && of) ask.textContent = askFor(of);
   if (PAST) { $("#meetFacts").textContent = ""; drawPastFacts($("#meetFacts"), M_STEPS[MT.at]); return; }
   var box = $("#meetFacts"), pts = talkingPoints(), step = M_STEPS[MT.at]; box.textContent = "";
   if (step === "Start") {
@@ -3019,7 +3039,7 @@ function drawStep() {
     box.appendChild(txt);
   } else {
     var I = { text: inp("text", "", { required: "" }), owner: inp("text", "", { required: "" }), due: inp("date", "", { required: "" }) };
-    var f = el("form", { class: "m-form" }, [el("h3", { text: l[4] === "good" || l[4] === "none" ? "Add an action" : PILLARS[step] + (l[4] === "bad" ? " needs action." : " needs watching.") + " Who will do what, and by when?" }),
+    var f = el("form", { class: "m-form" }, [el("h3", { id: "meetAsk", text: askFor(l) }),
       el("div", { class: "fields" }, [field("Action", I.text), field("Owner", I.owner), field("Due", I.due)]),
       el("div", { class: "m-acts" }, [el("button", { class: "btn", type: "submit", text: "Add action" }),
         el("button", { class: "btn", type: "button", text: "Start a 5 Whys", onclick: function () { editRCA(-1, { pillar: step, problem: l[4] === "good" || l[4] === "none" ? "" : l[1] + ": " + l[2] + " (" + l[3] + ")" }); } })])]);

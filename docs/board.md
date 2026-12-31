@@ -25,6 +25,7 @@ To use the board for your own line, select **Start an empty board**. It clears t
 **3D view** turns the status summary into five solid panels on a turntable, one for each letter. It opens on the first letter that needs action. Drag to turn it, or choose a letter above it.
 
 - Each panel shows the status, the headline figure, its chart or list, what else to talk about and how many actions are open. These are the board's own figures, so they change as the board does, including with the [simulated line](line.md).
+- Letters that need action stand out wherever they are on the turntable: taller, brighter and glowing red, or amber for one to watch. Letters on target are smaller and darker. The buttons above carry ✕ or ! as well, so it does not depend on colour. The panel at the front is always full size.
 - Click a panel at the side or back to bring it to the front. Click the one at the front to open that letter's charts inside the 3D view.
 - The charts that open are the board's own panels, so Edit, the safety cross and the tables work as usual. They are off the board below while they are open. **Close charts** or Escape puts them back.
 - One chart shows at a time, larger than on the board. **Next** and **Back** step through them, and go on to the next or previous letter after the last or first one. Choose a letter to go straight to its first chart.
@@ -40,7 +41,7 @@ To use the board for your own line, select **Start an empty board**. It clears t
 
 - **Known for each day:** quality, delivery and safety, and which actions were open. Today's targets are used throughout.
 - **Cost and people:** the board keeps one total a day for each, whenever something on it changes. A day without one, such as any day before this was added, says "Not recorded". Their tables, the loss tree and the Pareto are shown as they are today, and say so.
-- **Nothing can be changed in the past.** The panels are locked while an earlier day is shown. Adding an action, or any other change, goes back to today first.
+- **Nothing can be changed in the past.** The panels are locked while an earlier day is shown. Adding an action, or any other change, goes back to today first. In the meeting, the action form's heading goes by the day on show.
 
 [![The board played back to 26 November: a strip of daily statuses above the turntable, with Quality at the front needing action](board-3d-week-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
 
