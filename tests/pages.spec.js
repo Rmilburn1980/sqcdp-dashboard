@@ -2307,7 +2307,7 @@ test.describe('board.html in 3D', () => {
     // Turned off on the way, it opens nothing afterwards and every panel stays on the board.
     const was = await order(page);
     await page.evaluate(() => { document.querySelector('.r3-go[tabindex="0"]').click(); document.querySelector('#btn3d').click(); });
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(1000);
     await expect(box).toHaveCount(0);
     expect(await order(page)).toEqual(was);
     expect(errors).toEqual([]);

@@ -88,7 +88,7 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 [id^="sec-"] { scroll-margin-top: 16px; }
 
 /* The status summary in 3D: five solid panels on a turntable, placed with CSS transforms, so the text stays real text */
-.r3 { --sh: 640px; position: relative; min-height: var(--sh); margin-bottom: 12px; overflow: hidden; perspective: 1700px; perspective-origin: 50% calc(var(--sh)*.28); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(ellipse at 50% 78%, #eaf1fb 0%, #a9c0e0 52%, #7291bf 100%); --w: 340px; --h: 450px; --r: 430px; --t: 32px; --near: 250px; --rise: 158px; }
+.r3 { --sh: 640px; position: relative; min-height: var(--sh); margin-bottom: 12px; overflow: hidden; perspective: 1700px; perspective-origin: 50% calc(var(--sh)*.28); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(ellipse at 50% 78%, #eaf1fb 0%, #a9c0e0 52%, #7291bf 100%); --w: 340px; --h: 450px; --r: 430px; --t: 32px; --near: 390px; --rise: 216px; }
 .r3.held { cursor: grabbing; }
 .r3-turn, .r3-slab { position: absolute; transform-style: preserve-3d; }
 .r3-turn { left: 50%; top: calc(var(--sh)/2); }
@@ -188,8 +188,8 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .r3 [data-lv="warn"] .r3-front { border-color: var(--warn); box-shadow: inset 0 0 30px color-mix(in srgb, var(--warn) 45%, transparent); }
 .r3.past :is([aria-labelledby="h-loss"], [aria-labelledby="h-dt"], [aria-labelledby="h-cost"], .p-p.card)::before { content: "Shown as it is today, as the board does not keep this panel for each day."; display: block; margin-bottom: 10px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 8px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .r3 .r3-front { transition: none; } }
-@media (max-width: 1000px) { .r3 { --r: 300px; } }
-@media (max-width: 680px) { .r3 { --w: 256px; --h: 500px; --r: 210px; --t: 22px; --near: 90px; --rise: 76px; --sh: 610px; perspective: 1100px; } .r3-open { margin: 130px 0 14px; padding: 10px 2px 2px; border-width: 1px; } .r3-openhead { padding: 0 8px; } .r3-open .pillars > .card { padding: 12px 8px; } .r3-front { padding: 12px; } .r3-val { font-size: 24px; } .r3-bar { gap: 6px; } .r3-bar .btn { padding: 8px; } }
+@media (max-width: 1000px) { .r3 { --r: 300px; --rise: 186px; } }
+@media (max-width: 680px) { .r3 { --w: 256px; --h: 500px; --r: 210px; --t: 22px; --near: 160px; --rise: 98px; --sh: 610px; perspective: 1100px; } .r3-open { margin: 130px 0 14px; padding: 10px 2px 2px; border-width: 1px; } .r3-openhead { padding: 0 8px; } .r3-open .pillars > .card { padding: 12px 8px; } .r3-front { padding: 12px; } .r3-val { font-size: 24px; } .r3-bar { gap: 6px; } .r3-bar .btn { padding: 8px; } }
 .show3d #letters { display: none; }
 @media print { #ringWrap { display: none; } .show3d #letters { display: grid; } }
 @media (prefers-reduced-motion: reduce) { a.letter { transition: none; } a.letter:hover { transform: none; } }
@@ -651,7 +651,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 #meetRing .ltree { grid-template-columns: minmax(0, 1fr); }
 #meetRing .ls-steps { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 @media (max-width: 1699px) { #meetRing .r3-open .pillars > .card { zoom: 1 !important; } }
-@media (min-width: 1000px) and (max-width: 1699px) { #meetRing .r3 { --lift: .35; --w: 290px; --h: 390px; --r: 250px; --near: 140px; --rise: 92px; --sh: 480px; perspective: 1300px; } #meetRing .r3-open { margin-top: 84px; } #meetRing .r3-val { font-size: 24px; } }
+@media (min-width: 1000px) and (max-width: 1699px) { #meetRing .r3 { --lift: .35; --w: 290px; --h: 390px; --r: 250px; --near: 200px; --rise: 113px; --sh: 480px; perspective: 1300px; } #meetRing .r3-open { margin-top: 84px; } #meetRing .r3-val { font-size: 24px; } }
 @media (min-width: 1000px) {
   #meetCols.ring { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: clamp(16px, 2vw, 40px); align-items: start; }
   #meetCols.ring .m-tiles { grid-template-columns: minmax(0, 1fr); gap: 6px; }
@@ -2563,7 +2563,7 @@ function makeRing() {
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   /* A tile that is clicked floats towards the reader: part of the way (HOVER) when it is brought to the front, and all the way
      before its charts open out of it. fly is how far each has come, from 0 on the turntable to 1. */
-  var HOVER = 0.4, FLIGHT = 420, fly = [0, 0, 0, 0, 0], held = -1, leaving = 0;
+  var HOVER = 0.4, FLIGHT = 750, fly = [0, 0, 0, 0, 0], held = -1, leaving = 0;
   var slabs = LETTERS.map(function (l, i) {
     var p = l[0].toLowerCase();
     info[i] = el("div", { class: "r3-info" });
@@ -2617,10 +2617,10 @@ function makeRing() {
     if (calm.matches) { turn = goal; depth = deep; stand = standTo.slice(); fly = fly.map(function (x, i) { return flyTo(i); }); place(); return; }
     var then = performance.now();
     frame = requestAnimationFrame(function go(now) {
-      var k = 1 - Math.exp(-(now - then) / 130); then = now;
+      var k = 1 - Math.exp(-(now - then) / 130), slow = 1 - Math.exp(-(now - then) / 230); then = now;   // a tile floats more slowly than the turntable turns
       turn += (goal - turn) * k; depth += (deep - depth) * k;
       var still = true; standTo.forEach(function (to, i) { stand[i] += (to - stand[i]) * k; if (Math.abs(to - stand[i]) < 0.01) stand[i] = to; else still = false;
-        var f = flyTo(i); fly[i] += (f - fly[i]) * k; if (Math.abs(f - fly[i]) < 0.004) fly[i] = f; else still = false; });
+        var f = flyTo(i); fly[i] += (f - fly[i]) * slow; if (Math.abs(f - fly[i]) < 0.004) fly[i] = f; else still = false; });
       if (still && Math.abs(goal - turn) < 0.05 && Math.abs(deep - depth) < 1) { turn = goal; depth = deep; } else frame = requestAnimationFrame(go);
       place();
     });
