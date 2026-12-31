@@ -1051,7 +1051,7 @@ test.describe('sending to the fault tree and DMAIC', () => {
     await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('sqcdp_board_v1')); d.d8.items.forEach((x) => { delete x.id; }); localStorage.setItem('sqcdp_board_v1', JSON.stringify(d)); });
     await page.reload();
     const step = page.locator('#d8Body .step', { hasText: 'D5' });
-    expect((await step.getByRole('button', { name: 'Raise a change' }).boundingBox()).height).toBeGreaterThanOrEqual(44);
+    expect((await step.getByRole('button', { name: 'Raise a change' }).boundingBox()).height).toBeGreaterThanOrEqual(43.9);   // Firefox can give 43.9999 off a whole pixel
     await step.getByRole('button', { name: 'Raise a change' }).click();
     const dlg = page.locator('#dlg');
     await expect(dlg.getByLabel('What is changing')).toHaveValue(/Recalibrate drivers/);
@@ -4509,7 +4509,7 @@ test.describe('charts with months of figures', () => {
     await open(page, 'board');
     for (const v of ['weeks', 'days']) {
       await page.locator(`[data-range=${v}]`).click();
-      expect((await page.locator(`[data-range=${v}]`).boundingBox()).height).toBeGreaterThanOrEqual(44);
+      expect((await page.locator(`[data-range=${v}]`).boundingBox()).height).toBeGreaterThanOrEqual(43.9);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     }
     await page.locator('[data-range=weeks]').click();
