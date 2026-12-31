@@ -21,6 +21,20 @@
 
 The demo opens with the same figures every time, so it can be rehearsed. To put the board on a second screen, use "Open this board in its own tab" and keep the line page open.
 
+## The line in 3D
+
+[![The line in 3D: the press is stopped with a red light, units are queued in front of it and the stations after it are empty](line-3d-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/line.html)
+
+"Show the line in 3D" opens a model of the same five stations above the cards. Cause a problem and the light on that station turns red, units queue up in front of it and the stations after it run empty.
+
+- Drag to turn the view, or use the buttons under it. Zooming in goes to the station you have chosen.
+- Choose a station, by its name or by clicking the machine, to see its figures for today. It floats off the line towards you and stays there, still working and with its light showing, until you choose it again or choose another. A ring marks its place on the line.
+- The states, the figures, the rejects and the boxes on the pallet come from the model. The units on the belt show the flow and are not a count.
+- If the device is set to reduce motion, the view shows where the units end up without moving them, and a chosen station stays on the line, marked by the ring.
+- The 3D library (Three.js, about 140 KB compressed) is only loaded when the view is opened. If it cannot be shown, the page says so and the cards carry on as before.
+
+The board itself stays flat, because depth makes charts harder to compare.
+
 ## What comes from the feed
 
 | On the board | From the feed? |
@@ -49,6 +63,16 @@ The margin on each unit starts at £12, which is only an example. Type in your o
 - It is only real money if the extra units could be sold, or the same number made with less overtime. It leaves out scrapped material, repairs and the cost of the fix.
 
 The board's own cost panel is not changed by this, as it shows spend against budget.
+
+## The board's 3D view with the line running
+
+Choose **3D view** on the board under the line. The [one-minute briefing, What if and the other 3D features](board.md) work there too, with some differences:
+
+- **The briefing, What if and Play back the week hold the board's figures still** until you close them, and the board says so. The line keeps running, and the board then catches up.
+- **What if uses every day on the board together,** as the line logs its stops over all of them. On the board's own page it uses the latest day.
+- **Report from the machine** offers this line's five stations and uses the line's clock. A report does not stop or change the line.
+- **One earlier feeder problem is on the demo board,** made up like the rest, so that raising a new feeder jam shows "Have we seen this before?".
+- **Play back the week** shows the last 8 days on the board. Quality and Delivery come from the line. The Cost and People totals are made up, and stay the same for each new day the line reaches.
 
 ## Your own board is separate
 

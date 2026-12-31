@@ -1051,7 +1051,7 @@ test.describe('sending to the fault tree and DMAIC', () => {
     await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('sqcdp_board_v1')); d.d8.items.forEach((x) => { delete x.id; }); localStorage.setItem('sqcdp_board_v1', JSON.stringify(d)); });
     await page.reload();
     const step = page.locator('#d8Body .step', { hasText: 'D5' });
-    expect((await step.getByRole('button', { name: 'Raise a change' }).boundingBox()).height).toBeGreaterThanOrEqual(44);
+    expect((await step.getByRole('button', { name: 'Raise a change' }).boundingBox()).height).toBeGreaterThanOrEqual(43.9);   // Firefox can give 43.9999 off a whole pixel
     await step.getByRole('button', { name: 'Raise a change' }).click();
     const dlg = page.locator('#dlg');
     await expect(dlg.getByLabel('What is changing')).toHaveValue(/Recalibrate drivers/);
@@ -1850,6 +1850,876 @@ test('index.html: the before-and-after figures stay inside their cards', async (
     for (const r of room) expect(r, `${width}px: ${room}`).toBeGreaterThanOrEqual(2);
   }
   expect(errors).toEqual([]);
+});
+
+test.describe('index.html: the Overview in 3D', () => {
+  const bar = (page, name) => page.locator(`.sq3d-bar [aria-label="${name}"]`);
+  const front = (page) => page.locator('.sq3d-slab[aria-hidden=false]');
+  const open3d = async (page) => { const errors = await open(page, 'index'); await page.getByRole('button', { name: '3D view' }).click(); return errors; };
+
+  test('shows every Overview figure, turns to a pillar and opens it', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    await expect(page.locator('.sq3d-slab')).toHaveCount(5);
+    const on3d = await page.locator('.sq3d').innerText();
+    for (const f of ['43%→92%', '324', '99.7%', '36%→86.6%', '70%→98.8%', '17.7%', '40%', '108', '44.6%', 'My own figure, not verified']) expect(on3d).toContain(f);
+    await expect(front(page)).toHaveAttribute('data-pillar', 'S');
+    await bar(page, 'Previous pillar').click();
+    await expect(front(page)).toHaveAttribute('data-pillar', 'P');
+    await bar(page, 'Next pillar').click();
+    await bar(page, 'Cost').click();
+    await expect(bar(page, 'Cost')).toHaveAttribute('aria-pressed', 'true');
+    await expect(front(page)).toHaveAttribute('data-pillar', 'C');
+    // Only the panel at the front can be reached with the Tab key.
+    await expect(page.locator('.sq3d-open[tabindex="0"]')).toHaveText('Open Cost');
+    await page.locator('.sq3d-open[tabindex="0"]').click();
+    await expect(page.locator('.sqcdp-tab[aria-current]')).toContainText(/cost/i);
+    expect(errors).toEqual([]);
+  });
+
+  test('a panel that is clicked floats nearer, and its page opens once it has arrived', async ({ page }) => {
+    const errors = await open3d(page), tab = page.locator('.sqcdp-tab[aria-current]');
+    const fly = (p) => page.locator(`.sq3d-slab[data-pillar=${p}]`).evaluate((n) => +n.style.getPropertyValue('--fly'));
+    await page.locator('.sq3d-slab[data-pillar=Q]').dispatchEvent('click');
+    await expect(front(page)).toHaveAttribute('data-pillar', 'Q');
+    await expect.poll(() => fly('Q')).toBe(0.4);
+    await expect(tab).toContainText(/overview/i);
+    // Turning away sets it down, and calls off a page that was about to open.
+    await page.evaluate(() => { document.querySelector('.sq3d-open[tabindex="0"]').click(); document.querySelector('.sq3d-bar [aria-label=Cost]').click(); });
+    await expect.poll(() => fly('Q')).toBe(0);
+    await page.waitForTimeout(1000);
+    await expect(tab).toContainText(/overview/i);
+    // Clicked anywhere, the front panel comes to the reader before its page opens.
+    const early = await page.evaluate(() => { document.querySelector('.sq3d-slab[data-pillar=C]').click(); return document.querySelectorAll('.sq3d').length; });
+    expect(early).toBe(1);
+    await expect(tab).toContainText(/cost/i);
+    expect(errors).toEqual([]);
+  });
+
+  test('dragging turns it by one, and does not open a pillar', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open3d(page);
+    await page.locator('.sq3d').scrollIntoViewIfNeeded();
+    const b = await page.locator('.sq3d-open[tabindex="0"]').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 120, y, { steps: 4 }); await page.mouse.up();
+    await expect(front(page)).toHaveAttribute('data-pillar', 'Q');
+    await expect(page.locator('.sqcdp-tab[aria-current]')).toContainText(/overview/i);
+  });
+
+  test('the figures stay inside the panels, and nothing scrolls sideways', async ({ page }) => {
+    await open3d(page);
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const bad = await page.locator('.sq3d-front').evaluateAll((n) => n.filter((f) => {
+        const b = f.querySelector('.sq3d-open'), last = b.previousElementSibling;
+        return f.scrollWidth > f.clientWidth || f.scrollHeight > f.clientHeight || last.offsetTop + last.offsetHeight > b.offsetTop || b.offsetHeight < 44;
+      }).map((f) => f.innerText));
+      expect(bad, `${width}px`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+  });
+
+  test('it opens flat, remembers 3D, and prints flat', async ({ page }) => {
+    await open(page, 'index');
+    const flat = page.getByText('Jump to a Pillar');
+    await expect(flat).toBeVisible();
+    await expect(page.locator('.sq3d')).toHaveCount(0);
+    await page.getByRole('button', { name: '3D view' }).click();
+    await expect(flat).toBeHidden();
+    await page.reload();
+    await expect(page.locator('.sq3d-slab')).toHaveCount(5);
+    await page.emulateMedia({ media: 'print' });
+    await expect(flat).toBeVisible();
+    await expect(page.locator('.sq3d')).toBeHidden();
+    await page.emulateMedia({ media: 'screen' });
+    await page.getByRole('button', { name: 'Flat view' }).click();
+    await expect(flat).toBeVisible();
+  });
+});
+
+test.describe('board.html in 3D', () => {
+  const front = (page) => page.locator('.r3-slab[aria-hidden=false]');
+  const pick = (page, name) => page.locator(`.r3-bar [aria-label="${name}"]`);
+  const open3d = async (page) => { const errors = await open(page, 'board'); await page.locator('#btn3d').click(); return errors; };
+
+  test('shows the same statuses and figures as the tiles', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open(page, 'board');
+    const read = (sel) => page.locator(sel).evaluateAll((n) => n.map((x) => x.textContent));
+    const tiles = [await read('#letters .val'), await read('#letters .sub'), await read('#letters .status')];
+    await page.locator('#btn3d').click();
+    await expect(page.locator('#btn3d')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#letters')).toBeHidden();
+    expect([await read('.r3-val'), await read('.r3-slab .r3-val + .r3-sub'), await read('.r3-head .status')]).toEqual(tiles);
+    await expect(front(page)).toHaveClass(/p-s/);
+    await pick(page, 'Previous letter').click();
+    await expect(front(page)).toHaveClass(/p-p/);
+    await pick(page, 'Delivery').click();
+    await expect(front(page)).toHaveClass(/p-d/);
+    await expect(front(page).locator('.m-pic svg')).toBeVisible();
+    await expect(page.locator('.r3-go[tabindex="0"]')).toHaveText('Open the Delivery charts');
+    // No id is used twice, as the charts are copied onto the panels.
+    expect(await page.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map((n) => n.id); return ids.filter((x, i) => ids.indexOf(x) !== i); })).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('follows a change to the board without turning back', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open3d(page);
+    await pick(page, 'Cost').click();
+    await expect(page.locator('.r3-slab.p-s .cross .near')).toHaveCount(2);
+    await page.locator('#cross button.near').first().click();
+    await expect(page.locator('.r3-slab.p-s .cross .near')).toHaveCount(1);
+    await expect(front(page)).toHaveClass(/p-c/);
+  });
+
+  const order = (page) => page.locator('#board > .pillars > section').evaluateAll((n) => n.map((x) => x.querySelector('h2').textContent));
+
+  test('clicking a panel brings it to the front, and clicking it again opens its own charts in the view', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const was = await order(page), box = page.locator('.r3-open');
+    await page.locator('.r3-slab.p-q .r3-val').click();
+    await expect(front(page)).toHaveClass(/p-q/);
+    await expect(box).toHaveCount(0);
+    await page.locator('.r3-slab.p-q .r3-val').click();
+    await expect(box.locator('h2').first()).toBeFocused();
+    await expect(box.locator('#cFpy svg')).toBeVisible();
+    // Another letter swaps the charts, and every Delivery panel comes with it.
+    await pick(page, 'Delivery').click();
+    await expect(box).toHaveCount(1);
+    for (const id of ['#cThr', '#cOtd', '#cOee', '#loss', '#pareto']) await expect(box.locator(id)).toHaveCount(1);
+    await expect(box.locator('.pillars > section:visible')).toHaveCount(1);
+    await expect(page.locator('#board > .pillars #cFpy')).toHaveCount(1);
+    await box.getByRole('button', { name: 'Close charts' }).click();
+    await expect(box).toHaveCount(0);
+    await expect(page.locator('.r3-go[tabindex="0"]')).toBeFocused();
+    expect(await order(page)).toEqual(was);
+    expect(errors).toEqual([]);
+  });
+
+  test('Next and Back show one chart at a time and go on to the next letter', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const total = (await order(page)).length, box = page.locator('.r3-open'), shown = box.locator('.pillars > section:visible');
+    const next = box.getByRole('button', { name: /^Next/ }), back = box.getByRole('button', { name: /Back/ });
+    await page.locator('.r3-go[tabindex="0"]').click();
+    await expect(box.locator('.r3-count')).toHaveText('Chart 1 of 2');
+    const title = () => shown.locator('h2').first().textContent();
+    const first = await title(), seen = [first];
+    await next.click();
+    await expect(next).toBeFocused();
+    await expect(box.locator('.r3-count')).toHaveText('Chart 2 of 2');
+    await expect(next).toHaveText('Next: Quality ›');
+    seen.push(await title());
+    // All the way round: every S, Q, C, D and P chart once, one at a time, then back to the first.
+    const letters = await page.locator('.pillars > section').evaluateAll((n) => n.filter((x) => /(^| )p-[sqcdp]( |$)/.test(x.className)).length);
+    expect(letters).toBeLessThanOrEqual(total);
+    while (seen.length < letters) { await next.click(); await expect(shown).toHaveCount(1); seen.push(await title()); }
+    expect(new Set(seen).size).toBe(letters);
+    await next.click();
+    expect(await title()).toBe(first);
+    // Back from a letter's first chart goes to the last chart of the letter before.
+    await back.click();
+    expect(await title()).toBe(seen[letters - 1]);
+    await expect(back).toBeFocused();
+    await expect(front(page)).toHaveClass(/p-p/);
+    await expect(page.locator('.r3-bar [role=status]')).toHaveText('People: chart 4 of 4, Kaizen in six steps.');
+    expect(errors).toEqual([]);
+  });
+
+  test('the opened panels still work: the safety cross, Edit and Undo', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open3d(page);
+    const was = await order(page), box = page.locator('.r3-open');
+    await page.locator('.r3-go[tabindex="0"]').click();
+    await expect(box.locator('#cross button.near')).toHaveCount(2);
+    await box.locator('#cross button.near').first().click();
+    await expect(box.locator('#cross button.near')).toHaveCount(1);
+    await page.locator('#btnUndo').click();
+    await expect(box.locator('#cross button.near')).toHaveCount(2);
+    await box.locator('[data-edit=safety]').click();
+    await expect(page.locator('#dlg')).toBeVisible();
+    // Escape closes the dialog first, and the charts only after that.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dlg')).toBeHidden();
+    await expect(box).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(box).toHaveCount(0);
+    expect(await order(page)).toEqual(was);
+  });
+
+  test('turning 3D off or printing puts opened panels back on the board', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open3d(page);
+    const was = await order(page);
+    await page.locator('.r3-go[tabindex="0"]').click();
+    await expect.poll(async () => (await order(page)).length).toBe(was.length - 2);
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    expect(await order(page)).toEqual(was);
+    await page.locator('.r3-go[tabindex="0"]').click();
+    await page.locator('#btn3d').click();
+    expect(await order(page)).toEqual(was);
+    await expect(page.locator('#cross')).toBeVisible();
+  });
+
+  test('letters that need action stand out, and the front panel is always full size', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const look = (p) => page.locator(`.r3-slab.p-${p}`).evaluate((n) => ({ lv: n.dataset.lv, scale: +/scale\(([\d.]+)\)/.exec(n.style.transform)[1], dim: +n.style.getPropertyValue('--dim') }));
+    // Cost at the front: Quality and Delivery are at its sides, Safety and People behind it.
+    await pick(page, 'Cost').click();
+    const at = {}; for (const p of ['s', 'q', 'c', 'd', 'p']) at[p] = await look(p);
+    expect(Object.values(at).map((x) => x.lv)).toEqual(['bad', 'warn', 'good', 'bad', 'good']);
+    expect(at.c).toMatchObject({ scale: 1, dim: 0 });
+    expect(at.s.scale).toBe(1);
+    expect(at.p.scale).toBeLessThan(at.s.scale);
+    expect(at.p.dim).toBeGreaterThan(at.s.dim);
+    expect(at.q.scale).toBeLessThan(at.d.scale);
+    expect(at.q.dim).toBeGreaterThan(at.d.dim);
+    const mark = (n) => pick(page, n).evaluate((b) => getComputedStyle(b, '::after').content);
+    expect([await mark('Safety'), await mark('Quality'), await mark('Cost')]).toEqual(['"✕"', '"!"', 'none']);
+    // It follows the day played back: Cost was still to watch on 25 November.
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await page.locator('#play [data-k="d2"]').click();
+    await pick(page, 'Quality').click();
+    expect((await look('c')).lv).toBe('warn');
+    await page.getByRole('button', { name: 'Back to today' }).click();
+    expect((await look('c')).lv).toBe('good');
+    expect(errors).toEqual([]);
+  });
+
+  const fakeVoices = (page, voices) => page.addInitScript((list) => {
+    window.said = []; window.hushed = 0;
+    window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => list, addEventListener() {}, cancel() { window.hushed++; }, speak(u) { window.said.push(u); } } });
+  }, voices);
+  const REMOTE = { name: 'Online', lang: 'en-GB', localService: false }, LOCAL = { name: 'On the device', lang: 'en-GB', localService: true };
+
+  test('the one-minute briefing takes the tiles in order of urgency and reads each line out', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await fakeVoices(page, [REMOTE, { ...LOCAL, name: 'American', lang: 'en-US' }, LOCAL]);
+    const errors = await open3d(page);
+    const say = page.locator('.br-say'), n = page.locator('.br-n').first(), key = (k) => page.locator(`#play [data-k=${k}]`);
+    const finish = () => page.evaluate(() => window.said[window.said.length - 1].onend());   // the voice gets to the end of the line
+    const said = () => page.evaluate(() => window.said.map((u) => [u.text, u.voice.name]));
+    await page.getByRole('button', { name: 'One-minute briefing' }).click();
+    await expect(key('bplay')).toBeFocused();
+    await expect(say).toHaveText('Monday 30 November, Line 1, Assembly. Safety and Delivery need action. Quality is one to watch.');
+    const lines = [
+      ['s', 'Safety needs action. 18 days since the last accident. 1 incident, 2 near misses this month. It has no open action.'],
+      ['d', 'Delivery needs action. OEE is 77.7%, against a target of 85%. The biggest stop is mechanical, 46 minutes. 1 action is open, 1 overdue.'],
+      ['q', 'Quality is one to watch. First pass yield is 97.2%, against a goal of 98.0%. 8D step D7 overdue since 29 Nov: Customer return: 6 units with loose fasteners. It has no open action.'],
+      ['c', 'Cost is on target. Spending is 3.9% over budget.'],
+      ['p', 'People is on target. 7 of 7 tasks have enough qualified people. Morale is 3.5 out of 5.'],
+    ];
+    for (const [p, text] of lines) {
+      await finish();
+      await expect(say).toHaveText(text);
+      await expect(front(page)).toHaveClass(new RegExp(`p-${p}`));
+    }
+    await finish();
+    await expect(say).toHaveText('To decide today: who takes Safety and Quality, which have no open action? 2 actions are overdue across the board.');
+    await finish();
+    await expect(key('bplay')).toHaveText('▶ Play again');
+    const all = await said();
+    expect(all).toHaveLength(7);
+    expect(all.map((x) => x[1])).toEqual(Array(7).fill('On the device'));   // the British voice on the device, never the online one
+    expect(all[2][0]).toContain('O E E is 77.7%');
+
+    // Paused, it says nothing more. Back and Next still move, and the sound can be turned off.
+    await key('bback').click();
+    await expect(n).toContainText('6 of 7 · People');
+    expect(await said()).toHaveLength(7);
+    await key('bplay').click();
+    expect(await said()).toHaveLength(8);
+    await key('bsound').click();
+    await expect(key('bsound')).toHaveText('Sound is off');
+    await expect(key('bsound')).toBeFocused();
+    expect(await said()).toHaveLength(8);
+    // Opening the charts ends it, and stops the voice.
+    await key('bback').click();
+    await expect(n).toContainText('5 of 7 · Cost');
+    const hushed = await page.evaluate(() => window.hushed);
+    await page.locator('.r3-go[tabindex="0"]').click();
+    await expect(page.locator('#brief')).toHaveCount(0);
+    expect(await page.evaluate(() => window.hushed)).toBeGreaterThan(hushed);
+    await expect(page.locator('.r3-open')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('the briefing stays on screen only when the one voice is online, moves on by itself, and ends with the meeting', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await fakeVoices(page, [REMOTE]);
+    const errors = await open3d(page);
+    await page.getByRole('button', { name: 'One-minute briefing' }).click();
+    await expect(page.locator('#brief')).toContainText('no voice of its own on this device');
+    await expect(page.locator('#play [data-k=bsound]')).toHaveCount(0);
+    await expect(page.locator('.br-say')).toHaveAttribute('aria-live', 'polite');
+    await expect(page.locator('.br-n').first()).toContainText('2 of 7 · Safety', { timeout: 15000 });
+    expect(await page.evaluate(() => window.said.length)).toBe(0);
+    await page.getByRole('button', { name: 'End briefing' }).click();
+    await expect(page.locator('#play [data-k=brief]')).toBeFocused();
+    await page.locator('#play [data-k=brief]').click();
+    await page.locator('#btnMeet').click();
+    await expect(page.locator('#brief')).toHaveCount(0);
+    await expect(page.locator('#play [data-k=brief]')).toHaveCount(0);   // the meeting has its own steps
+    expect(errors).toEqual([]);
+  });
+
+  test('the report from the machine mock-up puts a report on its tile, and saves it only if it is raised as a problem', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const phone = page.locator('.rep-phone'), tile = (p) => page.locator(`.r3-slab.p-${p}`), dlg = page.locator('#dlg');
+    const saved = () => page.evaluate(() => { const o = { ...localStorage }; delete o.sqcdp_board_view; return JSON.stringify(o); });
+    const before = await saved();
+    await page.getByRole('button', { name: 'Report from the machine' }).click();
+    await expect(page.locator('#rep')).toContainText('Mock-up');
+    await expect(phone.locator('h3')).toBeFocused();
+    for (const [station, kind, p] of [['Station 5, labelling', 'Bad parts', 'q'], ['Station 1, loading', 'Something unsafe', 's']]) {
+      const status = await tile(p).getAttribute('data-lv');
+      await phone.getByRole('button', { name: station }).click();
+      await expect(phone).toContainText('Anyone hurt or in danger? Stop and tell someone now.');
+      await phone.getByRole('button', { name: kind }).click();
+      await phone.getByRole('button', { name: 'Send report' }).click();
+      await expect(front(page)).toHaveClass(new RegExp(`p-${p}`));
+      await expect(tile(p)).toContainText(`${station}: ${kind.toLowerCase()}`);
+      await expect(tile(p)).toHaveAttribute('data-lv', status);   // nobody has checked it yet
+      await expect(phone.locator('h3')).toBeFocused();
+      await phone.getByRole('button', { name: 'Report something else' }).click();
+    }
+    await phone.getByRole('button', { name: 'Station 3, press' }).click();
+    await phone.getByRole('button', { name: 'Jam or short stop' }).click();
+    await phone.getByLabel(/Anything to add/).fill('<b>Strip</b> jammed');
+    await phone.getByRole('button', { name: 'Send report' }).click();
+    await expect(tile('d')).toContainText('Station 3, press: jam or short stop. <b>Strip</b> jammed');
+    await expect(tile('d')).toBeInViewport({ ratio: 0.3 });
+    expect(await saved()).toBe(before);
+
+    await page.getByRole('button', { name: 'Raise it as a problem' }).click();
+    await expect(dlg.getByLabel('Problem statement')).toHaveValue('Station 3, press: jam or short stop. <b>Strip</b> jammed');
+    await expect(page.locator('#seenBox')).toContainText('Press at station 3 keeps stopping');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('.rep-lead')).toContainText('Raised as a problem');
+    await expect(page.getByRole('button', { name: 'Raise it as a problem' })).toHaveCount(0);
+    expect(await saved()).toContain('Station 3, press: jam or short stop');
+    expect(await saved()).not.toContain('Station 5, labelling');
+    await page.getByRole('button', { name: 'Close the mock-up' }).click();
+    await expect(page.locator('.rep-in')).toHaveCount(0);
+    await expect(page.locator('#play [data-k=report]')).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
+  test('What if shows what cutting a loss is worth on the Delivery tile, and changes nothing on the board', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const saved = () => page.evaluate(() => { const o = { ...localStorage }; delete o.sqcdp_board_view; return JSON.stringify(o); });
+    const before = await saved(), tiles = await page.locator('#letters').textContent(), tile = page.locator('.r3-slab.p-d'), others = page.locator('.r3-slab:not(.p-d) .r3-info');
+    const was = await others.allTextContents(), out = page.locator('#wiOut'), cut = page.locator('#wiCut'), pick = page.locator('#wiPick');
+    await page.getByRole('button', { name: 'What if?' }).click();
+    await expect(front(page)).toHaveClass(/p-d/);
+    await expect(cut).toBeFocused();
+    // Mechanical is 46 of the 105 availability minutes, so half of it wins back 2.63 of the 12 points lost: 90.63 x 92 x 96.
+    await expect(pick.locator('option').first()).toHaveText('Mechanical, 46 min: worth up to 4.6 points');
+    await expect(out).toContainText('OEE 77.7% → 80.0%');
+    await expect(out).toContainText('OEE would be 82.4%, short of the 85% target');
+    await cut.press('ArrowRight');   // the slider keeps its place and the focus while the tile is drawn again
+    await expect(cut).toBeFocused();
+    await expect(cut).toHaveValue('55');
+    await pick.selectOption({ label: await pick.locator('option').last().textContent() });
+    await cut.fill('100');
+    await expect(tile).toHaveAttribute('data-lv', 'good');
+    await expect(tile).toContainText('An estimate, not a recorded figure.');
+    await cut.fill('0');
+    await expect(out).toContainText('OEE 77.7% → 77.7%');
+    await expect(tile).toHaveAttribute('data-lv', 'bad');
+    expect(await others.allTextContents()).toEqual(was);
+    expect(await page.locator('#letters').textContent()).toBe(tiles);
+    // Opening the charts closes it, as they show what was recorded.
+    await cut.fill('100');
+    await tile.locator('.r3-go').click();
+    await expect(page.locator('#whatIf')).toHaveCount(0);
+    await expect(tile).toHaveAttribute('data-lv', 'bad');
+    expect(await saved()).toBe(before);
+    expect(errors).toEqual([]);
+  });
+
+  test('What if is offered only when the log can explain lost time, and never takes OEE past what is possible', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const button = page.getByRole('button', { name: 'What if?' }), play = page.getByRole('button', { name: 'Play back the week' });
+    await button.click();
+    await page.locator('#btnMeet').click();   // it is not part of the meeting
+    await expect(page.locator('#whatIf')).toHaveCount(0);
+    await expect(play).toBeVisible();
+    await expect(button).toHaveCount(0);
+    page.once('dialog', (d) => d.accept());
+    await page.keyboard.press('Escape');
+    await expect(button).toBeVisible();
+    await page.locator('#cross button').first().click();   // so there is a saved board to change
+    const withLog = async (downtime, avail = 88) => {
+      await page.evaluate(([log, a]) => {
+        const k = Object.keys(localStorage).find((x) => { try { return JSON.parse(localStorage[x]).days; } catch (e) { return false; } }), d = JSON.parse(localStorage[k]);
+        d.downtime = log; d.days[d.days.length - 1].avail = a; localStorage[k] = JSON.stringify(d);
+      }, [downtime, avail]);
+      await page.reload();
+      await expect(play).toBeVisible();
+    };
+    const row = (reason, mins, loss) => ({ code: '', reason, mins, stops: 1, loss });
+    await withLog([]);
+    await expect(button).toHaveCount(0);
+    await withLog([row('Jams', 20, 'minor'), row('Odd', 9, '')]);   // short stops alone cannot be sized
+    await expect(button).toHaveCount(0);
+    await withLog([row('Mechanical', 20, 'breakdown')], 100);   // no availability was lost
+    await expect(button).toHaveCount(0);
+    // Far more short stops than there was time to lose: the line can run no faster than its ideal rate, so OEE stops at quality.
+    await withLog([row('Mechanical', 10, 'breakdown'), row('Jams', 500, 'minor'), row('Odd', 9, '')]);
+    await button.click();
+    await expect(page.locator('#wiPick option')).toHaveCount(3);
+    await page.locator('#wiPick').selectOption('all');
+    await page.locator('#wiCut').fill('100');
+    await expect(page.locator('#wiOut')).toContainText('→ 96.0%');
+    await page.getByRole('button', { name: 'Close What if' }).click();
+    await expect(button).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
+  test('Weekly morale shows on the People tile, keeps only the average, and gives no score for fewer than 5 answers', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const tile = page.locator('.r3-slab.p-p .r3-info'), card = page.locator('#sec-morale'), dlg = page.locator('#dlg'), count = page.locator('#moCount');
+    const kept = () => page.evaluate(() => { for (const k in localStorage) { try { const d = JSON.parse(localStorage[k]); if (d.morale) return d.morale; } catch (e) { /* not the board */ } } return null; });
+    const vote = async (counts, way = '') => {
+      await card.getByRole('button', { name: 'Add a vote' }).click();
+      for (const [i, c] of counts.entries()) await dlg.locator('input[type=number]').nth(i).fill(String(c));
+      await dlg.getByLabel(/What got in the way/).fill(way);
+    };
+    const save = () => dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(tile).toContainText('morale 3.5 of 5');
+    await expect(tile).toContainText('3.5 of 5, was 3.2');
+    const status = await page.locator('.r3-slab.p-p').getAttribute('data-lv');
+    await pick(page, 'People').click();
+    await page.locator('.r3-go[tabindex="0"]').click();
+    await page.locator('.r3-open').getByRole('button', { name: /^Next/ }).click();
+    await expect(card).toContainText('No score for 21 Oct: fewer than 5 people answered.');
+    await expect(card).toContainText('Book changeover training for Op E and Op F');
+    await expect(page.locator('#cMorale .dot')).toHaveCount(7);
+
+    // Nothing typed is refused. Four answers keep the number who answered, and nothing they said.
+    await vote([]);
+    await save();
+    await expect(dlg).toBeVisible();
+    await dlg.locator('input[type=number]').nth(0).fill('4');
+    await dlg.getByLabel(/What got in the way/).fill('Could point to someone');
+    await expect(count).toContainText('4 answers are too few for a score');
+    await save();
+    await expect(dlg).toBeHidden();
+    expect((await kept()).pop()).toEqual({ date: '2026-11-30', n: 4, avg: null, way: '' });
+    await expect(tile).not.toContainText('orale');
+    await expect(card).not.toContainText('Could point to someone');
+
+    // A second vote in the same week replaces the first. The counts themselves are never kept.
+    await vote([1, 0, 2, 2, 0], 'Late material');
+    await expect(count).toHaveText('5 answers, average 3.0 of 5. This replaces the vote of 30 Nov 2026, in the same week.');
+    await save();
+    expect((await kept()).slice(-2).map((v) => v.date)).toEqual(['2026-11-25', '2026-11-30']);
+    expect((await kept()).pop()).toEqual({ date: '2026-11-30', n: 5, avg: 3, way: 'Late material' });
+    await expect(tile).toContainText('3.0 of 5, was 3.5');
+    expect(await page.locator('.r3-slab.p-p').getAttribute('data-lv')).toBe(status);   // a low score never turns the tile red
+
+    // Nothing has been agreed since, so it asks for an action.
+    await expect(card).toContainText('No People action has been agreed since this vote.');
+    await card.getByRole('button', { name: 'Add an action' }).click();
+    await save();
+    await expect(dlg).toBeVisible();   // it needs an owner and a date
+    await dlg.getByLabel('Action', { exact: true }).fill('Order material a day sooner');
+    await dlg.getByLabel('Owner').fill('Planner');
+    await dlg.getByLabel('Due').fill('2026-12-04');
+    await save();
+    await expect(card).toContainText('People actions agreed since: Order material a day sooner (Planner)');
+    await expect(card.getByRole('button', { name: 'Add a vote' })).toBeFocused();
+
+    // An earlier day shows the vote as it was then, and a vote can be taken out again.
+    await page.getByRole('button', { name: 'Close charts' }).click();
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await page.locator('#play [data-k="d0"]').click();
+    await expect(tile).toContainText('morale 3.2 of 5');
+    await page.getByRole('button', { name: 'Back to today' }).click();
+    await page.locator('#btn3d').click();
+    page.once('dialog', (d) => d.accept());
+    await card.getByRole('button', { name: 'Add a vote' }).click();
+    await dlg.getByRole('button', { name: 'Delete the vote of 30 Nov' }).click();
+    await expect(page.locator('#letters .p-p')).toContainText('morale 3.5 of 5');
+    expect(errors).toEqual([]);
+  });
+
+  test('plays back the week as each day stood, saves nothing, and comes back to today', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const day = (n) => page.locator(`#play [data-k="d${n}"]`), text = (p) => page.locator(`.r3-slab.p-${p} .r3-info`);
+    const saved = () => page.evaluate(() => { const o = { ...localStorage }; delete o.sqcdp_board_view; return JSON.stringify(o); });
+    const before = await saved(), today = await page.locator('.r3-info').allTextContents(), tiles = await page.locator('#letters').textContent();
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await expect(page.locator('.pb-day')).toHaveCount(8);
+    await expect(day(1)).toHaveAttribute('aria-pressed', 'true', { timeout: 5000 });   // it plays on by itself
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await day(3).click();
+    // 26 November: yield fell to 96.2%, the problem was raised and the fix made. Later days are not on the charts.
+    await expect(front(page)).toHaveClass(/p-q/);
+    await expect(text('q')).toContainText('96.2% FPY');
+    await expect(text('q')).toContainText('Worse than Wed 25');
+    await expect(text('s')).toContainText('14 days safe');
+    await expect(text('c')).toContainText('+5.8% vs budget');
+    await expect(page.locator('.pb-say')).toContainText('Fix made: Station 4 torque drivers');
+    await expect(page.locator('#cFpy .dot')).toHaveCount(4);
+    await expect(page.locator('#cThr .bar')).toHaveCount(4);
+    await expect(page.locator('#board > .pillars')).toHaveAttribute('inert', '');
+    await day(3).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(day(4)).toBeFocused();
+    await expect(text('q')).not.toContainText('96.2% FPY');
+    // An opened letter's own chart cannot be edited for an earlier day.
+    await pick(page, 'Cost').click();
+    await page.locator('.r3-go[tabindex="0"]').click();
+    await expect(page.locator('.r3-open .pillars')).toHaveAttribute('inert', '');
+    await page.getByRole('button', { name: 'Close charts' }).click();
+    await page.getByRole('button', { name: 'Back to today' }).click();
+    expect(await page.locator('.r3-info').allTextContents()).toEqual(today);
+    expect(await page.locator('#letters').textContent()).toBe(tiles);
+    await expect(page.locator('#board > [inert]')).toHaveCount(0);
+    expect(await saved()).toBe(before);
+    expect(errors).toEqual([]);
+  });
+
+  test('a change during playback is made to today, and past days without a total say so', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open3d(page);
+    // One change is one thing to undo, although the day's totals are kept with it.
+    await page.locator('#cross button').first().click();
+    await page.locator('#btnUndo').click();
+    await expect(page.locator('#btnUndo')).toBeDisabled();
+    // A board saved before daily totals were kept has none.
+    const key = await page.evaluate(() => { for (const k of Object.keys(localStorage)) { let d; try { d = JSON.parse(localStorage[k]); } catch (e) { continue; } if (d && d.trail) { delete d.trail; localStorage[k] = JSON.stringify(d); return k; } } });
+    await page.reload();
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await page.locator('#play [data-k="d2"]').click();
+    for (const p of ['c', 'p']) await expect(page.locator(`.r3-slab.p-${p} .r3-info`)).toContainText('Not recorded');
+    await page.locator('#play [data-k="d7"]').click();
+    await expect(page.locator('.r3-slab.p-c .r3-info')).toContainText('+3.9% vs budget');
+    await page.click('#btnMeet');
+    await expect(page.locator('.pb-day')).toHaveCount(0);   // the meeting starts on today
+    await page.locator('#meetNav').getByRole('button', { name: 'Delivery' }).click();
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await page.locator('#play [data-k="d3"]').click();
+    await expect(page.locator('#meetFacts')).toContainText('91% on time');
+    await expect(page.locator('#meetFacts').getByRole('button')).toHaveCount(0);
+    // The form's heading goes by the day on show, and back again.
+    const ask = page.locator('#meetAsk');
+    await page.locator('#meetNav').getByRole('button', { name: 'Quality' }).click();
+    await expect(ask).toHaveText('Quality needs watching. Who will do what, and by when?');
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await page.locator('#play [data-k="d3"]').click();
+    await expect(ask).toHaveText('Quality needed action on Thu 26. Who will do what, and by when?');
+    await page.getByRole('button', { name: 'Back to today' }).click();
+    await expect(ask).toHaveText('Quality needs watching. Who will do what, and by when?');
+    await page.locator('#meetNav').getByRole('button', { name: 'Delivery' }).click();
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await page.locator('#play [data-k="d3"]').click();
+    const form = page.locator('#meetForm');
+    await form.getByLabel('Action').fill('Check the feeder');
+    await form.getByLabel('Owner').fill('Op C');
+    await form.getByLabel('Due').fill('2026-12-03');
+    await form.getByRole('button', { name: 'Add action' }).click();
+    await expect(page.locator('.pb-day')).toHaveCount(0);
+    await expect(page.locator('#meetFacts')).toContainText('OEE 77.7%');
+    await expect(page.locator('#meetFacts')).toContainText('Check the feeder');
+    const d = await page.evaluate((k) => JSON.parse(localStorage[k]), key);
+    expect(d.days.length).toBe(8);
+    expect(d.actions[d.actions.length - 1]).toMatchObject({ text: 'Check the feeder', raised: '2026-11-30' });
+    expect(Object.keys(d.trail)).toEqual(['2026-11-30']);
+    expect(d.trail['2026-11-30'].cost).toEqual({ a: 92290, b: 88800 });
+  });
+
+  const step = (page, n) => page.locator(`.tr-steps [data-t="s${n}"]`);
+  const card = (page) => page.locator('.tr-card');
+
+  test('follows a problem from the figure to its cause, the fix and the result', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const saved = () => page.evaluate(() => { const o = { ...localStorage }; delete o.sqcdp_board_view; return JSON.stringify(o); }), before = await saved();
+    await pick(page, 'Cost').click();
+    await expect(page.locator('.r3-follow[tabindex="0"]')).toBeHidden();   // on target, so there is nothing to follow
+    await pick(page, 'Quality').click();
+    await page.locator('.r3-follow[tabindex="0"]').click();
+    await expect(page.locator('.r3-open .pillars')).toBeHidden();
+    await expect(card(page)).toContainText('It was 96.2% on the day the problem was raised');
+    await expect(card(page).locator('.fixmark text')).toHaveText('! ✓');
+    const next = page.locator('.r3-nav .btn').nth(2);
+    await next.click();
+    await expect(card(page)).toContainText('torque failures at station 4');
+    await expect(card(page)).toContainText('8D: Customer return');
+    await next.click();
+    await expect(card(page).locator('h3')).toHaveText('Tool calibration due dates are not in a tracked system with reminders.');
+    await expect(card(page).locator('h3')).toBeFocused();
+    await expect(card(page).locator('.tr-whys li')).toHaveCount(4);
+    await next.click();
+    await expect(card(page)).toContainText('In place 26 Nov 2026: Station 4 torque drivers');
+    await next.click();
+    // The same answer as Did it work? on the board, and it is not called a recovery when it could be chance.
+    await expect(card(page)).toContainText('No clear change');
+    await expect(card(page)).toContainText('still below the target of 98.0%');
+    await next.click();
+    // Only the 4 days since the fix are used, which is enough for a range but not for a direction.
+    await expect(card(page).locator('.tr-big')).toHaveText('96.8% to 98.0%');
+    await expect(card(page)).toContainText('Worked out from 4 days of figures since the fix on 26 Nov');
+    await expect(card(page).locator('.ahead')).toHaveCount(1);
+    await expect(next).toBeDisabled();
+    await page.getByRole('button', { name: 'Back to the charts' }).click();
+    await expect(page.locator('#cFpy svg')).toBeVisible();
+    await page.getByRole('button', { name: 'Close charts' }).click();
+    // The press problem is filed under Cost but affects availability, so Delivery's trail finds it.
+    await pick(page, 'Delivery').click();
+    await page.locator('.r3-follow[tabindex="0"]').click();
+    await expect(card(page)).toContainText('one of the three parts of OEE, which is 77.7% against a target of 85.0%');
+    await expect(step(page, 4)).toHaveAttribute('aria-label', 'Result: Too early to say');
+    await expect(step(page, 5)).toHaveAttribute('aria-label', 'Look ahead: Too early to say');
+    // Playing back the week leaves the trail.
+    await page.getByRole('button', { name: 'Play back the week' }).click();
+    await expect(page.locator('.r3-trail')).toHaveCount(0);
+    await expect(page.locator('.r3-tr')).toBeHidden();
+    await page.getByRole('button', { name: 'Back to today' }).click();
+    await expect(page.locator('.r3-tr')).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(await saved()).toBe(before);
+    expect(errors).toEqual([]);
+  });
+
+  test('Look ahead gives a direction only when the figures show one, and says how far off the target is', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    await page.locator('#cross button').first().click();   // so there is a saved board to change
+    const cases = [
+      [[90, 91.2, 91.8, 93.3, 93.8, 95], 'Heading for target', 'reaches the target in about 4 more days', 'likely range is 3 to 5 more days'],
+      [[90, 90.3, 90.2, 90.6, 90.7, 90.8, 91], 'Rising slowly', 'the target is a long way off', 'further ahead than these figures can show'],
+      [[96, 95.5, 95.7, 95, 94.8, 94.2], 'Moving away', 'below target and still falling', 'falling by about 0.34 points a day'],
+      [[95, 95.2, 94.9, 95.1, 95, 94.8, 95.1], 'Not enough as it is', 'first pass yield will not reach the target', 'could be chance'],
+      [[99.5, 98.6, 99.2, 98.4, 99.1, 98.7], 'Could dip below', 'On target on average', 'could be chance'],
+      [[99, 99, 99], 'Should hold', 'It should stay on target', 'It takes 6 days'],
+      [[97, 98], 'Too early to say', 'Too early to look ahead', 'at least 3 days of figures and has 2'],
+    ];
+    for (const [fpy, word, title, why] of cases) {
+      await page.evaluate((v) => {
+        const k = Object.keys(localStorage).find((x) => { try { return JSON.parse(localStorage[x]).days; } catch (e) { return false; } }), d = JSON.parse(localStorage[k]), day = d.days[0];
+        d.days = v.map((f, i) => ({ ...day, date: `2026-11-${30 - v.length + 1 + i}`, fpy: f })); d.fixes = [];
+        localStorage[k] = JSON.stringify(d);
+      }, fpy);
+      await page.reload();
+      await pick(page, 'Quality').click();
+      await page.locator('.r3-go[tabindex="0"]').click();
+      await page.locator('.r3-tr').click();
+      await expect(step(page, 5)).toHaveAttribute('aria-label', `Look ahead: ${word}`);
+      await step(page, 5).click();
+      await expect(card(page).locator('h3')).toContainText(title);
+      await expect(card(page)).toContainText(why);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('Have we seen this before finds earlier problems by the words they share, in the trail and while one is typed', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const seen = card(page).locator('.seen li');
+    await pick(page, 'Quality').click();
+    await page.locator('.r3-follow[tabindex="0"]').click();
+    await step(page, 1).click();
+    await expect(seen).toHaveCount(1);   // the 8D is for this same problem, so it is not listed as an earlier one
+    await expect(seen).toContainText('Torque failures at station 4: 9 units below spec');
+    await expect(seen).toContainText('Both mention station 4, torque, driver, clutch, drifted, calibration');
+    await expect(seen).toContainText('written on the paper calibration sheet');
+    await expect(seen).toContainText('The board has no figures to show it.');
+    await expect(seen).toContainText('that fix did not hold');
+    await seen.getByRole('button', { name: /^Open: Torque failures/ }).click();
+    const dlg = page.locator('#dlg'), statement = dlg.getByLabel('Problem statement'), found = page.locator('#seenBox .seen li');
+    await expect(statement).toHaveValue(/^Torque failures at station 4/);
+    await expect(found).toHaveCount(0);   // nothing was raised before August
+    await dlg.getByRole('button', { name: 'Cancel' }).click();
+    await page.locator('.r3-close').click();
+    await pick(page, 'Delivery').click();
+    await page.locator('.r3-follow[tabindex="0"]').click();
+    await step(page, 1).click();
+    await expect(card(page)).toContainText('Nothing recorded earlier shares two or more telling words with it.');
+    await page.locator('.r3-close').click();
+    await page.locator('#btn3d').click();
+
+    await page.locator('#rcaNew').click();
+    for (const [text, titles] of [
+      ['Torque', []],   // one word is not enough
+      ['OEE 77.7% below target: downtime at the station this week', []],   // nor are words any problem could have
+      ['Torque low at Station 14', []],   // nor is another station
+      ['Low torque at STATIONS 4', [/^First pass yield fell/, /^Torque failures/]],
+      ['Clutches drifting', [/^First pass yield fell/, /^Torque failures/]],
+      ['Strip jammed in the press at station 3', [/^Press at station 3/]],
+      ['', []],
+    ]) {
+      await statement.fill(text);
+      await expect(found.locator('h5')).toHaveText(titles);
+    }
+    await statement.fill('Strip jammed in the press at station 3');
+    await expect(page.locator('#seenBox [role=status]')).toHaveText('Have we seen this before? One earlier problem looks like this.');
+    await expect(found).toContainText('This one is still open');
+    await dlg.getByLabel('Raised', { exact: true }).fill('2026-11-01');   // before that one
+    await expect(found).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('a trail with gaps says where it stops, and can be filled in from there', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    await page.locator('.r3-follow[tabindex="0"]').click();   // Safety, which has no problem raised
+    await step(page, 1).click();
+    await expect(card(page)).toContainText('the trail stops here');
+    await card(page).getByRole('button', { name: 'Start a 5 Whys' }).click();
+    const dlg = page.locator('dialog[open]');
+    await dlg.getByLabel('Problem statement').fill('Slip on <b>wet</b> floor');
+    await dlg.getByLabel('Daily figure it affects').selectOption('fpy');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(card(page).locator('h3')).toHaveText('Slip on <b>wet</b> floor');
+    await step(page, 2).click();
+    await expect(card(page)).toContainText('Nobody has asked why yet');
+    await step(page, 3).click();
+    await card(page).getByRole('button', { name: 'Add a countermeasure' }).click();
+    await dlg.getByLabel('Countermeasure', { exact: true }).fill('New mats');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await card(page).getByRole('button', { name: 'Mark the fix in place' }).click();
+    await expect(dlg.getByLabel('Problem it was for (optional)').locator('option:checked')).toHaveText('Slip on <b>wet</b> floor');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(card(page)).toContainText('In place 30 Nov 2026: New mats');
+    await step(page, 4).click();
+    await expect(card(page)).toContainText('Too early to say');
+    // Editing the fix on the board keeps its link, and taking the link off offers it again.
+    await page.getByRole('button', { name: 'Close charts' }).click();
+    await page.getByRole('button', { name: 'Edit fix: New mats' }).click();
+    await dlg.getByLabel('Problem it was for (optional)').selectOption('');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await pick(page, 'Safety').click();
+    await page.locator('.r3-follow[tabindex="0"]').click();
+    await step(page, 3).click();
+    await expect(card(page)).toContainText('not linked to a problem');
+    await card(page).getByRole('button', { name: 'Link: New mats' }).click();
+    await expect(card(page)).toContainText('In place 30 Nov 2026: New mats');
+    expect(errors).toEqual([]);
+  });
+
+  test('the trail fits a phone, with 44px controls, on every letter', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 320, height: 720 });
+    await open3d(page);
+    for (const name of ['Safety', 'Quality', 'Cost', 'Delivery', 'People']) {
+      await pick(page, name).click();
+      await page.locator('.r3-go[tabindex="0"]').click();
+      await page.locator('.r3-tr').click();
+      for (let i = 0; i < 6; i++) {
+        await step(page, i).click();
+        const bad = await page.evaluate(() => [document.documentElement.scrollWidth > innerWidth && 'page', ...[...document.querySelectorAll('.r3-open button, .r3-open select')].filter((n) => n.offsetParent && !n.closest('[inert]') && (n.getBoundingClientRect().height < 43.9 || n.getBoundingClientRect().width < 43.9 || n.getBoundingClientRect().right > innerWidth)).map((n) => n.textContent)].filter(Boolean));
+        expect(bad, `${name}, step ${i + 1}`).toEqual([]);
+      }
+      await page.getByRole('button', { name: 'Close charts' }).click();
+    }
+  });
+
+  // One test for each width, as all four together ran close to the time limit in Safari on GitHub.
+  for (const width of [320, 390, 768, 1280]) test(`every letter opened fits at ${width}px wide`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height: 900 });
+    await open3d(page);
+    await page.locator('.r3-go[tabindex="0"]').click();
+    for (const name of ['Safety', 'Quality', 'Cost', 'Delivery', 'People']) {
+      await pick(page, name).click();
+      const charts = await page.locator('.r3-open .pillars > section').count();
+      expect(charts).toBeGreaterThan(0);
+      for (let c = 0; c < charts; c++) {
+        if (c) await page.locator('.r3-nav .btn').nth(1).click();
+        const out = await page.locator('.r3-open').evaluate((b) => { const r = b.getBoundingClientRect(); return [...b.querySelectorAll('.card, .card .chart svg, .btn')].filter((n) => n.checkVisibility() && !n.closest('.scroll-x') && n.getBoundingClientRect().right > r.right + 1).map((n) => n.id || n.className.baseVal || n.className); });
+        expect(out, `${name} chart ${c + 1} at ${width}px`).toEqual([]);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+  });
+
+  test('a tile that is clicked floats nearer, and its charts open once it has arrived', async ({ page }) => {
+    const errors = await open3d(page), box = page.locator('.r3-open');
+    const fly = (p) => page.locator(`.r3-slab.p-${p}`).evaluate((n) => +n.style.getPropertyValue('--fly'));
+    const wide = (p) => page.locator(`.r3-slab.p-${p} .r3-front`).evaluate((n) => n.getBoundingClientRect().width);
+    // A letter chosen from the buttons turns to the front and stays on the turntable. The same tile clicked comes nearer.
+    await pick(page, 'Quality').click();
+    await expect.poll(() => fly('q')).toBe(0);
+    await expect.poll(async () => Math.round(await wide('q'))).toBeGreaterThan(335);
+    const flat = await wide('q');
+    await pick(page, 'Safety').click();
+    await page.locator('.r3-slab.p-q').dispatchEvent('click');
+    await expect(front(page)).toHaveClass(/p-q/);
+    await expect.poll(() => fly('q')).toBe(0.4);
+    expect(await wide('q')).toBeGreaterThan(flat * 1.04);
+    await expect(box).toHaveCount(0);
+    // Turning away sets it down again.
+    await pick(page, 'Cost').click();
+    await expect.poll(() => fly('q')).toBe(0);
+    // The front tile comes closer still before anything opens.
+    const early = await page.evaluate(() => { document.querySelector('.r3-go[tabindex="0"]').click(); return document.querySelectorAll('.r3-open').length; });
+    expect(early).toBe(0);
+    await expect(box).toHaveCount(1);
+    await expect(box.locator('h2').first()).toBeFocused();
+    await box.getByRole('button', { name: 'Close charts' }).click();
+    await expect.poll(() => fly('c')).toBe(0);
+    // Turned off on the way, it opens nothing afterwards and every panel stays on the board.
+    const was = await order(page);
+    await page.evaluate(() => { document.querySelector('.r3-go[tabindex="0"]').click(); document.querySelector('#btn3d').click(); });
+    await page.waitForTimeout(1000);
+    await expect(box).toHaveCount(0);
+    expect(await order(page)).toEqual(was);
+    expect(errors).toEqual([]);
+  });
+
+  test('dragging turns it by one and does not open it', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open3d(page);
+    await page.locator('.r3-go[tabindex="0"]').scrollIntoViewIfNeeded();
+    const b = await page.locator('.r3-go[tabindex="0"]').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 120, y, { steps: 4 }); await page.mouse.up();
+    await expect(front(page)).toHaveClass(/p-q/);
+    await expect(page.locator('.r3-open')).toHaveCount(0);
+  });
+
+  test('is remembered, prints as tiles, and fits every width', async ({ page }) => {
+    await open3d(page);
+    await page.reload();
+    await expect(page.locator('.r3-slab')).toHaveCount(5);
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const cut = await page.locator('.r3-info').evaluateAll((n) => n.filter((f) => f.scrollWidth > f.clientWidth || f.scrollHeight > f.clientHeight).map((f) => f.innerText));
+      expect(cut, `${width}px`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      const small = await page.locator('.r3-bar button, .r3-go, .r3-follow:not([hidden]), #btn3d').evaluateAll((n) => n.filter((e) => e.offsetHeight < 44 || e.offsetWidth < 44).map((e) => e.textContent));
+      expect(small, `${width}px`).toEqual([]);
+    }
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#letters')).toBeVisible();
+    await expect(page.locator('.r3')).toBeHidden();
+    await page.emulateMedia({ media: 'screen' });
+    await page.locator('#btn3d').click();
+    await expect(page.locator('#letters')).toBeVisible();
+    await expect(page.locator('#ringWrap')).toBeHidden();
+  });
+
+  test('an empty board says there is no data yet', async ({ page }) => {
+    const errors = await open3d(page);
+    page.on('dialog', (d) => d.accept());
+    await page.locator('#btnEmpty').click();
+    await expect(page.locator('#dlgTitle')).toHaveText('Board details and targets');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.r3-slab.p-q')).toContainText('No data yet');
+    expect(errors).toEqual([]);
+  });
 });
 
 test.describe('board.html sizes', () => {
@@ -3140,11 +4010,11 @@ test.describe('line.html', () => {
     await b.getByRole('button', { name: /Start a fishbone: Feeder jams/ }).click();
     await expect(b.locator('dialog input').first()).toHaveValue(/Feeder jams.* stops .*last 7 full shifts\. Source: simulated line feed, 30 Nov, 09:00/);
     await b.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(b.locator('#rcaSel option')).toContainText(['Feeder jams']);
+    await expect(b.locator('#rcaSel option').filter({ hasText: '(Open)' })).toContainText(['Feeder jams']);
     await page.locator('#endDay').click();
-    await expect(b.locator('#rcaSel option')).toContainText(['Feeder jams']);
+    await expect(b.locator('#rcaSel option').filter({ hasText: '(Open)' })).toContainText(['Feeder jams']);
     await page.locator('#reset').click();
-    await expect(b.locator('#rcaSel option')).toHaveText('No problems yet');
+    await expect(b.locator('#rcaSel option')).toHaveText(['D · Feeder jams: parts sticking on the feeder track (Closed)']);
   });
 
   test('an update waits while a dialog is open on the board', async ({ page }) => {
@@ -3174,6 +4044,104 @@ test.describe('line.html', () => {
     expect(errors).toEqual([]);
   });
 
+  // A browser with no WebGL shows the message instead, which the last 3D test covers. Chromium always has it.
+  const has3d = async (page, browserName) => {
+    const ok = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
+    if (browserName === 'chromium') expect(ok).toBe(true);
+    return ok;
+  };
+
+  test('the 3D view loads when asked, shows the same states as the cards, and gives each station\'s figures', async ({ page, browserName }) => {
+    const errors = await open(page, 'line');
+    test.skip(!(await has3d(page, browserName)), 'no WebGL in this browser');
+    const go = page.locator('#go3d'), tags = page.locator('#stage .tag');
+    expect(await page.evaluate(() => typeof window.THREE)).toBe('undefined');
+    await go.click();
+    await expect(page.locator('#stage canvas')).toBeVisible();
+    await expect(go).toHaveAttribute('aria-expanded', 'true');
+    await expect(tags).toHaveCount(5);
+    const states = (sel) => page.locator(sel).allInnerTexts();
+    expect(await states('#stage .tag span')).toEqual(await states('#stations span'));
+
+    await page.locator('[data-fault=M1]').click();
+    await expect(page.locator('#stage .tag.stop')).toHaveText('PressBreakdown');
+    await page.locator('#run').click();
+    expect(await states('#stage .tag span')).toEqual(await states('#stations span'));
+
+    await tags.nth(1).click();
+    await expect(tags.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#facts')).toContainText(/^Press today: \d+ breakdowns?, \d+ minutes? lost/);
+    await tags.nth(4).click();
+    await expect(tags.nth(1)).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#facts')).toContainText(`Pack today: ${await page.locator('#nums dd').first().innerText()} good units`);
+
+    // The picture is really drawn: turning it changes what is on the screen, and Reset view puts it back.
+    const at = () => tags.nth(0).evaluate((t) => t.style.transform);
+    // Both places are read after a fresh drawing, as the names move a little when the words in them change.
+    await page.getByRole('button', { name: 'Reset view' }).click();
+    await page.evaluate(() => new Promise((done) => { let n = 3; const next = () => (n-- ? requestAnimationFrame(next) : done()); next(); }));
+    const place = await at(), before = await page.locator('#stage').screenshot();
+    await page.getByRole('button', { name: 'Turn left' }).click();
+    await expect.poll(at).not.toBe(place);
+    expect((await page.locator('#stage').screenshot()).equals(before)).toBe(false);
+    await page.getByRole('button', { name: 'Reset view' }).click();
+    await expect.poll(at).toBe(place);
+
+    await go.click();
+    await expect(page.locator('#view3d')).toBeHidden();
+    await expect(page.locator('#stations li')).toHaveCount(5);
+    expect(errors).toEqual([]);
+  });
+
+  test('a station that is chosen floats off the line, one at a time, and every name can still be chosen', async ({ page, browserName }) => {
+    const errors = await open(page, 'line');
+    test.skip(!(await has3d(page, browserName)), 'no WebGL in this browser');
+    await page.locator('#go3d').click();
+    const tags = page.locator('#stage .tag'), risen = () => tags.evaluateAll((n) => n.map((t) => Number(t.dataset.risen || 0)));
+    await expect(tags).toHaveCount(5);
+    expect(await risen()).toEqual([0, 0, 0, 0, 0]);
+    // The names stay in their places, so the one floating never covers the next.
+    for (let i = 0; i < 5; i++) {
+      await tags.nth(i).click();
+      await expect.poll(risen, { timeout: 15000 }).toEqual([0, 1, 2, 3, 4].map((k) => +(k === i)));
+    }
+    await tags.nth(4).click();
+    await expect.poll(risen, { timeout: 15000 }).toEqual([0, 0, 0, 0, 0]);
+    // With reduced motion it stays on the line, marked by its ring.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await tags.nth(2).click();
+    await expect(tags.nth(2)).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(300);
+    expect(await risen()).toEqual([0, 0, 0, 0, 0]);
+    expect(errors).toEqual([]);
+  });
+
+  test('the 3D view fits a phone', async ({ page, browserName }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open(page, 'line');
+    test.skip(!(await has3d(page, browserName)), 'no WebGL in this browser');
+    await page.locator('#go3d').click();
+    await expect(page.locator('#stage canvas')).toBeVisible();
+    await page.locator('[data-fault=M4]').click();
+    await expect(page.locator('#stage .tag.stop')).toHaveAttribute('aria-label', 'Assembly: No material');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    const small = await page.locator('#view3d button, #go3d').evaluateAll((n) => n.filter((e) => e.getBoundingClientRect().height < 44 || e.getBoundingClientRect().width < 44).map((e) => e.textContent));
+    expect(small).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('without the 3D library the page says so, and the cards still work', async ({ page }) => {
+    const errors = await open(page, 'line');
+    await page.route('**/three.min.js', (r) => r.abort());
+    await page.locator('#go3d').click();
+    await expect(page.locator('#msg3d')).toContainText('The 3D view cannot be shown here');
+    await expect(page.locator('#view3d')).toBeHidden();
+    await page.locator('[data-fault=M1]').click();
+    await expect(page.locator('#stations .stop')).toContainText('Breakdown');
+    expect(errors).toEqual([]);
+  });
+
   test('leaves the real board and the other pages\' data alone', async ({ page }) => {
     const own = JSON.stringify({ mine: 'untouched' });
     const keys = ['sqcdp_board_v1', 'sqcdp_moc_v1', 'sqcdp_handoff_v1', 'sqcdp_backup_v1'];
@@ -3185,6 +4153,95 @@ test.describe('line.html', () => {
     for (const id of ['#btnToday', '[data-edit=stop]', '#btnExport', 'label[for=fileImport]', '#btnBackup', '#btnEmpty', '#btnReset']) await expect(b.locator(id)).toBeHidden();
     const now = await page.evaluate((ks) => ks.map((k) => localStorage.getItem(k)), keys);
     expect(now).toEqual(keys.map(() => own));
+  });
+
+  test('the 3D features work on the board under the running line', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open(page, 'line');
+    const b = board(page), note = b.locator('#feedNote'), key = (k) => b.locator(`#play [data-k=${k}]`), tile = b.locator('.r3-slab.p-d');
+    await expect(note).toContainText('Feed last updated');
+    await page.locator('#run').click();
+    await b.locator('#btn3d').click();
+    await expect(key('play')).toBeVisible();
+    // The buttons stay the same ones while the line runs, or Safari loses a press on them.
+    await key('what').evaluate((n) => { n.same = true; });
+    const first = await note.innerText();
+    await expect(note).not.toHaveText(first);
+    expect(await key('what').evaluate((n) => n.same)).toBe(true);
+
+    // What if: all the days together, and the figures are held while it is open.
+    await key('what').click();
+    await expect(b.locator('#whatIf')).toContainText('days on this board, put together');
+    await expect(b.locator('#wiPick option').first()).toContainText('Feeder jams');   // the biggest loss over these days
+    const points = +(await b.locator('#wiPick option').first().innerText()).match(/up to ([\d.]+) points/)[1];
+    expect(points).toBeGreaterThan(3);
+    await expect(note).toContainText('on hold here until you close What if');
+    const held = await note.innerText();
+    await page.waitForTimeout(1500);
+    expect(await note.innerText()).toBe(held);
+    await b.getByRole('button', { name: 'Close What if' }).click();
+    await expect(note).not.toContainText('on hold');
+    await expect(note).not.toHaveText(held);
+
+    await key('brief').click();
+    await expect(b.locator('.br-say')).toContainText('Simulated line');
+    await expect(note).toContainText('on hold here until you close the briefing');
+    await key('bend').click();
+    await expect(note).not.toContainText('on hold');
+
+    // A report uses the line's stations, survives the feed while it is typed, and finds the earlier feeder problem.
+    await key('report').click();
+    await expect(b.locator('.rep-code')).toHaveText(['Feeder', 'Press', 'Assembly', 'Test', 'Pack']);
+    await b.locator('.rep-code').first().click();
+    await b.locator('.rep-phone').getByRole('button', { name: 'Jam or short stop' }).click();
+    await b.locator('.rep-phone input').pressSequentially('third time today', { delay: 60 });
+    await b.locator('.rep-phone').getByRole('button', { name: 'Send report' }).click();
+    await expect(tile).toContainText('Feeder: jam or short stop. third time today');
+    await b.getByRole('button', { name: 'Raise it as a problem' }).click();
+    await expect(b.locator('#seenBox')).toContainText('Feeder jams: parts sticking on the feeder track');
+    await b.locator('#dlg').getByRole('button', { name: 'Save' }).click();
+    await expect(b.locator('.rep-lead')).toContainText('Raised as a problem on this demo board');
+
+    // Your own board is untouched.
+    expect(await page.evaluate(() => localStorage.getItem('sqcdp_board_v1'))).toBeNull();
+    expect(errors).toEqual([]);
+  });
+
+  test('the week plays back on the board under the line, with the feed on hold, and after the line has moved on', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open(page, 'line');
+    const b = board(page), note = b.locator('#feedNote'), key = (k) => b.locator(`#play [data-k=${k}]`), oee = b.locator('.r3-slab.p-d .r3-sub');
+    await expect(note).toContainText('Feed last updated');
+    await b.locator('#btn3d').click();
+    await page.locator('#endDay').click();
+    await page.locator('#endDay').click();
+    await expect(note).toContainText('2 Dec');
+    await page.locator('#run').click();
+    await key('play').click();
+    await expect(b.locator('.pb-day')).toHaveCount(8);
+    await key('play').click();   // pause it, and choose the days
+    await expect(note).toContainText('on hold here until you go back to today');
+    const held = await note.innerText();
+    const seen = new Set();
+    for (let i = 0; i < 8; i++) {
+      await key('d' + i).click();
+      await expect(key('d' + i)).toHaveAttribute('aria-pressed', 'true');
+      for (const p of ['s', 'q', 'c', 'd', 'p']) await expect(b.locator(`.r3-slab.p-${p}`)).not.toHaveAttribute('data-lv', 'none');   // every day has every letter
+      seen.add(await oee.innerText());
+    }
+    expect(seen.size).toBeGreaterThan(5);   // the days differ
+    expect(await note.innerText()).toBe(held);
+    await b.getByRole('button', { name: 'Back to today' }).click();
+    await expect(note).not.toContainText('on hold');
+    await expect(b.locator('.pb-day')).toHaveCount(0);
+
+    // Starting the line again ends a playback.
+    await key('play').click();
+    await expect(b.locator('.pb-day')).toHaveCount(8);
+    await page.locator('#reset').click();
+    await expect(b.locator('.pb-day')).toHaveCount(0);
+    await expect(note).toContainText('30 Nov');
+    expect(errors).toEqual([]);
   });
 
   test('the demo board opened on its own says it is waiting, and ignores a feed it cannot read', async ({ page }) => {
@@ -3662,7 +4719,7 @@ test.describe('charts with months of figures', () => {
     await open(page, 'board');
     for (const v of ['weeks', 'days']) {
       await page.locator(`[data-range=${v}]`).click();
-      expect((await page.locator(`[data-range=${v}]`).boundingBox()).height).toBeGreaterThanOrEqual(44);
+      expect((await page.locator(`[data-range=${v}]`).boundingBox()).height).toBeGreaterThanOrEqual(43.9);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     }
     await page.locator('[data-range=weeks]').click();
@@ -4058,7 +5115,64 @@ test.describe('board.html run the meeting', () => {
     await expect(page.locator('#meetPrint')).toBeHidden();
   });
 
+  test('the 3D view opens each letter\'s own charts beside it, and goes back to the board afterwards', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open(page, 'board');
+    const order = () => page.locator('#board > .pillars > section').evaluateAll((n) => n.map((x) => x.querySelector('h2').textContent));
+    const was = await order(), ring = page.locator('#meetRing'), step = (name) => page.locator('#meetNav').getByRole('button', { name }).click();
+    await page.click('#btnMeet');
+    await expect(ring.locator('.r3-slab')).toHaveCount(5);
+    await expect(ring.locator('.r3-open')).toHaveCount(0);
+    // The front tile goes to its letter's step.
+    await ring.locator('.r3-go[tabindex="0"]').click();
+    await expect(title(page)).toHaveText('Safety');
+    await expect(title(page)).toBeFocused();
+    await add(page, 'Half typed', '', '');
+    await ring.locator('#cross button.near').first().click();
+    await expect(ring.locator('#cross button.near')).toHaveCount(1);
+    await expect(page.locator('#meetForm').getByLabel('Action')).toHaveValue('Half typed');
+    await page.locator('#meetForm').getByLabel('Action').fill('');
+    await step('Delivery');
+    await step('Delivery');
+    await expect(title(page)).toHaveText('Delivery');
+    await expect(ring.locator('.r3-count')).toHaveText('Chart 1 of 5');
+    await expect(ring.getByRole('button', { name: 'Previous chart' })).toBeDisabled();
+    for (let i = 0; i < 4; i++) await ring.getByRole('button', { name: 'Next chart' }).click();
+    await expect(ring.locator('.r3-count')).toHaveText('Chart 5 of 5');
+    await expect(ring.getByRole('button', { name: 'Next chart' })).toBeDisabled();
+    await expect(ring.getByRole('button', { name: 'Previous chart' })).toBeFocused();
+    await expect(title(page)).toHaveText('Delivery');
+    // A link to another letter's chart goes to that letter's step.
+    await ring.getByRole('button', { name: 'Previous chart' }).click();
+    await ring.getByRole('link', { name: 'See first pass yield' }).first().click();
+    await expect(title(page)).toHaveText('Quality');
+    // Turned off, the meeting shows its plain picture and the panels are back on the board. The choice is kept.
+    await page.click('#meet3d');
+    await expect(ring).toBeHidden();
+    await expect(page.locator('#meetFacts .m-pic svg')).toBeVisible();
+    expect(await order()).toEqual(was);
+    await page.reload();
+    await page.click('#btnMeet');
+    await expect(ring).toBeHidden();
+    await page.click('#meet3d');
+    await step('Safety');
+    await expect(ring.locator('#cross')).toBeVisible();
+    // Printing from the browser mid-meeting puts the panels back for the page, then returns them.
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    expect(await order()).toEqual(was);
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect(ring.locator('#cross')).toBeVisible();
+    page.on('dialog', (d) => d.accept());
+    await page.click('#meetLeave');
+    await expect(page.locator('#meet')).toBeHidden();
+    expect(await order()).toEqual(was);
+    await expect(page.locator('#ringWrap')).toBeHidden();
+    await expect(page.locator('#letters')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('every step fits a phone, with 44px controls', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });   // the 3D view is measured at rest, not as it turns
     await page.setViewportSize({ width: 390, height: 844 });
     await begin(page);
     for (let i = 0; i < 7; i++) {

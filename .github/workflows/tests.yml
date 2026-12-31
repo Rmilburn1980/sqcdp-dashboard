@@ -9,11 +9,11 @@ permissions:
   contents: read
 
 jobs:
-  # Each browser runs every test on its own machine, side by side.
+  # Each browser runs every test on its own machine, side by side. WebKit is much the slowest, so its tests are shared over three.
   # The image has the browsers and their system packages installed, so a run does not wait on a package mirror.
   # Its version must match @playwright/test in package.json: change both together.
   browser:
-    name: ${{ matrix.browser }}
+    name: ${{ matrix.browser }}${{ matrix.part && format(' {0}', matrix.part) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
@@ -22,11 +22,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        include:
+          - browser: chromium
+          - browser: firefox
+          - { browser: webkit, part: 1/3 }
+          - { browser: webkit, part: 2/3 }
+          - { browser: webkit, part: 3/3 }
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
-      - run: npm test
+      - run: npm test -- --shard=${{ matrix.part || '1/1' }}
         env:
           BROWSERS: ${{ matrix.browser }}
           HOME: /root # Firefox will not start as root in a home folder owned by another user

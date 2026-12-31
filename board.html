@@ -86,6 +86,145 @@ a.letter { align-content: start; color: inherit; text-decoration: none; transiti
 a.letter:hover { border-color: color-mix(in srgb, var(--pc) 70%, transparent); transform: translateY(-1px); }
 a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 [id^="sec-"] { scroll-margin-top: 16px; }
+
+/* The status summary in 3D: five solid panels on a turntable, placed with CSS transforms, so the text stays real text */
+.r3 { --sh: 640px; position: relative; min-height: var(--sh); margin-bottom: 12px; overflow: hidden; perspective: 1700px; perspective-origin: 50% calc(var(--sh)*.28); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(ellipse at 50% 78%, #eaf1fb 0%, #a9c0e0 52%, #7291bf 100%); --w: 340px; --h: 450px; --r: 430px; --t: 32px; --near: 390px; --rise: 216px; }
+.r3.held { cursor: grabbing; }
+.r3-turn, .r3-slab { position: absolute; transform-style: preserve-3d; }
+.r3-turn { left: 50%; top: calc(var(--sh)/2); }
+/* A letter opened: its own panels come forward, and the turntable stands back behind them */
+.r3.open { touch-action: auto; cursor: auto; user-select: auto; -webkit-user-select: auto; }
+.r3-open { position: relative; z-index: 2; margin: 170px 28px 28px; padding: 14px 16px 16px; border: 2px solid var(--pc); border-radius: 12px; background: var(--page); box-shadow: 0 -8px 40px #14213a40, 0 12px 0 -2px var(--pc); }
+.r3-open .pillars { align-items: start; }
+.r3-open .pillars > .card { grid-column: 1 / -1; }
+.r3-open .pillars > .r3-off { display: none; }
+@media (min-width: 1000px) { .r3-open .pillars > .card:not([aria-labelledby="h-loss"]):not([aria-labelledby="h-kaizen"]) { zoom: 1.35; } }   /* larger, to be read from further away; the two tallest stay as they are */
+.r3-open .head { flex-wrap: wrap; }
+.r3-openhead { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 12px; }
+.r3-openhead h2 { margin: 0; font-size: 22px; }
+.r3-openhead h2 span { color: var(--pc); font-weight: 900; }
+.r3-count { color: var(--ink-2); font-size: 15px; margin-right: auto; }
+.r3-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.r3-floor { position: absolute; width: calc(var(--r)*3.1); height: calc(var(--r)*3.1); left: calc(var(--r)*-1.55); top: calc(var(--r)*-1.55); border-radius: 50%; transform: translateY(calc(var(--h)/2 + 4px)) rotateX(90deg); background: radial-gradient(circle, #c3d4ec 0%, #dbe6f5 45%, #f4f8fd 46%, #e3ecf8 64%, #2563c9 64.5%, #2563c900 66%); }
+.r3-slab { width: var(--w); height: var(--h); left: calc(var(--w)/-2); top: calc(var(--h)/-2); }
+/* Each tile's shadow lies on the turntable: the tile's own lift, size and float are taken back out, so it stays on the floor */
+.r3-slab::before { content: ""; position: absolute; left: -9%; width: 118%; height: 210px; top: calc(50% - 105px); pointer-events: none; opacity: calc(1 - var(--fly, 0) * .45); transform: rotateX(calc(var(--fly, 0) * -13deg)) translateZ(calc(var(--fly, 0) * var(--near) / var(--size, 1) * -1)) translateY(calc((var(--h)/2 + 2px - var(--lift, 1) * var(--up, 0px) + var(--fly, 0) * var(--rise)) / var(--size, 1))) rotateX(90deg); background: radial-gradient(closest-side, #14213a8c 0%, #14213a59 45%, #14213a00 100%); }
+.r3-face { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--pc); }
+.r3-front, .r3-back { inset: 0; border: 2px solid var(--pc); background: var(--surface); }
+.r3-front { background: linear-gradient(135deg, #fff 0 30%, #f3f8ff 30.2% 46%, #fff 46.2%); transform: translateZ(calc(var(--t)/2)); padding: 14px 16px; display: flex; flex-direction: column; }
+.r3-front::after { content: ""; position: absolute; inset: 0; background: #d5e0ef; opacity: var(--dim, 0); pointer-events: none; }
+.r3-back { transform: rotateY(180deg) translateZ(calc(var(--t)/2)); }
+/* Glass edges: the sides let the colour behind through. The front stays solid, with a faint shine, so the figures are easy to read */
+.r3-side { width: var(--t); height: 100%; left: calc(50% - var(--t)/2); top: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 80%, transparent), color-mix(in srgb, var(--pc) 45%, transparent) 50%, color-mix(in srgb, var(--pc) 85%, transparent)); box-shadow: inset 0 0 0 1px #ffffff90; }
+.r3-side.l { transform: rotateY(-90deg) translateZ(calc(var(--w)/2)); }
+.r3-side.r { transform: rotateY(90deg) translateZ(calc(var(--w)/2)); }
+.r3-top { width: 100%; height: var(--t); left: 0; top: calc(50% - var(--t)/2); transform: rotateX(90deg) translateZ(calc(var(--h)/2)); background: linear-gradient(color-mix(in srgb, var(--pc) 45%, #fff), color-mix(in srgb, var(--pc) 75%, #fff)); box-shadow: inset 0 0 0 1px #fffc; }
+.r3-info { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+.r3-head { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; }
+.r3-head .R { font-size: 32px; line-height: 1; font-weight: 900; color: var(--pc); }
+.r3-head .status { margin-left: auto; }
+.r3-val { font-size: 28px; line-height: 1.1; font-weight: 800; }
+.r3-sub { font-size: 14px; line-height: 1.35; color: var(--ink-2); }
+.r3-info .m-pic svg text { display: none; }
+.r3-info .m-pic { min-height: 0; } .r3-info .m-pic svg { max-height: 128px; }   /* leaves room for the text and both buttons */
+.r3-info .cross { display: grid; justify-content: center; grid-template-columns: repeat(7, 22px); grid-auto-rows: 22px; gap: 2px; }
+.r3-info .cross button { min-height: 0; font-size: 12px; border-radius: 3px; }
+.r3-info .cross .sym { display: none; }
+.r3-list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.r3-list li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.r3-list li > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r3-list .status { flex: none; }
+.r3-talk { margin-top: auto; font-size: 14px; line-height: 1.35; }
+.r3-talk p { margin: 2px 0 0; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.r3-front .r3-follow { background: none; border: 2px solid var(--pc); color: var(--ink); } .r3-follow:not([hidden]) + .r3-go { margin-top: 8px; }
+.r3-open .r3-tr { border-color: var(--pc); }
+.tr-pick { display: block; margin-bottom: 10px; } .tr-pick select { width: 100%; min-height: 44px; margin-top: 4px; padding: 0 8px; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.tr-steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 12px; }
+@container (max-width: 520px) { .tr-steps { grid-template-columns: repeat(3, 1fr); } }
+.r3-trail { container-type: inline-size; }
+.ahead { fill: var(--pc); opacity: .16; } .ahead-mid { fill: none; stroke: var(--pc); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; }
+.legend .ahead-key { width: 18px; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--pc) 22%, #fff); }
+.tr-steps button { min-height: 60px; min-width: 0; padding: 6px 2px; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface); color: var(--ink-2); font-size: 14px; }
+.tr-steps button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); font-weight: 700; background: var(--surface-2); }
+.tr-steps i { display: block; width: 22px; height: 22px; margin: 0 auto 4px; border-radius: 50%; font-style: normal; font-weight: 800; font-size: 13px; line-height: 22px; box-shadow: inset 0 0 0 1px var(--line); }
+.tr-steps .lv-good i { background: var(--good); color: #fff; } .tr-steps .lv-warn i { background: var(--warn); color: #14213a; } .tr-steps .lv-bad i { background: var(--bad); color: #fff; }
+/* The steps still to come stand behind the card, one edge for each */
+.tr-deck { position: relative; padding-top: calc(var(--left) * 9px); }
+.tr-card { position: relative; padding: 16px 18px; border: 2px solid var(--pc); border-radius: 12px; background: var(--surface); }
+.tr-deck::before { content: ""; position: absolute; left: calc(var(--left) * 9px); right: calc(var(--left) * 9px); top: 0; height: calc(var(--left) * 9px); border-radius: 10px 10px 0 0; background: repeating-linear-gradient(color-mix(in srgb, var(--pc) 55%, #fff) 0 2px, #fff 2px 9px); opacity: .8; }
+.tr-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; color: var(--label); font-size: 15px; }
+.tr-none { color: var(--ink-2); }
+.tr-card h3 { margin: 6px 0 10px; font-size: 24px; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; } .tr-card h3:focus { outline: none; } #meetRing .tr-card h3 { margin: 6px 0 10px; font-size: 24px; color: var(--ink); }
+.tr-big { font-size: 40px; line-height: 1.1; font-weight: 800; }
+.tr-p { margin: 6px 0; font-size: 16px; line-height: 1.45; color: var(--ink-2); max-width: 80ch; }
+.tr-pic { max-width: 460px; margin: 12px 0; } .tr-pic .cross { display: grid; justify-content: start; grid-template-columns: repeat(7, 30px); grid-auto-rows: 30px; gap: 3px; } .tr-pic .cross button { min-height: 0; border-radius: 3px; font-size: 13px; } .tr-pic .cross .sym { display: none; } .tr-pic .m-pic svg text { display: none; }
+.seen-h { margin: 18px 0 6px; font-size: 18px; } .seen { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.seen li { padding: 12px 14px; border-left: 3px solid var(--label); border-radius: 0 8px 8px 0; background: var(--surface-2); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.seen h5 { margin: 0; font-size: 16px; } .seen p { margin: 4px 0; max-width: 80ch; } .seen .seen-sub { color: var(--ink-2); font-size: 14px; } .seen .seen-tip { font-weight: 600; } #seenBox .hint:empty { display: none; }
+.tr-whys { list-style: none; margin: 12px 0 0; padding: 0; }
+.tr-whys li { margin: 0 0 6px calc(var(--i) * clamp(6px, 2vw, 30px)); padding: 8px 12px; border-left: 3px solid var(--pc); border-radius: 0 8px 8px 0; background: color-mix(in srgb, var(--pc) calc(5% + var(--i) * 4%), #fff); font-size: 16px; line-height: 1.4; max-width: 75ch; }
+.tr-whys b { display: block; font-size: 13px; color: var(--label); }
+.tr-card .fx-v > .status { flex-direction: row; } .tr-card .fx-v { align-items: center; gap: 8px 18px; margin-top: 8px; } .tr-card .fx-v b { font-size: 28px; }
+.r3-go, .r3-follow { display: grid; place-items: center; min-height: 52px; margin-top: 10px; border: 0; border-radius: 8px; background: var(--pc); color: #fff; font-weight: 700; }
+.r3-follow[hidden], #meetRing .r3-follow, .r3-open .pillars[hidden] { display: none; }
+.r3-bar { padding-top: 8px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-bottom: 12px; }
+.r3-bar .btn { min-width: 44px; }
+.r3-bar .btn[data-lv] { position: relative; }
+.r3-bar .btn[data-lv]::after { position: absolute; top: -7px; right: -6px; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; line-height: 20px; font-weight: 800; }
+.r3-bar .btn[data-lv="bad"]::after { content: "✕"; background: var(--bad); color: #fff; }
+.r3-bar .btn[data-lv="warn"]::after { content: "!"; background: var(--warn); color: #0b0b0b; }
+.r3-bar .btn[aria-pressed="true"] { background: var(--pc); border-color: var(--pc); color: #fff; }
+/* Playing back the week. The glow stays inside a tile: one outside it makes the browser cut the tiles through each other. */
+#play { margin-bottom: 12px; text-align: center; }
+#play .btn { min-height: 44px; }
+/* Report from the machine: a phone drawn beside what it does. */
+#rep { display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: center; max-width: 860px; margin: 0 auto; padding: 16px; border: 1px dashed var(--ink-2); border-radius: 12px; background: var(--surface); text-align: left; }
+.rep-phone { display: flex; flex-direction: column; gap: 8px; min-height: 500px; padding: 30px 16px 18px; border: 9px solid #14213a; border-radius: 34px; background: var(--surface); box-shadow: 0 10px 24px rgba(20, 33, 58, .25); }
+.rep-phone.sent { min-height: 0; } .rep-phone h3 { margin: 0 0 4px; font-size: 22px; line-height: 1.25; } .rep-phone h3:focus { outline: none; } .rep-phone p { margin: 0; overflow-wrap: anywhere; } .rep-phone .btn { width: 100%; min-height: 48px; } .rep-phone .f { display: grid; gap: 4px; font-size: 14px; } .rep-phone input { width: 100%; min-height: 48px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 8px; font: inherit; font-size: 16px; }
+.rep-at { font-size: 14px; color: var(--ink-2); } .rep-warn { padding: 8px 10px; border-left: 4px solid var(--bad); background: var(--surface-2); font-size: 14px; font-weight: 600; } .rep-tick { width: 64px; height: 64px; margin: 4px auto 6px; border-radius: 50%; background: var(--good); color: #fff; font-size: 34px; line-height: 64px; text-align: center; }
+.rep-codes { display: grid; gap: 8px; } .rep-code { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; } .rep-code:hover { background: var(--surface-2); }
+.rep-code i { flex: none; width: 42px; height: 42px; border: 4px solid var(--ink); background: linear-gradient(var(--ink), var(--ink)) 3px 3px / 10px 10px no-repeat, linear-gradient(var(--ink), var(--ink)) 21px 3px / 10px 10px no-repeat, linear-gradient(var(--ink), var(--ink)) 3px 21px / 10px 10px no-repeat, repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%) 19px 19px / 8px 8px; }
+.rep-about h4 { margin: 4px 0 8px; font-size: 24px; } .rep-about p { margin: 0 0 12px; line-height: 1.5; } .rep-about .rep-tag { display: inline-block; margin: 0; padding: 2px 10px; border-radius: 4px; background: var(--warn); color: #14213a; font-size: 14px; font-weight: 700; } .rep-lead { margin: 0 0 14px; padding: 12px 14px; border-left: 4px solid var(--label); background: var(--surface-2); overflow-wrap: anywhere; } .rep-lead p { margin: 4px 0 10px; }
+.rep-in { margin-top: auto; padding: 8px 10px; border-left: 4px solid var(--label); background: var(--surface-2); font-size: 14px; line-height: 1.35; } .rep-in p { margin: 2px 0 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+@media (max-width: 760px) { #rep { grid-template-columns: 1fr; padding: 12px; } .rep-phone { width: 100%; max-width: 320px; margin: 0 auto; } }
+/* The one-minute briefing: words to be read from across the room. */
+#brief { max-width: 1000px; margin: 0 auto; padding: 14px; border: 1px solid var(--line); border-top: 4px solid var(--pc); border-radius: 12px; background: var(--surface); }
+.br-n { margin: 0; font-size: 14px; color: var(--ink-2); } .br-say { display: grid; align-content: center; min-height: 4.2em; margin: 6px 0 12px; font-size: clamp(19px, 2.2vw, 26px); line-height: 1.4; font-weight: 600; } #brief [aria-disabled="true"] { opacity: .5; }
+@media (max-width: 680px) { .br-say { min-height: 8.4em; } }
+#moraleSay p { margin: 6px 0 0; } .mo-note { color: var(--ink-2); font-size: 14px; }
+/* What if. The Delivery tile gets a dashed edge while it shows an estimate. */
+#whatIf { max-width: 860px; margin: 0 auto; padding: 14px; border: 1px dashed var(--ink-2); border-radius: 12px; background: var(--surface); }
+.wi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; text-align: left; } .wi-row label { display: grid; gap: 4px; min-width: 0; font-size: 14px; color: var(--ink-2); }
+.wi-row :is(select, input) { width: 100%; min-height: 44px; margin: 0; font: inherit; font-size: 16px; } #wiCut { accent-color: var(--brand); cursor: pointer; }
+.wi-row select { padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+#wiOut { margin: 10px 0 6px; display: grid; gap: 2px; font-size: 16px; } .wi-big { font-size: 26px; line-height: 1.25; } .wi-note { margin: 0 auto 10px; max-width: 80ch; font-size: 14px; color: var(--ink-2); }
+.r3 .what .r3-front { border-style: dashed; }
+.wi-bars { display: grid; gap: 10px; margin-top: 14px; font-size: 14px; } .wi-bar { display: grid; grid-template-columns: 52px 1fr 48px; gap: 8px; align-items: center; } .wi-bar b { text-align: right; }
+.wi-bar i { position: relative; height: 22px; border-radius: 4px; background: var(--surface-2); } .wi-bar u { display: block; height: 100%; border-radius: 4px; background: var(--ink-2); } .wi-bar.new u { background: var(--pc); }
+.wi-bar s { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--ink); } .wi-key { color: var(--ink-2); }
+@media (max-width: 680px) { .wi-row { grid-template-columns: 1fr; } }
+.pb-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 8px; }
+.pb-days { position: relative; display: flex; width: fit-content; max-width: 100%; margin: 0 auto; overflow-x: auto; gap: 3px; padding: 3px; }
+.pb-key, .pb-day { display: grid; grid-template-rows: 20px repeat(5, 18px); gap: 2px; font-size: 12px; line-height: 18px; text-align: center; }
+.pb-key { flex: none; width: 18px; padding: 3px 0; position: sticky; left: 0; background: var(--page); border-radius: 4px; } .pb-key b { color: var(--pc); }
+.pb-day { flex: none; width: 54px; padding: 2px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--ink-2); }
+.pb-day:hover { border-color: var(--line); }
+.pb-day[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 700; background: var(--surface-2); }
+.pb-day i { font-style: normal; font-weight: 700; border-radius: 3px; background: var(--good); color: #fff; }
+.pb-day i.lv-warn { background: var(--warn); color: #0b0b0b; } .pb-day i.lv-bad { background: var(--bad); color: #fff; }
+.pb-day i.lv-none { background: none; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
+.pb-say { margin: 8px auto 0; max-width: 90ch; min-height: 2.8em; font-size: 14px; line-height: 1.4; color: var(--ink-2); } .pb-say b { color: var(--ink); }
+#board.past > :not(#ringWrap) { opacity: .25; }
+.r3 .r3-front { transition: box-shadow .4s, border-color .4s; }
+.r3 [data-lv="bad"] .r3-front { border-color: var(--bad); box-shadow: inset 0 0 44px color-mix(in srgb, var(--bad) 45%, transparent); }
+.r3 :is([data-lv="good"], [data-lv="none"]) .r3-front { border-color: var(--edge); }   /* a letter's own colour here could be taken for a status */
+.r3 [data-lv="warn"] .r3-front { border-color: var(--warn); box-shadow: inset 0 0 30px color-mix(in srgb, var(--warn) 45%, transparent); }
+.r3.past :is([aria-labelledby="h-loss"], [aria-labelledby="h-dt"], [aria-labelledby="h-cost"], .p-p.card)::before { content: "Shown as it is today, as the board does not keep this panel for each day."; display: block; margin-bottom: 10px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 8px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .r3 .r3-front { transition: none; } }
+@media (max-width: 1000px) { .r3 { --r: 300px; --rise: 186px; } }
+@media (max-width: 680px) { .r3 { --w: 256px; --h: 500px; --r: 210px; --t: 22px; --near: 160px; --rise: 98px; --sh: 610px; perspective: 1100px; } .r3-open { margin: 130px 0 14px; padding: 10px 2px 2px; border-width: 1px; } .r3-openhead { padding: 0 8px; } .r3-open .pillars > .card { padding: 12px 8px; } .r3-front { padding: 12px; } .r3-val { font-size: 24px; } .r3-bar { gap: 6px; } .r3-bar .btn { padding: 8px; } }
+.show3d #letters { display: none; }
+@media print { #ringWrap { display: none; } .show3d #letters { display: grid; } }
 @media (prefers-reduced-motion: reduce) { a.letter { transition: none; } a.letter:hover { transform: none; } }
 .letter .L { grid-row: span 2; font-size: 28px; font-weight: 900; line-height: 1; color: var(--pc); background: color-mix(in srgb, var(--pc) 13%, transparent); border-radius: 8px; width: 46px; height: 46px; display: grid; place-items: center; }
 .letter .name { font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; color: var(--ink-2); }
@@ -534,6 +673,25 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 #meetForm textarea { margin-top: 12px; }
 #meetForm > .fields { margin-top: 1.2em; }
 #meetPrint { display: none; }
+/* The 3D view inside the meeting: figures and actions on the left, the turntable or the letter's charts on the right */
+#meetRing { min-width: 0; font-size: 16px; }
+#meetRing .r3-bar, #meetRing .r3-openhead h2, #meetRing .r3-close { display: none; }
+#meetRing .r3 { margin: 0; }
+@media (min-width: 681px) { #meetRing .r3-open { margin: 118px 14px 22px; } }
+#meetRing h3 { margin: 0 0 4px; font-size: 14px; color: var(--ink-2); }
+#meetRing .ltree h3 { color: var(--fc); }
+#btn3d[aria-pressed="true"], #meet3d[aria-pressed="true"] { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 22%, transparent); }
+#meetRing .ltree { grid-template-columns: minmax(0, 1fr); }
+#meetRing .ls-steps { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+@media (max-width: 1699px) { #meetRing .r3-open .pillars > .card { zoom: 1 !important; } }
+@media (min-width: 1000px) and (max-width: 1699px) { #meetRing .r3 { --lift: .35; --w: 290px; --h: 390px; --r: 250px; --near: 200px; --rise: 113px; --sh: 480px; perspective: 1300px; } #meetRing .r3-open { margin-top: 84px; } #meetRing .r3-val { font-size: 24px; } }
+@media (min-width: 1000px) {
+  #meetCols.ring { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: clamp(16px, 2vw, 40px); align-items: start; }
+  #meetCols.ring .m-tiles { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  #meetCols.ring .m-tile { flex-flow: row wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; border-top-width: 1px; border-left: 4px solid var(--pc); }
+  #meetCols.ring .m-tile .m-l { font-size: 1.4em; } #meetCols.ring .m-tile > :last-child { margin-left: auto; }
+  #meetCols.ring .m-form .fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #meetCols.ring .m-form .fields > :first-child { grid-column: 1 / -1; }
+}
 @media (max-width: 760px) {
   .m-head.pic, #meet .m-form .fields { grid-template-columns: minmax(0, 1fr); }
   .m-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -775,6 +933,7 @@ a.letter{color:#fff}
   <div class="toolbar" role="toolbar" aria-label="Board tools">
     <button class="btn run" type="button" id="btnMeet">Run the meeting</button>
     <button class="btn" type="button" id="btnToday" data-edit="today">Add today's figures</button>
+    <button class="btn" type="button" id="btn3d" aria-pressed="false">3D view</button>
     <button class="btn primary" type="button" data-edit="meta">Board details and targets</button>
     <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
     <button class="btn" type="button" id="btnExport">Export data</button>
@@ -791,6 +950,7 @@ a.letter{color:#fff}
 
   <main id="board">
     <section class="letters" aria-label="SQCDP status summary" id="letters"></section>
+    <section id="ringWrap" aria-label="SQCDP status summary in 3D" hidden></section>
 
     <div class="range" id="range" hidden>
       <div class="seg" role="group" aria-label="Daily charts show"><button class="btn small" type="button" data-range="days">Daily</button><button class="btn small" type="button" data-range="weeks">Weekly</button></div>
@@ -878,6 +1038,13 @@ a.letter{color:#fff}
         <p class="desc">Select a circle to step its level. Each task should have at least <span id="minQ"></span> qualified people.</p>
         <div class="scroll-x"><table class="data skills" id="tSkills"></table></div>
         <div class="pie-key" id="pieKey"></div>
+      </section>
+
+      <section class="card span-12 p-p" aria-labelledby="h-morale" id="sec-morale">
+        <div class="head"><h2 id="h-morale"><span class="tag">P</span>Weekly morale</h2><button class="btn small" type="button" data-edit="morale">Add a vote</button></div>
+        <p class="desc">The team's average answer to "How was this week?", from 1, very bad, to 5, very good. It has no target and does not change the People status.</p>
+        <div class="chart-row"><div class="chart" id="cMorale"></div><div class="kpi" id="kMorale"></div></div>
+        <div id="moraleSay"></div>
       </section>
 
       <section class="card span-12 p-p" aria-labelledby="h-sugg" id="sec-sugg">
@@ -1052,8 +1219,8 @@ a.letter{color:#fff}
   <div class="d-foot" id="dlgFoot"></div>
 </form></dialog>
 <dialog id="meet" aria-labelledby="meetTitle">
-  <div class="m-bar"><ol id="meetNav" aria-label="Meeting steps"></ol><div class="m-acts" style="margin:0"><button class="btn" type="button" id="meetBig">Full screen</button><button class="btn" type="button" id="meetLeave">Leave</button></div></div>
-  <div id="meetBody"><div class="m-top"><h2 id="meetTitle" tabindex="-1"></h2><div class="m-clock" id="meetClock" role="timer"></div></div><div id="meetFacts"></div><div id="meetForm"></div></div>
+  <div class="m-bar"><ol id="meetNav" aria-label="Meeting steps"></ol><div class="m-acts" style="margin:0"><button class="btn" type="button" id="meet3d">3D view</button><button class="btn" type="button" id="meetBig">Full screen</button><button class="btn" type="button" id="meetLeave">Leave</button></div></div>
+  <div id="meetBody"><div class="m-top"><h2 id="meetTitle" tabindex="-1"></h2><div class="m-clock" id="meetClock" role="timer"></div></div><div id="meetCols"><div><div id="meetFacts"></div><div id="meetForm"></div></div><div id="meetRing"></div></div></div>
   <div class="m-bar foot"><button class="btn" type="button" id="meetBack">Back</button><p id="meetSay" role="status"></p><button class="btn run" type="button" id="meetNext"></button></div>
 </dialog>
 <div id="meetPrint"></div>
@@ -1107,6 +1274,8 @@ function example() {
     var d = new Date(end); d.setDate(end.getDate() - i); var j = 7 - i;
     days.push({ date: iso(d), actual: act[j], target: 400, avail: av[j], perf: pf[j], qual: ql[j], otd: otd[j], fpy: fpy[j] });
   }
+  var kept = {}, spent = [94130, 93860, 93510, 93950, 93150, 92800, 92530, 92290], covered = [6, 6, 6, 6, 7, 7, 7, 7], ideas = [4, 5, 5, 5, 4, 4, 4, 4];
+  days.forEach(function (d, i) { kept[d.date] = { cost: { a: spent[i], b: 88800 }, people: { ok: covered[i], of: 7, open: ideas[i] } }; });
   var cross = {};
   for (var dd = 1; dd <= 30; dd++) cross[dd] = "ok";
   cross[4] = "near"; cross[12] = "incident"; cross[13] = "obs"; cross[19] = "near"; cross[26] = "obs";
@@ -1122,6 +1291,7 @@ function example() {
     meta: { title: "SQCDP Production Board", line: EXAMPLE_LINE, shift: "A", date: iso(end), owner: "Team leader", currency: "£", motto: "Safety first · People first · Quality always", minQualified: 3 },
     targets: { oee: 85, otd: 95, fpy: 98, nearMiss: 6, accidents: 0, obs: 3 },
     days: days,
+    trail: kept,   // the totals the board would have kept each day, illustrative like the rest
     downtime: [
       { code: "M1", reason: "Mechanical", mins: 46, stops: 3, loss: "breakdown" }, { code: "M2", reason: "Electrical", mins: 21, stops: 2, loss: "breakdown" },
       { code: "M3", reason: "Set-up / changeover", mins: 32, stops: 4, loss: "setup" }, { code: "M8", reason: "Feeder jams (short stops)", mins: 28, stops: 41, loss: "minor" },
@@ -1149,6 +1319,9 @@ function example() {
       { title: "5S shadow board for tools", owner: "Op E", raised: "2026-11-23", status: "review", due: "2026-12-07", benefit: "Find tools faster" },
       { title: "Repaint floor walkway markings", owner: "Op D", raised: "2026-11-24", status: "new", due: "2026-12-11", benefit: "Safer walkways" }
     ],
+    // Illustrative weekly votes. The week with 4 answers has no score, as fewer than 5 are never averaged.
+    morale: [["2026-10-07", 6, 3.5], ["2026-10-14", 6, 3.7], ["2026-10-21", 4], ["2026-10-28", 6, 3.7], ["2026-11-04", 5, 3.8], ["2026-11-11", 6, 3.8], ["2026-11-18", 6, 3.2], ["2026-11-25", 6, 3.5, "Too few of us are trained to do changeovers"]]
+      .map(function (v) { return { date: v[0], n: v[1], avg: v[2] === undefined ? null : v[2], way: v[3] || "" }; }),
     kaizen: { title: "Workbench 5S at station 2", before: "Cluttered station, tools stored loose", after: "Shadow board, labelled locations, clear access", improvement: "Tidy bench, 5S layout, clear access and labelling.", by: "Team", date: "2026-11-26", beforeImg: "", afterImg: "",
       steps: [
         { status: "done", owner: "Op E", due: "", notes: "Tools stored loose, so time goes on looking for them at every job change." },
@@ -1164,8 +1337,8 @@ function example() {
       { id: "act-ex3", pillar: "S", text: "Repaint the walkway line at station 2", owner: "Op B", due: "2026-11-26", raised: "2026-11-20", status: "done", closed: "2026-11-26" }
     ],
     fixes: [
-      { id: "fix-ex1", date: "2026-11-26", measure: "fpy", text: "Station 4 torque drivers checked and recalibrated" },
-      { id: "fix-ex2", date: "2026-11-28", measure: "avail", text: "Strip guide on the station 3 press re-aligned" }
+      { id: "fix-ex1", ref: "rca-torque", date: "2026-11-26", measure: "fpy", text: "Station 4 torque drivers checked and recalibrated" },
+      { id: "fix-ex2", ref: "rca-press", date: "2026-11-28", measure: "avail", text: "Strip guide on the station 3 press re-aligned" }
     ],
     savings: [
       { id: "sav-ex1", ref: "kz-example", text: "Label rolls kept at the point of use", amount: 180, per: "month", cost: 120, date: "2026-10-30", end: "", status: "confirmed", by: "Finance", basis: "Line waiting time saved, at the labour rate" },
@@ -1183,7 +1356,7 @@ function example() {
         ] }
     ],
     rca: { sel: 0, items: [
-      { id: "rca-press", problem: "Press at station 3 keeps stopping: 46 min of mechanical downtime this week, top of the breakdown Pareto", pillar: "C", owner: "Team leader", raised: "2026-11-27", status: "progress",
+      { id: "rca-press", problem: "Press at station 3 keeps stopping: 46 min of mechanical downtime this week, top of the breakdown Pareto", pillar: "C", measure: "avail", owner: "Team leader", raised: "2026-11-27", status: "progress",
         causes: [
           { cat: "machine", text: "Strip guide rail worn out of position", likely: "y" },
           { cat: "machine", text: "Strip position sensor misreads", likely: "" },
@@ -1198,7 +1371,7 @@ function example() {
         root: "Engineering changes do not trigger a review of the PM checklist.",
         action: "Add a guide rail check to the weekly PM now. Add an 'update PM checklists' step to the engineering change form.",
         actionOwner: "Maintenance lead", due: "2026-12-12" },
-      { id: "rca-torque", problem: "First pass yield fell to 96.2% on 26 Nov: torque failures at station 4", pillar: "Q", owner: "Quality engineer", raised: "2026-11-26", status: "check",
+      { id: "rca-torque", problem: "First pass yield fell to 96.2% on 26 Nov: torque failures at station 4", pillar: "Q", measure: "fpy", owner: "Quality engineer", raised: "2026-11-26", status: "check",
         causes: [
           { cat: "machine", text: "Torque driver clutch setting drifted", likely: "y" },
           { cat: "method", text: "Driver calibration tracked on a paper sheet", likely: "y" },
@@ -1209,7 +1382,16 @@ function example() {
         whys: ["14 units had joints below the torque spec.", "The driver's clutch setting had drifted low.", "The driver had not been calibrated since August.", "Its due date was on a paper sheet that was missed."],
         root: "Tool calibration due dates are not in a tracked system with reminders.",
         action: "Checked and recalibrated all station 4 drivers. All torque drivers added to the calibration register with due-date reminders.",
-        actionOwner: "Quality engineer", due: "2026-11-28" }
+        actionOwner: "Quality engineer", due: "2026-11-28" },
+      { id: "rca-torque-aug", problem: "Torque failures at station 4: 9 units below spec at the end-of-line check", pillar: "Q", measure: "fpy", owner: "Quality engineer", raised: "2026-08-12", status: "closed",
+        causes: [
+          { cat: "machine", text: "Torque driver clutch drifted low", likely: "y" },
+          { cat: "method", text: "No calibration interval set", likely: "" }
+        ],
+        whys: ["9 joints were below the torque spec.", "The driver's clutch had drifted low.", "It had no date set for its next calibration."],
+        root: "The driver had no calibration interval.",
+        action: "Driver recalibrated, and its next due date written on the paper calibration sheet.",
+        actionOwner: "Quality engineer", due: "2026-08-14" }
     ] },
     d8: { sel: 0, items: [
       { id: "d8-fasteners", title: "Customer return: 6 units with loose fasteners, built 26 Nov, found at customer goods-in on 28 Nov", pillar: "Q", champion: "Operations manager", raised: "2026-11-28",
@@ -1266,12 +1448,12 @@ function emptyBoard(old) {
     meta: { title: M.title, line: "", shift: "", date: today, owner: "", currency: M.currency, motto: M.motto, minQualified: M.minQualified },
     targets: clone(old.targets), days: [], downtime: [], cost: [],
     safety: { month: today.slice(0, 7), days: {}, accidentDates: [], monthly: [] },
-    skills: { people: [], tasks: [], levels: {} }, suggestions: [], kaizen: blankKaizen(), pastKaizens: [],
-    actions: [], fixes: [], savings: [], rca: { sel: 0, items: [] }, d8: { sel: 0, items: [] }, ai: { items: [] }
+    skills: { people: [], tasks: [], levels: {} }, suggestions: [], morale: [], kaizen: blankKaizen(), pastKaizens: [],
+    actions: [], fixes: [], savings: [], rca: { sel: 0, items: [] }, d8: { sel: 0, items: [] }, ai: { items: [] }, trail: {}
   };
 }
 /* Fills in the parts a saved or imported board does not have. The register of AI tools, the past kaizens, the meeting actions, the fixes and the savings start empty, as the example's are not this line's. */
-function fillBoard(d) { return Object.assign(example(), { ai: { items: [] }, pastKaizens: [], actions: [], fixes: [], savings: [] }, d); }
+function fillBoard(d) { return Object.assign(example(), { ai: { items: [] }, pastKaizens: [], actions: [], fixes: [], savings: [], morale: [], trail: {} }, d); }
 function load() {
   var raw = null;
   try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
@@ -1356,7 +1538,7 @@ function byWeek(days) {
     return o;
   });
 }
-function shownDays(days) { return days.length <= SHOW_DAYS ? days : RANGE === "weeks" ? byWeek(days) : days.slice(-SHOW_DAYS); }
+function shownDays(days) { return PAST ? days.slice(-SHOW_DAYS) : days.length <= SHOW_DAYS ? days : RANGE === "weeks" ? byWeek(days) : days.slice(-SHOW_DAYS); }
 function shownLabel(d) { return d.to ? fmtShort(d.date) : fmtDay(d.date); }
 function shownFull(d) { return d.to ? "Week of " + fmtDate(d.date) + ", average of " + d.n + (d.n === 1 ? " day" : " days") : fmtDate(d.date); }
 function drawRange(days, shown) {
@@ -1393,10 +1575,11 @@ function dataTable(container, caption, headers, rows) {
 // Line chart with dashed target line, crosshair tooltip
 function lineChart(id, opt) {
   var b = chartBox(id), W = b.w, H = 170, m = { l: 34, r: 10, t: 10, b: 24 };
-  var vals = opt.values, n = vals.length;
+  var N = opt.values.length, vals = opt.known ? opt.values.slice(0, opt.known) : opt.values, n = vals.length;   // played back, the axis keeps the whole period and the line grows along it
+  var aim = opt.target !== undefined;   // some figures have no target
   if (!n) { b.c.textContent = "No data yet."; return; }
-  var rg = niceRange(vals.concat([opt.target]), opt.floor, opt.ceil), mn = rg[0], mx = rg[1];
-  var x = function (i) { return m.l + (n === 1 ? (W - m.l - m.r) / 2 : i * (W - m.l - m.r) / (n - 1)); };
+  var rg = opt.range || niceRange(opt.values.concat(aim ? [opt.target] : [], opt.ahead ? opt.ahead.lo.concat(opt.ahead.hi) : []), opt.floor, opt.ceil), mn = rg[0], mx = rg[1];
+  var x = function (i) { return m.l + (N === 1 ? (W - m.l - m.r) / 2 : i * (W - m.l - m.r) / (N - 1)); };
   var y = function (v) { return m.t + (1 - (v - mn) / (mx - mn)) * (H - m.t - m.b); };
   var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": opt.aria });
   ticks(mn, mx, 4).forEach(function (t) {
@@ -1404,24 +1587,29 @@ function lineChart(id, opt) {
     svg.appendChild(sv("text", { x: m.l - 6, y: y(t) + 4, "text-anchor": "end" }, fmtN(t, t % 1 ? 1 : 0)));
   });
   svg.appendChild(sv("line", { class: "baseline", x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }));
-  var every = Math.ceil(n / Math.max(1, Math.floor((W - m.l) / 52)));
-  opt.labels.forEach(function (l, i) { if ((i % every === 0 && n - 1 - i >= every) || i === n - 1) svg.appendChild(sv("text", { x: x(i), y: H - 7, "text-anchor": "middle" }, l)); });
-  svg.appendChild(sv("line", { class: "target", x1: m.l, x2: W - m.r, y1: y(opt.target), y2: y(opt.target) }));
+  var every = Math.ceil(N / Math.max(1, Math.floor((W - m.l) / 52)));
+  opt.labels.forEach(function (l, i) { if ((i % every === 0 && N - 1 - i >= every) || i === N - 1) svg.appendChild(sv("text", { x: x(i), y: H - 7, "text-anchor": "middle" }, l)); });
+  if (aim) svg.appendChild(sv("line", { class: "target", x1: m.l, x2: W - m.r, y1: y(opt.target), y2: y(opt.target) }));
+  if (opt.ahead) {   // the days to come: a shaded range with its middle dashed
+    var A = opt.ahead, p = function (v, i) { return x(n + i) + " " + y(v); };
+    svg.appendChild(sv("path", { class: "ahead", d: "M" + A.hi.map(p).join("L") + "L" + A.lo.map(p).reverse().join("L") + "Z" }));
+    svg.appendChild(sv("path", { class: "ahead-mid", d: "M" + x(n - 1) + " " + y(vals[n - 1]) + "L" + A.mid.map(p).join("L") }));
+  }
   svg.appendChild(sv("path", { class: "series", d: vals.map(function (v, i) { return (i ? "L" : "M") + x(i) + " " + y(v); }).join(" ") }));
   var xh = sv("line", { class: "xhair", x1: 0, x2: 0, y1: m.t, y2: H - m.b, visibility: "hidden" }); svg.appendChild(xh);
   vals.forEach(function (v, i) { svg.appendChild(sv("circle", { class: "dot", cx: x(i), cy: y(v), r: i === n - 1 ? 5 : 4 })); });
   drawMarks(svg, opt.marks, x, m.t, H - m.b);
   // last value direct label
-  svg.appendChild(sv("text", { x: Math.min(x(n - 1), W - m.r), y: y(vals[n - 1]) - 9, "text-anchor": "end", style: "fill:var(--ink);font-weight:700" }, fmtN(vals[n - 1], opt.dp) + opt.unit));
+  svg.appendChild(sv("text", { x: Math.min(x(n - 1), W - m.r), y: y(vals[n - 1]) + (opt.ahead ? 20 : -9), "text-anchor": n === 1 && N > 1 ? "start" : "end", style: "fill:var(--ink);font-weight:700" }, fmtN(vals[n - 1], opt.dp) + opt.unit));
   var hit = sv("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent", tabindex: 0, role: "img", "aria-label": opt.aria + ". Use the left and right arrow keys to read each day." });
   var cur = n - 1;
   function at(i, evt) {
     cur = i; xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
-    showTip(evt, [{ head: opt.full[i] }, { key: "line", value: fmtN(vals[i], opt.dp) + opt.unit, label: opt.name }, { key: "dash", value: fmtN(opt.target, opt.dp) + opt.unit, label: "Target" }].concat(opt.extra ? opt.extra(i) : []));
+    showTip(evt, [{ head: opt.full[i] }, { key: "line", value: fmtN(vals[i], opt.dp) + opt.unit, label: opt.name }].concat(aim ? [{ key: "dash", value: fmtN(opt.target, opt.dp) + opt.unit, label: "Target" }] : [], opt.extra ? opt.extra(i) : []));
   }
   hit.addEventListener("pointermove", function (e) {
     var r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
-    var i = n === 1 ? 0 : Math.round((px - m.l) / ((W - m.l - m.r) / (n - 1))); at(Math.max(0, Math.min(n - 1, i)), e);
+    var i = N === 1 ? 0 : Math.round((px - m.l) / ((W - m.l - m.r) / (N - 1))); at(Math.max(0, Math.min(n - 1, i)), e);
   });
   hit.addEventListener("focus", function (e) { at(cur, e); });
   hit.addEventListener("keydown", function (e) {
@@ -1431,13 +1619,13 @@ function lineChart(id, opt) {
   hit.addEventListener("pointerleave", off); hit.addEventListener("blur", off);
   svg.appendChild(hit);
   b.c.appendChild(svg);
-  var lg = el("div", { class: "legend" }, [el("span", null, [el("i", { class: "ln" }), opt.name]), el("span", null, [el("i", { class: "ln dash" }), "Target " + fmtN(opt.target, opt.dp) + opt.unit])]);
+  var lg = el("div", { class: "legend" }, [el("span", null, [el("i", { class: "ln" }), opt.name]), aim ? el("span", null, [el("i", { class: "ln dash" }), "Target " + fmtN(opt.target, opt.dp) + opt.unit]) : null, opt.ahead ? el("span", null, [el("i", { class: "ahead-key" }), "Where most days should land"]) : null]);
   b.c.appendChild(lg);
-  dataTable(b.c, opt.aria, [opt.aria.indexOf(" by week") > 0 ? "Week" : "Day", opt.name, "Target"], vals.map(function (v, i) { return [opt.full[i], fmtN(v, opt.dp) + opt.unit, fmtN(opt.target, opt.dp) + opt.unit]; }));
+  dataTable(b.c, opt.aria, [opt.aria.indexOf(" by week") > 0 ? "Week" : "Day", opt.name].concat(aim ? ["Target"] : []), vals.map(function (v, i) { return [opt.full[i], fmtN(v, opt.dp) + opt.unit].concat(aim ? [fmtN(opt.target, opt.dp) + opt.unit] : []); }));
 }
 
 // Throughput bars, target as dashed step line
-function barChart(id, days, marks) {
+function barChart(id, days, marks, known) {
   var b = chartBox(id), W = b.w, H = 170, m = { l: 34, r: 10, t: 14, b: 24 }, n = days.length;
   if (!n) { b.c.textContent = "No data yet."; return; }
   var mx = Math.max.apply(null, days.map(function (d) { return Math.max(num(d.actual), num(d.target)); })) * 1.12;
@@ -1451,8 +1639,12 @@ function barChart(id, days, marks) {
     svg.appendChild(sv("text", { x: m.l - 6, y: y(t) + 4, "text-anchor": "end" }, fmtN(t)));
   });
   var tp = "";
+  var ev = Math.ceil(n / Math.max(1, Math.floor((W - m.l) / 44)));
   days.forEach(function (d, i) {
-    var cx = m.l + slot * (i + 0.5), a = num(d.actual), t = num(d.target), miss = a < t;
+    var cx = m.l + slot * (i + 0.5);
+    if ((i % ev === 0 && n - 1 - i >= ev) || i === n - 1) svg.appendChild(sv("text", { x: cx, y: H - 7, "text-anchor": "middle" }, shownLabel(d)));
+    if (known && i >= known) return;
+    var a = num(d.actual), t = num(d.target), miss = a < t;
     var top = y(a), h = Math.max(0, H - m.b - top), r = Math.min(4, h, bw / 2);
     var path = "M" + (cx - bw / 2) + " " + (H - m.b) + "V" + (top + r) + "Q" + (cx - bw / 2) + " " + top + " " + (cx - bw / 2 + r) + " " + top + "H" + (cx + bw / 2 - r) + "Q" + (cx + bw / 2) + " " + top + " " + (cx + bw / 2) + " " + (top + r) + "V" + (H - m.b) + "Z";
     var bar = sv("path", { class: "bar" + (miss ? " miss" : ""), d: path });
@@ -1464,8 +1656,6 @@ function barChart(id, days, marks) {
     hit.addEventListener("pointerleave", off); hit.addEventListener("blur", off);
     svg.appendChild(bar); svg.appendChild(hit);
     tp += (i ? "L" : "M") + (cx - slot / 2) + " " + y(t) + "H" + (cx + slot / 2);
-    var ev = Math.ceil(n / Math.max(1, Math.floor((W - m.l) / 44)));
-    if ((i % ev === 0 && n - 1 - i >= ev) || i === n - 1) svg.appendChild(sv("text", { x: cx, y: H - 7, "text-anchor": "middle" }, shownLabel(d)));
   });
   svg.insertBefore(sv("line", { class: "baseline", x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }), svg.firstChild.nextSibling);
   drawMarks(svg, marks, function (i) { return m.l + slot * (i + 0.5); }, m.t, H - m.b);
@@ -1475,7 +1665,7 @@ function barChart(id, days, marks) {
     el("span", null, [el("i", { class: "sw", style: "background:var(--pc)" }), "Met target"]),
     el("span", null, [el("i", { class: "sw", style: "background:var(--miss)" }), "Below target"]),
     el("span", null, [el("i", { class: "ln dash" }), "Target"])]));
-  dataTable(b.c, "Throughput by " + (days[0].to ? "week" : "day"), [days[0].to ? "Week" : "Day", "Actual", "Target"], days.map(function (d) { return [shownFull(d), fmtN(num(d.actual)), fmtN(num(d.target))]; }));
+  dataTable(b.c, "Throughput by " + (days[0].to ? "week" : "day"), [days[0].to ? "Week" : "Day", "Actual", "Target"], days.slice(0, known || n).map(function (d) { return [shownFull(d), fmtN(num(d.actual)), fmtN(num(d.target))]; }));
 }
 
 // Horizontal Pareto bars with cumulative %, ranked by minutes lost or by number of stops
@@ -1920,6 +2110,10 @@ function skillCoverage() {
 
 /* ---------- render ---------- */
 function render() {
+  if (!PAST) { drawBoard(); return; }
+  asOf(PAST, drawBoard);
+}
+function drawBoard() {
   overlayFeed();
   var M = S.meta, days = S.days.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }), last = days[days.length - 1] || {};
   document.title = M.title || "SQCDP Production Board";
@@ -1967,9 +2161,9 @@ function render() {
   renderMonthly();
 
   // Quality
-  var T = S.targets, shown = shownDays(days), by = shown.length && shown[0].to ? "week" : "day", latest = by === "week" ? "Latest day" : "Latest";
+  var T = S.targets, shown = shownDays(PAST ? sortedDays(REAL.days) : days), known = PAST ? shown.filter(function (d) { return d.date <= PAST; }).length : 0, by = shown.length && shown[0].to ? "week" : "day", latest = by === "week" ? "Latest day" : "Latest";
   drawRange(days, shown);
-  lineChart("cFpy", { marks: fixMarks("fpy", shown), values: shown.map(function (d) { return num(d.fpy); }), labels: shown.map(shownLabel), full: shown.map(shownFull), target: num(T.fpy), unit: "%", dp: 1, ceil: 100, name: "FPY", aria: "First pass yield by " + by + " against goal" });
+  lineChart("cFpy", { known: known, marks: fixMarks("fpy", shown), values: shown.map(function (d) { return num(d.fpy); }), labels: shown.map(shownLabel), full: shown.map(shownFull), target: num(T.fpy), unit: "%", dp: 1, ceil: 100, name: "FPY", aria: "First pass yield by " + by + " against goal" });
   var fpyGap = num(last.fpy) - num(T.fpy), fpyL = vsTarget(num(last.fpy), num(T.fpy), 1);
   var noDays = !days.length, NONE = "No data yet";
   if (noDays) kpi("kFpy", "Latest", "–", "Goal " + fmtN(num(T.fpy), 1) + "%", "none", NONE);
@@ -1989,15 +2183,15 @@ function render() {
   if (cr.length) tc.appendChild(el("tfoot", null, [el("tr", null, [el("td", { text: "Total" }), el("td", { class: "num", text: cur + fmtN(ta) }), el("td", { class: "num", text: cur + fmtN(tbu) }), el("td", { class: "num", text: (tv > 0 ? "+" : tv < 0 ? "−" : "") + cur + fmtN(Math.abs(tv)) }), el("td", null, [statusEl(tl, noBud ? "No budget" : (tpct > 0 ? "+" : "") + fmtN(tpct, 1) + "%")])])]));
 
   // Delivery
-  barChart("cThr", shown, fixMarks("thr", shown));
+  barChart("cThr", shown, fixMarks("thr", shown), known);
   var thrPct = num(last.target) ? num(last.actual) / num(last.target) * 100 : 0;
   if (noDays) kpi("kThr", "Latest", "–", "", "none", NONE);
   else kpi("kThr", latest, fmtN(num(last.actual)), "Target " + fmtN(num(last.target)), vsTarget(thrPct, 100, 3), fmtN(thrPct) + "% of target");
-  lineChart("cOtd", { marks: fixMarks("otd", shown), values: shown.map(function (d) { return num(d.otd); }), labels: shown.map(shownLabel), full: shown.map(shownFull), target: num(T.otd), unit: "%", dp: 0, ceil: 100, name: "On-time delivery", aria: "On-time delivery by " + by + " against target" });
+  lineChart("cOtd", { known: known, marks: fixMarks("otd", shown), values: shown.map(function (d) { return num(d.otd); }), labels: shown.map(shownLabel), full: shown.map(shownFull), target: num(T.otd), unit: "%", dp: 0, ceil: 100, name: "On-time delivery", aria: "On-time delivery by " + by + " against target" });
   if (noDays) kpi("kOtd", "Latest", "–", "Target " + fmtN(num(T.otd)) + "%", "none", NONE);
   else kpi("kOtd", latest, fmtN(num(last.otd)) + "%", "Target " + fmtN(num(T.otd)) + "%", vsTarget(num(last.otd), num(T.otd), 2), num(last.otd) >= num(T.otd) ? "On target" : "Below target");
   var oees = shown.map(function (d) { return d.to ? d.oee : oeeOf(d); });
-  lineChart("cOee", { marks: fixMarks("oee", shown), values: oees, labels: shown.map(shownLabel), full: shown.map(shownFull), target: num(T.oee), unit: "%", dp: 1, ceil: 100, name: "OEE", aria: "OEE by " + by + " against target",
+  lineChart("cOee", { known: known, marks: fixMarks("oee", shown), values: oees, labels: shown.map(shownLabel), full: shown.map(shownFull), target: num(T.oee), unit: "%", dp: 1, ceil: 100, name: "OEE", aria: "OEE by " + by + " against target",
     extra: function (i) { var d = shown[i]; return [{ value: num(d.avail) + "%", label: "Availability" }, { value: num(d.perf) + "%", label: "Performance" }, { value: num(d.qual) + "%", label: "Quality" }]; } });
   var lo = oeeOf(last);
   if (noDays) kpi("kOee", "Latest", "–", "Target " + fmtN(num(T.oee)) + "%", "none", NONE);
@@ -2005,7 +2199,9 @@ function render() {
   var op = $("#oeeParts"); op.textContent = "";
   if (!noDays) [["Availability", last.avail], ["Performance", last.perf], ["Quality", last.qual]].forEach(function (p) { op.appendChild(el("span", null, [p[0] + ": ", el("b", { style: "color:var(--ink)", text: num(p[1]) + "%" })])); });
 
-  // Downtime
+  // Downtime. The panels from here to the register of AI tools have no figure for each day, so a played-back day shows them as they are now.
+  onReal(function () {
+  if (PAST) days = sortedDays(S.days);
   paretoChart("cDt", S.downtime, PARETO_BY);
   Array.prototype.forEach.call(document.querySelectorAll("[data-rank]"), function (bt) { bt.setAttribute("aria-pressed", String(bt.getAttribute("data-rank") === PARETO_BY)); });
   $("#dtDesc").textContent = PARETO_BY === "stops" ? "How often each reason stopped the line, most first. Short, frequent stops show here when minutes hide them." : "Downtime minutes by reason code, largest first.";
@@ -2017,6 +2213,7 @@ function render() {
 
   // People
   renderSkills();
+  renderMorale();
   renderSuggestions();
   renderKaizen();
   renderActions();
@@ -2026,39 +2223,19 @@ function render() {
   renderRCA();
   renderD8();
   renderAI();
+  });
 
   // Summary letters
-  var cov = skillCoverage(), covOK = cov.filter(function (c) { return c.ok; }).length;
-  var open = S.suggestions.filter(function (s) { return ["new", "review", "progress"].indexOf(s.status) >= 0; }).length;
-  var sL = ss.counts.incident ? "bad" : ss.counts.near ? "warn" : "good";
-  // Delivery: the tile leads with the measure that sets its status, so the headline never contradicts it.
-  var units = fmtN(num(last.actual)) + "/" + fmtN(num(last.target)) + " units";
-  var dM = [
-    { chart: "#cOtd", level: vsTarget(num(last.otd), num(T.otd), 2), val: fmtN(num(last.otd)) + "% on time", sub: "Target " + fmtN(num(T.otd)) + "% · " + units + " · OEE " + fmtN(lo, 1) + "%" },
-    { chart: "#cThr", level: vsTarget(thrPct, 100, 3), val: units, sub: fmtN(thrPct) + "% of target · " + fmtN(num(last.otd)) + "% on time · OEE " + fmtN(lo, 1) + "%" },
-    { chart: "#cOee", level: vsTarget(lo, num(T.oee), 3), val: "OEE " + fmtN(lo, 1) + "%", sub: "Target " + fmtN(num(T.oee)) + "% · " + fmtN(num(last.otd)) + "% on time · " + units }
-  ];
-  var dLevel = ["bad", "warn"].filter(function (lv) { return dM.some(function (x) { return x.level === lv; }); })[0] || "good";
-  var dLead = dM.filter(function (x) { return x.level === dLevel; })[0];
-  if (noDays) { dLevel = "none"; dM.forEach(function (x) { x.level = "none"; }); }
-  var pLevel = covOK === cov.length ? "good" : covOK >= cov.length - 1 ? "warn" : "bad";
-  var letters = [
-    ["S", "Safety", ss.since === null ? (ss.counts.incident ? "–" : "No incidents") : ss.since + " days safe", monthEventsText(ss), sL],
-    ["Q", "Quality", fmtN(num(last.fpy), 1) + "% FPY", "Goal " + fmtN(num(T.fpy), 1) + "%", fpyL],
-    ["C", "Cost", noBud ? "No budget set" : (tpct > 0 ? "+" : "") + fmtN(tpct, 1) + "% vs budget", cur + fmtN(Math.abs(tv)) + (tv > 0 ? " over" : " under") + " · " + dtTotal + " min downtime", tl],
-    ["D", "Delivery", dLead.val, dLead.sub, dLevel],
-    ["P", "People", covOK + "/" + cov.length + " tasks covered", open + " open suggestion" + (open === 1 ? "" : "s"), pLevel]
-  ];
-  // A measure with nothing recorded says so, and what to fill in, rather than showing 0 as if it had been measured.
-  [[sNone, "Select each day on the safety cross"], [noDays, "Select Add today's figures"], [!cr.length, "Add costs with Edit"], [noDays, "Select Add today's figures"],
-    [!cov.length || !S.skills.people.length, "Add people and tasks with Edit"]].forEach(function (x, i) { if (x[0]) letters[i] = [letters[i][0], letters[i][1], "–", x[1], "none"]; });
-  LETTERS = letters; MEASURES = [dLead].concat(dM.filter(function (x) { return x !== dLead; })); drawMeeting();
+  var now = lettersNow(), letters = now.letters;
+  LETTERS = letters; MEASURES = now.measures; drawMeeting();
+  // The small charts. An earlier day has its daily figures only; costs and cover have no history to draw.
+  var cr = costRows(), cov = skillCoverage(), dLead = MEASURES[0], seen = PAST ? shown.slice(0, known) : shown;
   var trends = {
-    Q: trendLine("qTrend", "First pass yield", "FPY", shown, function (d) { return num(d.fpy); }, num(T.fpy)),
-    D: dLead.chart === "#cOtd" ? trendLine("dTrend", "On-time delivery", "On time", shown, function (d) { return num(d.otd); }, num(T.otd))
-      : dLead.chart === "#cThr" ? trendLine("dTrend", "Units made as a share of target", "Units against target", shown, function (d) { return num(d.target) ? num(d.actual) / num(d.target) * 100 : 0; }, 100)
-      : trendLine("dTrend", "OEE", "OEE", shown, function (d) { return d.to ? d.oee : oeeOf(d); }, num(T.oee)),
-    C: costBars(cr), P: coverBars(cov)
+    Q: trendLine("qTrend", "First pass yield", "FPY", seen, function (d) { return num(d.fpy); }, num(T.fpy)),
+    D: dLead.chart === "#cOtd" ? trendLine("dTrend", "On-time delivery", "On time", seen, function (d) { return num(d.otd); }, num(T.otd))
+      : dLead.chart === "#cThr" ? trendLine("dTrend", "Units made as a share of target", "Units against target", seen, function (d) { return num(d.target) ? num(d.actual) / num(d.target) * 100 : 0; }, 100)
+      : trendLine("dTrend", "OEE", "OEE", seen, function (d) { return d.to ? d.oee : oeeOf(d); }, num(T.oee)),
+    C: PAST ? null : costBars(cr), P: PAST ? null : coverBars(cov)
   };
   var LW = $("#letters"); LW.textContent = "";
   letters.forEach(function (l) {
@@ -2071,7 +2248,8 @@ function render() {
       l[0] === "S" ? monthSpark("obs", "Safety observations", "var(--obs)", "obsSpark", num(S.targets.obs) > 0 ? Math.round(num(S.targets.obs)) : 0, "Observations") : null,
       l[4] !== "none" ? trends[l[0]] || null : null]));
   });
-  drawSide(letters, word);
+  drawRing();
+  if (!PAST) drawSide(letters, word);
 }
 /* ---------- the side bar: where each measure stands, what is overdue, and which part is on screen ---------- */
 function drawSide(letters, word) {
@@ -2158,6 +2336,843 @@ function coverBars(cov) {
   var low = Math.min.apply(null, cov.map(function (c) { return c.q; }));
   return trendBox("pBars", "Qualified people for each task, " + need + " needed: " + cov.map(function (c) { return c.task + " " + c.q; }).join(", "), "Qualified people per task: lowest " + low + ", need " + need, parts);
 }
+/* The five letters as { letters: [letter, name, headline, detail, level], measures }, from the figures alone, so any day can be asked for. */
+function costFig(a, b) { var none = !b && a > 0, pct = b ? (a - b) / b * 100 : 0; return { none: none, pct: pct, level: none ? "bad" : pct <= 5 ? "good" : pct <= 10 ? "warn" : "bad" }; }
+function lettersNow() {
+  var ss = safetyStats(), T = S.targets, days = sortedDays(S.days), last = days[days.length - 1] || {}, noDays = !days.length, cur = S.meta.currency || "£", past = S.asOf;
+  var lo = oeeOf(last), thrPct = num(last.target) ? num(last.actual) / num(last.target) * 100 : 0;
+  var dt = tenth(S.downtime.reduce(function (s, r) { return s + num(r.mins); }, 0));
+  var K = past ? past.cost : costTotals(), W = past ? past.people : peopleTotals(), C = K && costFig(K.a, K.b), tv = K ? K.a - K.b : 0;
+  var mood = moraleNow();
+  // Delivery: the tile leads with the measure that sets its status, so the headline never contradicts it.
+  var units = fmtN(num(last.actual)) + "/" + fmtN(num(last.target)) + " units";
+  var dM = [
+    { chart: "#cOtd", level: vsTarget(num(last.otd), num(T.otd), 2), val: fmtN(num(last.otd)) + "% on time", sub: "Target " + fmtN(num(T.otd)) + "% · " + units + " · OEE " + fmtN(lo, 1) + "%" },
+    { chart: "#cThr", level: vsTarget(thrPct, 100, 3), val: units, sub: fmtN(thrPct) + "% of target · " + fmtN(num(last.otd)) + "% on time · OEE " + fmtN(lo, 1) + "%" },
+    { chart: "#cOee", level: vsTarget(lo, num(T.oee), 3), val: "OEE " + fmtN(lo, 1) + "%", sub: "Target " + fmtN(num(T.oee)) + "% · " + fmtN(num(last.otd)) + "% on time · " + units }
+  ];
+  var dLevel = ["bad", "warn"].filter(function (lv) { return dM.some(function (x) { return x.level === lv; }); })[0] || "good";
+  var dLead = dM.filter(function (x) { return x.level === dLevel; })[0];
+  if (noDays) { dLevel = "none"; dM.forEach(function (x) { x.level = "none"; }); }
+  var letters = [
+    ["S", "Safety", ss.since === null ? (ss.counts.incident ? "–" : "No incidents") : ss.since + " days safe", monthEventsText(ss), ss.counts.incident ? "bad" : ss.counts.near ? "warn" : "good"],
+    ["Q", "Quality", fmtN(num(last.fpy), 1) + "% FPY", "Goal " + fmtN(num(T.fpy), 1) + "%", vsTarget(num(last.fpy), num(T.fpy), 1)],
+    K ? ["C", "Cost", C.none ? "No budget set" : (C.pct > 0 ? "+" : "") + fmtN(C.pct, 1) + "% vs budget", cur + fmtN(Math.abs(tv)) + (tv > 0 ? " over" : " under") + (past ? "" : " · " + dt + " min downtime"), C.level] : ["C", "Cost"],
+    ["D", "Delivery", dLead.val, dLead.sub, dLevel],
+    W ? ["P", "People", W.ok + "/" + W.of + " tasks covered", W.open + " open suggestion" + (W.open === 1 ? "" : "s") + (mood ? " · morale " + fmtN(mood.avg, 1) + " of 5" : ""), W.ok === W.of ? "good" : W.ok >= W.of - 1 ? "warn" : "bad"] : ["P", "People"]
+  ];
+  // A measure with nothing recorded says so, and what to fill in, rather than showing 0 as if it had been measured.
+  [[nothingOnSafety(ss), "Select each day on the safety cross"], [noDays, "Select Add today's figures"], [!K, "Add costs with Edit"], [noDays, "Select Add today's figures"], [!W, "Add people and tasks with Edit"]].forEach(function (x, i) {
+    if (x[0]) letters[i] = [letters[i][0], letters[i][1], "–", past ? "The board has no total for this day" : x[1], "none"];
+  });
+  return { letters: letters, measures: [dLead].concat(dM.filter(function (x) { return x !== dLead; })) };
+}
+function sortedDays(l) { return l.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }); }
+
+/* ---------- playing back the week ----------
+   The board can be drawn as it stood on an earlier day. Days, safety marks, actions and fixes have dates, so they are known.
+   Cost and people have none, so the board keeps one total a day for each (S.trail), and a day without one says so.
+   The real data is only swapped out while drawing: nothing that is shown for an earlier day can be saved. */
+var PAST = "", REAL = null, PB = null, TRAIL_MAX = 60, PB_DAYS = 8;
+function costTotals() { return S.cost.length ? S.cost.reduce(function (t, r) { return { a: t.a + num(r.actual), b: t.b + num(r.budget) }; }, { a: 0, b: 0 }) : null; }
+function peopleTotals() {
+  var c = skillCoverage(); if (!c.length || !S.skills.people.length) return null;
+  return { ok: c.filter(function (x) { return x.ok; }).length, of: c.length, open: S.suggestions.filter(function (s) { return ["new", "review", "progress"].indexOf(s.status) >= 0; }).length };
+}
+function trail() { if (!S.trail || typeof S.trail !== "object" || Array.isArray(S.trail)) S.trail = {}; return S.trail; }
+function keepDay() {
+  if (!dayOK(S.meta.date)) return false;
+  var t = trail(), was = JSON.stringify(t), days = Object.keys(t).filter(dayOK).sort(), d = S.meta.date, c = costTotals(), p = peopleTotals();
+  if (days.length && days[days.length - 1] > d) return false;   // going back to correct an earlier day must not give it today's totals
+  if (c || p) t[d] = { cost: c, people: p }; else delete t[d];
+  if (days.indexOf(d) < 0) days.push(d);
+  days.slice(0, -TRAIL_MAX).forEach(function (x) { delete t[x]; });
+  return JSON.stringify(t) !== was;
+}
+/* Every save on this page first goes back to today and keeps the day's totals. save() itself is the same on every page, so it is wrapped here. */
+var saveOnly = save;
+save = function () {
+  stopBrief(true); stopPast(true);   // a change is made to today's board, and the redraw that follows shows it
+  if (keepDay() && LAST) LAST = snapshot();   // the totals follow from the change, so they are not one more thing to undo
+  return saveOnly();
+};
+function trailOn(d) {
+  var x = trail()[d], c = x && x.cost, p = x && x.people;
+  return { cost: c && typeof c === "object" ? { a: num(c.a), b: num(c.b) } : null, people: p && typeof p === "object" && num(p.of) ? { ok: num(p.ok), of: num(p.of), open: num(p.open) } : null };
+}
+function pastState(d) {
+  var m = d.slice(0, 7), was = S.safety, own = m === was.month, old = pastCrosses()[m], src = own ? was.days : old ? old.days : {}, days = {}, all = { incident: 0, near: 0, obs: 0 }, upTo = { incident: 0, near: 0, obs: 0 };
+  Object.keys(src).forEach(function (k) {
+    var v = src[k], then = m + "-" + pad(+k) <= d;
+    if (all[v] !== undefined) { all[v]++; if (then) upTo[v]++; }
+    if (then) days[k] = v;
+  });
+  // A month's total covers the whole month. It is cut back to the day only where the cross accounts for all of it, and is left out otherwise.
+  var monthly = (was.monthly || []).filter(function (r) { return r.month < m || (r.month === m && num(r.accidents) === all.incident && num(r.near) === all.near && num(r.obs) === all.obs); })
+    .map(function (r) { return r.month < m ? r : { month: m, accidents: upTo.incident, near: upTo.near, obs: upTo.obs }; });
+  var past = {}; Object.keys(pastCrosses()).forEach(function (k) { if (k < m) past[k] = was.past[k]; });
+  return Object.assign({}, S, {
+    meta: Object.assign({}, S.meta, { date: d }), days: S.days.filter(function (x) { return x.date <= d; }),
+    safety: Object.assign({}, was, { month: m, days: days, monthly: monthly, events: null, past: past }),
+    actions: actions().filter(function (a) { return !a.raised || a.raised <= d; }).map(function (a) { return a.status === "done" && a.closed > d ? Object.assign({}, a, { status: "open", closed: "" }) : a; }),
+    fixes: fixes().filter(function (f) { return f.date <= d; }), savings: savings().filter(function (v) { return v.date <= d; }), morale: morale().filter(function (v) { return v.date <= d; }),
+    asOf: d === S.meta.date ? null : trailOn(d)
+  });
+}
+function asOf(d, fn) { var real = S; REAL = real; S = pastState(d); try { return fn(); } finally { S = real; REAL = null; } }
+function onReal(fn) { if (!REAL) { fn(); return; } var then = S; S = REAL; try { fn(); } finally { S = then; } }
+/* ---------- report from the machine, a mock-up ----------
+   How it would feel to scan a code at a station and report a problem from a phone. The phone is drawn on this page, and a report
+   is only held here until the mock-up is closed. A real one needs a server that every phone and the board can reach. */
+var REP = null;   // { at, station, kind, note, list, sig }
+var REP_STATIONS = DEMO ? ["Feeder", "Press", "Assembly", "Test", "Pack"] : ["Station 1, loading", "Station 2, assembly", "Station 3, press", "Station 4, torque", "Station 5, labelling"];   // the simulated line has its own
+var REP_KINDS = [["Machine has stopped", "D", "avail"], ["Jam or short stop", "D", "perf"], ["Out of material", "D", "perf"], ["Bad parts", "Q", "fpy"], ["Something unsafe", "S", ""]];
+function startRep() { stopWhat(true); stopBrief(true); REP = { at: "scan", station: 2, kind: 0, note: "", list: [], sig: "" }; drawRing(); repFocus(); }
+function stopRep(quiet) {
+  if (!REP) return;
+  REP = null; if (quiet) return;
+  drawRing(); $('#play [data-k="report"]').focus({ preventScroll: true });
+}
+function repGo(at) { REP.at = at; drawRing(); repFocus(); }
+function repFocus() { var h = $("#rep h3"); if (h) h.focus({ preventScroll: true }); }
+function repSend() {
+  var k = REP_KINDS[REP.kind];
+  REP.list.unshift({ id: newId("rca"), p: k[1], measure: k[2], text: REP_STATIONS[REP.station] + ": " + k[0].charAt(0).toLowerCase() + k[0].slice(1) + (REP.note ? ". " + REP.note : ""), time: FEED ? FEED.time : new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) });
+  repGo("sent"); RING.bring(M_LETTERS.indexOf(k[1]));
+  $(".r3").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });   // to see it arrive
+}
+function repOn(p) { return REP ? REP.list.filter(function (x) { return x.p === p; })[0] : null; }
+/* It takes the place of the talking point on the tile. The status is left alone, as nobody has checked the report yet. */
+function repTile(x) { return el("div", { class: "rep-in" }, [el("b", { text: "Just reported, " + x.time }), el("p", { text: x.text })]); }
+function drawRep(box) {
+  var last = REP.list[0], raised = !!last && rcaState().items.some(function (x) { return x.id === last.id; }), held = box.contains(document.activeElement);
+  var sig = [REP.at, REP.station, REP.kind, REP.list.length, raised].join(); if ($("#rep") && REP.sig === sig) return;   // a redraw leaves the note as it is being typed
+  REP.sig = sig; box.textContent = "";
+  function btn(text, fn, main) { return el("button", { class: "btn" + (main ? " primary" : ""), type: "button", text: text, onclick: fn }); }
+  function head(t) { return el("h3", { tabindex: "-1", text: t }); }
+  var screen = {
+    scan: function () { return [head("Scan the code at your station"), el("div", { class: "rep-codes" }, REP_STATIONS.map(function (n, i) {
+      return el("button", { class: "rep-code", type: "button", onclick: function () { REP.station = i; repGo("what"); } }, [el("i", { "aria-hidden": "true" }), n]); }))]; },
+    what: function () { return [el("p", { class: "rep-at", text: REP_STATIONS[REP.station] }), head("What's wrong?")].concat(REP_KINDS.map(function (k, i) { return btn(k[0], function () { REP.kind = i; repGo("note"); }); }), [el("p", { class: "rep-warn", text: "Anyone hurt or in danger? Stop and tell someone now. Don't use this." }), btn("‹ Back", function () { repGo("scan"); })]); },
+    note: function () {
+      var note = inp("text", REP.note, { maxlength: 100, placeholder: "For example: strip jammed at the feed", oninput: function () { REP.note = this.value.trim(); } });
+      return [el("p", { class: "rep-at", text: REP_STATIONS[REP.station] }), head(REP_KINDS[REP.kind][0]), el("label", { class: "f" }, ["Anything to add? (optional)", note]), btn("Send report", repSend, true), el("p", { class: "rep-at", text: "No name is asked for." }), btn("‹ Back", function () { repGo("what"); })]; },
+    sent: function () { return [el("div", { class: "rep-tick", "aria-hidden": "true", text: "✓" }), head("Sent. Thank you."), el("p", { text: last.text }), el("p", { class: "rep-at", text: "It is on the " + PILLARS[last.p] + " tile now." }), btn("Report something else", function () { REP.note = ""; repGo("scan"); })]; }
+  }[REP.at]();
+  box.appendChild(el("section", { id: "rep", "aria-label": "Report from the machine, a mock-up" }, [
+    el("div", { class: "rep-phone" + (REP.at === "sent" ? " sent" : ""), role: "group", "aria-label": "The phone" }, screen),
+    el("div", { class: "rep-about" }, [el("p", { class: "rep-tag", text: "Mock-up" }), el("h4", { text: "Report from the machine" }),
+      el("p", { text: "Each station has its own code. Someone scans it with their phone, says what is wrong in two taps, and it appears on the board straight away." }),
+      last ? el("div", { class: "rep-lead" }, [el("b", { text: "On the board" }), el("p", { text: last.time + ". " + last.text }),
+        raised ? el("p", { text: DEMO ? "Raised as a problem on this demo board." : "Raised as a problem, so it is saved with the board." }) : btn("Raise it as a problem", function () { editRCA(-1, { id: last.id, problem: last.text, pillar: last.p, measure: last.measure }); }, true)]) : null,
+      el("p", { class: "br-n", text: (DEMO ? "The phone and the codes are only drawn here, and a report does not change the line." : "The phone, the codes and the stations are only drawn here.") + " For real, the board would need a shared server, because it saves in one browser. Reports here go when you close this, unless you raise one as a problem." }),
+      btn("Close the mock-up", function () { stopRep(); })])]));
+  if (held) repFocus();
+}
+/* ---------- the one-minute briefing ----------
+   The tiles come round in order of urgency and the main point of each is shown, and read out if the browser can. Every line is
+   made from what the board holds. Only a voice kept on the device is used, as others send the words to an online service. */
+var BRIEF = null, briefSound = true;   // { steps, at, playing, timer, run }
+function briefVoice() {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return null;
+  var v = speechSynthesis.getVoices().filter(function (x) { return x.localService && /^en/i.test(x.lang); });
+  return v.filter(function (x) { return /^en[-_]GB/i.test(x.lang); })[0] || v[0] || null;
+}
+if (window.speechSynthesis && speechSynthesis.addEventListener) { speechSynthesis.getVoices(); speechSynthesis.addEventListener("voiceschanged", function () { if (BRIEF) onReal(drawPlay); }); }
+function andList(l) { return l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1]; }
+function briefClip(t) {   // ends at a comma, or failing that a whole word, so it can be said
+  if (t.length <= 90) return t.replace(/[.]?$/, ".");
+  var c = t.slice(0, 90), at = c.lastIndexOf(", ");
+  return at > 40 ? c.slice(0, at) + "." : c.replace(/\s+\S*$/, "") + "…";
+}
+function briefLine(l, pts) {
+  var p = l[0], lv = l[4], days = sortedDays(S.days), d = days[days.length - 1], T = S.targets, out = [];
+  if (lv === "none") return l[1] + " has no data yet.";
+  out.push(l[1] + (lv === "bad" ? " needs action." : lv === "warn" ? " is one to watch." : " is on target."));
+  if (p === "S") { var ss = safetyStats(); out.push((ss.since === null ? "" : ss.since + (ss.since === 1 ? " day" : " days") + " since the last accident. ") + l[3].charAt(0).toUpperCase() + l[3].slice(1) + "."); }
+  if (p === "Q") out.push("First pass yield is " + fmtN(num(d.fpy), 1) + "%, against a goal of " + fmtN(num(T.fpy), 1) + "%.");
+  if (p === "D") {
+    var c = MEASURES[0].chart;
+    out.push(c === "#cOee" ? "OEE is " + fmtN(oeeOf(d), 1) + "%, against a target of " + fmtN(num(T.oee)) + "%." : c === "#cThr" ? fmtN(num(d.actual)) + " units made, against a target of " + fmtN(num(d.target)) + "." : fmtN(num(d.otd)) + "% of orders were on time, against a target of " + fmtN(num(T.otd)) + "%.");
+  }
+  if (p === "C") { var K = costTotals(), C = costFig(K.a, K.b), off = fmtN(Math.abs(C.pct), 1); out.push(C.none ? "There is spending with no budget set." : off === "0.0" ? "Spending is on budget." : "Spending is " + off + "% " + (C.pct > 0 ? "over" : "under") + " budget."); }
+  if (p === "P") { var W = peopleTotals(), mood = moraleNow(); out.push(W.ok + " of " + W.of + " tasks have enough qualified people." + (mood ? " Morale is " + fmtN(mood.avg, 1) + " out of 5." : "")); }
+  if (lv === "good") return out.join(" ");
+  var pt = pts.filter(function (x) { return x.p === p; })[0], top = S.downtime.slice().sort(function (a, b) { return num(b.mins) - num(a.mins); })[0], open = openActions(p), late = open.filter(function (a) { return isLate(a.due); }).length;
+  if (pt) out.push(briefClip(pt.text));
+  else if (p === "D" && top && num(top.mins) > 0) out.push("The biggest stop is " + top.reason.charAt(0).toLowerCase() + top.reason.slice(1) + ", " + tenth(num(top.mins)) + " minutes.");
+  out.push(!open.length ? "It has no open action." : open.length + (open.length === 1 ? " action is" : " actions are") + " open" + (late ? ", " + late + " overdue." : "."));
+  return out.join(" ");
+}
+function briefSteps() {
+  var rank = { bad: 0, warn: 1, good: 2, none: 3 }, pts = talkingPoints(), M = S.meta, order = LETTERS.map(function (l, i) { return i; }).sort(function (a, b) { return rank[LETTERS[a][4]] - rank[LETTERS[b][4]] || a - b; });
+  function names(f) { return LETTERS.filter(f).map(function (l) { return l[1]; }); }
+  var bad = names(function (l) { return l[4] === "bad"; }), warn = names(function (l) { return l[4] === "warn"; }), bare = names(function (l) { return (l[4] === "bad" || l[4] === "warn") && !openActions(l[0]).length; });
+  var late = allActions().filter(function (a) { return a.late; }).length, end = [];
+  if (bare.length) end.push("To decide today: who takes " + andList(bare) + (bare.length === 1 ? ", which has" : ", which have") + " no open action?");
+  if (late) end.push(late + (late === 1 ? " action is" : " actions are") + " overdue across the board.");
+  if (!end.length) end.push(bad.length || warn.length ? "Everything flagged has an open action, and none are overdue." : "Nothing is flagged and nothing is overdue.");
+  return [{ at: -1, text: parseISO(M.date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + (M.line ? ", " + M.line.replace(/\s*[–—]\s*/g, ", ") : "") + ". " + (bad.length ? andList(bad) + (bad.length === 1 ? " needs" : " need") + " action." : "Nothing needs action.") + (warn.length ? " " + andList(warn) + (warn.length === 1 ? " is one" : " are ones") + " to watch." : "") }]
+    .concat(order.map(function (i) { return { at: i, text: briefLine(LETTERS[i], pts) }; }), [{ at: -1, text: end.join(" ") }]);
+}
+/* About how long a line takes to read out or to read, in ms. */
+function briefTime(t) { return Math.max(3500, t.split(/\s+/).length * 380 + 900); }
+function briefHush() { if (!BRIEF) return; clearTimeout(BRIEF.timer); BRIEF.run++; if (window.speechSynthesis) speechSynthesis.cancel(); }
+function startBrief() { stopWhat(true); BRIEF = { steps: briefSteps(), at: 0, playing: true, timer: 0, run: 0 }; briefGo(0, true); $('#play [data-k="bplay"]').focus({ preventScroll: true }); }
+function stopBrief(quiet) {
+  if (!BRIEF) return;
+  briefHush(); BRIEF = null; if (quiet) return;
+  onReal(drawPlay); $('#play [data-k="brief"]').focus({ preventScroll: true });
+}
+function briefGo(i, play) {
+  briefHush(); BRIEF.at = i; BRIEF.playing = play;
+  var st = BRIEF.steps[i], run = BRIEF.run, voice = briefSound && briefVoice(), wait = briefTime(st.text);
+  if (st.at >= 0) RING.bring(st.at);
+  onReal(drawPlay); if (!play) return;
+  function on() { if (!BRIEF || BRIEF.run !== run) return; if (i < BRIEF.steps.length - 1) briefGo(i + 1, true); else { briefHush(); BRIEF.playing = false; onReal(drawPlay); } }
+  function after(ms) { if (!BRIEF || BRIEF.run !== run) return; clearTimeout(BRIEF.timer); BRIEF.timer = setTimeout(on, ms); }
+  after(voice ? wait * 2 + 4000 : wait);   // with a voice this is only a safeguard, as it moves on when the line has been said
+  if (!voice) return;
+  var u = BRIEF.say = new SpeechSynthesisUtterance(st.text.replace(/\bOEE\b/g, "O E E").replace(/\b8D\b/g, "8 D").replace(/…/g, "."));
+  u.voice = voice; u.lang = voice.lang; u.onend = function () { after(600); }; u.onerror = function () { after(wait); };
+  speechSynthesis.speak(u);
+}
+function drawBrief(box) {
+  var B = BRIEF, st = B.steps[B.at], last = B.at === B.steps.length - 1, l = st.at >= 0 ? LETTERS[st.at] : null, voice = briefVoice(), again = last && !B.playing;
+  function btn(k, text, fn, extra) { return el("button", Object.assign({ class: "btn", type: "button", "data-k": k, text: text, onclick: fn }, extra || {})); }
+  box.appendChild(el("section", { id: "brief", class: l ? "p-" + l[0].toLowerCase() : "", "aria-label": "One-minute briefing" }, [
+    el("p", { class: "br-n", text: (B.at + 1) + " of " + B.steps.length + (l ? " · " + l[1] : B.at ? " · To finish" : " · Today") }),
+    el("p", { class: "br-say", "aria-live": voice && briefSound ? "off" : "polite", text: st.text }),
+    el("div", { class: "pb-acts" }, [btn("bback", "‹ Back", function () { if (BRIEF.at) briefGo(BRIEF.at - 1, BRIEF.playing); }, B.at ? {} : { "aria-disabled": "true" }),
+      btn("bplay", B.playing ? "❚❚ Pause" : again ? "▶ Play again" : "▶ Play", function () { if (BRIEF.playing) { briefHush(); BRIEF.playing = false; onReal(drawPlay); } else if (again) { BRIEF.steps = briefSteps(); briefGo(0, true); } else briefGo(BRIEF.at, true); }),
+      btn("bnext", "Next ›", function () { if (BRIEF.at < BRIEF.steps.length - 1) briefGo(BRIEF.at + 1, BRIEF.playing); }, last ? { "aria-disabled": "true" } : {}),
+      voice ? btn("bsound", briefSound ? "Sound is on" : "Sound is off", function () { briefSound = !briefSound; if (BRIEF.playing) briefGo(BRIEF.at, true); else onReal(drawPlay); }, { "aria-pressed": String(briefSound) }) : null,
+      btn("bend", "End briefing", function () { stopBrief(); })]),
+    voice ? null : el("p", { class: "br-n", text: "This browser has no voice of its own on this device, so the briefing is on screen only." })]));
+}
+/* ---------- what if? ----------
+   What OEE and output would have been on the latest day had a logged loss been cut. The log covers a period, not one day, so
+   its minutes are turned into points: the stops logged under availability are taken to explain that day's lost availability,
+   in proportion, and a minute of short stops is worth the same as a minute of any other. Nothing here is saved. */
+var WHAT = null;   // { key, cut } while it is open
+/* The simulated line logs its stops over every day on the board, not one, so there the days are put together, each counted by its planned units. */
+function whatDays(days) {
+  function sum(f) { return days.reduce(function (s, d) { return s + num(d.target) * f(d); }, 0); }
+  var A = function (d) { return num(d.avail); }, P = function (d) { return A(d) * num(d.perf); }, Q = function (d) { return P(d) * num(d.qual); }, plan = sum(function () { return 1; }), a = sum(A), p = sum(P);
+  if (!plan || !a || !p) return null;
+  return { date: days[days.length - 1].date, avail: a / plan, perf: p / a, qual: sum(Q) / p, target: plan, actual: days.reduce(function (s, d) { return s + num(d.actual); }, 0),
+    otd: days[days.length - 1].otd, fpy: days[days.length - 1].fpy };   // these two do not move, so they stay as they are today
+}
+function whatBase() {
+  var days = sortedDays(S.days), d = DEMO && FEED ? whatDays(days) : days[days.length - 1];
+  if (!d || (!DEMO && dtFrom() && d.date < dtFrom())) return null;
+  var rows = [], stopped = 0;
+  S.downtime.forEach(function (r, i) {
+    var L = LOSSES[lossOf(r)], m = num(r.mins); if (!L || L.f === "Q" || !(m > 0)) return;
+    if (L.f === "A") stopped += m;
+    rows.push({ key: String(i), f: L.f, mins: m, name: r.reason || "Unnamed reason" });
+  });
+  var lost = 100 - num(d.avail);
+  if (!stopped || lost <= 0 || !oeeOf(d)) return null;
+  return { day: d, rows: rows, point: lost / stopped, span: DEMO && FEED ? days.length : 0 };
+}
+/* The day with a share (0 to 1) of one reason's minutes, or of all of them, won back. */
+function whatDay(b, key, cut) {
+  var d = Object.assign({}, b.day), a = num(d.avail), run = a, use = a * num(d.perf) / 100;   // both as a share of the planned time
+  b.rows.forEach(function (r) {
+    if (key !== "all" && r.key !== key) return;
+    var won = r.mins * b.point * cut;
+    if (r.f === "A") { run += won; use += won * num(d.perf) / 100; } else use += won;   // time won back from a stop runs at the usual rate
+  });
+  run = Math.min(100, run); use = Math.min(run, use);
+  d.avail = run; d.perf = use / run * 100; delete d.counts;
+  d.actual = Math.floor(num(d.actual) * oeeOf(d) / oeeOf(b.day) + 1e-6);
+  return d;
+}
+function whatNow() {
+  var b = WHAT && whatBase(); if (!b) return null;
+  var d = whatDay(b, WHAT.key, WHAT.cut / 100), was = oeeOf(b.day), now = oeeOf(d), full = oeeOf(whatDay(b, WHAT.key, 1)), T = num(S.targets.oee), need = 0;
+  if (was < T && full >= T) { need = 1; while (need < 100 && oeeOf(whatDay(b, WHAT.key, need / 100)) < T) need++; }
+  var then = Object.assign({}, S, { days: b.span ? [d] : S.days.map(function (x) { return x === b.day ? d : x; }) }), real = S, l;
+  S = then; try { l = lettersNow().letters[3]; } finally { S = real; }
+  return { base: b, day: d, was: was, now: now, full: full, target: T, need: need, letter: l };
+}
+function whatWords(w) {
+  var more = w.day.actual - num(w.base.day.actual), all = WHAT.key === "all";
+  var goal = !w.target ? "" : w.was >= w.target ? "OEE is already on target." : w.need ? "To reach the " + fmtN(w.target) + "% target, cut " + (all ? "them" : "it") + " by about " + w.need + "%." :
+    "Even with " + (all ? "every logged stop" : "all of it") + " gone, OEE would be " + fmtN(w.full, 1) + "%, short of the " + fmtN(w.target) + "% target" + (all ? ". The rest is lost speed and quality." : ", so this alone is not enough.");
+  return [
+    el("b", { class: "wi-big", text: "OEE " + fmtN(w.was, 1) + "% → " + fmtN(w.now, 1) + "%" }),
+    el("span", { text: more > 0 ? "About " + fmtN(more) + " more unit" + (more === 1 ? "" : "s") + (w.base.span ? " over these " + w.base.span + " days" : " that day") + ", if there was work to fill the time." : "No whole extra unit" + (w.base.span ? "." : " that day.") }),
+    goal ? el("span", { text: goal }) : null];
+}
+function startWhat() {
+  var b = whatBase(); if (!b) return;
+  WHAT = { cut: 50, key: b.rows.slice().sort(function (x, y) { return oeeOf(whatDay(b, y.key, 1)) - oeeOf(whatDay(b, x.key, 1)); })[0].key };
+  drawRing(); RING.turn(3); $("#wiCut").focus({ preventScroll: true });
+}
+function stopWhat(quiet) {
+  if (!WHAT) return;
+  WHAT = null; if (quiet) return;
+  drawRing(); $('#play [data-k="what"]').focus({ preventScroll: true });
+}
+/* The slider stays the same one while it is moved: only the words around it, and the Delivery tile, are drawn again. */
+function drawWhat(box) {
+  var w = whatNow(), old = $("#whatIf"), b = w.base, sig = JSON.stringify([b.rows, b.point, b.day.date]);
+  if (!old || old.sig !== sig) {
+    var gain = function (k) { return oeeOf(whatDay(b, k, 1)) - w.was; };
+    var pick = el("select", { id: "wiPick", onchange: function () { WHAT.key = this.value; drawRing(); } }, b.rows.slice().sort(function (x, y) { return gain(y.key) - gain(x.key); }).concat([{ key: "all", name: "All of these", mins: tenth(b.rows.reduce(function (s, r) { return s + r.mins; }, 0)) }]).map(function (r) {
+      return el("option", { value: r.key, text: clip(r.name, 40) + ", " + r.mins + " min: worth up to " + fmtN(gain(r.key), 1) + " points" });
+    }));
+    var cut = el("input", { id: "wiCut", type: "range", "aria-label": "Cut it by", min: "0", max: "100", step: "5", oninput: function () { WHAT.cut = +this.value; drawRing(); } });
+    old = el("section", { id: "whatIf", "aria-label": "What if" }, [
+      el("div", { class: "wi-row" }, [el("label", null, ["What if we cut", pick]), el("label", null, [el("span", { id: "wiBy" }), cut])]),
+      el("p", { id: "wiOut", role: "status" }),
+      el("p", { class: "wi-note", text: "An estimate for " + (b.span ? "the " + b.span + " days on this board, put together" : fmtDate(b.day.date)) + ". It shares out " + (b.span ? "their" : "that day's") + " lost availability in line with the breakdown log, and moves OEE and output only: safety, quality, cost, people and orders on time stay as they are. Nothing is saved." }),
+      el("button", { class: "btn", type: "button", text: "Close What if", onclick: function () { stopWhat(); } })]);
+    old.sig = sig; box.textContent = ""; box.appendChild(old);
+  }
+  if (!b.rows.some(function (r) { return r.key === WHAT.key; })) WHAT.key = "all";
+  $("#wiPick").value = WHAT.key; $("#wiCut").value = WHAT.cut; $("#wiCut").setAttribute("aria-valuetext", WHAT.cut + "%"); $("#wiBy").textContent = "by " + WHAT.cut + "%";
+  var out = $("#wiOut"); out.textContent = ""; whatWords(w).forEach(function (n) { if (n) out.appendChild(n); });
+}
+function whatPicture(w) {
+  var T = w.target;
+  return el("div", { class: "wi-bars", role: "img", "aria-label": "OEE " + fmtN(w.was, 1) + "% now, " + fmtN(w.now, 1) + "% with the cut" + (T ? ", target " + fmtN(T) + "%" : "") }, [["Now", w.was, ""], ["What if", w.now, " new"]].map(function (x) {
+    return el("div", { class: "wi-bar" + x[2] }, [el("span", { text: x[0] }), el("i", null, [el("u", { style: "width:" + x[1] + "%" }), T ? el("s", { style: "left:" + Math.min(100, T) + "%" }) : null]), el("b", { text: fmtN(x[1], 1) + "%" })]);
+  }).concat([el("div", { class: "wi-key", text: "An estimate, not a recorded figure." + (T ? " The line marks the " + fmtN(T) + "% target." : "") })]));
+}
+/* What the board has dated to that day, as { p, text }. */
+function dayEvents(d) {
+  var out = [], m = d.slice(0, 7), cross = m === S.safety.month ? S.safety.days : (pastCrosses()[m] || { days: {} }).days, st = cross[+d.slice(8)];
+  function add(p, text) { out.push({ p: PILLARS[p] ? p : "P", text: text }); }
+  if (st === "incident" || st === "near" || st === "obs") add("S", { incident: "Incident", near: "Near miss", obs: "Safety observation" }[st] + " marked on the safety cross");
+  rcaState().items.forEach(function (x) { if (x.raised === d) add(x.pillar, "Problem raised: " + (x.problem || "Untitled problem")); });
+  d8State().items.forEach(function (x) { if (x.raised === d) add(x.pillar, "8D opened: " + (x.title || "Untitled 8D")); });
+  fixes().forEach(function (f) { if (f.date === d) add(MEAS[f.measure].p, "Fix made: " + f.text); });
+  actions().forEach(function (a) { if (a.closed === d && a.status === "done") add(a.pillar, "Action done: " + a.text); if (a.raised === d) add(a.pillar, "Action agreed: " + a.text); });
+  S.suggestions.forEach(function (x) { if (x.raised === d) add("P", "Suggestion: " + x.title); });
+  return out;
+}
+function playDays() {
+  var seen = {}; S.days.forEach(function (d) { if (dayOK(d.date) && d.date <= S.meta.date) seen[d.date] = 1; });
+  return Object.keys(seen).sort().slice(-PB_DAYS);
+}
+function levelsOn(d) { return asOf(d, function () { return lettersNow().letters.map(function (l) { return l[4]; }); }); }
+function startPast() {
+  var days = playDays(); if (days.length < 2) return;
+  stopWhat(true); stopBrief(true); stopRep(true);
+  PB = { days: days, at: 0, timer: 0, levels: days.map(levelsOn), events: days.map(dayEvents) };
+  Array.prototype.forEach.call($("#board").children, function (n) { if (n.id !== "ringWrap") n.inert = true; });
+  $("#board").classList.add("past"); goDay(0); playPast(true);
+}
+/* Back to the live board. Any change to the data does this first, so a change is always made to today's board and seen on it. */
+function stopPast(quiet) {
+  if (!PB) return;
+  clearInterval(PB.timer); PB = null; PAST = "";
+  Array.prototype.forEach.call($("#board").children, function (n) { n.inert = false; });
+  $("#board").classList.remove("past");
+  if (!quiet) render();
+}
+function playPast(on) {
+  clearInterval(PB.timer); PB.timer = 0;
+  if (on) { if (PB.at === PB.days.length - 1) goDay(0); PB.timer = setInterval(function () { goDay(PB.at + 1); if (PB.at === PB.days.length - 1) playPast(false); }, 2200); }
+  drawPlay();
+}
+function goDay(i) {
+  var before = PB.levels[i - 1], now = PB.levels[i], rank = { good: 0, warn: 1, bad: 2 };
+  PB.at = i; PAST = PB.days[i]; render();
+  // The tiles turn to a letter that got worse that day, or failing that to one that got better.
+  var worse = -1, better = -1;
+  if (before) now.forEach(function (lv, k) { var x = rank[lv] - rank[before[k]]; if (x > 0 && worse < 0) worse = k; if (x < 0 && better < 0) better = k; });
+  if (worse >= 0 || better >= 0) RING.turn(worse >= 0 ? worse : better);
+}
+function sinceBefore(k) {
+  var a = PB.at && PB.levels[PB.at - 1][k], b = PB.levels[PB.at][k], r = ["good", "warn", "bad"];
+  if (!a || a === b || a === "none" || b === "none") return "";
+  return (r.indexOf(b) > r.indexOf(a) ? "Worse" : "Better") + " than " + fmtDay(PB.days[PB.at - 1]) + ". ";
+}
+function drawPlay() {
+  var box = $("#play"); if (!box) return;
+  if (WHAT) { drawWhat(box); return; }
+  if (REP) { drawRep(box); return; }
+  var can = [!MT && LETTERS.some(function (l) { return l[4] !== "none"; }), playDays().length > 1, !MT && !!whatBase(), !MT], sig = can.join(), row = box.firstChild;
+  if (!BRIEF && !PB && row && row.sig === sig) return;   // the same buttons stay: a live feed redraws often, and Safari loses a press on a button that is replaced
+  var keep = box.contains(document.activeElement) && document.activeElement.getAttribute("data-k"); box.textContent = "";
+  if (BRIEF) drawBrief(box);
+  else if (!PB) box.appendChild(Object.assign(el("div", { class: "pb-acts" }, [
+    can[0] ? el("button", { class: "btn", type: "button", "data-k": "brief", text: "▶ One-minute briefing", onclick: startBrief }) : null,
+    can[1] ? el("button", { class: "btn", type: "button", "data-k": "play", text: "▶ Play back the week", onclick: startPast }) : null,
+    can[2] ? el("button", { class: "btn", type: "button", "data-k": "what", text: "What if?", onclick: startWhat }) : null,
+    can[3] ? el("button", { class: "btn", type: "button", "data-k": "report", text: "Report from the machine", onclick: startRep }) : null]), { sig: sig }));
+  else {
+    var ev = PB.events[PB.at], sym = { good: "✓", warn: "!", bad: "✕", none: "–" };
+    box.appendChild(el("div", { class: "pb-acts" }, [
+      el("button", { class: "btn", type: "button", "data-k": "play", text: PB.timer ? "❚❚ Pause" : "▶ Play", onclick: function () { playPast(!PB.timer); } }),
+      el("button", { class: "btn", type: "button", "data-k": "stop", text: "Back to today", onclick: function () { stopPast(); $("#play button").focus({ preventScroll: true }); } })]));
+    var strip = el("div", { class: "pb-days", role: "group", "aria-label": "Days, with the status of each letter" }, [el("div", { class: "pb-key", "aria-hidden": "true" }, [el("span", { text: "" })].concat(LETTERS.map(function (l) { return el("b", { class: "p-" + l[0].toLowerCase(), text: l[0] }); })))]
+      .concat(PB.days.map(function (d, i) {
+        return el("button", { type: "button", class: "pb-day", "data-k": "d" + i, "aria-pressed": String(i === PB.at), "aria-label": fmtDate(d) + ". " + LETTERS.map(function (l, k) { return l[1] + ": " + word(PB.levels[i][k]); }).join(", "),
+          onclick: function () { playPast(false); goDay(i); } }, [el("span", { text: fmtDay(d) })].concat(PB.levels[i].map(function (lv) { return el("i", { class: "lv-" + lv, "aria-hidden": "true", text: sym[lv] }); })));
+      })));
+    strip.addEventListener("keydown", function (e) {
+      var to = PB.at + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0); if (to === PB.at || to < 0 || to >= PB.days.length) return;
+      e.preventDefault(); playPast(false); goDay(to); $('#play [data-k="d' + to + '"]').focus({ preventScroll: true });
+    });
+    box.appendChild(strip);
+    box.appendChild(el("p", { class: "pb-say", role: "status" }, [el("b", { text: fmtDate(PAST) + ". " }), ev.length ? ev.slice(0, 3).map(function (x) { return PILLARS[x.p] + ": " + clip(x.text, 90); }).join(" · ") + (ev.length > 3 ? " · and " + (ev.length - 3) + " more" : "") : "Nothing else is dated to this day."]));
+    var on = $("#play [aria-pressed=true]"); strip.scrollLeft = on.offsetLeft - strip.clientWidth / 2;
+  }
+  if (keep) { var n = $('#play [data-k="' + keep + '"]'); if (n) n.focus({ preventScroll: true }); }
+}
+/* The meeting's left side for an earlier day. */
+function drawPastFacts(box, step) {
+  var ev = PB.events[PB.at].filter(function (x) { return !PILLARS[step] || x.p === step; }), l = letterOf(step);
+  box.appendChild(el("p", { class: "m-sub", style: "margin-bottom:8px", text: "As it stood on " + fmtDate(PAST) }));
+  if (l) box.appendChild(el("div", { class: "m-head" }, [levelEl(l[4], word(l[4])), el("div", { class: "m-val", text: l[2] }), el("div", { class: "m-sub", text: sinceBefore(M_LETTERS.indexOf(step)) + l[3] })]));
+  else box.appendChild(letterTiles());
+  box.appendChild(el("h3", { text: "What happened that day" }));
+  box.appendChild(ev.length ? el("ul", { class: "m-list" }, ev.map(function (x) { return el("li", null, [el("span", { class: "m-what", text: (l ? "" : PILLARS[x.p] + ": ") + x.text })]); })) : el("p", { class: "m-none", text: "Nothing is dated to this day." }));
+  box.appendChild(el("h3", { text: "Open actions that day" }));
+  var open = openActions(l ? step : "");
+  box.appendChild(open.length ? el("ul", { class: "m-list" }, open.map(function (a) { return el("li", { class: isLate(a.due) ? "bad" : "" }, [el("span", { class: "m-what" }, [el("b", { text: a.text }), el("span", null, [(a.owner || "No owner") + " · ", dueEl(a)])])]); })) : el("p", { class: "m-none", text: "None open." }));
+}
+/* ---------- following a problem to its cause ----------
+   Six steps from a letter's figure to whether it recovered, and where it is heading. Each is read from what the board holds: a problem says which figure
+   it affects (measure) and a fix says which problem it was for (ref). A link that was never made is shown as missing, not guessed. */
+var TRAIL = ["Figure", "Problem", "Cause", "Fix", "Result", "Look ahead"];
+function problemsFor(p) {
+  var rank = { open: 0, progress: 0, check: 1, closed: 2 };
+  return rcaState().items.filter(function (it) { return it.pillar === p || (MEAS[it.measure] && MEAS[it.measure].p === p); })
+    .sort(function (a, b) { return (rank[a.status] || 0) - (rank[b.status] || 0) || (a.raised > b.raised ? -1 : a.raised < b.raised ? 1 : 0); });
+}
+/* ---------- have we seen this before? ----------
+   Earlier problems, and 8Ds with no problem of their own, that share at least two telling words with this one. A place with its
+   number, such as station 4, counts as one word. It is plain word matching, so the words are always shown and people judge. */
+var SEEN_PLACE = "station|line|press|machine|cell|bay|robot|oven|lane|tool|zone|conveyor|pump|tank";
+var SEEN_SKIP = {}; ("the and for with from that this was were are has had have not but its into onto after before again been they them than then when where while there their our out off all any one two three per each more most less " +
+  "problem problems issue fail failed failure failures fault faults fell fall drop dropped keep keeps kept found built stop stops stopped stopping downtime minute minutes min mins hour hours day days week weeks month today yesterday shift top low high below above target goal " +
+  "first pass yield fpy oee availability performance quality delivery safety cost people throughput time percent unit units part parts order orders budget pareto breakdown breakdowns check checks checked end start set number no none nobody still only next last late " +
+  "jan feb mar apr may jun jul aug sep oct nov dec january february march april june july august september october november december monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun " + SEEN_PLACE.replace(/\|/g, " ")).split(" ").forEach(function (w) { SEEN_SKIP[w] = 1; });
+function seenWords(text) {   // { stem: the word as written }
+  var out = {}, t = String(text || "").toLowerCase().replace(new RegExp("\\b(" + SEEN_PLACE + ")s?\\s*(?:no\\.?\\s*)?(\\d+)\\b", "g"), function (all, place, n) { out[place + " " + num(n)] = place + " " + num(n); return " "; });
+  (t.match(/[a-z\u00c0-\u024f]{3,}/g) || []).forEach(function (w) {
+    if (SEEN_SKIP[w]) return;
+    var k = w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "").replace(/([b-df-hj-np-tv-z])\1$/, "$1").replace(/e$/, "") : w.replace(/s$/, "");
+    if (k.length > 2 && !out[k]) out[k] = w;
+  });
+  return out;
+}
+function seenBefore(it) {
+  var mine = seenWords([it.problem].concat(objs(it.causes).filter(function (c) { return c.likely; }).map(function (c) { return c.text; }), it.root || "").join(" . ")), list = rcaState().items, all = [];
+  list.forEach(function (x, i) {
+    if (x.id === it.id) return;
+    var done = fixes().filter(function (f) { return f.ref === x.id; }), res = done.length ? fixResult(done[done.length - 1]) : null;
+    all.push({ index: i, title: x.problem || "Untitled problem", raised: x.raised, closed: x.status === "closed", state: RCA_STATUS[x.status] || x.status, text: [x.problem].concat(x.causes.filter(function (c) { return c.likely; }).map(function (c) { return c.text; }), x.root || "").join(" . "),
+      root: x.root, fix: x.action || (done.length ? done[done.length - 1].text : ""), res: res });
+  });
+  d8State().items.forEach(function (x) {
+    if (x.rcaId && (x.rcaId === it.id || list.some(function (y) { return y.id === x.rcaId; }))) return;   // its problem is already in the list
+    var shut = d8Summary(x).closed, n = function (i) { return x.steps[i].notes || ""; };
+    all.push({ index: -1, title: "8D: " + (x.title || "Untitled 8D"), raised: x.raised, closed: shut, state: shut ? "Closed" : "Open", text: [x.title, n(1), n(3)].join(" . "), root: n(3), fix: n(5) || n(4), res: null });
+  });
+  return all.filter(function (x) {
+    if (x.raised && it.raised && x.raised > it.raised) return false;
+    var its = seenWords(x.text); x.same = Object.keys(mine).filter(function (k) { return its[k]; }).map(function (k) { return mine[k]; });
+    return x.same.length > 1;
+  }).sort(function (a, b) { return b.same.length - a.same.length || ((a.raised || "") < (b.raised || "") ? 1 : -1); }).slice(0, 3);
+}
+function seenList(found, open) {
+  return el("ul", { class: "seen" }, found.map(function (x) {
+    function line(name, text) { return el("p", null, [el("b", { text: name + (/\?$/.test(name) ? " " : ": ") }), text]); }
+    return el("li", null, [el("h5", { text: x.title }), el("p", { class: "seen-sub", text: [x.raised ? "Raised " + fmtDate(x.raised) : "", x.state, "Both mention " + x.same.slice(0, 6).join(", ")].filter(Boolean).join(" · ") }),
+      line("Root cause", x.root || "Not recorded."), line("What was done", x.fix || "Not recorded."),
+      line("Did it work?", x.res && x.res.level ? x.res.word + ". " + x.res.why : "The board has no figures to show it."),
+      el("p", { class: "seen-tip", text: x.closed ? "If this is the same problem, that fix did not hold. Ask what it missed." : "This one is still open, so check that they are not the same problem." }),
+      open && x.index >= 0 ? el("button", { class: "btn small", type: "button", text: "Open it", "aria-label": "Open: " + x.title, onclick: function () { open(x.index); } }) : null]);
+  }));
+}
+function measureDays(k) { return sortedDays(S.days).filter(function (d) { return dayOK(d.date); }).map(function (d) { return { date: d.date, v: k === "oee" ? oeeOf(d) : num(d[k]), target: k === "actual" ? num(d.target) : { fpy: num(S.targets.fpy), otd: num(S.targets.otd), oee: num(S.targets.oee) }[k] }; }).filter(function (x) { return x.v > 0; }); }
+function measureNow(k) {
+  var M = MEAS[k], pts = measureDays(k), last = pts[pts.length - 1]; if (!last) return null;
+  function fig(v) { return fmtN(v, M.dp) + (M.units ? "" : "%"); }
+  var aim = last.target > 0;
+  return { M: M, pts: pts, last: last, fig: fig, aim: aim, level: !aim ? "" : M.units ? vsTarget(last.v / last.target * 100, 100, 3) : vsTarget(last.v, last.target, k === "fpy" ? 1 : k === "otd" ? 2 : 3) };
+}
+function toggleWord(level, text) { return level ? statusEl(level, text) : el("span", { class: "tr-none", text: text }); }
+/* The steps as [{ level, word, title, body, acts }]. A level of "" is neither good nor bad. */
+function trailSteps(l, it) {
+  var p = l[0], k = it && MEAS[it.measure] ? it.measure : "", now = k && measureNow(k), all = it ? fixes() : [], mine = all.filter(function (f) { return f.ref === it.id; });
+  function para(t, c) { return el("p", { class: c || "tr-p", text: t }); }
+  function big(t, sub) { return el("div", null, [el("div", { class: "tr-big", text: t }), sub ? el("div", { class: "tr-p", text: sub }) : null]); }
+  function act(text, fn, main) { return el("button", { class: "btn" + (main ? " primary" : ""), type: "button", text: text, onclick: fn }); }
+  function edit(text, main) { return act(text, function () { editRCA(rcaState().items.indexOf(it)); }, main); }
+  function raise(main) { return act("Start a 5 Whys", function () { editRCA(-1, { pillar: p, measure: { Q: "fpy", D: MEASURES[0] ? { "#cOtd": "otd", "#cThr": "actual", "#cOee": "oee" }[MEASURES[0].chart] : "otd" }[p] || "", problem: l[4] === "good" || l[4] === "none" ? "" : l[1] + ": " + l[2] + " (" + l[3] + ")" }); }, main); }
+  function none(text) { return { level: "", word: "Not yet", body: [para(text)], acts: [] }; }
+  var out = [];
+  // 1. The figure
+  if (now) {
+    var on = now.pts.filter(function (x) { return x.date === it.raised; })[0];
+    var oee = ({ avail: 1, perf: 1, qual: 1 })[k] && measureNow("oee");   // these three have no target of their own, so OEE's status is given, by name
+    out.push({ level: oee ? oee.level : now.level, word: oee ? "OEE: " + word(oee.level) : now.level ? word(now.level) : "No target set", title: now.M.name, chart: { k: k, now: now, it: it, fixes: mine },
+      body: [big(now.fig(now.last.v), (now.aim ? "Target " + now.fig(now.last.target) + ". " : "") + "Latest, " + fmtDate(now.last.date) + (on && on.date !== now.last.date ? ". It was " + now.fig(on.v) + " on the day the problem was raised." : ".")), oee ? para("It is one of the three parts of OEE, which is " + oee.fig(oee.last.v) + " against a target of " + oee.fig(oee.last.target) + ".") : null], acts: [] });
+  } else out.push({ level: l[4] === "none" ? "" : l[4], word: word(l[4]), title: l[1], body: [big(l[2], l[3]), el("div", { class: "tr-pic" }, letterPicture(l)), it ? para("This problem is not linked to a daily figure, so the board cannot show whether the figure recovered.") : null], acts: it ? [edit("Choose the figure")] : [] });
+  if (!it) {
+    out.push({ level: l[4] === "bad" || l[4] === "warn" ? "warn" : "", word: "None raised", title: "No problem raised", body: [para("Nothing on the board explains this figure yet, so the trail stops here.")], acts: [raise(true)] });
+    ["The cause is found with the 5 Whys, once a problem is raised.", "The fix follows from the cause.", "The board compares the figure before and after the fix.", "The board looks ahead once a problem is linked to a daily figure."].forEach(function (t) { out.push(none(t)); });
+    out[2].title = "Cause"; out[3].title = "Fix"; out[4].title = "Result"; out[5].title = "Look ahead";
+    return out;
+  }
+  // 2. The problem
+  var seen = seenBefore(it), seenHere = [el("h4", { class: "seen-h", text: "Have we seen this before?" }), seen.length ? seenList(seen, function (i) { editRCA(i); }) : para("Nothing recorded earlier shares two or more telling words with it.")];
+  var linked8 = d8State().items.filter(function (x) { return x.rcaId === it.id; });
+  out.push({ level: it.status === "closed" ? "good" : "", word: RCA_STATUS[it.status] || it.status, title: it.problem || "Untitled problem",
+    body: [para([it.raised ? "Raised " + fmtDate(it.raised) : "", it.owner ? "Owner: " + it.owner : "No owner"].filter(Boolean).join(" · "))].concat(linked8.map(function (x) { return para("8D: " + (x.title || "Untitled 8D")); }), seenHere), acts: [edit("Edit problem")] });
+  // 3. The cause
+  var whys = it.whys.filter(function (w) { return w && String(w).trim(); }), likely = it.causes.filter(function (c) { return c.likely && c.text; });
+  out.push({ level: it.root ? "good" : "warn", word: it.root ? "Root cause agreed" : "Not agreed yet", title: it.root || (whys.length ? "The 5 Whys have not reached a root cause" : "Nobody has asked why yet"),
+    body: [likely.length ? para("Likely on the fishbone: " + likely.map(function (c) { return c.text; }).join("; ")) : null, whys.length ? el("ol", { class: "tr-whys" }, whys.map(function (w, i) { return el("li", { style: "--i:" + i }, [el("b", { text: "Why " + (i + 1) }), w]); })) : null], acts: [edit(it.root ? "Edit the 5 Whys" : "Work through the 5 Whys", !it.root)] });
+  // 4. The fix
+  var late = it.action && isLate(it.due) && it.status !== "check" && it.status !== "closed", close = mine.length || !k ? [] : all.filter(function (f) { return !f.ref && f.measure === k && (!it.raised || f.date >= it.raised); }).slice(-3);
+  out.push({ level: mine.length ? "good" : !it.action ? "warn" : late ? "bad" : it.status === "check" || it.status === "closed" ? "good" : "", word: mine.length ? "In place" : !it.action ? "None yet" : late ? "Overdue" : it.status === "check" || it.status === "closed" ? "In place" : "In progress",
+    title: it.action || (mine.length ? mine[0].text : "No countermeasure yet"),
+    body: [it.action ? para((it.actionOwner ? "Owner: " + it.actionOwner : "No owner") + " · " + (it.due ? "Due " + fmtDate(it.due) : "No due date")) : null].concat(mine.map(function (f) { return para("In place " + fmtDate(f.date) + ": " + f.text); }),
+      close.length ? [para("A fix marked for the same figure is not linked to a problem. Link it only if it was for this one.")] : []),
+    acts: close.map(function (f) { return act("Link: " + clip(f.text, 50), function () { f.ref = it.id; commit(); }); }).concat(it.action ? [] : [edit("Add a countermeasure", true)], mine.length || !it.action ? [] : [act("Mark the fix in place", function () { editFix(null, { ref: it.id, measure: k || "fpy", text: it.action, date: S.meta.date }, true); }, !close.length)]) });
+  // 5. The result
+  var res = mine.map(fixResult), end = res[res.length - 1];
+  out.push(!end ? { level: "", word: "Not known", title: "Did it recover?", body: [para("No fix is marked for this problem, so there is no day to compare from.")], acts: [] } : { level: end.level, word: end.word, title: "Did it recover?",
+    chart: now && mine[mine.length - 1].measure === k ? { k: k, now: now, it: it, fixes: mine } : null,
+    body: mine.map(function (f, i) { var x = res[i]; return el("div", null, [mine.length > 1 ? para(f.text) : null, el("div", { class: "fx-v" }, [el("span", null, [el("small", { text: "Before, " + x.nb + (x.nb === 1 ? " day" : " days") }), el("b", { text: x.before })]), el("span", { "aria-hidden": "true", class: "fx-a", text: "→" }), el("span", null, [el("small", { text: "After, " + x.na + (x.na === 1 ? " day" : " days") }), el("b", { text: x.after })]), mine.length > 1 ? fixWord(x) : null]),
+      para(x.M.name + ". " + x.why + (x.also.length ? " Fix " + x.also.join(" and ") + " was made in the same days, so the change may not be down to this one alone." : ""))]); })
+      .concat(now && now.aim ? [para("The latest figure, " + now.fig(now.last.v) + ", is " + (now.last.v >= now.last.target ? "on target." : "still below the target of " + now.fig(now.last.target) + "."))] : []), acts: [] });
+  // 6. Look ahead
+  if (!now) { out.push({ level: "", word: "Not known", title: "Where is it heading?", body: [para("This problem is not linked to a daily figure, so there is nothing to look ahead with.")], acts: [edit("Choose the figure")] }); return out; }
+  var A = lookAhead(k, now);
+  out.push({ level: A.level, word: A.word, title: A.title, chart: A.band ? { k: k, now: now, it: it, fixes: mine, ahead: A } : null,
+    body: [A.range ? big(A.range, A.sub) : null].concat(A.why.map(function (t) { return para(t); })), acts: A.short ? [edit("Look for the next cause", true)] : [] });
+  return out;
+}
+/* Where a figure is heading if nothing else changes: { level, word, title, range, sub, why, band, short }.
+   It uses only the days since the last fix for that figure (for OEE, or any of its three parts), so the jump a fix makes is not read as a trend. A direction is given
+   only when a straight line fits better than chance at 95%, and never further ahead than the number of days it was worked out from. */
+var AHEAD_MIN = 6;
+function lookAhead(k, now) {
+  var made = fixes().filter(function (f) { return f.measure === k || (k === "oee" && MEAS[f.measure].chart === "oee"); }).pop(), pts = now.pts.filter(function (x) { return !made || x.date > made.date; }).slice(-FIX_MAX), n = pts.length, T = now.aim ? now.last.target : null, name = now.M.name;
+  var since = made ? " since the fix on " + fmtShort(made.date) : "", days = n + (n === 1 ? " day" : " days") + " of figures" + since;
+  if (n < FIX_MIN) return { level: "", word: "Too early to say", title: "Too early to look ahead", range: "", why: ["It needs at least " + FIX_MIN + " days of figures" + since + " and has " + n + "."], band: null };
+  var v = pts.map(function (x) { return x.v; }), m = mean(v), xm = (n - 1) / 2, sxx = 0, sxy = 0, top = now.M.units ? Infinity : 100;
+  v.forEach(function (y, i) { sxx += (i - xm) * (i - xm); sxy += (i - xm) * (y - m); });
+  var b = sxy / sxx, t = T95[Math.max(1, Math.min(20, n - 2)) - 1], s2 = v.reduce(function (s, y, i) { var e = y - m - b * (i - xm); return s + e * e; }, 0) / Math.max(1, n - 2);
+  var moving = n >= AHEAD_MIN && Math.abs(b) > 1e-6 && b * b > t * t * s2 / sxx + 1e-12;
+  function keep(x) { return Math.max(0, Math.min(top, x)); }
+  function band(h, mid, half) { var o = { mid: [], lo: [], hi: [] }; for (var i = 1; i <= h; i++) { o.mid.push(keep(mid(i))); o.lo.push(keep(mid(i) - half(i))); o.hi.push(keep(mid(i) + half(i))); } return o; }
+  function done(o, bd) { o.band = bd; o.why.push("Worked out from " + days + ", and only if nothing else changes."); return o; }
+  function more(d) { return d + " more " + (d === 1 ? "day" : "days"); }
+  if (!moving) {
+    // No direction: the next days should fall in the same range as the days so far.
+    var half = T95[Math.min(20, n - 1) - 1] * Math.sqrt(variance(v) * (1 + 1 / n)), lo = keep(m - half), hi = keep(m + half);
+    var o = { range: now.fig(lo) + " to " + now.fig(hi), sub: "Where most days should land. The average is " + now.fig(m) + (now.aim ? ", and the target is " + now.fig(T) + "." : "."), why: [], short: now.aim && m < T };
+    if (!now.aim) { o.level = ""; o.word = "Steady"; o.title = name + " is likely to stay about where it is"; }
+    else if (hi < T) { o.level = "bad"; o.word = "Not enough as it is"; o.title = "As it is, " + name.toLowerCase().replace("oee", "OEE") + " will not reach the target"; }
+    else if (m < T) { o.level = "warn"; o.word = "Likely to fall short"; o.title = "Some days may reach the target, but the average falls short"; }
+    else if (lo < T) { o.level = "warn"; o.word = "Could dip below"; o.title = "On target on average, but some days may miss it"; }
+    else { o.level = "good"; o.word = "Should hold"; o.title = "It should stay on target"; }
+    o.why.push(n < AHEAD_MIN ? "It takes " + AHEAD_MIN + " days to tell whether it is rising or falling, so this shows the range only." : "It is not clearly rising or falling: the ups and downs could be chance.");
+    return done(o, band(5, function () { return m; }, function () { return half; }));
+  }
+  var end = m + b * xm, up = b > 0, rate = "It is " + (up ? "rising" : "falling") + " by about " + fmtN(Math.abs(b), now.M.units || Math.abs(b) >= 1 ? 1 : 2) + (now.M.units ? " units" : " points") + " a day.";
+  function mid(i) { return end + b * i; }
+  function spread(i) { return t * Math.sqrt(s2 * (1 + 1 / n + (xm + i) * (xm + i) / sxx)); }
+  var bd = band(Math.min(n, 10), mid, spread), r = { why: [rate], range: "", short: now.aim && end < T && !up };
+  if (!now.aim) { r.level = ""; r.word = up ? "Rising" : "Falling"; r.title = name + " is " + (up ? "rising" : "falling"); return done(r, bd); }
+  if (up ? end >= T : end < T) { r.level = up ? "good" : "bad"; r.word = up ? "Above target" : "Moving away"; r.title = up ? "It is above target and still rising" : "It is below target and still falling"; return done(r, bd); }
+  // When the line meets the target, and the range for that day (Fieller's method, 95%).
+  var q = t * t * s2, a2 = b * b - q / sxx, b2 = b * (m - T), c2 = (m - T) * (m - T) - q / n, root = Math.sqrt(Math.max(0, b2 * b2 - a2 * c2));
+  var est = Math.max(1, Math.ceil((T - end) / b - 1e-9)), early = Math.max(1, Math.ceil((-b2 - root) / a2 - xm - 1e-9)), late = Math.max(1, Math.ceil((-b2 + root) / a2 - xm - 1e-9));
+  if (est > n) { r.level = "warn"; r.word = up ? "Rising slowly" : "Falling slowly"; r.title = up ? "It is rising, but the target is a long way off" : "It is falling, but is not close to missing the target yet"; r.why.push("At this rate it would take more than " + n + " more days, which is further ahead than these figures can show."); return done(r, bd); }
+  r.level = up ? "good" : "warn"; r.word = up ? "Heading for target" : "Heading below target";
+  r.title = up ? "At this rate, it reaches the target in about " + more(est) : "At this rate, it drops below the target in about " + more(est);
+  r.why.push(early === late && late === est ? "The figures are steady enough to give one day." : late > n ? "It could be as soon as " + more(early) + ", or later than these figures can show." : "The likely range is " + early + " to " + more(late) + ".");
+  return done(r, bd);
+}
+/* The figure by day, with the day the problem was raised and the day each fix went in. */
+function trailChart(id, c) {
+  var pts = c.now.pts.slice(-SHOW_DAYS), at = {}, M = c.now.M, gone = false;
+  function mark(date, text) { if (!date || !pts.length || date < pts[0].date) { gone = gone || !!date; return; } for (var i = 0; i < pts.length; i++) if (pts[i].date >= date) { (at[i] = at[i] || []).push(text); return; } }
+  mark(c.it.raised, "!"); c.fixes.forEach(function (f) { mark(f.date, "✓"); });
+  var bd = c.ahead && c.ahead.band, next = bd ? bd.mid.map(function (v, i) { return "+" + (i + 1); }) : [];
+  lineChart(id, { ahead: bd, known: bd ? pts.length : 0, marks: Object.keys(at).map(function (i) { return { i: +i, text: at[i].join(" ") }; }), values: pts.map(function (x) { return x.v; }).concat(bd ? bd.mid : []), labels: pts.map(function (x) { return fmtDay(x.date); }).concat(next), full: pts.map(function (x) { return fmtDate(x.date); }),
+    target: c.now.aim ? c.now.last.target : undefined, unit: M.units ? "" : "%", dp: M.dp, ceil: M.units ? undefined : 100, name: M.name, aria: M.name + " by day" + (bd ? ", and the next " + bd.mid.length + " days if nothing changes" : "") });
+  $("#" + id).appendChild(el("p", { class: "tr-p", text: "! problem raised" + (c.it.raised ? " " + fmtShort(c.it.raised) : ": no date") + (c.fixes.length ? " · ✓ fix in place " + c.fixes.map(function (f) { return fmtShort(f.date); }).join(", ") : "") + (gone ? ". Dates before the first day shown are not marked." : "") + (bd ? " · +1 is the next day of figures" : "") }));
+}
+/* ---------- the status summary in 3D ----------
+   The same statuses, figures and charts as the tiles and panels, on five solid panels that turn. Each redraw refills the
+   panels and leaves the turntable where it is, so a live feed does not move it. */
+var RING = null, VIEW_KEY = "sqcdp_board_view", show3d = false;
+function r3List(list) { return el("ul", { class: "r3-list" }, list); }
+function letterPicture(l) {
+  if (l[4] === "none") return [];
+  if (l[0] === "C") return [r3List(costRows().slice(0, 5).map(function (r) { return el("li", null, [el("span", { text: r.cat }), statusEl(r.level, r.none ? "No budget" : (r.pct > 0 ? "+" : "") + fmtN(r.pct, 1) + "%")]); }))];
+  if (l[0] === "P") return [r3List(skillCoverage().sort(function (a, b) { return a.ok - b.ok; }).slice(0, 5).map(function (c) { return el("li", null, [el("span", { text: c.task }), statusEl(c.ok ? "good" : "warn", c.q + " qualified")]); }).concat(moraleRow()))];
+  return [meetPicture(l[0])];
+}
+function ringInfo(l, points) {
+  var p = l[0], box = [], pts = points.filter(function (x) { return x.p === p; }), open = openActions(p).length;
+  if (PAST && (p === "C" || p === "P")) {   // there is no list for an earlier day, so the days so far are listed
+    box = [r3List(PB.days.slice(0, PB.at + 1).slice(-6).map(function (d) { var x = asOfReal(d)[p === "C" ? 2 : 4]; return el("li", null, [el("span", { text: fmtDay(d) }), levelEl(x[4], x[4] === "none" ? "Not recorded" : x[2].split(" ")[0])]); }))];
+  } else box = p === "D" && WHAT ? [whatPicture(whatNow())] : letterPicture(l);
+  return [
+    el("div", { class: "r3-head" }, [el("span", { class: "R", text: p }), el("span", { text: l[1] }), levelEl(l[4], word(l[4]))]),
+    el("div", null, [el("div", { class: "r3-val", text: l[2] }), el("div", { class: "r3-sub", text: l[3] })])
+  ].concat(box, [repOn(p) ? repTile(repOn(p)) : el("div", { class: "r3-talk" }, PAST ? pastTalk(p, open) : [
+    el("b", { text: (pts.length ? pts.length + " more to talk about" : "Nothing else is flagged") + " · " + open + " open action" + (open === 1 ? "" : "s") }),
+    pts.length ? el("p", { text: pts[0].text }) : null])]);
+}
+function asOfReal(d) { var out; onReal(function () { var r = REAL; out = asOf(d, function () { return lettersNow().letters; }); REAL = r; }); return out; }
+function pastTalk(p, open) {
+  var ev = PB.events[PB.at].filter(function (x) { return x.p === p; })[0], k = M_LETTERS.indexOf(p);
+  return [el("b", { text: sinceBefore(k) + open + " open action" + (open === 1 ? "" : "s") }), ev ? el("p", { text: ev.text }) : null];
+}
+function drawRing() {
+  if (!show3d && !(MT && MT.ring)) return;
+  if (!RING) RING = makeRing();
+  var pts = PAST ? [] : talkingPoints();
+  if (WHAT && !whatBase()) WHAT = null;   // the figures it stood on have gone
+  RING.past(!!PAST); onReal(drawPlay);
+  var w = WHAT && whatNow();
+  LETTERS.map(function (l, i) { return w && i === 3 ? w.letter : l; }).forEach(function (l, i) { RING.level(i, l, w && i === 3); var b = RING.info[i]; b.textContent = ""; ringInfo(l, pts).forEach(function (n) { if (n) b.appendChild(n); }); });
+  RING.run();
+}
+function makeRing() {
+  var follows = [], STEP = 72, turn = 0, goal = 0, leanX = 0, leanY = 0, frame = 0, drag = null, dragged = false, front = 0, info = [], links = [], picks = [];
+  var opened = null, depth = 0, deep = 0;   // the letter whose panels are in the view, and how far back the turntable stands
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  /* A tile that is clicked floats towards the reader: part of the way (HOVER) when it is brought to the front, and all the way
+     before its charts open out of it. fly is how far each has come, from 0 on the turntable to 1. */
+  var HOVER = 0.4, FLIGHT = 750, fly = [0, 0, 0, 0, 0], held = -1, leaving = 0;
+  var slabs = LETTERS.map(function (l, i) {
+    var p = l[0].toLowerCase();
+    info[i] = el("div", { class: "r3-info" });
+    links[i] = el("button", { class: "r3-go", type: "button", text: "Open the " + l[1] + " charts" });
+    follows[i] = el("button", { class: "r3-follow", type: "button", text: "Follow it to its cause" });
+    follows[i].addEventListener("click", function (e) { e.stopPropagation(); if (dragged) return; if (i !== front) { lift(i); return; } launch(function () { openLetter(true); startTrail(); }); });
+    var s = el("div", { class: "r3-slab p-" + p }, ["back", "side l", "side r", "top"].map(function (f) { return el("div", { class: "r3-face r3-" + f }); }).concat(el("div", { class: "r3-face r3-front" }, [info[i], follows[i], links[i]])));
+    s.addEventListener("click", function () {   // anywhere on the panel, its button included: it comes to the front, then opens
+      if (dragged) return;
+      if (i !== front) lift(i); else launch(function () { if (MT) goStep(i + 1); else openLetter(true); });
+    });
+    picks[i] = el("button", { class: "btn p-" + p, type: "button", "aria-label": l[1], text: l[0], onclick: function () { show(i); } });
+    return s;
+  });
+  var table = el("div", { class: "r3-turn" }, [el("div", { class: "r3-floor" })].concat(slabs));
+  var stage = el("div", { class: "r3", role: "group", "aria-label": "Status of each letter. The panel at the front is the one read out." }, [table]);
+  var note = el("p", { class: "r3-sub", role: "status", style: "flex-basis:100%;text-align:center;margin:0" });
+  var bar = el("div", { class: "r3-bar", role: "group", "aria-label": "Turn the 3D view" }, [el("button", { class: "btn", type: "button", "aria-label": "Previous letter", text: "‹", onclick: function () { step(-1); } })]
+    .concat(picks, el("button", { class: "btn", type: "button", "aria-label": "Next letter", text: "›", onclick: function () { step(1); } }), note));
+  $("#ringWrap").appendChild(bar); $("#ringWrap").appendChild(el("div", { id: "play" })); $("#ringWrap").appendChild(stage);
+
+  /* A letter that needs action stands tall and bright wherever it is on the turntable. One on target is smaller and darker.
+     The panel at the front is always full size. */
+  var STAND = { bad: 1, warn: 0.5, good: 0, none: 0 }, stand = [], standTo = [];
+  function level(i, l, what) {
+    slabs[i].classList.toggle("what", !!what);
+    slabs[i].setAttribute("data-lv", l[4]); picks[i].setAttribute("data-lv", l[4]); picks[i].title = l[1] + ": " + word(l[4]);
+    follows[i].hidden = !!PAST || (l[4] !== "bad" && l[4] !== "warn"); standTo[i] = STAND[l[4]]; if (stand[i] === undefined) stand[i] = standTo[i];
+  }
+  function place() {
+    table.style.transform = "translateY(" + (-10 - depth * 0.1) + "px) translateZ(calc(var(--r) * -1 - " + depth + "px)) rotateX(" + (-13 + leanX) + "deg) rotateY(" + leanY + "deg)";
+    slabs.forEach(function (n, i) {
+      var a = i * STEP + turn, rad = a * Math.PI / 180, up = stand[i] || 0, away = Math.min(1, (1 - Math.cos(rad)) * 1.4);
+      // Each panel goes round the circle but stays turned mostly towards the reader, so its status can be read from any place.
+      var size = (1 - away * 0.2 * (1 - up)).toFixed(3), lift = (away * (12 - 46 * up)).toFixed(1) + "px", near = (fly[i] * Math.max(0, Math.cos(rad))).toFixed(3);
+      n.style.transform = "rotateY(" + a + "deg) translateZ(var(--r)) rotateY(" + (-a + 34 * Math.sin(rad)) + "deg) translateY(calc(var(--lift, 1) * " + lift + " - " + near + " * var(--rise))) translateZ(calc(" + near + " * var(--near))) rotateX(" + (near * 13).toFixed(2) + "deg) scale(" + size + ")";
+      n.style.setProperty("--size", size); n.style.setProperty("--up", lift); n.style.setProperty("--fly", near);   // for its shadow
+      n.style.setProperty("--dim", (away * (0.5 - 0.42 * up)).toFixed(3));
+    });
+  }
+  function flyTo(i) { return i !== held || opened ? 0 : leaving ? 1 : HOVER; }
+  function lift(i) { ground(); held = i; show(i); }
+  /* The front tile comes all the way, then what was asked for happens. Anything else done in the meantime calls it off. */
+  function launch(then) {
+    if (leaving || opened) return;
+    if (calm.matches) { then(); return; }
+    held = front; leaving = setTimeout(function () { leaving = 0; then(); }, FLIGHT); run();
+  }
+  function ground() { clearTimeout(leaving); leaving = 0; held = -1; }
+  function run() {
+    cancelAnimationFrame(frame);
+    if (calm.matches) { turn = goal; depth = deep; stand = standTo.slice(); fly = fly.map(function (x, i) { return flyTo(i); }); place(); return; }
+    var then = performance.now();
+    frame = requestAnimationFrame(function go(now) {
+      var k = 1 - Math.exp(-(now - then) / 130), slow = 1 - Math.exp(-(now - then) / 230); then = now;   // a tile floats more slowly than the turntable turns
+      turn += (goal - turn) * k; depth += (deep - depth) * k;
+      var still = true; standTo.forEach(function (to, i) { stand[i] += (to - stand[i]) * k; if (Math.abs(to - stand[i]) < 0.01) stand[i] = to; else still = false;
+        var f = flyTo(i); fly[i] += (f - fly[i]) * slow; if (Math.abs(f - fly[i]) < 0.004) fly[i] = f; else still = false; });
+      if (still && Math.abs(goal - turn) < 0.05 && Math.abs(deep - depth) < 1) { turn = goal; depth = deep; } else frame = requestAnimationFrame(go);
+      place();
+    });
+  }
+  function settle() {
+    front = ((Math.round(-goal / STEP) % 5) + 5) % 5;
+    if (held !== front) ground();
+    slabs.forEach(function (s, i) { s.setAttribute("aria-hidden", String(i !== front)); links[i].tabIndex = follows[i].tabIndex = i === front ? 0 : -1; picks[i].setAttribute("aria-pressed", String(i === front)); });
+    if (opened && opened.at !== front) { putBack(); bringIn(); }
+    note.textContent = LETTERS[front][1] + (opened && opened.trail ? ": step " + (opened.trail.n + 1) + " of " + TRAIL.length + ", " + TRAIL[opened.trail.n] + "." : opened ? ": chart " + (opened.n + 1) + " of " + opened.marks.length + ", " + titleOf(opened.marks[opened.n][1]) + "." : " is at the front. Drag to turn, or click it to open its charts.");
+    run();
+  }
+  /* Opening a letter moves its own panels into the view, not copies, so Edit, the safety cross and the tables work as they do
+     on the board. A marker keeps each one's place, and closing puts them back. */
+  var enter = 0;   // the way the reader is going: 1 for Next, -1 for Back, 0 when a letter was chosen
+  function titleOf(card) { return card.querySelector("h2").lastChild.textContent;   /* after the letter badge */ }
+  function bringIn(from) {   // from is where the tile had floated to, so that its charts open out of it
+    var l = LETTERS[front], p = l[0].toLowerCase(), grid = el("div", { class: "pillars" }), marks = [];
+    Array.prototype.forEach.call(document.querySelectorAll(".pillars > section.p-" + p), function (n) {
+      var m = document.createComment(""); n.parentNode.insertBefore(m, n); marks.push([m, n]); grid.appendChild(n);
+    });
+    var count = el("span", { class: "r3-count" });
+    var back = el("button", { class: "btn", type: "button", onclick: function () { stepChart(-1); } }), next = el("button", { class: "btn", type: "button", onclick: function () { stepChart(1); } });
+    var follow = el("button", { class: "btn r3-tr", type: "button", onclick: function () { if (opened.trail) endTrail(true); else startTrail(); } });
+    var box = el("section", { class: "r3-open p-" + p, "aria-label": l[1] + " charts" }, [
+      el("div", { class: "r3-openhead" }, [el("h2", { tabindex: "-1" }, [el("span", { text: l[0] }), " " + l[1]]), count, el("div", { class: "r3-nav" }, [follow, back, next, el("button", { class: "btn r3-close", type: "button", text: "Close charts", onclick: function () { closeLetter(true); } })])]), grid]);
+    opened = { at: front, box: box, grid: grid, marks: marks, n: enter < 0 ? marks.length - 1 : 0, count: count, back: back, next: next, follow: follow, trail: null };
+    stage.appendChild(box); pickChart();
+    if (calm.matches || !box.animate) return;
+    var b = box.getBoundingClientRect(), start = !from ? "translateY(60px) translateZ(-900px) rotateY(-75deg)" :
+      "translate(" + (from.left + from.width / 2 - b.left - b.width / 2) + "px," + (from.top - b.top) + "px) scale(" + from.width / b.width + ")";
+    box.animate([{ transform: start, transformOrigin: from ? "50% 0" : "50% 50%", opacity: from ? 0.35 : 0 }, { transform: "none", transformOrigin: from ? "50% 0" : "50% 50%", opacity: 1 }], { duration: 480, easing: "cubic-bezier(.2,.7,.2,1)" });
+  }
+  /* One chart shows at a time. Next goes on from a letter's last chart to the next letter's first, so it steps through the board. */
+  function pickChart() {
+    var o = opened, last = o.marks.length - 1; o.back.hidden = o.next.hidden = o.back.disabled = o.next.disabled = false; o.follow.textContent = "Follow it to its cause";
+    o.marks.forEach(function (x, i) { x[1].classList.toggle("r3-off", i !== o.n); });
+    o.count.textContent = "Chart " + (o.n + 1) + " of " + (last + 1);
+    if (MT) {   // in the meeting these stay within the letter, as the meeting's own buttons change letter
+      o.back.textContent = "‹ Previous chart"; o.next.textContent = "Next chart ›";
+      o.back.disabled = !o.n; o.next.disabled = o.n === last; o.back.hidden = o.next.hidden = !last;
+    } else o.back.textContent = "‹ Back" + (o.n ? "" : ": " + LETTERS[(front + 4) % 5][1]);
+    if (!MT) o.next.textContent = "Next" + (o.n < last ? "" : ": " + LETTERS[(front + 1) % 5][1]) + " ›";
+    render();   // the chart is drawn to fit the room it has
+  }
+  /* Following a problem: the letter's charts give way to six steps, each coming forward from behind the last. */
+  function startTrail() {
+    if (!opened || PAST) return;
+    opened.grid.hidden = true; opened.trail = { n: 0, id: "", node: el("div", { class: "r3-trail" }) }; opened.box.appendChild(opened.trail.node);
+    drawTrail(); settle(); goTrail(0);
+  }
+  function endTrail(focus) {
+    if (!opened || !opened.trail) return;
+    opened.trail.node.remove(); opened.trail = null; opened.grid.hidden = false; pickChart(); settle();
+    if (focus) opened.follow.focus({ preventScroll: true });
+  }
+  function goTrail(to) {
+    var t = opened.trail, d = to - t.n; t.n = to; drawTrail(); settle();
+    var card = t.node.querySelector(".tr-card");
+    if (!calm.matches && card.animate) card.animate([{ transform: "perspective(1200px) translateY(" + (d < 0 ? 60 : -50) + "px) translateZ(" + (d < 0 ? 260 : -700) + "px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.2,.7,.2,1)" });
+    card.querySelector("h3").focus({ preventScroll: true }); if (!MT) toTop();
+  }
+  function drawTrail() {
+    var o = opened, t = o.trail, l = LETTERS[front], list = problemsFor(l[0]), it = list.filter(function (x) { return x.id === t.id; })[0] || list[0], steps = trailSteps(l, it), st = steps[t.n], sym = { good: "✓", warn: "!", bad: "✕" };
+    var active = t.node.contains(document.activeElement) ? document.activeElement : null, chip = active && active.getAttribute("data-t"); t.id = it ? it.id : "";
+    t.node.textContent = "";
+    if (list.length > 1) {
+      var pick = el("select", { "data-t": "pick", onchange: function () { t.id = this.value; drawTrail(); } }, list.map(function (x) { return el("option", { value: x.id, text: clip(x.problem || "Untitled problem", 90) + " (" + (RCA_STATUS[x.status] || x.status) + ")" }); }));
+      pick.value = t.id; t.node.appendChild(el("label", { class: "f tr-pick" }, ["Problem to follow, " + list.length + " recorded", pick]));
+    }
+    t.node.appendChild(el("div", { class: "tr-steps", role: "group", "aria-label": "Steps from the figure to the result" }, steps.map(function (x, i) {
+      return el("button", { type: "button", class: "lv-" + (x.level || "none"), "data-t": "s" + i, "aria-pressed": String(i === t.n), "aria-label": TRAIL[i] + ": " + x.word, onclick: function () { goTrail(i); } }, [el("i", { "aria-hidden": "true", text: sym[x.level] || "–" }), TRAIL[i]]);
+    })));
+    t.node.appendChild(el("div", { class: "tr-deck", style: "--left:" + (TRAIL.length - 1 - t.n) }, [el("section", { class: "tr-card", "aria-label": "Step " + (t.n + 1) + ", " + TRAIL[t.n] }, [
+      el("div", { class: "tr-top" }, [el("span", { text: (t.n + 1) + ". " + ["The figure", "The problem", "The cause", "The fix", "The result", "Look ahead"][t.n] }), toggleWord(st.level, st.word)]),
+      el("h3", { tabindex: "-1", text: st.title })].concat(st.body, [st.chart ? el("div", { class: "chart", id: "trailChart" }) : null, st.acts.length ? el("div", { class: "m-acts" }, st.acts) : null]))]));
+    if (st.chart) trailChart("trailChart", st.chart);
+    o.count.textContent = "Step " + (t.n + 1) + " of " + TRAIL.length; o.follow.textContent = "Back to the charts";
+    o.back.hidden = o.next.hidden = false; o.back.disabled = !t.n; o.next.disabled = t.n === TRAIL.length - 1;
+    o.back.textContent = "‹ " + (t.n ? TRAIL[t.n - 1] : "Back"); o.next.textContent = (t.n < TRAIL.length - 1 ? TRAIL[t.n + 1] : "Next") + " ›";
+    if (active) (t.node.querySelector('[data-t="' + chip + '"]') || t.node.querySelector("h3")).focus({ preventScroll: true });
+  }
+  function stepChart(d) {
+    if (opened.trail) { var n = opened.trail.n + d; if (n >= 0 && n < TRAIL.length) goTrail(n); return; }
+    var to = opened.n + d;
+    if (to >= 0 && to < opened.marks.length) {
+      opened.n = to; pickChart(); settle();
+      var card = opened.marks[to][1];
+      if (!calm.matches && card.animate) card.animate([{ transform: "perspective(1400px) translateX(" + d * 160 + "px) rotateY(" + d * 28 + "deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.2,.7,.2,1)" });
+    } else { enter = d; step(d); enter = 0; }
+    if (!MT) toTop();
+    var btn = opened[d < 0 ? "back" : "next"]; if (btn.disabled) btn = opened[d < 0 ? "next" : "back"];
+    btn.focus({ preventScroll: true });
+  }
+  function putBack() { opened.marks.forEach(function (x) { x[1].classList.remove("r3-off"); x[0].parentNode.replaceChild(x[1], x[0]); }); opened.box.remove(); opened = null; }
+  function toTop() { if (stage.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: "start" }); }
+  function openLetter(floated) {
+    if (opened) return;
+    if (WHAT || BRIEF || REP) { stopWhat(true); stopBrief(true); stopRep(true); drawRing(); }   // the charts show what was recorded
+    var from = floated && !calm.matches ? slabs[front].querySelector(".r3-front").getBoundingClientRect() : null; ground();
+    leanX = leanY = 0; deep = 620; stage.classList.add("open"); table.inert = true;
+    bringIn(from); settle(); if (MT) return;
+    bar.scrollIntoView({ block: "start" }); opened.box.querySelector("h2").focus({ preventScroll: true });
+  }
+  function closeLetter(focus) {
+    ground(); if (!opened) return;
+    putBack(); deep = 0; if (focus) fly[front] = 1;   // the tile drifts back down to its place
+    stage.classList.remove("open"); table.inert = false; settle(); render();
+    if (focus) { toTop(); links[front].focus({ preventScroll: true }); }
+  }
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && opened && !e.defaultPrevented && !document.querySelector("dialog[open]")) closeLetter(true); });
+  window.addEventListener("pagehide", function () { stopBrief(true); });
+  window.addEventListener("beforeprint", function () { stopBrief(true); stopPast(); closeLetter(false); });   // the print layout is the flat board
+  function show(i) { goal += ((-i * STEP - goal) % 360 + 540) % 360 - 180; settle(); }   // the short way round
+  function step(n) { goal = Math.round(goal / STEP) * STEP - n * STEP; settle(); }
+
+  stage.addEventListener("pointerdown", function (e) { dragged = false; if (!e.button && !drag && !opened && !leaving) drag = { id: e.pointerId, x: e.clientX, from: goal }; });
+  stage.addEventListener("pointermove", function (e) {
+    if (drag && e.pointerId === drag.id) {
+      var dx = e.clientX - drag.x;
+      if (!dragged && Math.abs(dx) < 6) return;
+      if (!dragged) { dragged = true; stage.setPointerCapture(e.pointerId); stage.classList.add("held"); cancelAnimationFrame(frame); }
+      goal = turn = drag.from + dx * 0.22; place();
+    } else if (e.pointerType === "mouse" && !calm.matches && !opened) {   // the view leans a little with the mouse
+      var r = stage.getBoundingClientRect();
+      leanY = ((e.clientX - r.left) / r.width - 0.5) * 7; leanX = (0.5 - (e.clientY - r.top) / r.height) * 4; place();
+    }
+  });
+  function up(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var from = drag.from, to = Math.round(goal / STEP) * STEP; drag = null; stage.classList.remove("held");
+    if (!dragged) return;
+    if (to === from && Math.abs(goal - from) > 10) to += goal > from ? STEP : -STEP;   // a short drag still turns it by one
+    goal = to; settle();
+  }
+  stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+  stage.addEventListener("pointerleave", function () { if (!drag && !opened && !calm.matches) { leanX = leanY = 0; place(); } });
+  // It opens on the first letter that needs action, or failing that the first to watch.
+  var worst = ["bad", "warn"].map(function (lv) { return LETTERS.map(function (l) { return l[4]; }).indexOf(lv); }).filter(function (i) { return i >= 0; })[0] || 0;
+  goal = turn = -worst * STEP; settle();
+  /* The meeting turns it to a letter and opens that letter's charts, or shows the tiles when i is -1. */
+  function meetAt(i) {
+    if (i < 0) { closeLetter(false); return; }
+    if (i !== front) show(i);
+    openLetter();
+  }
+  stage.addEventListener("click", function (e) {   // a link to another letter's panel would scroll the board behind the meeting
+    var a = MT && e.target.closest('a[href^="#"]'), to = a && document.getElementById(a.getAttribute("href").slice(1)); if (!to) return;
+    e.preventDefault();
+    LETTERS.forEach(function (l, i) { if (to.closest(".card.p-" + l[0].toLowerCase())) goStep(i + 1); });
+  });
+  function past(on) { stage.classList.toggle("past", on); if (!opened) return; opened.grid.inert = opened.follow.hidden = on; if (on && opened.trail) { opened.trail.node.remove(); opened.trail = null; opened.grid.hidden = false; pickChart(); settle(); } else if (opened.trail) drawTrail(); }
+  return { info: info, level: level, run: run, close: closeLetter, at: meetAt, past: past, bring: function (i) { if (!opened && !drag && !leaving) lift(i); }, turn: function (i) { if (!opened && !drag && !leaving && i !== front) show(i); } };
+}
+function set3d(on) {
+  stopPast(); stopWhat(true); stopBrief(true); stopRep(true);
+  if (!on && RING) RING.close(false);
+  show3d = on; $("#board").classList.toggle("show3d", on); $("#ringWrap").hidden = !on;
+  $("#btn3d").setAttribute("aria-pressed", String(on)); drawRing();
+}
+$("#btn3d").addEventListener("click", function () {
+  set3d(!show3d);
+  if (!DEMO) try { localStorage.setItem(VIEW_KEY, show3d ? "3d" : "flat"); } catch (e) {}
+});
 /* True when nothing about safety has been recorded for the month on the cross, and no earlier accident is known. */
 function nothingOnSafety(ss) {
   var c = ss.counts, e = S.safety.events;
@@ -2282,6 +3297,56 @@ function renderSuggestions() {
       el("td", null, s.sent5s ? ["Sent to 5S " + fmtShort(s.sent5s)] : open ? [el("button", { class: "btn small", type: "button", text: "Send to 5S", "aria-label": "Send to 5S: " + s.title, title: "Send this suggestion to the 5S audit page as an action", onclick: function () { sendTo5s(s); } })] : [])]));
   });
   t.appendChild(tb);
+}
+/* ---------- weekly morale ----------
+   An anonymous vote, 1 to 5, typed in as totals. Only the average and the number of answers are kept, as { date, n, avg, way }:
+   the counts are dropped once it is worked out, so the file never shows how the answers were spread. With fewer than MORALE_MIN
+   answers one person's could be guessed, so only the number of answers is kept. */
+var MORALE_MIN = 5, MORALE_WORDS = ["Very bad", "Bad", "All right", "Good", "Very good"];
+function morale() {   // oldest first
+  return objs(S.morale).filter(function (v) { return dayOK(v.date) && num(v.n) > 0; }).map(function (v) {
+    var avg = num(v.n) >= MORALE_MIN && num(v.avg) >= 1 && num(v.avg) <= 5 ? num(v.avg) : null;
+    return { date: v.date, n: num(v.n), avg: avg, way: avg === null ? "" : String(v.way || "") };
+  }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+}
+/* The latest vote, for the tile: only while it is under two weeks old, and only if it has a score. */
+function moraleNow() {
+  var all = morale().filter(function (v) { return v.date <= S.meta.date; }), v = all[all.length - 1];
+  return v && v.avg !== null && Math.round((parseISO(S.meta.date) - parseISO(v.date)) / 864e5) < 14 ? v : null;
+}
+function moraleBefore(v) { return morale().filter(function (x) { return x.date < v.date && x.avg !== null; }).pop(); }
+function moraleRow() {
+  var v = moraleNow(), was = v && moraleBefore(v);
+  return v ? [el("li", null, [el("span", { text: "Morale" }), el("b", { text: fmtN(v.avg, 1) + " of 5" + (was ? ", was " + fmtN(was.avg, 1) : "") })])] : [];
+}
+function renderMorale() {
+  var all = morale(), v = all[all.length - 1], shown = all.filter(function (x) { return x.avg !== null; }).slice(-12), top = shown[shown.length - 1], k = $("#kMorale"), say = $("#moraleSay");
+  k.textContent = ""; say.textContent = "";
+  if (shown.length) lineChart("cMorale", { values: shown.map(function (x) { return x.avg; }), labels: shown.map(function (x) { return fmtShort(x.date); }), full: shown.map(function (x) { return fmtDate(x.date) + ", " + x.n + " answers"; }), range: [1, 5], unit: "", dp: 1, name: "Average answer", aria: "Average morale answer, 1 to 5, by week" });
+  else $("#cMorale").textContent = v ? "No score yet: it needs at least " + MORALE_MIN + " answers." : "No votes yet. Ask \"How was this week?\" on paper, then select Add a vote.";
+  if (!v) return;
+  if (top) { var was = moraleBefore(top); kpi("kMorale", fmtShort(top.date), fmtN(top.avg, 1) + " of 5", top.n + " answers"); if (was) k.appendChild(el("div", { class: "k-sub", text: "Was " + fmtN(was.avg, 1) + " on " + fmtShort(was.date) })); }
+  var few = all.filter(function (x) { return x.avg === null; }), lines = [], old = Math.floor((parseISO(S.meta.date) - parseISO(v.date)) / 864e5);
+  if (v.way) lines.push(el("p", null, [el("b", { text: "What got in the way most: " }), v.way]));
+  var did = actions().filter(function (a) { return a.pillar === "P" && a.raised && a.raised >= v.date; });
+  if (did.length) lines.push(el("p", null, [el("b", { text: "People actions agreed since: " }), did.map(function (a) { return a.text + " (" + (a.owner || "no owner") + (a.status === "done" ? ", done" : "") + ")"; }).join("; ")]));
+  else if (v.avg !== null) lines.push(el("p", null, ["No People action has been agreed since this vote. ", el("button", { class: "btn small", type: "button", id: "moraleAct", text: "Add an action", onclick: function () { moraleAction(v); } })]));
+  if (old >= 14) lines.push(el("p", { text: "The team was last asked " + Math.floor(old / 7) + " weeks ago, so the tile no longer shows it." }));
+  if (few.length) lines.push(el("p", { class: "mo-note", text: "No score for " + few.slice(-4).map(function (x) { return fmtShort(x.date); }).join(", ") + (few.length > 4 ? " and " + (few.length - 4) + " earlier" : "") + ": fewer than " + MORALE_MIN + " people answered." }));
+  if (top) lines.push(el("p", { class: "mo-note", text: "In a team this size, a change of " + fmtN(Math.max(0.1, 2 / top.n), 1) + " can be one or two people. Look for a run of weeks before reading much into it." }));
+  lines.forEach(function (n) { say.appendChild(n); });
+}
+function moraleAction(v) {
+  var I = { text: inp("text", "", { required: "", maxlength: 200 }), owner: inp("text", "", { required: "" }), due: inp("date", "", { required: "", min: S.meta.date }) };
+  openDialog("What will we do about it?", el("div", null, [
+    v.way ? el("p", { class: "hint", text: "What got in the way most: " + v.way }) : null,
+    el("div", { class: "fields" }, [el("label", { class: "f wide" }, ["Action", I.text]), field("Owner", I.owner), field("Due", I.due)])].filter(Boolean)), function () {
+    I.text.value = I.text.value.trim(); I.owner.value = I.owner.value.trim();
+    var bad = Object.keys(I).filter(function (k) { return !I[k].checkValidity(); })[0];
+    if (bad) { I[bad].reportValidity(); return false; }
+    actions().push({ id: newId("act"), pillar: "P", text: I.text.value, owner: I.owner.value, due: I.due.value, raised: S.meta.date, status: "open", closed: "" });
+    setTimeout(function () { $("[data-edit=morale]").focus({ preventScroll: true }); });   // the button that opened this has gone
+  });
 }
 /* The six steps of a kaizen: name, and what the step asks for. */
 var K_STEPS = [
@@ -2459,7 +3524,7 @@ function allActions() {
   function show(id, pick) { return function () { if (pick) { pick(); commit(); } goTo(id); var h = document.querySelector("#" + id + " .btn"); if (h) h.focus({ preventScroll: true }); }; }
   actions().forEach(function (a) { put({ id: a.id, from: "Meeting", p: a.pillar, text: a.text, owner: a.owner, due: a.due, done: a.status === "done", closed: a.closed }); });
   rcaState().items.forEach(function (it, i) {
-    if (it.action) put({ from: "Problem solving", p: it.pillar, text: it.action, owner: it.actionOwner, due: it.due, done: it.status === "check" || it.status === "closed", go: show("rca", function () { S.rca.sel = i; }) });
+    if (it.action) put({ ref: it.id, measure: it.measure, from: "Problem solving", p: it.pillar, text: it.action, owner: it.actionOwner, due: it.due, done: it.status === "check" || it.status === "closed", go: show("rca", function () { S.rca.sel = i; }) });
   });
   d8State().items.forEach(function (r, i) {
     r.steps.forEach(function (st, n) {
@@ -2536,7 +3601,7 @@ function renderActions() {
   $("#actNote").textContent = DEMO ? "The demo board lists its own actions only." : none.length ? "Nothing is saved in this browser yet by: " + none.join(", ") + ". Actions there are listed here once you use the page." : "";
 }
 /* ---------- did it work? ----------
-   A fix is { id, date, measure, text }. Its measure's daily figures are averaged before and after the day it was made. */
+   A fix is { id, date, measure, text, ref }, where ref is the problem it was for, if that was chosen. Its measure's daily figures are averaged before and after the day it was made. */
 var MEAS = {
   fpy: { name: "First pass yield", p: "Q", dp: 1, chart: "fpy" }, otd: { name: "On-time delivery", p: "D", dp: 1, chart: "otd" },
   actual: { name: "Units made", p: "D", dp: 0, chart: "thr", units: true }, oee: { name: "OEE", p: "D", dp: 1, chart: "oee" },
@@ -2621,19 +3686,21 @@ function renderFixes() {
         } })])]));
   });
 }
-function editFix(f, preset) {
+function editFix(f, preset, stay) {
   var x = Object.assign({ id: newId("fix"), date: S.meta.date, measure: "fpy", text: "" }, f || preset || {});
-  var I = { text: inp("text", x.text, { required: "", placeholder: "What was changed" }), measure: el("select"), date: inp("date", x.date, { required: "" }) };
+  var I = { text: inp("text", x.text, { required: "", placeholder: "What was changed" }), measure: el("select"), date: inp("date", x.date, { required: "" }), ref: el("select", null, [el("option", { value: "", text: "Not linked to a problem" })]) };
+  rcaState().items.forEach(function (it) { var o = el("option", { value: it.id, text: clip(it.problem || "Untitled problem", 80) }); if (it.id === x.ref) o.selected = true; I.ref.appendChild(o); });
   Object.keys(MEAS).forEach(function (k) { var o = el("option", { value: k, text: MEAS[k].name }); if (k === x.measure) o.selected = true; I.measure.appendChild(o); });
   openDialog(f ? "Edit fix" : "Mark a fix", el("div", null, [
     el("p", { class: "hint", text: "The fix is marked on the chart, and the daily figures before and after it are compared. Choose the measure it was meant to improve and the day it was in place." }),
-    el("div", { class: "fields" }, [el("label", { class: "f wide" }, ["Fix", I.text]), field("Measure it should improve", I.measure), field("Day it was in place", I.date)])
+    el("div", { class: "fields" }, [el("label", { class: "f wide" }, ["Fix", I.text]), field("Measure it should improve", I.measure), field("Day it was in place", I.date), el("label", { class: "f wide" }, ["Problem it was for (optional)", I.ref])])
   ]), function () {
     I.text.value = I.text.value.trim();
     if (!I.text.reportValidity() || !I.date.reportValidity()) return false;
     var n = { id: x.id, date: I.date.value, measure: I.measure.value, text: I.text.value };
+    if (I.ref.value) n.ref = I.ref.value;
     S.fixes = fixes().filter(function (y) { return y.id !== x.id; }).concat([n]);
-    setTimeout(function () { goTo("worked", "#fixNew"); });
+    if (!stay) setTimeout(function () { goTo("worked", "#fixNew"); });
   });
 }
 /* The button beside a finished action: start a check, or go to the one there is. Steps that change nothing on the line,
@@ -2641,7 +3708,7 @@ function editFix(f, preset) {
 function checkButton(a) {
   var has = fixes().some(function (f) { return f.text === a.text; });
   return el("button", { class: "btn small", type: "button", text: has ? "See result" : "Did it work?", "aria-label": (has ? "See result: " : "Did it work? ") + a.text, onclick: function () {
-    if (has) goTo("worked", "#fixNew"); else editFix(null, { text: a.text, date: a.closed && dayOK(a.closed) ? a.closed : S.meta.date, measure: { Q: "fpy", D: "otd", C: "avail" }[a.p] || "oee" });
+    if (has) goTo("worked", "#fixNew"); else editFix(null, { text: a.text, ref: a.ref, date: a.closed && dayOK(a.closed) ? a.closed : S.meta.date, measure: MEAS[a.measure] ? a.measure : { Q: "fpy", D: "otd", C: "avail" }[a.p] || "oee" });
   } });
 }
 /* ---------- money saved ----------
@@ -2716,7 +3783,8 @@ function editSaving(v, preset) {
 function savingButton(ref, text, date) {
   var has = savings().some(function (v) { return (ref && v.ref === ref) || v.text === text; });
   return el("button", { class: "btn small", type: "button", text: has ? "See saving" : "Add saving", "aria-label": (has ? "See saving: " : "Add saving: ") + text, onclick: function () {
-    if (has) goTo("saved", "#saveNew"); else editSaving(null, { ref: ref || "", text: text, date: date && dayOK(date) ? date : S.meta.date });
+    if (has && MT) editSaving(savings().filter(function (v) { return (ref && v.ref === ref) || v.text === text; })[0]);
+    else if (has) goTo("saved", "#saveNew"); else editSaving(null, { ref: ref || "", text: text, date: date && dayOK(date) ? date : S.meta.date });
   } });
 }
 /* What the meeting should talk about, as { p: letter, level, text }. The letters' own statuses are kept apart, in LETTERS. */
@@ -2757,7 +3825,7 @@ function meetSecs() { return Math.max(1, Math.min(60, num(S.meta.meetMins, 2))) 
 function clock(s) { return Math.floor(s / 60) + ":" + pad(s % 60); }
 function stepSecs(i) { return Math.round(((MT.spent[i] || 0) + (i === MT.at ? Date.now() - MT.since : 0)) / 1000); }
 function letterOf(p) { return LETTERS.filter(function (l) { return l[0] === p; })[0]; }
-function word(level) { return level === "none" ? "No data yet" : level === "good" ? "On target" : level === "warn" ? "Watch" : "Action needed"; }
+function word(level) { return level === "none" ? (PB ? "Not recorded" : "No data yet") : level === "good" ? "On target" : level === "warn" ? "Watch" : "Action needed"; }
 function pointList(list, none) {
   if (!list.length) return el("p", { class: "m-none", text: none });
   return el("ul", { class: "m-list" }, list.map(function (x) { return el("li", { class: x.level }, [statusEl(x.level, x.level === "bad" ? "Act" : "Watch"), el("span", { text: x.text })]); }));
@@ -2784,15 +3852,25 @@ function meetPicture(p) {
   return null;
 }
 /* The part that follows the board's figures. The add-an-action form is left alone, so a redraw never loses what is being typed. */
+function letterTiles() {
+  return el("div", { class: "m-tiles" }, LETTERS.map(function (l) {
+    return el("div", { class: "m-tile p-" + l[0].toLowerCase() }, [el("span", { class: "m-l", "aria-hidden": "true", text: l[0] }), el("b", { text: l[1] }), levelEl(l[4], word(l[4])), el("span", { text: l[2] })]);
+  }));
+}
+/* The action form's heading goes by the day on show. */
+function askFor(l) {
+  if (l[4] === "good" || l[4] === "none") return "Add an action";
+  return l[1] + (PAST ? (l[4] === "bad" ? " needed action" : " needed watching") + " on " + fmtDay(PAST) : l[4] === "bad" ? " needs action" : " needs watching") + ". Who will do what, and by when?";
+}
 function drawMeeting() {
   if (!MT) return;
+  var ask = $("#meetAsk"), of = letterOf(M_STEPS[MT.at]); if (ask && of) ask.textContent = askFor(of);
+  if (PAST) { $("#meetFacts").textContent = ""; drawPastFacts($("#meetFacts"), M_STEPS[MT.at]); return; }
   var box = $("#meetFacts"), pts = talkingPoints(), step = M_STEPS[MT.at]; box.textContent = "";
   if (step === "Start") {
     var today = iso(new Date());
     if (S.meta.date !== today) box.appendChild(el("p", null, [statusEl("warn", "The board is set to " + fmtDate(S.meta.date) + ", not today. Overdue items are worked out from that date.")]));
-    box.appendChild(el("div", { class: "m-tiles" }, LETTERS.map(function (l) {
-      return el("div", { class: "m-tile p-" + l[0].toLowerCase() }, [el("span", { class: "m-l", "aria-hidden": "true", text: l[0] }), el("b", { text: l[1] }), levelEl(l[4], word(l[4])), el("span", { text: l[2] })]);
-    })));
+    box.appendChild(letterTiles());
     var late = openActions().filter(function (a) { return isLate(a.due); });
     box.appendChild(el("h3", { text: "Actions overdue from earlier meetings" }));
     box.appendChild(actionList(late, "None overdue."));
@@ -2801,7 +3879,7 @@ function drawMeeting() {
   } else if (step === "Summary") {
     box.appendChild(meetSummary());
   } else {
-    var l = letterOf(step), pic = meetPicture(step);
+    var l = letterOf(step), pic = MT.ring ? null : meetPicture(step);   // in 3D the chart itself is beside it
     box.appendChild(el("div", { class: "m-head" + (pic ? " pic" : "") }, [el("div", null, [levelEl(l[4], word(l[4])), el("div", { class: "m-val", text: l[2] }), el("div", { class: "m-sub", text: l[3] })]), pic]));
     box.appendChild(el("h3", { text: "What needs attention" }));
     box.appendChild(pointList(pts.filter(function (x) { return x.p === step; }), l[4] === "none" ? "Nothing is flagged, as there is no data yet." : l[4] === "good" ? "Nothing else is flagged." : "Nothing more than the figure above."));
@@ -2870,14 +3948,14 @@ function drawStep() {
     box.appendChild(txt);
   } else {
     var I = { text: inp("text", "", { required: "" }), owner: inp("text", "", { required: "" }), due: inp("date", "", { required: "" }) };
-    var f = el("form", { class: "m-form" }, [el("h3", { text: l[4] === "good" || l[4] === "none" ? "Add an action" : PILLARS[step] + (l[4] === "bad" ? " needs action." : " needs watching.") + " Who will do what, and by when?" }),
+    var f = el("form", { class: "m-form" }, [el("h3", { id: "meetAsk", text: askFor(l) }),
       el("div", { class: "fields" }, [field("Action", I.text), field("Owner", I.owner), field("Due", I.due)]),
       el("div", { class: "m-acts" }, [el("button", { class: "btn", type: "submit", text: "Add action" }),
         el("button", { class: "btn", type: "button", text: "Start a 5 Whys", onclick: function () { editRCA(-1, { pillar: step, problem: l[4] === "good" || l[4] === "none" ? "" : l[1] + ": " + l[2] + " (" + l[3] + ")" }); } })])]);
     f.addEventListener("submit", function (e) { e.preventDefault(); addFromForm(); });
     box.appendChild(f); MT.form = { el: f, I: I, p: step };
   }
-  drawMeeting(); tick();
+  drawMeeting(); tick(); meetRing();
 }
 function draft() { var F = MT && MT.form; return !!F && [F.I.text, F.I.owner, F.I.due].some(function (n) { return n.value.trim(); }); }
 /* Adds what is in the form. False when something is missing, with the browser pointing at the box to fill in. */
@@ -2893,6 +3971,7 @@ function addFromForm() {
 function goStep(i) {
   if (i === MT.at) return;
   if (draft() && !addFromForm()) return;
+  stopPast();
   var p = M_STEPS[MT.at], l = letterOf(p);
   if (l && l[4] === "bad" && i > MT.at && !openActions(p).length && MT.asked !== p) {
     MT.asked = p; say(PILLARS[p] + " needs action and has no open action yet. Add one above, or go on again to leave it."); return;
@@ -2907,9 +3986,30 @@ function tick() {
   c.hidden = !on; if (!on) return;
   c.className = "m-clock" + (left < 0 ? " over" : ""); c.textContent = left < 0 ? clock(-left) + " over" : clock(left) + " left";
 }
+/* The board's own 3D view is moved into the meeting, and goes back when the meeting ends or 3D is turned off there. */
+var MEET3D_KEY = "sqcdp_board_meet3d", meet3d = true;
+try { meet3d = localStorage.getItem(MEET3D_KEY) !== "flat"; } catch (e) {}
+function meetRing() {
+  var step = M_STEPS[MT.at], on = MT.ring && step !== "Summary", w = $("#ringWrap");
+  $("#meetCols").classList.toggle("ring", on); $("#meetRing").hidden = !on; $("#meet3d").setAttribute("aria-pressed", String(MT.ring));
+  $("#meet3d").hidden = step === "Summary";
+  if (!on) { ringHome(); return; }
+  if (w.parentNode !== $("#meetRing")) { if (RING) RING.close(false); $("#meetRing").appendChild(w); w.hidden = false; }
+  drawRing(); RING.at(M_LETTERS.indexOf(step));
+}
+function ringHome() {
+  var w = $("#ringWrap"); if (w.parentNode !== $("#meetRing")) return;
+  if (RING) RING.close(false);
+  $("#board").insertBefore(w, $("#letters").nextSibling); w.hidden = !show3d;
+}
+$("#meet3d").addEventListener("click", function () {
+  stopPast(); meet3d = MT.ring = !MT.ring; meetRing(); drawMeeting();
+  if (!DEMO) try { localStorage.setItem(MEET3D_KEY, meet3d ? "3d" : "flat"); } catch (e) {}
+});
 function startMeeting() {
-  MT = { at: 0, since: Date.now(), spent: {}, added: [], closed: [], form: null, asked: "" };
-  drawStep(); meet.showModal(); $("#meetTitle").focus(); MT.timer = setInterval(tick, 500);
+  stopPast(); stopWhat(true); stopBrief(true); stopRep(true);
+  MT = { ring: meet3d, at: 0, since: Date.now(), spent: {}, added: [], closed: [], form: null, asked: "" };
+  meet.showModal(); drawStep(); $("#meetTitle").focus(); MT.timer = setInterval(tick, 500);
 }
 function leaveMeeting() {
   var last = MT.at === M_STEPS.length - 1;
@@ -2930,13 +4030,13 @@ function printMeeting() {
   p.appendChild(el("h1", { text: S.meta.title || "SQCDP Production Board" })); p.appendChild(meetSummary());
   document.body.classList.add("print-meeting"); window.print();
 }
-window.addEventListener("afterprint", function () { document.body.classList.remove("print-meeting"); $("#meetPrint").textContent = ""; });
+window.addEventListener("afterprint", function () { document.body.classList.remove("print-meeting"); $("#meetPrint").textContent = ""; if (MT) meetRing(); });
 document.addEventListener("fullscreenchange", function () { $("#meetBig").textContent = document.fullscreenElement ? "Leave full screen" : "Full screen"; });
 meet.addEventListener("cancel", function (e) { if (e.target !== meet) return; e.preventDefault(); leaveMeeting(); });
 meet.addEventListener("close", function () {
   if (!MT) return;
   if (MT.moving) { MT.moving = false; return; }
-  clearInterval(MT.timer); MT = null;
+  clearInterval(MT.timer); MT = null; stopPast(); ringHome(); drawRing();   // What if? is offered again
   if (document.fullscreenElement) document.exitFullscreen();
   $("#btnMeet").focus();
 });
@@ -3432,6 +4532,31 @@ var editors = {
       S.suggestions, function () { return { title: "", owner: "", raised: S.meta.date, status: "new", due: "", benefit: "" }; });
     openDialog("Suggestions", ed.node, function () { S.suggestions = ed.get().filter(function (s) { return s.title; }); });
   },
+  morale: function () {
+    var date = inp("date", S.meta.date, { required: "", max: S.meta.date }), way = inp("text", "", { maxlength: 160 }), say = el("p", { class: "hint", role: "status", id: "moCount" });
+    var C = MORALE_WORDS.map(function () { return inp("number", "", { min: "0", max: "500", step: "1", inputmode: "numeric" }); });
+    function same() { return morale().filter(function (v) { return date.value && monday(v.date) === monday(date.value); })[0]; }
+    function sums() { return C.reduce(function (t, c, i) { var x = Math.max(0, Math.floor(num(c.value))); return { n: t.n + x, sum: t.sum + x * (i + 1) }; }, { n: 0, sum: 0 }); }
+    function tell() {
+      var t = sums(), was = same(); C[0].setCustomValidity("");
+      say.textContent = (!t.n ? "Type how many people chose each answer." : t.n < MORALE_MIN ? t.n + (t.n === 1 ? " answer is" : " answers are") + " too few for a score, as someone's answer could be guessed. The board will keep only how many answered." : t.n + " answers, average " + fmtN(t.sum / t.n, 1) + " of 5.") + (was ? " This replaces the vote of " + fmtDate(was.date) + ", in the same week." : "");
+    }
+    C.concat([date]).forEach(function (x) { x.addEventListener("input", tell); }); tell();
+    var last = morale().pop();
+    openDialog("Add a weekly vote", el("div", null, [
+      el("p", { class: "hint", text: "Ask the team \"How was this week?\" on paper, with no names. Type in the totals: the board keeps the average and the number of answers, not how they were spread." }),
+      el("div", { class: "fields" }, [field("Date of the vote", date)].concat(MORALE_WORDS.map(function (w, i) { return field((i + 1) + ", " + w.toLowerCase(), C[i]); }), [el("label", { class: "f wide" }, ["What got in the way most? In your own words, with no names (optional)", way])])), say
+    ]), function () {
+      var bad = [date].concat(C).filter(function (x) { return !x.checkValidity(); })[0], t = sums();
+      if (!bad && !t.n) { bad = C[0]; bad.setCustomValidity("Type how many people chose at least one of the answers."); }
+      if (bad) { bad.reportValidity(); return false; }
+      var ok = t.n >= MORALE_MIN, was = same();
+      S.morale = morale().filter(function (v) { return !was || v.date !== was.date; }).concat([{ date: date.value, n: t.n, avg: ok ? Math.round(t.sum / t.n * 10) / 10 : null, way: ok ? way.value.trim() : "" }]);
+    }, last ? [el("button", { class: "btn", type: "button", text: "Delete the vote of " + fmtShort(last.date), onclick: function () {
+      if (!confirm("Delete the vote of " + fmtDate(last.date) + "?")) return;
+      S.morale = morale().slice(0, -1); dlg.close(); commit(); $("[data-edit=morale]").focus();
+    } })] : []);
+  },
   actions: function () {
     var ed = rowEditor([{ key: "text", label: "Action", width: "260px" }, { key: "pillar", label: "Measure", options: PILLARS }, { key: "owner", label: "Owner" }, { key: "due", label: "Due", type: "date" }, { key: "status", label: "Status", options: ACT_STATUS }],
       actions(), function () { return { id: newId("act"), pillar: "S", text: "", owner: "", due: "", raised: S.meta.date, status: "open", closed: "" }; });
@@ -3609,6 +4734,7 @@ function renderRCA() {
   var head = el("div", { class: "rca-head" }, [el("div", { class: "stmt", text: it.problem || "Untitled problem" })]);
   if (it.pillar) head.appendChild(el("span", { class: "p-" + it.pillar.toLowerCase() }, [el("span", { class: "pill", "aria-hidden": "true", text: it.pillar }), " " + (PILLARS[it.pillar] || it.pillar)]));
   head.appendChild(el("span", { class: "chip " + (RCA_CHIP[it.status] || "new"), text: RCA_STATUS[it.status] || it.status }));
+  if (MEAS[it.measure]) head.appendChild(el("span", null, ["Affects: ", el("b", { text: MEAS[it.measure].name })]));
   if (it.owner) head.appendChild(el("span", null, ["Owner: ", el("b", { text: it.owner })]));
   if (it.raised) head.appendChild(el("span", null, ["Raised: ", el("b", { text: fmtDate(it.raised) })]));
   d8State().items.forEach(function (r, ri) {
@@ -3656,11 +4782,24 @@ function editRCA(index, preset) {
   f.appendChild(el("label", { class: "f wide" }, ["Problem statement", I.problem]));
   I.pillar = el("select"); Object.keys(PILLARS).forEach(function (k) { var o = el("option", { value: k, text: k + " · " + PILLARS[k] }); if (it.pillar === k) o.selected = true; I.pillar.appendChild(o); });
   f.appendChild(field("SQCDP measure", I.pillar));
+  I.measure = el("select", null, [el("option", { value: "", text: "Not linked to a figure" })]); Object.keys(MEAS).forEach(function (k) { var o = el("option", { value: k, text: MEAS[k].name }); if (it.measure === k) o.selected = true; I.measure.appendChild(o); });
+  f.appendChild(field("Daily figure it affects", I.measure));
   I.owner = inp("text", it.owner); f.appendChild(field("Problem owner", I.owner));
   I.raised = inp("date", it.raised); f.appendChild(field("Raised", I.raised));
   I.status = el("select"); Object.keys(RCA_STATUS).forEach(function (k) { var o = el("option", { value: k, text: RCA_STATUS[k] }); if (it.status === k) o.selected = true; I.status.appendChild(o); });
   f.appendChild(field("Status", I.status));
   body.appendChild(f);
+  // Earlier problems like this one, looked for again as the statement is typed.
+  var seenBox = el("div", { id: "seenBox" }), seenSay = el("p", { class: "hint", role: "status" }), seenAt = "";
+  function look() {
+    var found = seenBefore({ id: it.id, problem: I.problem.value, raised: I.raised.value, causes: it.causes, root: it.root }), now = JSON.stringify(found.map(function (x) { return [x.title, x.same]; }));
+    if (now === seenAt) return; seenAt = now;
+    var text = !found.length ? "" : "Have we seen this before? " + (found.length === 1 ? "One earlier problem looks like this." : found.length + " earlier problems look like this.");
+    seenSay.textContent = text; if (seenBox.lastChild !== seenSay) seenBox.removeChild(seenBox.lastChild);
+    if (found.length) seenBox.appendChild(seenList(found));
+  }
+  seenBox.appendChild(seenSay); body.appendChild(seenBox); look();
+  I.problem.addEventListener("input", look); I.raised.addEventListener("input", look);
   body.appendChild(el("h4", { text: "Fishbone causes" }));
   var ed = rowEditor([{ key: "cat", label: "Category", options: CATS }, { key: "text", label: "Possible cause", width: "260px" }, { key: "likely", label: "Likely?", options: { "": "No", y: "Likely" } }],
     it.causes, { cat: "machine", text: "", likely: "" }, "List every possible cause the team can think of, then mark the ones the evidence points to as likely. Up to five per category show on the diagram; the rest are in its table.");
@@ -3676,7 +4815,7 @@ function editRCA(index, preset) {
   body.appendChild(wf);
   openDialog(isNew ? "New problem" : "Edit problem", body, function () {
     if (!I.problem.value.trim()) { I.problem.focus(); I.problem.setCustomValidity("Add a problem statement."); I.problem.reportValidity(); I.problem.addEventListener("input", function () { I.problem.setCustomValidity(""); }, { once: true }); return false; }
-    ["problem", "pillar", "owner", "raised", "status", "root", "action", "actionOwner", "due"].forEach(function (k) { it[k] = I[k].value.trim ? I[k].value.trim() : I[k].value; });
+    ["problem", "pillar", "measure", "owner", "raised", "status", "root", "action", "actionOwner", "due"].forEach(function (k) { it[k] = I[k].value.trim ? I[k].value.trim() : I[k].value; });
     it.causes = ed.get().filter(function (c) { return c.text && c.text.trim(); });
     it.whys = W.map(function (w) { return w.value.trim(); });
     while (it.whys.length && !it.whys[it.whys.length - 1]) it.whys.pop();
@@ -4217,7 +5356,7 @@ $("#btnExport").addEventListener("click", function () { download(JSON.stringify(
 $("#fileImport").addEventListener("change", function () {
   var f = this.files[0]; if (!f) return; var input = this;
   f.text().then(function (txt) {
-    try { var d = JSON.parse(txt); if (isBackup(d)) { openBackup(d); input.value = ""; return; } if (!d || !d.meta || !Array.isArray(d.days)) throw new Error(); accept(fillBoard(d)); }
+    try { var d = JSON.parse(txt); if (isBackup(d)) { openBackup(d); input.value = ""; return; } if (!d || !d.meta || !Array.isArray(d.days)) throw new Error(); stopPast(true); accept(fillBoard(d)); }
     catch (e) { banner("That file is not board data exported from this page, so nothing was changed.", [["Dismiss", function (b) { b.remove(); }]]); }
     input.value = "";
   });
@@ -4314,7 +5453,7 @@ function restoreAll(d, items) {
     if (items.some(function (x) { return x[0] === KEY; })) {
       before.push([KEY, localStorage.getItem(KEY)]);
       var b = fillBoard(clone(d.data[KEY]));
-      localStorage.setItem(KEY, JSON.stringify(b)); accept(b);
+      localStorage.setItem(KEY, JSON.stringify(b)); stopPast(true); accept(b);
     } else render();
     done = true;
   } catch (e) {
@@ -4404,14 +5543,19 @@ function readFeed(d) {
   return { run: clip(d.run, 40), date: d.date, time: clip(d.time, 5), running: d.running === true, shift: clip(d.shift, 10), days: days,
     downtime: d.downtime.filter(Boolean).slice(0, 12).map(function (x) { return { code: clip(x.code, 6), reason: clip(x.reason, 60), mins: Math.max(0, Math.round(num(x.mins))), stops: Math.max(0, Math.round(num(x.stops))), loss: LOSSES[x.loss] ? x.loss : "", note: clip(x.note, 200) }; }) };
 }
-function demoBoard() { var d = example(); d.meta.line = "Simulated line"; d.rca = { sel: 0, items: [] }; d.fixes = []; d.savings = []; return d; }
+function demoBoard() {
+  var d = example(); d.meta.line = "Simulated line"; d.fixes = []; d.savings = [];
+  // One earlier problem on this line, so that a new feeder jam has something to be compared with.
+  d.rca = { sel: 0, items: [Object.assign(blankProblem(), { id: "rca-feeder-sep", problem: "Feeder jams: parts sticking on the feeder track", pillar: "D", measure: "perf", owner: "Maintenance lead", raised: "2026-09-08", status: "closed",
+    causes: [{ cat: "machine", text: "Dirt on the feeder track", likely: "y" }], whys: ["Parts stuck on the track.", "Dirt had built up on it."], root: "The feeder track was dirty.", action: "Feeder track cleaned once.", actionOwner: "Maintenance lead", due: "2026-09-10" })] };
+  return d; }
 function overlayFeed() {
-  if (!FEED) return;
+  if (!FEED || PAST) return;   // an earlier day is drawn from its own figures
   S.days = clone(FEED.days); S.downtime = clone(FEED.downtime); S.meta.date = FEED.date; S.meta.shift = FEED.shift;
 }
 function feedNote() {
   var when = FEED ? fmtShort(FEED.date) + ", " + FEED.time : "";
-  $("#feedNote").textContent = FEED ? (FEED.running ? "Line running" : "Line paused") + ". Feed last updated " + when + " (line time)." : "Waiting for the line. Open the simulated line page to start the feed; until then every figure here is example data.";
+  $("#feedNote").textContent = FEED ? (FEED.running ? "Line running" : "Line paused") + ". " + (holdFeed() ? "Its figures are on hold here until you " + (PB ? "go back to today" : "close " + (WHAT ? "What if" : "the briefing")) + ". " : "") + "Feed last updated " + when + " (line time)." : "Waiting for the line. Open the simulated line page to start the feed; until then every figure here is example data.";
   Array.prototype.forEach.call(document.querySelectorAll(".fed"), function (n) { n.textContent = FEED ? "From the feed · " + when : "Example data"; });
 }
 /* Where the keyboard focus is, as a path of child positions, so it can be put back after the board is redrawn. */
@@ -4421,12 +5565,22 @@ function focusPath() {
   for (var x = n; x !== main; x = x.parentNode) path.unshift(Array.prototype.indexOf.call(x.parentNode.children, x));
   return { node: n, path: path };
 }
+/* The briefing, What if and playing back the week stand on one set of figures, so the feed waits until they are closed. */
+function holdFeed() { return !!(WHAT || BRIEF || PB); }
+/* The line can move on several days at once. Cost and People are example data that did not change on them, so each new day gets the totals as they are. */
+function keepFedDays() {
+  var t = trail(), last = Object.keys(t).filter(dayOK).sort().pop() || "", c = costTotals(), p = peopleTotals();
+  FEED.days.forEach(function (d) { if (d.date > last && (c || p)) t[d.date] = { cost: c, people: p }; });
+  Object.keys(t).sort().slice(0, -TRAIL_MAX).forEach(function (x) { delete t[x]; });
+}
 function takeFeed(f) {
   if (!f) return;
+  if (S.run !== f.run) { stopPast(true); stopWhat(true); stopBrief(true); stopRep(true); }   // the line has been started again
+  if (holdFeed()) { feedWaiting = f; feedNote(); return; }
   if (pointerDown || Date.now() < busyUntil || dlg.open || meet.open) { feedWaiting = f; return; }   // do not redraw under a click, an open list or a dialog
   feedWaiting = null;
   if (S.run !== f.run) { S = demoBoard(); S.run = f.run; UNDO = []; }
-  FEED = f;
+  FEED = f; keepFedDays();
   var at = focusPath(); render(); LAST = snapshot(); syncUndo(); feedNote();
   if (at && !document.contains(at.node)) {
     var n = $("#board"); at.path.forEach(function (i) { n = n && n.children[i]; });
@@ -4436,8 +5590,9 @@ function takeFeed(f) {
 /* The line page's tour shows the summary tiles, or the losses ranked by stops. Only this frame scrolls, not the page around it. */
 function tourTo(id) {
   if ((id !== "loss" && id !== "letters") || dlg.open) return;
+  if (holdFeed()) { stopPast(true); stopWhat(true); stopBrief(true); render(); }
   if (id === "loss") { PARETO_BY = "stops"; render(); }
-  window.scrollTo(0, $("#" + id).getBoundingClientRect().top + window.scrollY - 12);
+  window.scrollTo(0, $(id === "letters" && show3d ? "#ringWrap" : "#" + id).getBoundingClientRect().top + window.scrollY - 12);
 }
 function startDemo() {
   document.body.classList.toggle("embed", EMBED);
@@ -4477,6 +5632,7 @@ if (DEMO && !S.run) S = demoBoard();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
 startSide();
 startUp();
+if (!DEMO) try { if (localStorage.getItem(VIEW_KEY) === "3d") set3d(true); } catch (e) {}
 if (DEMO) startDemo(); else { backupReminder(); checkHandover(); }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });

@@ -30,6 +30,120 @@ To use the board for your own line, select **Start an empty board**. It clears t
 
 **Add today's figures** takes the counts a team has at the end of a shift: planned minutes, minutes stopped, the ideal rate, units made, units right first time, and orders due and on time. The board works out availability, performance, quality, OEE, first pass yield and on-time delivery, marks the safety cross if you choose, and moves the board on to that day. It fills in the usual planned time, ideal rate and target from the day before, and will not save counts that cannot be right, such as more units than the ideal rate allows. Quality and first pass yield are both the share made right first time. If they differ on your line, change them in the daily figures table with **Edit**. If no orders were due, the day counts as 100% on time.
 
+### The board in 3D
+
+[![The board in 3D: the Safety panel at the front of a turntable with its status and safety cross, and the other four letters around it](board-3d-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
+**3D view** turns the status summary into five solid panels on a turntable, one for each letter. It opens on the first letter that needs action. Drag to turn it, or choose a letter above it.
+
+- Each panel shows the status, the headline figure, its chart or list, what else to talk about and how many actions are open. These are the board's own figures, so they change as the board does, including with the [simulated line](line.md).
+- Letters that need action stand out wherever they are on the turntable: taller, brighter and edged in red, or amber for one to watch. Letters on target are smaller and paler. The buttons above carry ✕ or ! as well, so it does not depend on colour. The panel at the front is always full size.
+- Click a panel at the side or back and it comes round to the front and floats nearer to you. Click the one at the front and it floats right up to you, then that letter's charts open out of it, inside the 3D view. If your device is set to reduce motion, this happens at once, without the movement.
+- The charts that open are the board's own panels, so Edit, the safety cross and the tables work as usual. They are off the board below while they are open. **Close charts** or Escape puts them back.
+- One chart shows at a time, larger than on the board. **Next** and **Back** step through them, and go on to the next or previous letter after the last or first one. Choose a letter to go straight to its first chart.
+
+[![Safety opened in the 3D view: the safety cross and monthly charts in front, with the turntable behind](board-3d-open-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
+- The browser remembers your choice. Select **3D view** again for the flat tiles, which show all five statuses side by side. Printing always uses the tiles.
+- The full charts stay flat, because depth makes values harder to compare.
+
+#### Playing back the week
+
+**Play back the week**, in the 3D view and in the meeting, shows the board as it stood on each of the last 8 days recorded. A strip gives every letter's status on every day. Press play, or choose a day. The tiles, figures and charts change to that day, the turntable turns to a letter that got worse or better, and a line says what was dated to that day: safety marks, problems raised, fixes, actions and suggestions.
+
+- **Known for each day:** quality, delivery and safety, and which actions were open. Today's targets are used throughout.
+- **Cost and people:** the board keeps one total a day for each, whenever something on it changes. A day without one, such as any day before this was added, says "Not recorded". Their tables, the loss tree and the Pareto are shown as they are today, and say so.
+- **Nothing can be changed in the past.** The panels are locked while an earlier day is shown. Adding an action, or any other change, goes back to today first. In the meeting, the action form's heading goes by the day on show.
+
+[![The board played back to 26 November: a strip of daily statuses above the turntable, with Quality at the front needing action](board-3d-week-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
+#### The one-minute briefing
+
+**One-minute briefing**, in the 3D view, brings the tiles round in order of urgency and says the main point of each: what needs action first, then what to watch, then what is on target. It starts with the day and what is flagged, and finishes with what to decide. The example takes about a minute.
+
+- **It only says what the board holds:** the status, the figure against its target, the first thing flagged and how many actions are open. It writes nothing of its own.
+- **It is shown in large type and read out loud.** Turn the sound off, pause, or go back and next at any time.
+- **Only a voice kept on the device is used,** as some browsers' other voices send the words to an online service. Without one it says so, and the briefing is on screen only. How the voice sounds depends on the device.
+- Opening a tile's charts, starting the meeting, playing back the week or changing the board ends it.
+
+[![The one-minute briefing: Safety at the front of the turntable, with its main point in large type above](board-3d-briefing-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
+#### Report from the machine (a mock-up)
+
+**Report from the machine**, in the 3D view, shows how it could feel to scan a code at a station and report a problem from a phone. Choose a station on the phone drawn on the page, say what is wrong, add a note if you like, and send it. The tile it belongs to comes forward with the report on it.
+
+- **It is only a mock-up.** The phone, the codes and the stations are drawn, and the codes cannot be scanned. A real one needs a shared server that every phone and the board can reach, because this board saves in one browser.
+- **A report does not change a status,** as nobody has checked it yet. **Raise it as a problem** opens the problem window with the report filled in, which also looks for earlier problems like it.
+- Reports are not saved. They go when the mock-up is closed, unless one is raised as a problem.
+- It asks for no name, and says to stop and tell someone at once if anyone is hurt or in danger.
+- A real one would also need to decide who can send reports, how to stop false ones, and what happens when a phone has no signal.
+
+[![Report from the machine: a phone saying the report was sent, and the Delivery tile showing a jam just reported at station 3](board-3d-report-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
+#### What if?
+
+**What if?**, in the 3D view, shows what cutting a loss would be worth. Choose a reason from the breakdown log, or all of them, and move the slider. The Delivery tile changes as you move it, with the OEE recorded and the estimate side by side, and the panel says how many more units that is and how big a cut would reach the target. The reasons are listed with the most valuable first.
+
+- **It is an estimate for the latest day, and says so.** The log covers a period, not one day, so its minutes are shared out: the stops logged under availability are taken to explain that day's lost availability, in proportion. Stops that were never logged make the logged ones look bigger than they are.
+- **Time won back runs at the day's usual speed and quality.** The extra units only count if there is work to fill the time, and no other step holds the line up.
+- **Only OEE and output move.** Nothing on the board links a stop to safety, first pass yield, spending, cover or orders on time, so those stay as they are.
+- Reasons with no loss chosen, and quality losses, are left out. Without a day's figures and at least one availability stop in the log, the button is not shown.
+- Nothing is saved, and opening the charts, playing back the week or starting the meeting closes it.
+
+[![What if on the 3D view: cutting all logged stops by 60% takes OEE from 77.7% to 86.8%, past the 85% target](board-3d-whatif-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
+#### Following a problem to its cause
+
+**Follow it to its cause** is on every tile that needs action or watching, and above the charts of any letter you open, in the meeting too. It goes from the figure to the result, and what to expect next, in six steps:
+
+1. **Figure:** the latest value against its target, with the days the problem was raised and the fix went in marked on the chart.
+2. **Problem:** what was raised, by whom and when, and any 8D linked to it.
+3. **Cause:** the likely causes, the 5 Whys and the root cause.
+4. **Fix:** the countermeasure, its owner and due date, and the day it was in place.
+5. **Result:** the figure before and after the fix, whether the change is bigger than chance, and whether it is on target now.
+6. **Look ahead:** where the figure is heading if nothing else changes, shaded on the chart.
+
+The row at the top shows how far the trail goes. Where a step is missing, the board says so and offers the next thing to do, such as **Start a 5 Whys** or **Mark the fix in place**.
+
+- **Two links make the trail.** A problem can name the daily figure it affects, and a fix can name the problem it was for. Both are optional, and are in the Edit windows. The board never guesses a link. If a fix for the same figure has none, it offers to link it.
+- Safety, cost and people have no daily figure to compare, so their trail starts from the tile and cannot show a result unless the problem affects one of the daily figures.
+- It is hidden while the week is played back, because the 5 Whys have no dates.
+
+**Have we seen this before?** is on the Problem step, and appears in the problem window as you type a new one. It lists up to three earlier problems that look alike, with the root cause, what was done and whether it worked.
+
+- **It matches words, and shows which ones.** Two problems match when they share at least two telling words. A place with its number, such as station 4, counts as one, and general words such as downtime, target and failure do not count. It cannot tell that two different words mean the same thing, so name the place and the fault in the problem statement.
+- It searches the problems on this board, and 8Ds that have no problem of their own. The more a team records, the more use it is.
+- **If a closed problem comes back, it asks what the last fix missed.** "Did it work?" answers only where the board has figures from before and after that fix.
+- It never copies an old cause into a new problem, because the same symptom can have a different cause.
+
+[![Have we seen this before: a torque problem at station 4 in November matched to one closed in August, with its cause and fix](board-3d-seen-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
+**Look ahead** says only what the figures can support:
+
+- **With no clear direction,** it gives the range most days should land in, and whether the target is inside it: "Should hold", "Could dip below", "Likely to fall short" or "Not enough as it is".
+- **When it is clearly rising or falling,** it says about how many more days of figures it would take to reach the target, or to drop below it, with the likely range. It never looks further ahead than the number of days it has to go on.
+- **It counts only the days since the last fix** for that figure, so the jump a fix makes is not mistaken for a trend. It needs 3 days for a range and 6 for a direction, and uses up to 20. With fewer it says "Too early to say".
+- It assumes the days so far are typical and that nothing else changes. The ranges are at 95%, so about 1 day in 20 will fall outside, and about 1 time in 20 it will see a direction that is only chance. Use it to decide what to talk about, not as a promise.
+- It is for the daily quality and delivery figures only. The board does not predict accidents.
+
+[![Look ahead for first pass yield: 96.8% to 98.0% shaded on the chart for the next 5 days, just short of the 98% target](board-3d-ahead-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
+[![Following a quality problem to its cause: the third of six steps, with the 5 Whys stepping down to the root cause](board-3d-trail-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
+### Weekly morale
+
+**Weekly morale**, in the People panels, keeps the team's answer to one question a week: "How was this week?", from 1, very bad, to 5, very good. Ask it on paper with no names, then select **Add a vote** and type how many people chose each answer. The People tile shows the latest score beside the one before.
+
+- **It is anonymous.** The board works out the average and then drops the counts, so neither the board nor its data file shows how the answers were spread. With fewer than 5 answers there is no score, as one person's answer could be guessed: it keeps only how many people answered.
+- **It has no target and no red or green,** and it never changes the People status. People soon give the score they think is wanted.
+- **It asks what will be done.** Under the chart is what got in the way most, in the team leader's words, and the People actions agreed since. If there are none, it offers to add one.
+- In a small team one or two people can move the score, so look for a run of weeks. The tile leaves the score out once it is two weeks old.
+- The board saves in one browser, so people cannot vote from their own phones. That would need a shared server.
+
+[![Weekly morale: a line from 1 to 5 by week, the latest score of 3.5, what got in the way and the action agreed since](board-morale-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
+### Everyday use
+
 Once the board has more than 14 days of figures, the yield, throughput, on-time delivery and OEE charts show the latest 14, and **Weekly** switches them to the average of each week, for up to 13 weeks. A day with no figure (0) is left out of the average. Every day is kept, and the headline figures and statuses are always the latest day's.
 
 **Run the meeting** leads the daily meeting on the whole screen, for a TV, laptop or tablet:
@@ -37,6 +151,10 @@ Once the board has more than 14 days of figures, the yield, throughput, on-time 
 1. **Start** shows the status of each letter, the actions overdue from earlier meetings and what needs attention: costs over budget, tasks with too few qualified people, and countermeasures, 8D steps, kaizen steps and suggestions that are overdue or have no owner. It warns if the board's date is not today. Set the minutes for each letter here (2 to begin with).
 2. **Safety, Quality, Cost, Delivery and People** each get their own step, with a timer, the figure that sets the status, what needs attention and the open actions. Add an action with an owner and a due date, mark one done, or start a 5 Whys with the problem filled in. If a letter needs action and has no open action, it asks once before moving on.
 3. **Summary** lists the statuses, the actions agreed and finished in the meeting, and what is still overdue. Print it, copy it as text or open it in an email.
+
+On a wide screen the [3D view](#the-board-in-3d) sits beside each step. **Start** shows the five tiles on the turntable; click the front one to go to that letter. Each letter then opens its own charts, one at a time, with **Previous chart** and **Next chart**, next to its figure, actions and timer. They are the board's own panels, so a day on the safety cross can be changed there and then. On a phone or small tablet they come below the actions. **3D view** at the top of the meeting turns it off, for a plain picture of the main chart, and the choice is remembered.
+
+[![The Safety step of the meeting: the figure and the action form on the left, the safety cross in the 3D view on the right](board-3d-meeting-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
 
 The actions are kept in the board's action list, and in exports and backups. The summary is not kept once the meeting is closed, so print or copy it first.
 

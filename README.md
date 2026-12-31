@@ -6,6 +6,8 @@
 
 Interview evidence organised on the SQCDP framework: Safety, Quality, Cost, Delivery and People. Each pillar has headline figures, a short narrative of what I did, and the actions still open. A scorecard radar compares the pillars.
 
+"3D view" on the Overview, and on the [production board](docs/board.md#the-board-in-3d), puts the five pillars on a turntable you can drag round. Click one and it floats towards you, then opens.
+
 The project also has a working production board and a set of problem-solving and risk tools. Each is a single web page with no server. Data stays in your browser. "Back up everything" on the board saves all of it in one file, to restore later or on another device.
 
 Every page has a side bar. On the production board it goes to each part of the board, shows how many actions are overdue, and has an "All tools" button for the other pages. On the other pages it lists every tool, and you can hide it for more room. On a phone it is a menu.
@@ -28,7 +30,7 @@ Every page has a side bar. On the production board it goes to each part of the b
 | [Strategy to shop floor](https://rmilburn1980.github.io/sqcdp-dashboard/strategy.html) | Linking vision and objectives to projects and to the measures on the board, and finding what is missing, such as an objective with no project | [Guide](docs/strategy.md) |
 | [ISO 9001:2026 gap check](https://rmilburn1980.github.io/sqcdp-dashboard/iso9001.html) | Checking a quality management system against clauses 4 to 10, seeing what changed since 2015, and giving each gap an owner and a date | [Guide](docs/iso9001.md) |
 
-To see the board filled in by a live feed, open the [simulated line](https://rmilburn1980.github.io/sqcdp-dashboard/line.html): stop it, slow it down or fix it, see what the lost time costs, or take the short tour. The figures are made up, and it does not change your own board. ([Guide](docs/line.md))
+To see the board filled in by a live feed, open the [simulated line](https://rmilburn1980.github.io/sqcdp-dashboard/line.html): stop it, slow it down or fix it, see what the lost time costs, view it in 3D, or take the short tour. The figures are made up, and it does not change your own board. ([Guide](docs/line.md))
 
 Not sure where to start? [Which tool should I use?](https://rmilburn1980.github.io/sqcdp-dashboard/tool-guide.html) asks two quick questions and suggests one. There is also a [live demo](https://rmilburn1980.github.io/sqcdp-dashboard/tool-demo.html) and a [guide to how it works](docs/tool-guide.md).
 
