@@ -177,6 +177,10 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Playing back the week. The glow stays inside a tile: one outside it makes the browser cut the tiles through each other. */
 #play { margin-bottom: 12px; text-align: center; }
 #play .btn { min-height: 44px; }
+/* The one-minute briefing: words to be read from across the room. */
+#brief { max-width: 1000px; margin: 0 auto; padding: 14px; border: 1px solid var(--line); border-top: 4px solid var(--pc); border-radius: 12px; background: var(--surface); }
+.br-n { margin: 0; font-size: 14px; color: var(--ink-2); } .br-say { display: grid; align-content: center; min-height: 4.2em; margin: 6px 0 12px; font-size: clamp(19px, 2.2vw, 26px); line-height: 1.4; font-weight: 600; } #brief [aria-disabled="true"] { opacity: .5; }
+@media (max-width: 680px) { .br-say { min-height: 8.4em; } }
 #moraleSay p { margin: 6px 0 0; } .mo-note { color: var(--ink-2); font-size: 14px; }
 /* What if. The Delivery tile gets a dashed edge while it shows an estimate. */
 #whatIf { max-width: 860px; margin: 0 auto; padding: 14px; border: 1px dashed var(--ink-2); border-radius: 12px; background: var(--surface); }
@@ -2378,7 +2382,7 @@ function keepDay() {
 /* Every save on this page first goes back to today and keeps the day's totals. save() itself is the same on every page, so it is wrapped here. */
 var saveOnly = save;
 save = function () {
-  stopPast(true);   // a change is made to today's board, and the redraw that follows shows it
+  stopBrief(true); stopPast(true);   // a change is made to today's board, and the redraw that follows shows it
   if (keepDay() && LAST) LAST = snapshot();   // the totals follow from the change, so they are not one more thing to undo
   return saveOnly();
 };
@@ -2407,6 +2411,87 @@ function pastState(d) {
 }
 function asOf(d, fn) { var real = S; REAL = real; S = pastState(d); try { return fn(); } finally { S = real; REAL = null; } }
 function onReal(fn) { if (!REAL) { fn(); return; } var then = S; S = REAL; try { fn(); } finally { S = then; } }
+/* ---------- the one-minute briefing ----------
+   The tiles come round in order of urgency and the main point of each is shown, and read out if the browser can. Every line is
+   made from what the board holds. Only a voice kept on the device is used, as others send the words to an online service. */
+var BRIEF = null, briefSound = true;   // { steps, at, playing, timer, run }
+function briefVoice() {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return null;
+  var v = speechSynthesis.getVoices().filter(function (x) { return x.localService && /^en/i.test(x.lang); });
+  return v.filter(function (x) { return /^en[-_]GB/i.test(x.lang); })[0] || v[0] || null;
+}
+if (window.speechSynthesis && speechSynthesis.addEventListener) { speechSynthesis.getVoices(); speechSynthesis.addEventListener("voiceschanged", function () { if (BRIEF) onReal(drawPlay); }); }
+function andList(l) { return l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1]; }
+function briefClip(t) {   // ends at a comma, or failing that a whole word, so it can be said
+  if (t.length <= 90) return t.replace(/[.]?$/, ".");
+  var c = t.slice(0, 90), at = c.lastIndexOf(", ");
+  return at > 40 ? c.slice(0, at) + "." : c.replace(/\s+\S*$/, "") + "…";
+}
+function briefLine(l, pts) {
+  var p = l[0], lv = l[4], days = sortedDays(S.days), d = days[days.length - 1], T = S.targets, out = [];
+  if (lv === "none") return l[1] + " has no data yet.";
+  out.push(l[1] + (lv === "bad" ? " needs action." : lv === "warn" ? " is one to watch." : " is on target."));
+  if (p === "S") { var ss = safetyStats(); out.push((ss.since === null ? "" : ss.since + (ss.since === 1 ? " day" : " days") + " since the last accident. ") + l[3].charAt(0).toUpperCase() + l[3].slice(1) + "."); }
+  if (p === "Q") out.push("First pass yield is " + fmtN(num(d.fpy), 1) + "%, against a goal of " + fmtN(num(T.fpy), 1) + "%.");
+  if (p === "D") {
+    var c = MEASURES[0].chart;
+    out.push(c === "#cOee" ? "OEE is " + fmtN(oeeOf(d), 1) + "%, against a target of " + fmtN(num(T.oee)) + "%." : c === "#cThr" ? fmtN(num(d.actual)) + " units made, against a target of " + fmtN(num(d.target)) + "." : fmtN(num(d.otd)) + "% of orders were on time, against a target of " + fmtN(num(T.otd)) + "%.");
+  }
+  if (p === "C") { var K = costTotals(), C = costFig(K.a, K.b), off = fmtN(Math.abs(C.pct), 1); out.push(C.none ? "There is spending with no budget set." : off === "0.0" ? "Spending is on budget." : "Spending is " + off + "% " + (C.pct > 0 ? "over" : "under") + " budget."); }
+  if (p === "P") { var W = peopleTotals(), mood = moraleNow(); out.push(W.ok + " of " + W.of + " tasks have enough qualified people." + (mood ? " Morale is " + fmtN(mood.avg, 1) + " out of 5." : "")); }
+  if (lv === "good") return out.join(" ");
+  var pt = pts.filter(function (x) { return x.p === p; })[0], top = S.downtime.slice().sort(function (a, b) { return num(b.mins) - num(a.mins); })[0], open = openActions(p), late = open.filter(function (a) { return isLate(a.due); }).length;
+  if (pt) out.push(briefClip(pt.text));
+  else if (p === "D" && top && num(top.mins) > 0) out.push("The biggest stop is " + top.reason.charAt(0).toLowerCase() + top.reason.slice(1) + ", " + tenth(num(top.mins)) + " minutes.");
+  out.push(!open.length ? "It has no open action." : open.length + (open.length === 1 ? " action is" : " actions are") + " open" + (late ? ", " + late + " overdue." : "."));
+  return out.join(" ");
+}
+function briefSteps() {
+  var rank = { bad: 0, warn: 1, good: 2, none: 3 }, pts = talkingPoints(), M = S.meta, order = LETTERS.map(function (l, i) { return i; }).sort(function (a, b) { return rank[LETTERS[a][4]] - rank[LETTERS[b][4]] || a - b; });
+  function names(f) { return LETTERS.filter(f).map(function (l) { return l[1]; }); }
+  var bad = names(function (l) { return l[4] === "bad"; }), warn = names(function (l) { return l[4] === "warn"; }), bare = names(function (l) { return (l[4] === "bad" || l[4] === "warn") && !openActions(l[0]).length; });
+  var late = allActions().filter(function (a) { return a.late; }).length, end = [];
+  if (bare.length) end.push("To decide today: who takes " + andList(bare) + (bare.length === 1 ? ", which has" : ", which have") + " no open action?");
+  if (late) end.push(late + (late === 1 ? " action is" : " actions are") + " overdue across the board.");
+  if (!end.length) end.push(bad.length || warn.length ? "Everything flagged has an open action, and none are overdue." : "Nothing is flagged and nothing is overdue.");
+  return [{ at: -1, text: parseISO(M.date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + (M.line ? ", " + M.line.replace(/\s*[–—]\s*/g, ", ") : "") + ". " + (bad.length ? andList(bad) + (bad.length === 1 ? " needs" : " need") + " action." : "Nothing needs action.") + (warn.length ? " " + andList(warn) + (warn.length === 1 ? " is one" : " are ones") + " to watch." : "") }]
+    .concat(order.map(function (i) { return { at: i, text: briefLine(LETTERS[i], pts) }; }), [{ at: -1, text: end.join(" ") }]);
+}
+/* About how long a line takes to read out or to read, in ms. */
+function briefTime(t) { return Math.max(3500, t.split(/\s+/).length * 380 + 900); }
+function briefHush() { if (!BRIEF) return; clearTimeout(BRIEF.timer); BRIEF.run++; if (window.speechSynthesis) speechSynthesis.cancel(); }
+function startBrief() { stopWhat(true); BRIEF = { steps: briefSteps(), at: 0, playing: true, timer: 0, run: 0 }; briefGo(0, true); $('#play [data-k="bplay"]').focus({ preventScroll: true }); }
+function stopBrief(quiet) {
+  if (!BRIEF) return;
+  briefHush(); BRIEF = null; if (quiet) return;
+  onReal(drawPlay); $('#play [data-k="brief"]').focus({ preventScroll: true });
+}
+function briefGo(i, play) {
+  briefHush(); BRIEF.at = i; BRIEF.playing = play;
+  var st = BRIEF.steps[i], run = BRIEF.run, voice = briefSound && briefVoice(), wait = briefTime(st.text);
+  if (st.at >= 0) RING.bring(st.at);
+  onReal(drawPlay); if (!play) return;
+  function on() { if (!BRIEF || BRIEF.run !== run) return; if (i < BRIEF.steps.length - 1) briefGo(i + 1, true); else { briefHush(); BRIEF.playing = false; onReal(drawPlay); } }
+  function after(ms) { if (!BRIEF || BRIEF.run !== run) return; clearTimeout(BRIEF.timer); BRIEF.timer = setTimeout(on, ms); }
+  after(voice ? wait * 2 + 4000 : wait);   // with a voice this is only a safeguard, as it moves on when the line has been said
+  if (!voice) return;
+  var u = BRIEF.say = new SpeechSynthesisUtterance(st.text.replace(/\bOEE\b/g, "O E E").replace(/\b8D\b/g, "8 D").replace(/…/g, "."));
+  u.voice = voice; u.lang = voice.lang; u.onend = function () { after(600); }; u.onerror = function () { after(wait); };
+  speechSynthesis.speak(u);
+}
+function drawBrief(box) {
+  var B = BRIEF, st = B.steps[B.at], last = B.at === B.steps.length - 1, l = st.at >= 0 ? LETTERS[st.at] : null, voice = briefVoice(), again = last && !B.playing;
+  function btn(k, text, fn, extra) { return el("button", Object.assign({ class: "btn", type: "button", "data-k": k, text: text, onclick: fn }, extra || {})); }
+  box.appendChild(el("section", { id: "brief", class: l ? "p-" + l[0].toLowerCase() : "", "aria-label": "One-minute briefing" }, [
+    el("p", { class: "br-n", text: (B.at + 1) + " of " + B.steps.length + (l ? " · " + l[1] : B.at ? " · To finish" : " · Today") }),
+    el("p", { class: "br-say", "aria-live": voice && briefSound ? "off" : "polite", text: st.text }),
+    el("div", { class: "pb-acts" }, [btn("bback", "‹ Back", function () { if (BRIEF.at) briefGo(BRIEF.at - 1, BRIEF.playing); }, B.at ? {} : { "aria-disabled": "true" }),
+      btn("bplay", B.playing ? "❚❚ Pause" : again ? "▶ Play again" : "▶ Play", function () { if (BRIEF.playing) { briefHush(); BRIEF.playing = false; onReal(drawPlay); } else if (again) { BRIEF.steps = briefSteps(); briefGo(0, true); } else briefGo(BRIEF.at, true); }),
+      btn("bnext", "Next ›", function () { if (BRIEF.at < BRIEF.steps.length - 1) briefGo(BRIEF.at + 1, BRIEF.playing); }, last ? { "aria-disabled": "true" } : {}),
+      voice ? btn("bsound", briefSound ? "Sound is on" : "Sound is off", function () { briefSound = !briefSound; if (BRIEF.playing) briefGo(BRIEF.at, true); else onReal(drawPlay); }, { "aria-pressed": String(briefSound) }) : null,
+      btn("bend", "End briefing", function () { stopBrief(); })]),
+    voice ? null : el("p", { class: "br-n", text: "This browser has no voice of its own on this device, so the briefing is on screen only." })]));
+}
 /* ---------- what if? ----------
    What OEE and output would have been on the latest day had a logged loss been cut. The log covers a period, not one day, so
    its minutes are turned into points: the stops logged under availability are taken to explain that day's lost availability,
@@ -2511,7 +2596,7 @@ function playDays() {
 function levelsOn(d) { return asOf(d, function () { return lettersNow().letters.map(function (l) { return l[4]; }); }); }
 function startPast() {
   var days = playDays(); if (days.length < 2) return;
-  stopWhat(true);
+  stopWhat(true); stopBrief(true);
   PB = { days: days, at: 0, timer: 0, levels: days.map(levelsOn), events: days.map(dayEvents) };
   Array.prototype.forEach.call($("#board").children, function (n) { if (n.id !== "ringWrap") n.inert = true; });
   $("#board").classList.add("past"); goDay(0); playPast(true);
@@ -2546,7 +2631,9 @@ function drawPlay() {
   var box = $("#play"); if (!box) return;
   if (WHAT) { drawWhat(box); return; }
   var keep = box.contains(document.activeElement) && document.activeElement.getAttribute("data-k"); box.textContent = "";
-  if (!PB) box.appendChild(el("div", { class: "pb-acts" }, [
+  if (BRIEF) drawBrief(box);
+  else if (!PB) box.appendChild(el("div", { class: "pb-acts" }, [
+    !MT && LETTERS.some(function (l) { return l[4] !== "none"; }) ? el("button", { class: "btn", type: "button", "data-k": "brief", text: "▶ One-minute briefing", onclick: startBrief }) : null,
     playDays().length > 1 ? el("button", { class: "btn", type: "button", "data-k": "play", text: "▶ Play back the week", onclick: startPast }) : null,
     !MT && whatBase() ? el("button", { class: "btn", type: "button", "data-k": "what", text: "What if?", onclick: startWhat }) : null]));
   else {
@@ -2951,7 +3038,7 @@ function makeRing() {
   function toTop() { if (stage.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: "start" }); }
   function openLetter(floated) {
     if (opened) return;
-    if (WHAT) { stopWhat(true); drawRing(); }   // the charts show what was recorded
+    if (WHAT || BRIEF) { stopWhat(true); stopBrief(true); drawRing(); }   // the charts show what was recorded
     var from = floated && !calm.matches ? slabs[front].querySelector(".r3-front").getBoundingClientRect() : null; ground();
     leanX = leanY = 0; deep = 620; stage.classList.add("open"); table.inert = true;
     bringIn(from); settle(); if (MT) return;
@@ -2964,7 +3051,8 @@ function makeRing() {
     if (focus) { toTop(); links[front].focus({ preventScroll: true }); }
   }
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && opened && !e.defaultPrevented && !document.querySelector("dialog[open]")) closeLetter(true); });
-  window.addEventListener("beforeprint", function () { stopPast(); closeLetter(false); });   // the print layout is the flat board
+  window.addEventListener("pagehide", function () { stopBrief(true); });
+  window.addEventListener("beforeprint", function () { stopBrief(true); stopPast(); closeLetter(false); });   // the print layout is the flat board
   function show(i) { goal += ((-i * STEP - goal) % 360 + 540) % 360 - 180; settle(); }   // the short way round
   function step(n) { goal = Math.round(goal / STEP) * STEP - n * STEP; settle(); }
 
@@ -3004,10 +3092,10 @@ function makeRing() {
     LETTERS.forEach(function (l, i) { if (to.closest(".card.p-" + l[0].toLowerCase())) goStep(i + 1); });
   });
   function past(on) { stage.classList.toggle("past", on); if (!opened) return; opened.grid.inert = opened.follow.hidden = on; if (on && opened.trail) { opened.trail.node.remove(); opened.trail = null; opened.grid.hidden = false; pickChart(); settle(); } else if (opened.trail) drawTrail(); }
-  return { info: info, level: level, run: run, close: closeLetter, at: meetAt, past: past, turn: function (i) { if (!opened && !drag && !leaving && i !== front) show(i); } };
+  return { info: info, level: level, run: run, close: closeLetter, at: meetAt, past: past, bring: function (i) { if (!opened && !drag && !leaving) lift(i); }, turn: function (i) { if (!opened && !drag && !leaving && i !== front) show(i); } };
 }
 function set3d(on) {
-  stopPast(); stopWhat(true);
+  stopPast(); stopWhat(true); stopBrief(true);
   if (!on && RING) RING.close(false);
   show3d = on; $("#board").classList.toggle("show3d", on); $("#ringWrap").hidden = !on;
   $("#btn3d").setAttribute("aria-pressed", String(on)); drawRing();
@@ -3850,7 +3938,7 @@ $("#meet3d").addEventListener("click", function () {
   if (!DEMO) try { localStorage.setItem(MEET3D_KEY, meet3d ? "3d" : "flat"); } catch (e) {}
 });
 function startMeeting() {
-  stopPast(); stopWhat(true);
+  stopPast(); stopWhat(true); stopBrief(true);
   MT = { ring: meet3d, at: 0, since: Date.now(), spent: {}, added: [], closed: [], form: null, asked: "" };
   meet.showModal(); drawStep(); $("#meetTitle").focus(); MT.timer = setInterval(tick, 500);
 }

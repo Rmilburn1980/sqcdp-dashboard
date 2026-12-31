@@ -2089,6 +2089,84 @@ test.describe('board.html in 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  const fakeVoices = (page, voices) => page.addInitScript((list) => {
+    window.said = []; window.hushed = 0;
+    window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => list, addEventListener() {}, cancel() { window.hushed++; }, speak(u) { window.said.push(u); } } });
+  }, voices);
+  const REMOTE = { name: 'Online', lang: 'en-GB', localService: false }, LOCAL = { name: 'On the device', lang: 'en-GB', localService: true };
+
+  test('the one-minute briefing takes the tiles in order of urgency and reads each line out', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await fakeVoices(page, [REMOTE, { ...LOCAL, name: 'American', lang: 'en-US' }, LOCAL]);
+    const errors = await open3d(page);
+    const say = page.locator('.br-say'), n = page.locator('.br-n').first(), key = (k) => page.locator(`#play [data-k=${k}]`);
+    const finish = () => page.evaluate(() => window.said[window.said.length - 1].onend());   // the voice gets to the end of the line
+    const said = () => page.evaluate(() => window.said.map((u) => [u.text, u.voice.name]));
+    await page.getByRole('button', { name: 'One-minute briefing' }).click();
+    await expect(key('bplay')).toBeFocused();
+    await expect(say).toHaveText('Monday 30 November, Line 1, Assembly. Safety and Delivery need action. Quality is one to watch.');
+    const lines = [
+      ['s', 'Safety needs action. 18 days since the last accident. 1 incident, 2 near misses this month. It has no open action.'],
+      ['d', 'Delivery needs action. OEE is 77.7%, against a target of 85%. The biggest stop is mechanical, 46 minutes. 1 action is open, 1 overdue.'],
+      ['q', 'Quality is one to watch. First pass yield is 97.2%, against a goal of 98.0%. 8D step D7 overdue since 29 Nov: Customer return: 6 units with loose fasteners. It has no open action.'],
+      ['c', 'Cost is on target. Spending is 3.9% over budget.'],
+      ['p', 'People is on target. 7 of 7 tasks have enough qualified people. Morale is 3.5 out of 5.'],
+    ];
+    for (const [p, text] of lines) {
+      await finish();
+      await expect(say).toHaveText(text);
+      await expect(front(page)).toHaveClass(new RegExp(`p-${p}`));
+    }
+    await finish();
+    await expect(say).toHaveText('To decide today: who takes Safety and Quality, which have no open action? 2 actions are overdue across the board.');
+    await finish();
+    await expect(key('bplay')).toHaveText('▶ Play again');
+    const all = await said();
+    expect(all).toHaveLength(7);
+    expect(all.map((x) => x[1])).toEqual(Array(7).fill('On the device'));   // the British voice on the device, never the online one
+    expect(all[2][0]).toContain('O E E is 77.7%');
+
+    // Paused, it says nothing more. Back and Next still move, and the sound can be turned off.
+    await key('bback').click();
+    await expect(n).toContainText('6 of 7 · People');
+    expect(await said()).toHaveLength(7);
+    await key('bplay').click();
+    expect(await said()).toHaveLength(8);
+    await key('bsound').click();
+    await expect(key('bsound')).toHaveText('Sound is off');
+    await expect(key('bsound')).toBeFocused();
+    expect(await said()).toHaveLength(8);
+    // Opening the charts ends it, and stops the voice.
+    await key('bback').click();
+    await expect(n).toContainText('5 of 7 · Cost');
+    const hushed = await page.evaluate(() => window.hushed);
+    await page.locator('.r3-go[tabindex="0"]').click();
+    await expect(page.locator('#brief')).toHaveCount(0);
+    expect(await page.evaluate(() => window.hushed)).toBeGreaterThan(hushed);
+    await expect(page.locator('.r3-open')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('the briefing stays on screen only when the one voice is online, moves on by itself, and ends with the meeting', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await fakeVoices(page, [REMOTE]);
+    const errors = await open3d(page);
+    await page.getByRole('button', { name: 'One-minute briefing' }).click();
+    await expect(page.locator('#brief')).toContainText('no voice of its own on this device');
+    await expect(page.locator('#play [data-k=bsound]')).toHaveCount(0);
+    await expect(page.locator('.br-say')).toHaveAttribute('aria-live', 'polite');
+    await expect(page.locator('.br-n').first()).toContainText('2 of 7 · Safety', { timeout: 15000 });
+    expect(await page.evaluate(() => window.said.length)).toBe(0);
+    await page.getByRole('button', { name: 'End briefing' }).click();
+    await expect(page.locator('#play [data-k=brief]')).toBeFocused();
+    await page.locator('#play [data-k=brief]').click();
+    await page.locator('#btnMeet').click();
+    await expect(page.locator('#brief')).toHaveCount(0);
+    await expect(page.locator('#play [data-k=brief]')).toHaveCount(0);   // the meeting has its own steps
+    expect(errors).toEqual([]);
+  });
+
   test('What if shows what cutting a loss is worth on the Delivery tile, and changes nothing on the board', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors = await open3d(page);

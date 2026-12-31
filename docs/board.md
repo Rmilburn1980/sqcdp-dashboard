@@ -57,6 +57,17 @@ To use the board for your own line, select **Start an empty board**. It clears t
 
 [![The board played back to 26 November: a strip of daily statuses above the turntable, with Quality at the front needing action](board-3d-week-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
 
+#### The one-minute briefing
+
+**One-minute briefing**, in the 3D view, brings the tiles round in order of urgency and says the main point of each: what needs action first, then what to watch, then what is on target. It starts with the day and what is flagged, and finishes with what to decide. The example takes about a minute.
+
+- **It only says what the board holds:** the status, the figure against its target, the first thing flagged and how many actions are open. It writes nothing of its own.
+- **It is shown in large type and read out loud.** Turn the sound off, pause, or go back and next at any time.
+- **Only a voice kept on the device is used,** as some browsers' other voices send the words to an online service. Without one it says so, and the briefing is on screen only. How the voice sounds depends on the device.
+- Opening a tile's charts, starting the meeting, playing back the week or changing the board ends it.
+
+[![The one-minute briefing: Safety at the front of the turntable, with its main point in large type above](board-3d-briefing-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
 #### What if?
 
 **What if?**, in the 3D view, shows what cutting a loss would be worth. Choose a reason from the breakdown log, or all of them, and move the slider. The Delivery tile changes as you move it, with the OEE recorded and the estimate side by side, and the panel says how many more units that is and how big a cut would reach the target. The reasons are listed with the most valuable first.
