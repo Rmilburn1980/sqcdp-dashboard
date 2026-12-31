@@ -68,6 +68,18 @@ To use the board for your own line, select **Start an empty board**. It clears t
 
 [![The one-minute briefing: Safety at the front of the turntable, with its main point in large type above](board-3d-briefing-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
 
+#### Report from the machine (a mock-up)
+
+**Report from the machine**, in the 3D view, shows how it could feel to scan a code at a station and report a problem from a phone. Choose a station on the phone drawn on the page, say what is wrong, add a note if you like, and send it. The tile it belongs to comes forward with the report on it.
+
+- **It is only a mock-up.** The phone, the codes and the stations are drawn, and the codes cannot be scanned. A real one needs a shared server that every phone and the board can reach, because this board saves in one browser.
+- **A report does not change a status,** as nobody has checked it yet. **Raise it as a problem** opens the problem window with the report filled in, which also looks for earlier problems like it.
+- Reports are not saved. They go when the mock-up is closed, unless one is raised as a problem.
+- It asks for no name, and says to stop and tell someone at once if anyone is hurt or in danger.
+- A real one would also need to decide who can send reports, how to stop false ones, and what happens when a phone has no signal.
+
+[![Report from the machine: a phone saying the report was sent, and the Delivery tile showing a jam just reported at station 3](board-3d-report-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
 #### What if?
 
 **What if?**, in the 3D view, shows what cutting a loss would be worth. Choose a reason from the breakdown log, or all of them, and move the slider. The Delivery tile changes as you move it, with the OEE recorded and the estimate side by side, and the panel says how many more units that is and how big a cut would reach the target. The reasons are listed with the most valuable first.

@@ -2167,6 +2167,49 @@ test.describe('board.html in 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the report from the machine mock-up puts a report on its tile, and saves it only if it is raised as a problem', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    const phone = page.locator('.rep-phone'), tile = (p) => page.locator(`.r3-slab.p-${p}`), dlg = page.locator('#dlg');
+    const saved = () => page.evaluate(() => { const o = { ...localStorage }; delete o.sqcdp_board_view; return JSON.stringify(o); });
+    const before = await saved();
+    await page.getByRole('button', { name: 'Report from the machine' }).click();
+    await expect(page.locator('#rep')).toContainText('Mock-up');
+    await expect(phone.locator('h3')).toBeFocused();
+    for (const [station, kind, p] of [['Station 5, labelling', 'Bad parts', 'q'], ['Station 1, loading', 'Something unsafe', 's']]) {
+      const status = await tile(p).getAttribute('data-lv');
+      await phone.getByRole('button', { name: station }).click();
+      await expect(phone).toContainText('Anyone hurt or in danger? Stop and tell someone now.');
+      await phone.getByRole('button', { name: kind }).click();
+      await phone.getByRole('button', { name: 'Send report' }).click();
+      await expect(front(page)).toHaveClass(new RegExp(`p-${p}`));
+      await expect(tile(p)).toContainText(`${station}: ${kind.toLowerCase()}`);
+      await expect(tile(p)).toHaveAttribute('data-lv', status);   // nobody has checked it yet
+      await expect(phone.locator('h3')).toBeFocused();
+      await phone.getByRole('button', { name: 'Report something else' }).click();
+    }
+    await phone.getByRole('button', { name: 'Station 3, press' }).click();
+    await phone.getByRole('button', { name: 'Jam or short stop' }).click();
+    await phone.getByLabel(/Anything to add/).fill('<b>Strip</b> jammed');
+    await phone.getByRole('button', { name: 'Send report' }).click();
+    await expect(tile('d')).toContainText('Station 3, press: jam or short stop. <b>Strip</b> jammed');
+    await expect(tile('d')).toBeInViewport({ ratio: 0.3 });
+    expect(await saved()).toBe(before);
+
+    await page.getByRole('button', { name: 'Raise it as a problem' }).click();
+    await expect(dlg.getByLabel('Problem statement')).toHaveValue('Station 3, press: jam or short stop. <b>Strip</b> jammed');
+    await expect(page.locator('#seenBox')).toContainText('Press at station 3 keeps stopping');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('.rep-lead')).toContainText('Raised as a problem');
+    await expect(page.getByRole('button', { name: 'Raise it as a problem' })).toHaveCount(0);
+    expect(await saved()).toContain('Station 3, press: jam or short stop');
+    expect(await saved()).not.toContain('Station 5, labelling');
+    await page.getByRole('button', { name: 'Close the mock-up' }).click();
+    await expect(page.locator('.rep-in')).toHaveCount(0);
+    await expect(page.locator('#play [data-k=report]')).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
   test('What if shows what cutting a loss is worth on the Delivery tile, and changes nothing on the board', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors = await open3d(page);

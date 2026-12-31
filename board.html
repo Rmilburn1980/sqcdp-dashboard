@@ -177,6 +177,16 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Playing back the week. The glow stays inside a tile: one outside it makes the browser cut the tiles through each other. */
 #play { margin-bottom: 12px; text-align: center; }
 #play .btn { min-height: 44px; }
+/* Report from the machine: a phone drawn beside what it does. */
+#rep { display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: center; max-width: 860px; margin: 0 auto; padding: 16px; border: 1px dashed var(--ink-2); border-radius: 12px; background: var(--surface); text-align: left; }
+.rep-phone { display: flex; flex-direction: column; gap: 8px; min-height: 500px; padding: 30px 16px 18px; border: 9px solid #14213a; border-radius: 34px; background: var(--surface); box-shadow: 0 10px 24px rgba(20, 33, 58, .25); }
+.rep-phone.sent { min-height: 0; } .rep-phone h3 { margin: 0 0 4px; font-size: 22px; line-height: 1.25; } .rep-phone h3:focus { outline: none; } .rep-phone p { margin: 0; overflow-wrap: anywhere; } .rep-phone .btn { width: 100%; min-height: 48px; } .rep-phone .f { display: grid; gap: 4px; font-size: 14px; } .rep-phone input { width: 100%; min-height: 48px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 8px; font: inherit; font-size: 16px; }
+.rep-at { font-size: 14px; color: var(--ink-2); } .rep-warn { padding: 8px 10px; border-left: 4px solid var(--bad); background: var(--surface-2); font-size: 14px; font-weight: 600; } .rep-tick { width: 64px; height: 64px; margin: 4px auto 6px; border-radius: 50%; background: var(--good); color: #fff; font-size: 34px; line-height: 64px; text-align: center; }
+.rep-codes { display: grid; gap: 8px; } .rep-code { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; } .rep-code:hover { background: var(--surface-2); }
+.rep-code i { flex: none; width: 42px; height: 42px; border: 4px solid var(--ink); background: linear-gradient(var(--ink), var(--ink)) 3px 3px / 10px 10px no-repeat, linear-gradient(var(--ink), var(--ink)) 21px 3px / 10px 10px no-repeat, linear-gradient(var(--ink), var(--ink)) 3px 21px / 10px 10px no-repeat, repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%) 19px 19px / 8px 8px; }
+.rep-about h4 { margin: 4px 0 8px; font-size: 24px; } .rep-about p { margin: 0 0 12px; line-height: 1.5; } .rep-about .rep-tag { display: inline-block; margin: 0; padding: 2px 10px; border-radius: 4px; background: var(--warn); color: #14213a; font-size: 14px; font-weight: 700; } .rep-lead { margin: 0 0 14px; padding: 12px 14px; border-left: 4px solid var(--label); background: var(--surface-2); overflow-wrap: anywhere; } .rep-lead p { margin: 4px 0 10px; }
+.rep-in { margin-top: auto; padding: 8px 10px; border-left: 4px solid var(--label); background: var(--surface-2); font-size: 14px; line-height: 1.35; } .rep-in p { margin: 2px 0 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+@media (max-width: 760px) { #rep { grid-template-columns: 1fr; padding: 12px; } .rep-phone { width: 100%; max-width: 320px; margin: 0 auto; } }
 /* The one-minute briefing: words to be read from across the room. */
 #brief { max-width: 1000px; margin: 0 auto; padding: 14px; border: 1px solid var(--line); border-top: 4px solid var(--pc); border-radius: 12px; background: var(--surface); }
 .br-n { margin: 0; font-size: 14px; color: var(--ink-2); } .br-say { display: grid; align-content: center; min-height: 4.2em; margin: 6px 0 12px; font-size: clamp(19px, 2.2vw, 26px); line-height: 1.4; font-weight: 600; } #brief [aria-disabled="true"] { opacity: .5; }
@@ -2411,6 +2421,54 @@ function pastState(d) {
 }
 function asOf(d, fn) { var real = S; REAL = real; S = pastState(d); try { return fn(); } finally { S = real; REAL = null; } }
 function onReal(fn) { if (!REAL) { fn(); return; } var then = S; S = REAL; try { fn(); } finally { S = then; } }
+/* ---------- report from the machine, a mock-up ----------
+   How it would feel to scan a code at a station and report a problem from a phone. The phone is drawn on this page, and a report
+   is only held here until the mock-up is closed. A real one needs a server that every phone and the board can reach. */
+var REP = null;   // { at, station, kind, note, list, sig }
+var REP_STATIONS = ["Station 1, loading", "Station 2, assembly", "Station 3, press", "Station 4, torque", "Station 5, labelling"];
+var REP_KINDS = [["Machine has stopped", "D", "avail"], ["Jam or short stop", "D", "perf"], ["Out of material", "D", "perf"], ["Bad parts", "Q", "fpy"], ["Something unsafe", "S", ""]];
+function startRep() { stopWhat(true); stopBrief(true); REP = { at: "scan", station: 2, kind: 0, note: "", list: [], sig: "" }; drawRing(); repFocus(); }
+function stopRep(quiet) {
+  if (!REP) return;
+  REP = null; if (quiet) return;
+  drawRing(); $('#play [data-k="report"]').focus({ preventScroll: true });
+}
+function repGo(at) { REP.at = at; drawRing(); repFocus(); }
+function repFocus() { var h = $("#rep h3"); if (h) h.focus({ preventScroll: true }); }
+function repSend() {
+  var k = REP_KINDS[REP.kind];
+  REP.list.unshift({ id: newId("rca"), p: k[1], measure: k[2], text: REP_STATIONS[REP.station] + ": " + k[0].charAt(0).toLowerCase() + k[0].slice(1) + (REP.note ? ". " + REP.note : ""), time: new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) });
+  repGo("sent"); RING.bring(M_LETTERS.indexOf(k[1]));
+  $(".r3").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });   // to see it arrive
+}
+function repOn(p) { return REP ? REP.list.filter(function (x) { return x.p === p; })[0] : null; }
+/* It takes the place of the talking point on the tile. The status is left alone, as nobody has checked the report yet. */
+function repTile(x) { return el("div", { class: "rep-in" }, [el("b", { text: "Just reported, " + x.time }), el("p", { text: x.text })]); }
+function drawRep(box) {
+  var last = REP.list[0], raised = !!last && rcaState().items.some(function (x) { return x.id === last.id; }), held = box.contains(document.activeElement);
+  var sig = [REP.at, REP.station, REP.kind, REP.list.length, raised].join(); if ($("#rep") && REP.sig === sig) return;   // a redraw leaves the note as it is being typed
+  REP.sig = sig; box.textContent = "";
+  function btn(text, fn, main) { return el("button", { class: "btn" + (main ? " primary" : ""), type: "button", text: text, onclick: fn }); }
+  function head(t) { return el("h3", { tabindex: "-1", text: t }); }
+  var screen = {
+    scan: function () { return [head("Scan the code at your station"), el("div", { class: "rep-codes" }, REP_STATIONS.map(function (n, i) {
+      return el("button", { class: "rep-code", type: "button", onclick: function () { REP.station = i; repGo("what"); } }, [el("i", { "aria-hidden": "true" }), n]); }))]; },
+    what: function () { return [el("p", { class: "rep-at", text: REP_STATIONS[REP.station] }), head("What's wrong?")].concat(REP_KINDS.map(function (k, i) { return btn(k[0], function () { REP.kind = i; repGo("note"); }); }), [el("p", { class: "rep-warn", text: "Anyone hurt or in danger? Stop and tell someone now. Don't use this." }), btn("‹ Back", function () { repGo("scan"); })]); },
+    note: function () {
+      var note = inp("text", REP.note, { maxlength: 100, placeholder: "For example: strip jammed at the feed", oninput: function () { REP.note = this.value.trim(); } });
+      return [el("p", { class: "rep-at", text: REP_STATIONS[REP.station] }), head(REP_KINDS[REP.kind][0]), el("label", { class: "f" }, ["Anything to add? (optional)", note]), btn("Send report", repSend, true), el("p", { class: "rep-at", text: "No name is asked for." }), btn("‹ Back", function () { repGo("what"); })]; },
+    sent: function () { return [el("div", { class: "rep-tick", "aria-hidden": "true", text: "✓" }), head("Sent. Thank you."), el("p", { text: last.text }), el("p", { class: "rep-at", text: "It is on the " + PILLARS[last.p] + " tile now." }), btn("Report something else", function () { REP.note = ""; repGo("scan"); })]; }
+  }[REP.at]();
+  box.appendChild(el("section", { id: "rep", "aria-label": "Report from the machine, a mock-up" }, [
+    el("div", { class: "rep-phone" + (REP.at === "sent" ? " sent" : ""), role: "group", "aria-label": "The phone" }, screen),
+    el("div", { class: "rep-about" }, [el("p", { class: "rep-tag", text: "Mock-up" }), el("h4", { text: "Report from the machine" }),
+      el("p", { text: "Each station has its own code. Someone scans it with their phone, says what is wrong in two taps, and it appears on the board straight away." }),
+      last ? el("div", { class: "rep-lead" }, [el("b", { text: "On the board" }), el("p", { text: last.time + ". " + last.text }),
+        raised ? el("p", { text: "Raised as a problem, so it is saved with the board." }) : btn("Raise it as a problem", function () { editRCA(-1, { id: last.id, problem: last.text, pillar: last.p, measure: last.measure }); }, true)]) : null,
+      el("p", { class: "br-n", text: "The phone, the codes and the stations are only drawn here. For real, the board would need a shared server, because it saves in one browser. Reports here go when you close this, unless you raise one as a problem." }),
+      btn("Close the mock-up", function () { stopRep(); })])]));
+  if (held) repFocus();
+}
 /* ---------- the one-minute briefing ----------
    The tiles come round in order of urgency and the main point of each is shown, and read out if the browser can. Every line is
    made from what the board holds. Only a voice kept on the device is used, as others send the words to an online service. */
@@ -2596,7 +2654,7 @@ function playDays() {
 function levelsOn(d) { return asOf(d, function () { return lettersNow().letters.map(function (l) { return l[4]; }); }); }
 function startPast() {
   var days = playDays(); if (days.length < 2) return;
-  stopWhat(true); stopBrief(true);
+  stopWhat(true); stopBrief(true); stopRep(true);
   PB = { days: days, at: 0, timer: 0, levels: days.map(levelsOn), events: days.map(dayEvents) };
   Array.prototype.forEach.call($("#board").children, function (n) { if (n.id !== "ringWrap") n.inert = true; });
   $("#board").classList.add("past"); goDay(0); playPast(true);
@@ -2630,12 +2688,14 @@ function sinceBefore(k) {
 function drawPlay() {
   var box = $("#play"); if (!box) return;
   if (WHAT) { drawWhat(box); return; }
+  if (REP) { drawRep(box); return; }
   var keep = box.contains(document.activeElement) && document.activeElement.getAttribute("data-k"); box.textContent = "";
   if (BRIEF) drawBrief(box);
   else if (!PB) box.appendChild(el("div", { class: "pb-acts" }, [
     !MT && LETTERS.some(function (l) { return l[4] !== "none"; }) ? el("button", { class: "btn", type: "button", "data-k": "brief", text: "▶ One-minute briefing", onclick: startBrief }) : null,
     playDays().length > 1 ? el("button", { class: "btn", type: "button", "data-k": "play", text: "▶ Play back the week", onclick: startPast }) : null,
-    !MT && whatBase() ? el("button", { class: "btn", type: "button", "data-k": "what", text: "What if?", onclick: startWhat }) : null]));
+    !MT && whatBase() ? el("button", { class: "btn", type: "button", "data-k": "what", text: "What if?", onclick: startWhat }) : null,
+    !MT && !DEMO ? el("button", { class: "btn", type: "button", "data-k": "report", text: "Report from the machine", onclick: startRep }) : null]));
   else {
     var ev = PB.events[PB.at], sym = { good: "✓", warn: "!", bad: "✕", none: "–" };
     box.appendChild(el("div", { class: "pb-acts" }, [
@@ -2856,7 +2916,7 @@ function ringInfo(l, points) {
   return [
     el("div", { class: "r3-head" }, [el("span", { class: "R", text: p }), el("span", { text: l[1] }), levelEl(l[4], word(l[4]))]),
     el("div", null, [el("div", { class: "r3-val", text: l[2] }), el("div", { class: "r3-sub", text: l[3] })])
-  ].concat(box, [el("div", { class: "r3-talk" }, PAST ? pastTalk(p, open) : [
+  ].concat(box, [repOn(p) ? repTile(repOn(p)) : el("div", { class: "r3-talk" }, PAST ? pastTalk(p, open) : [
     el("b", { text: (pts.length ? pts.length + " more to talk about" : "Nothing else is flagged") + " · " + open + " open action" + (open === 1 ? "" : "s") }),
     pts.length ? el("p", { text: pts[0].text }) : null])]);
 }
@@ -3038,7 +3098,7 @@ function makeRing() {
   function toTop() { if (stage.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: "start" }); }
   function openLetter(floated) {
     if (opened) return;
-    if (WHAT || BRIEF) { stopWhat(true); stopBrief(true); drawRing(); }   // the charts show what was recorded
+    if (WHAT || BRIEF || REP) { stopWhat(true); stopBrief(true); stopRep(true); drawRing(); }   // the charts show what was recorded
     var from = floated && !calm.matches ? slabs[front].querySelector(".r3-front").getBoundingClientRect() : null; ground();
     leanX = leanY = 0; deep = 620; stage.classList.add("open"); table.inert = true;
     bringIn(from); settle(); if (MT) return;
@@ -3095,7 +3155,7 @@ function makeRing() {
   return { info: info, level: level, run: run, close: closeLetter, at: meetAt, past: past, bring: function (i) { if (!opened && !drag && !leaving) lift(i); }, turn: function (i) { if (!opened && !drag && !leaving && i !== front) show(i); } };
 }
 function set3d(on) {
-  stopPast(); stopWhat(true); stopBrief(true);
+  stopPast(); stopWhat(true); stopBrief(true); stopRep(true);
   if (!on && RING) RING.close(false);
   show3d = on; $("#board").classList.toggle("show3d", on); $("#ringWrap").hidden = !on;
   $("#btn3d").setAttribute("aria-pressed", String(on)); drawRing();
@@ -3938,7 +3998,7 @@ $("#meet3d").addEventListener("click", function () {
   if (!DEMO) try { localStorage.setItem(MEET3D_KEY, meet3d ? "3d" : "flat"); } catch (e) {}
 });
 function startMeeting() {
-  stopPast(); stopWhat(true); stopBrief(true);
+  stopPast(); stopWhat(true); stopBrief(true); stopRep(true);
   MT = { ring: meet3d, at: 0, since: Date.now(), spent: {}, added: [], closed: [], form: null, asked: "" };
   meet.showModal(); drawStep(); $("#meetTitle").focus(); MT.timer = setInterval(tick, 500);
 }
