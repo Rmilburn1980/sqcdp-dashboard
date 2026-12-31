@@ -88,10 +88,20 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 [id^="sec-"] { scroll-margin-top: 16px; }
 
 /* The status summary in 3D: five solid panels on a turntable, placed with CSS transforms, so the text stays real text */
-.r3 { position: relative; height: 640px; margin-bottom: 12px; overflow: hidden; perspective: 1700px; perspective-origin: 50% 28%; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(ellipse at 50% 80%, #1b1f55 0%, #0b0e2a 48%, #070a1a 78%); --w: 340px; --h: 450px; --r: 430px; --t: 32px; }
+.r3 { --sh: 640px; position: relative; min-height: var(--sh); margin-bottom: 12px; overflow: hidden; perspective: 1700px; perspective-origin: 50% calc(var(--sh)*.28); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(ellipse at 50% 80%, #1b1f55 0%, #0b0e2a 48%, #070a1a 78%); --w: 340px; --h: 450px; --r: 430px; --t: 32px; }
 .r3.held { cursor: grabbing; }
 .r3-turn, .r3-slab { position: absolute; transform-style: preserve-3d; }
-.r3-turn { left: 50%; top: 50%; }
+.r3-turn { left: 50%; top: calc(var(--sh)/2); }
+/* A letter opened: its own panels come forward, and the turntable stands back behind them */
+.r3.open { touch-action: auto; cursor: auto; user-select: auto; -webkit-user-select: auto; }
+.r3-open { position: relative; z-index: 2; margin: 170px 28px 28px; padding: 14px 16px 16px; border: 2px solid var(--pc); border-radius: 12px; background: #0b0e2a; box-shadow: 0 -10px 60px #000a, 0 12px 0 -2px color-mix(in srgb, var(--pc) 45%, #000); }
+.r3-open .pillars { align-items: start; }
+.r3-open .pillars > #pareto, .r3-open .pillars > #sec-p, .r3-open .pillars > #sec-q, .r3-open .pillars > #sec-c { grid-column: span 12; }
+.r3-open .head { flex-wrap: wrap; }
+.r3-openhead { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 12px; }
+.r3-openhead h2 { margin: 0; font-size: 22px; }
+.r3-openhead h2 span { color: var(--pc); font-weight: 900; }
+.r3-openhead .btn { margin-left: auto; }
 .r3-floor { position: absolute; width: calc(var(--r)*3.1); height: calc(var(--r)*3.1); left: calc(var(--r)*-1.55); top: calc(var(--r)*-1.55); border-radius: 50%; transform: translateY(calc(var(--h)/2 + 4px)) rotateX(90deg); background: radial-gradient(circle, #22d3ee33 0%, #22d3ee14 45%, #12143a 46%, #12143acc 64%, #22d3ee88 64.5%, #22d3ee00 66%); }
 .r3-slab { width: var(--w); height: var(--h); left: calc(var(--w)/-2); top: calc(var(--h)/-2); }
 .r3-face { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--pc); }
@@ -109,22 +119,22 @@ a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .r3-head .status { margin-left: auto; }
 .r3-val { font-size: 28px; line-height: 1.1; font-weight: 800; }
 .r3-sub { font-size: 14px; line-height: 1.35; color: var(--ink-2); }
-.r3 .m-pic svg text { display: none; }
-.r3 .cross { display: grid; justify-content: center; grid-template-columns: repeat(7, 22px); grid-auto-rows: 22px; gap: 2px; }
-.r3 .cross button { min-height: 0; font-size: 12px; border-radius: 3px; }
-.r3 .cross .sym { display: none; }
+.r3-info .m-pic svg text { display: none; }
+.r3-info .cross { display: grid; justify-content: center; grid-template-columns: repeat(7, 22px); grid-auto-rows: 22px; gap: 2px; }
+.r3-info .cross button { min-height: 0; font-size: 12px; border-radius: 3px; }
+.r3-info .cross .sym { display: none; }
 .r3-list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
 .r3-list li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--line); }
 .r3-list li > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .r3-list .status { flex: none; }
 .r3-talk { margin-top: auto; font-size: 14px; line-height: 1.35; }
 .r3-talk p { margin: 2px 0 0; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.r3-go { display: grid; place-items: center; min-height: 44px; margin-top: 10px; border-radius: 8px; background: var(--pc); color: #05080F; font-weight: 700; text-decoration: none; }
-.r3-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-bottom: 16px; }
+.r3-go { display: grid; place-items: center; min-height: 44px; margin-top: 10px; border: 0; border-radius: 8px; background: var(--pc); color: #05080F; font-weight: 700; }
+.r3-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-bottom: 12px; }
 .r3-bar .btn { min-width: 44px; }
 .r3-bar .btn[aria-pressed="true"] { background: var(--pc); border-color: var(--pc); color: #05080F; }
 @media (max-width: 1000px) { .r3 { --r: 300px; } }
-@media (max-width: 680px) { .r3 { --w: 256px; --h: 450px; --r: 210px; --t: 22px; height: 580px; perspective: 1100px; } .r3-front { padding: 12px; } .r3-val { font-size: 24px; } .r3-bar { gap: 6px; } .r3-bar .btn { padding: 8px; } }
+@media (max-width: 680px) { .r3 { --w: 256px; --h: 450px; --r: 210px; --t: 22px; --sh: 580px; perspective: 1100px; } .r3-open { margin: 130px 6px 14px; padding: 10px; } .r3-front { padding: 12px; } .r3-val { font-size: 24px; } .r3-bar { gap: 6px; } .r3-bar .btn { padding: 8px; } }
 .show3d #letters { display: none; }
 @media print { #ringWrap { display: none; } .show3d #letters { display: grid; } }
 @media (prefers-reduced-motion: reduce) { a.letter { transition: none; } a.letter:hover { transform: none; } }
@@ -1929,16 +1939,16 @@ function drawRing() {
 }
 function makeRing() {
   var STEP = 72, turn = 0, goal = 0, leanX = 0, leanY = 0, frame = 0, drag = null, dragged = false, front = 0, info = [], links = [], picks = [];
+  var opened = null, depth = 0, deep = 0;   // the letter whose panels are in the view, and how far back the turntable stands
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   var slabs = LETTERS.map(function (l, i) {
     var p = l[0].toLowerCase();
     info[i] = el("div", { class: "r3-info" });
-    links[i] = el("a", { class: "r3-go", href: "#sec-" + p, draggable: "false", text: "Go to the " + l[1] + " panels" });
-    links[i].addEventListener("click", function (e) { if (dragged || i !== front) e.preventDefault(); });
+    links[i] = el("button", { class: "r3-go", type: "button", text: "Open the " + l[1] + " charts" });
     var s = el("div", { class: "r3-slab p-" + p }, ["back", "side l", "side r", "top"].map(function (f) { return el("div", { class: "r3-face r3-" + f }); }).concat(el("div", { class: "r3-face r3-front" }, [info[i], links[i]])));
-    s.addEventListener("click", function (e) {   // the whole panel works like a tile: it comes to the front, then goes to its panels
+    s.addEventListener("click", function () {   // anywhere on the panel, its button included: it comes to the front, then opens
       if (dragged) return;
-      if (i !== front) show(i); else if (!e.target.closest(".r3-go")) links[i].click();
+      if (i !== front) show(i); else openLetter();
     });
     picks[i] = el("button", { class: "btn p-" + p, type: "button", "aria-label": l[1], text: l[0], onclick: function () { show(i); } });
     return s;
@@ -1948,10 +1958,10 @@ function makeRing() {
   var note = el("p", { class: "r3-sub", role: "status", style: "flex-basis:100%;text-align:center;margin:0" });
   var bar = el("div", { class: "r3-bar", role: "group", "aria-label": "Turn the 3D view" }, [el("button", { class: "btn", type: "button", "aria-label": "Previous letter", text: "‹", onclick: function () { step(-1); } })]
     .concat(picks, el("button", { class: "btn", type: "button", "aria-label": "Next letter", text: "›", onclick: function () { step(1); } }), note));
-  $("#ringWrap").appendChild(stage); $("#ringWrap").appendChild(bar);
+  $("#ringWrap").appendChild(bar); $("#ringWrap").appendChild(stage);
 
   function place() {
-    table.style.transform = "translateY(-10px) translateZ(calc(var(--r) * -1)) rotateX(" + (-13 + leanX) + "deg) rotateY(" + leanY + "deg)";
+    table.style.transform = "translateY(" + (-10 - depth * 0.1) + "px) translateZ(calc(var(--r) * -1 - " + depth + "px)) rotateX(" + (-13 + leanX) + "deg) rotateY(" + leanY + "deg)";
     slabs.forEach(function (n, i) {
       var a = i * STEP + turn, rad = a * Math.PI / 180;
       // Each panel goes round the circle but stays turned mostly towards the reader, so its status can be read from any place.
@@ -1961,31 +1971,60 @@ function makeRing() {
   }
   function run() {
     cancelAnimationFrame(frame);
-    if (calm.matches) { turn = goal; place(); return; }
+    if (calm.matches) { turn = goal; depth = deep; place(); return; }
     var then = performance.now();
     frame = requestAnimationFrame(function go(now) {
-      turn += (goal - turn) * (1 - Math.exp(-(now - then) / 130)); then = now;
-      if (Math.abs(goal - turn) < 0.05) turn = goal; else frame = requestAnimationFrame(go);
+      var k = 1 - Math.exp(-(now - then) / 130); then = now;
+      turn += (goal - turn) * k; depth += (deep - depth) * k;
+      if (Math.abs(goal - turn) < 0.05 && Math.abs(deep - depth) < 1) { turn = goal; depth = deep; } else frame = requestAnimationFrame(go);
       place();
     });
   }
   function settle() {
     front = ((Math.round(-goal / STEP) % 5) + 5) % 5;
     slabs.forEach(function (s, i) { s.setAttribute("aria-hidden", String(i !== front)); links[i].tabIndex = i === front ? 0 : -1; picks[i].setAttribute("aria-pressed", String(i === front)); });
-    note.textContent = LETTERS[front][1] + " is at the front. Drag to turn, or choose a letter.";
+    note.textContent = LETTERS[front][1] + (opened ? " charts are open. Choose another letter to see its charts." : " is at the front. Drag to turn, or click it to open its charts.");
+    if (opened && opened.at !== front) { putBack(); bringIn(); }
     run();
   }
+  /* Opening a letter moves its own panels into the view, not copies, so Edit, the safety cross and the tables work as they do
+     on the board. A marker keeps each one's place, and closing puts them back. */
+  function bringIn() {
+    var l = LETTERS[front], p = l[0].toLowerCase(), grid = el("div", { class: "pillars" }), marks = [];
+    Array.prototype.forEach.call(document.querySelectorAll(".pillars > section.p-" + p), function (n) {
+      var m = document.createComment(""); n.parentNode.insertBefore(m, n); marks.push([m, n]); grid.appendChild(n);
+    });
+    var box = el("section", { class: "r3-open p-" + p, "aria-label": l[1] + " charts" }, [
+      el("div", { class: "r3-openhead" }, [el("h2", { tabindex: "-1" }, [el("span", { text: l[0] }), " " + l[1]]), el("button", { class: "btn", type: "button", text: "Back to the tiles", onclick: function () { closeLetter(true); } })]), grid]);
+    opened = { at: front, box: box, marks: marks };
+    stage.appendChild(box); render();   // the charts are drawn to fit the room they have
+    if (!calm.matches && box.animate) box.animate([{ transform: "translateY(60px) translateZ(-900px) rotateY(-75deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 480, easing: "cubic-bezier(.2,.7,.2,1)" });
+  }
+  function putBack() { opened.marks.forEach(function (x) { x[0].parentNode.replaceChild(x[1], x[0]); }); opened.box.remove(); opened = null; }
+  function toTop() { if (stage.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: "start" }); }
+  function openLetter() {
+    if (opened) return;
+    leanX = leanY = 0; deep = 620; stage.classList.add("open"); table.inert = true;
+    bringIn(); settle(); opened.box.querySelector("h2").focus({ preventScroll: true });
+  }
+  function closeLetter(focus) {
+    if (!opened) return;
+    putBack(); deep = 0; stage.classList.remove("open"); table.inert = false; settle(); render();
+    if (focus) { toTop(); links[front].focus({ preventScroll: true }); }
+  }
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && opened && !e.defaultPrevented && !document.querySelector("dialog[open]")) closeLetter(true); });
+  window.addEventListener("beforeprint", function () { closeLetter(false); });   // the print layout is the flat board
   function show(i) { goal += ((-i * STEP - goal) % 360 + 540) % 360 - 180; settle(); }   // the short way round
   function step(n) { goal = Math.round(goal / STEP) * STEP - n * STEP; settle(); }
 
-  stage.addEventListener("pointerdown", function (e) { dragged = false; if (!e.button && !drag) drag = { id: e.pointerId, x: e.clientX, from: goal }; });
+  stage.addEventListener("pointerdown", function (e) { dragged = false; if (!e.button && !drag && !opened) drag = { id: e.pointerId, x: e.clientX, from: goal }; });
   stage.addEventListener("pointermove", function (e) {
     if (drag && e.pointerId === drag.id) {
       var dx = e.clientX - drag.x;
       if (!dragged && Math.abs(dx) < 6) return;
       if (!dragged) { dragged = true; stage.setPointerCapture(e.pointerId); stage.classList.add("held"); cancelAnimationFrame(frame); }
       goal = turn = drag.from + dx * 0.22; place();
-    } else if (e.pointerType === "mouse" && !calm.matches) {   // the view leans a little with the mouse
+    } else if (e.pointerType === "mouse" && !calm.matches && !opened) {   // the view leans a little with the mouse
       var r = stage.getBoundingClientRect();
       leanY = ((e.clientX - r.left) / r.width - 0.5) * 7; leanX = (0.5 - (e.clientY - r.top) / r.height) * 4; place();
     }
@@ -1998,13 +2037,14 @@ function makeRing() {
     goal = to; settle();
   }
   stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
-  stage.addEventListener("pointerleave", function () { if (!drag && !calm.matches) { leanX = leanY = 0; place(); } });
+  stage.addEventListener("pointerleave", function () { if (!drag && !opened && !calm.matches) { leanX = leanY = 0; place(); } });
   // It opens on the first letter that needs action, or failing that the first to watch.
   var worst = ["bad", "warn"].map(function (lv) { return LETTERS.map(function (l) { return l[4]; }).indexOf(lv); }).filter(function (i) { return i >= 0; })[0] || 0;
   goal = turn = -worst * STEP; settle();
-  return { info: info };
+  return { info: info, close: closeLetter };
 }
 function set3d(on) {
+  if (!on && RING) RING.close(false);
   show3d = on; $("#board").classList.toggle("show3d", on); $("#ringWrap").hidden = !on;
   $("#btn3d").setAttribute("aria-pressed", String(on)); drawRing();
 }

@@ -1910,7 +1910,7 @@ test.describe('board.html in 3D', () => {
   const pick = (page, name) => page.locator(`.r3-bar [aria-label="${name}"]`);
   const open3d = async (page) => { const errors = await open(page, 'board'); await page.locator('#btn3d').click(); return errors; };
 
-  test('shows the same statuses and figures as the tiles, and goes to the panels', async ({ page }) => {
+  test('shows the same statuses and figures as the tiles', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors = await open(page, 'board');
     const read = (sel) => page.locator(sel).evaluateAll((n) => n.map((x) => x.textContent));
@@ -1925,9 +1925,7 @@ test.describe('board.html in 3D', () => {
     await pick(page, 'Delivery').click();
     await expect(front(page)).toHaveClass(/p-d/);
     await expect(front(page).locator('.m-pic svg')).toBeVisible();
-    await expect(page.locator('.r3-go[tabindex="0"]')).toHaveText('Go to the Delivery panels');
-    await page.locator('.r3-go[tabindex="0"]').click();
-    await expect(page.locator('#sec-d')).toBeInViewport();
+    await expect(page.locator('.r3-go[tabindex="0"]')).toHaveText('Open the Delivery charts');
     // No id is used twice, as the charts are copied onto the panels.
     expect(await page.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map((n) => n.id); return ids.filter((x, i) => ids.indexOf(x) !== i); })).toEqual([]);
     expect(errors).toEqual([]);
@@ -1943,25 +1941,89 @@ test.describe('board.html in 3D', () => {
     await expect(front(page)).toHaveClass(/p-c/);
   });
 
-  test('clicking a panel brings it to the front, and clicking it again goes to its charts', async ({ page }) => {
+  const order = (page) => page.locator('#board > .pillars > section').evaluateAll((n) => n.map((x) => x.querySelector('h2').textContent));
+
+  test('clicking a panel brings it to the front, and clicking it again opens its own charts in the view', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await open3d(page);
+    const errors = await open3d(page);
+    const was = await order(page), box = page.locator('.r3-open');
     await page.locator('.r3-slab.p-q .r3-val').click();
     await expect(front(page)).toHaveClass(/p-q/);
-    expect(new URL(page.url()).hash).toBe('');
+    await expect(box).toHaveCount(0);
     await page.locator('.r3-slab.p-q .r3-val').click();
-    await expect(page.locator('#sec-q')).toBeInViewport();
-    expect(new URL(page.url()).hash).toBe('#sec-q');
+    await expect(box.locator('h2').first()).toBeFocused();
+    await expect(box.locator('#cFpy svg')).toBeVisible();
+    // Another letter swaps the charts, and every Delivery panel comes with it.
+    await pick(page, 'Delivery').click();
+    await expect(box).toHaveCount(1);
+    for (const id of ['#cThr', '#cOtd', '#cOee', '#loss', '#pareto']) await expect(box.locator(id)).toBeVisible();
+    await expect(page.locator('#board > .pillars #cFpy')).toHaveCount(1);
+    await box.getByRole('button', { name: 'Back to the tiles' }).click();
+    await expect(box).toHaveCount(0);
+    await expect(page.locator('.r3-go[tabindex="0"]')).toBeFocused();
+    expect(await order(page)).toEqual(was);
+    expect(errors).toEqual([]);
   });
 
-  test('dragging turns it by one and does not follow the link', async ({ page }) => {
+  test('the opened panels still work: the safety cross, Edit and Undo', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open3d(page);
+    const was = await order(page), box = page.locator('.r3-open');
+    await page.locator('.r3-go[tabindex="0"]').click();
+    await expect(box.locator('#cross button.near')).toHaveCount(2);
+    await box.locator('#cross button.near').first().click();
+    await expect(box.locator('#cross button.near')).toHaveCount(1);
+    await page.locator('#btnUndo').click();
+    await expect(box.locator('#cross button.near')).toHaveCount(2);
+    await box.locator('[data-edit=safety]').click();
+    await expect(page.locator('#dlg')).toBeVisible();
+    // Escape closes the dialog first, and the charts only after that.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dlg')).toBeHidden();
+    await expect(box).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(box).toHaveCount(0);
+    expect(await order(page)).toEqual(was);
+  });
+
+  test('turning 3D off or printing puts opened panels back on the board', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open3d(page);
+    const was = await order(page);
+    await page.locator('.r3-go[tabindex="0"]').click();
+    await expect.poll(async () => (await order(page)).length).toBe(was.length - 2);
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    expect(await order(page)).toEqual(was);
+    await page.locator('.r3-go[tabindex="0"]').click();
+    await page.locator('#btn3d').click();
+    expect(await order(page)).toEqual(was);
+    await expect(page.locator('#cross')).toBeVisible();
+  });
+
+  test('every letter opened fits a phone and a tablet', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open3d(page);
+    await page.locator('.r3-go[tabindex="0"]').click();
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(200);   // the charts redraw a moment after a resize
+      for (const name of ['Safety', 'Quality', 'Cost', 'Delivery', 'People']) {
+        await pick(page, name).click();
+        const out = await page.locator('.r3-open').evaluate((b) => { const r = b.getBoundingClientRect(); return [...b.querySelectorAll('.card, .card .chart svg, .btn')].filter((n) => n.checkVisibility() && !n.closest('.scroll-x') && n.getBoundingClientRect().right > r.right + 1).map((n) => n.id || n.className.baseVal || n.className); });
+        expect(out, `${name} at ${width}px`).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+    }
+  });
+
+  test('dragging turns it by one and does not open it', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open3d(page);
     await page.locator('.r3-go[tabindex="0"]').scrollIntoViewIfNeeded();
     const b = await page.locator('.r3-go[tabindex="0"]').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 120, y, { steps: 4 }); await page.mouse.up();
     await expect(front(page)).toHaveClass(/p-q/);
-    expect(new URL(page.url()).hash).toBe('');
+    await expect(page.locator('.r3-open')).toHaveCount(0);
   });
 
   test('is remembered, prints as tiles, and fits every width', async ({ page }) => {

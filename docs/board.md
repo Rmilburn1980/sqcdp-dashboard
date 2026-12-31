@@ -22,10 +22,14 @@ To use the board for your own line, select **Start an empty board**. It clears t
 
 [![The board in 3D: the Safety panel at the front of a turntable with its status and safety cross, and the other four letters around it](board-3d-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
 
-**3D view** turns the status summary into five solid panels on a turntable, one for each letter. It opens on the first letter that needs action. Drag to turn it, or choose a letter below it.
+**3D view** turns the status summary into five solid panels on a turntable, one for each letter. It opens on the first letter that needs action. Drag to turn it, or choose a letter above it.
 
 - Each panel shows the status, the headline figure, its chart or list, what else to talk about and how many actions are open. These are the board's own figures, so they change as the board does, including with the [simulated line](line.md).
-- Click a panel at the side or back to bring it to the front. Click the one at the front, or its button, to go to that letter's charts on the board.
+- Click a panel at the side or back to bring it to the front. Click the one at the front to open that letter's full charts inside the 3D view.
+- The charts that open are the board's own panels, so Edit, the safety cross and the tables work as usual. They are off the board below while they are open. Choose another letter to swap to its charts, and **Back to the tiles** or Escape to close them.
+
+[![Safety opened in the 3D view: the safety cross and monthly charts in front, with the turntable behind](board-3d-open-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
 - The browser remembers your choice. Select **3D view** again for the flat tiles, which show all five statuses side by side. Printing always uses the tiles.
 - The full charts stay flat, because depth makes values harder to compare.
 
