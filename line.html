@@ -45,6 +45,17 @@ h2{font-size:18px;margin:0 0 4px}
 .stations .run span{color:var(--good)}
 .stations .stop{border-color:var(--bad)}.stations .stop span{color:var(--bad);font-weight:700}
 .stations .slow{border-color:var(--warn)}.stations .slow span{color:var(--warn);font-weight:700}
+.stage{position:relative;height:clamp(240px,38vw,480px);margin:14px 0 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--deep)}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.stage canvas:active{cursor:grabbing}
+.stage .tag{position:absolute;left:0;top:0;min-height:44px;min-width:44px;padding:4px 10px;border-radius:8px;border:2px solid var(--line);background:#090b24e6;font-size:14px;line-height:1.25;font-weight:700;text-align:center;white-space:nowrap}
+.stage .tag span{display:block;font-weight:400;color:var(--ink2)}
+.stage .tag:hover,.stage .tag[aria-pressed=true]{background:#1b1f55}
+.stage .tag[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}
+.stage .run span{color:var(--good)}
+.stage .stop{border-color:var(--bad)}.stage .stop span{color:var(--bad);font-weight:700}
+.stage .slow{border-color:var(--warn)}.stage .slow span{color:var(--warn);font-weight:700}
+.facts{margin:10px 0;min-height:24px}
 .nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 12px;margin:12px 0 0}
 .nums div{display:flex;flex-direction:column}
 .nums dt{font-size:14px;color:var(--ink2);order:2}
@@ -72,10 +83,10 @@ input{font:inherit;color:inherit;min-height:44px;width:120px;padding:8px 10px;bo
 .tour p{margin:0 0 10px}.tour .hint{margin:0}.tour h2:focus{outline:none}
 .touring{padding-bottom:300px}
 .spot{outline:3px solid var(--acc);outline-offset:4px;border-radius:12px}
-@media print{.tour{display:none}}
+@media print{.tour,#view3d{display:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:680px){.tour{padding:10px 12px;font-size:15px}.stations{grid-template-columns:minmax(0,1fr);gap:6px}.stations li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:12px}}
+@media(max-width:680px){.tour{padding:10px 12px;font-size:15px}.stage .tag{padding:4px 5px;font-size:12px}.stage .tag span{display:none}.stations{grid-template-columns:minmax(0,1fr);gap:6px}.stations li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:12px}}
 </style>
 </head>
 <body>
@@ -96,6 +107,13 @@ input{font:inherit;color:inherit;min-height:44px;width:120px;padding:8px 10px;bo
       <button class="b" type="button" id="reset">Start again</button>
     </div>
     <div class="row" role="group" aria-labelledby="l-cause" id="faults" style="margin-top:10px"><b id="l-cause">Cause a problem</b></div>
+    <div class="row" style="margin-top:10px"><button class="b" type="button" id="go3d" aria-expanded="false" aria-controls="view3d">Show the line in 3D</button><span class="hint" id="msg3d" role="status" style="margin:0"></span></div>
+    <div id="view3d" hidden>
+      <div class="stage" id="stage" role="group" aria-label="The line in 3D. Choose a station to see its figures."></div>
+      <p class="facts" id="facts"></p>
+      <div class="row" role="group" aria-label="Move the 3D view" id="cam"></div>
+      <p class="hint" style="margin:8px 0 0">Drag to turn the view. Units on the belt show the flow and are not a count. Each box on the pallet is a good unit, and the pallet leaves at 10.</p>
+    </div>
     <ul class="stations" id="stations"></ul>
     <dl class="nums" id="nums"></dl>
     <details><summary>Last events on the line</summary><div class="scroll" tabindex="0" role="region" aria-label="Last events"><table><thead><tr><th>Time</th><th>Event</th></tr></thead><tbody id="log"></tbody></table></div></details>
@@ -309,24 +327,28 @@ $("#margin").addEventListener("input", drawCost);
 
 /* ---------- drawing ---------- */
 function put(sel, kids) { var n = $(sel); n.textContent = ""; kids.forEach(function (k) { n.appendChild(k); }); }
+// What each station is doing, for the cards and the 3D view.
+function stationStates() {
+  var s = SIM.stop, at = s ? STOPS[s.code].at : -1;
+  return STATIONS.map(function (name, i) {
+    if (s) return { cls: i === at ? "stop" : "", word: i === at ? STOPS[s.code].word : i < at ? "Blocked" : "Waiting for parts" };
+    if (!running) return { cls: "", word: "Paused" };
+    if (SIM.bad > 0 && i === 3) return { cls: "slow", word: "Rejecting parts" };
+    if (SIM.slow > 0) return { cls: "slow", word: "Running slow" };
+    return { cls: "run", word: "Running" };
+  });
+}
 function draw() {
-  var d = SIM.day, s = SIM.stop, at = s ? STOPS[s.code].at : -1, f = figures(d);
+  var d = SIM.day, f = figures(d);
   $("#clock").textContent = dateOf(d.n).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + timeOf(d.tick);
   $("#run").textContent = running ? "Pause" : "Start the line";
-  put("#stations", STATIONS.map(function (name, i) {
-    var cls = "", word;
-    if (s) { cls = i === at ? "stop" : ""; word = i === at ? STOPS[s.code].word : i < at ? "Blocked" : "Waiting for parts"; }
-    else if (!running) word = "Paused";
-    else if (SIM.bad > 0 && i === 3) { cls = "slow"; word = "Rejecting parts"; }
-    else if (SIM.slow > 0) { cls = "slow"; word = "Running slow"; }
-    else { cls = "run"; word = "Running"; }
-    return el("li", { class: cls }, [el("b", { text: name }), el("span", { text: word })]);
-  }));
+  put("#stations", stationStates().map(function (x, i) { return el("li", { class: x.cls }, [el("b", { text: STATIONS[i] }), el("span", { text: x.word })]); }));
   var stops = 0; for (var c in d.stops) stops += d.stops[c][1];
   put("#nums", [["Good units today", d.good], ["OEE", d.total ? r1(f.avail * f.perf * f.qual / 10000) + "%" : "–"], ["First pass yield", d.total ? f.fpy + "%" : "–"], ["Orders on time", d.due ? d.ontime + " of " + d.due : "–"], ["Stops today", stops]].map(function (x) {
     return el("div", {}, [el("dt", { text: x[0] }), el("dd", { text: String(x[1]) })]);
   }));
   put("#log", SIM.log.map(function (x) { return el("tr", {}, [el("td", { text: x[0] }), el("td", { text: x[1] })]); }));
+  if (view3d) view3d.update();
 }
 // The parts that only change with a new shift or a fix, so a button is not replaced while it is being pressed.
 function drawFix() {
@@ -343,6 +365,201 @@ function drawFix() {
 function say(t) { $("#say").textContent = t; }
 function refresh() { draw(); drawFix(); drawCost(); send(); }
 function fix(kind) { SIM.fix = { kind: kind, day: SIM.day.n }; log("Fix made: " + FIXES[kind].name); refresh(); $("#skip").focus(); say("Fix made. Skip 4 weeks to see whether it held."); }
+
+/* ---------- the 3D view ----------
+   An extra picture of the same line. It reads the model and never changes it. The library is only fetched when the view is
+   opened, and if it cannot be shown the cards below still say everything. */
+var view3d = null;
+function count(n, one, many) { return n + " " + (n === 1 ? one : many); }
+function facts(i) {
+  var d = SIM.day, s = d.stops;
+  function lostTo(c, one, many) { return count(s[c][1], one, many) + ", " + count(Math.round(s[c][0] / TICKS), "minute", "minutes") + " lost"; }
+  return STATIONS[i] + " today: " + [
+    lostTo("M8", "jam", "jams"),
+    lostTo("M1", "breakdown", "breakdowns") + "; " + lostTo("M3", "changeover", "changeovers"),
+    lostTo("M4", "material shortage", "material shortages"),
+    count(d.total - d.good, "reject", "rejects") + " out of " + count(d.total, "unit", "units"),
+    count(d.good, "good unit", "good units") + "; " + d.ontime + " of " + count(d.due, "order", "orders") + " on time"
+  ][i] + ".";
+}
+function make3d(T) {
+  var stage = $("#stage"), calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var renderer = new T.WebGLRenderer({ antialias: true });   // throws where WebGL is missing
+  var scene = new T.Scene(), camera = new T.PerspectiveCamera(32, 1, 0.1, 200), open = false, seen = true, dirty = true, frame = 0, then = 0;
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setClearColor(0x090b24);
+  renderer.shadowMap.enabled = true;
+  renderer.domElement.setAttribute("aria-hidden", "true");   // the buttons over it carry the names and states
+  stage.appendChild(renderer.domElement);
+
+  /* the scene */
+  function mat(c, glow) { return new T.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.15, emissive: glow ? c : 0, emissiveIntensity: glow || 0 }); }
+  var STEEL = mat(0x7a80b8), DARK = mat(0x2b3068), BLUE = mat(0x4f5bd5), BELT = mat(0x1a1d45), WOOD = mat(0xa97c50), CARD = mat(0xd9a766), RAW = mat(0x9aa3c7), PRESSED = mat(0x60a5fa), BUILT = mat(0x22d3ee, 0.15), BAD = mat(0xf87171, 0.4);
+  function add(to, geo, m, x, y, z) { var o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; to.add(o); return o; }
+  function box(to, m, w, h, d, x, y, z) { return add(to, new T.BoxGeometry(w, h, d), m, x, y, z); }
+  function tube(to, m, top, base, h, x, y, z) { return add(to, new T.CylinderGeometry(top, base, h, 24), m, x, y, z); }
+  scene.add(new T.HemisphereLight(0xdfe3ff, 0x20244f, 2.2));
+  var sun = new T.DirectionalLight(0xffffff, 2.6); sun.position.set(-7, 14, 9); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 1024); sun.shadow.camera.left = -16; sun.shadow.camera.right = 16; sun.shadow.camera.top = 9; sun.shadow.camera.bottom = -9;
+  scene.add(sun);
+  box(scene, mat(0x12153a), 31, 0.2, 11, 0, -0.1, 0);
+  box(scene, BELT, 19.4, 0.2, 1.3, 0, 0.9, 0);
+  box(scene, STEEL, 19.4, 0.12, 0.08, 0, 1, 0.69); box(scene, STEEL, 19.4, 0.12, 0.08, 0, 1, -0.69);
+  for (var leg = -9; leg <= 9; leg += 3) box(scene, DARK, 0.15, 0.8, 1.2, leg, 0.4, 0);
+
+  var X = [-10, -5, 0, 5, 10], ram, arm, scan, pallet = [];
+  var LIGHTS = { run: mat(0x34d399, 1), slow: mat(0xfbbf24, 1), stop: mat(0xf87171, 1.2), "": mat(0x4a4f80) };
+  var ring = new T.Mesh(new T.RingGeometry(2.05, 2.2, 48), new T.MeshBasicMaterial({ color: 0x22d3ee })); ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
+  var machines = X.map(function (x, i) {
+    var g = new T.Group(); g.position.x = x; g.userData.i = i; scene.add(g);
+    if (i === 0) { box(g, BLUE, 1.9, 1.5, 2, 0, 0.75, 0); tube(g, STEEL, 1.15, 0.45, 1.3, 0, 2.15, 0); }
+    if (i === 1) { [-1, 1].forEach(function (z) { box(g, BLUE, 0.7, 3, 0.4, 0, 1.5, z); }); box(g, BLUE, 1.2, 0.7, 2.6, 0, 3.1, 0); ram = box(g, STEEL, 0.9, 0.9, 0.9, 0, 2.4, 0); }
+    if (i === 2) {
+      tube(g, DARK, 0.55, 0.7, 1.3, 0, 0.65, -1.5); arm = new T.Group(); arm.position.set(0, 1.3, -1.5); g.add(arm);
+      box(arm, BLUE, 0.4, 1.7, 0.4, 0, 0.8, 0); box(arm, BLUE, 0.34, 0.34, 1.8, 0, 1.6, 0.8); box(arm, STEEL, 0.24, 0.6, 0.24, 0, 1.3, 1.55);
+    }
+    if (i === 3) { [-1, 1].forEach(function (z) { box(g, BLUE, 1.1, 2.6, 0.3, 0, 1.3, z); }); box(g, BLUE, 1.1, 0.35, 2.3, 0, 2.7, 0); scan = box(g, mat(0x22d3ee, 1), 0.08, 0.08, 1.6, 0, 2.4, 0); scan.castShadow = false;
+      box(g, DARK, 1.3, 0.7, 1.1, 1.4, 0.35, 2.4); }
+    if (i === 4) { box(g, BLUE, 1.9, 2.3, 2, 0, 1.15, 0); box(g, DARK, 0.1, 0.9, 1.1, -0.93, 1.45, 0); box(g, WOOD, 2, 0.2, 1.5, 0.2, 0.1, 2.6);
+      for (var b = 0; b < 9; b++) pallet.push(box(g, CARD, 0.58, 0.42, 0.62, -0.42 + 0.62 * (b % 3), 0.42 + 0.44 * Math.floor(b / 6), 2.28 + 0.66 * (Math.floor(b / 3) % 2))); }
+    tube(g, DARK, 0.05, 0.05, 1, 0.45, 3.2, -1);
+    g.userData.light = tube(g, LIGHTS[""], 0.2, 0.2, 0.42, 0.45, 3.85, -1);
+    return g;
+  });
+
+  /* the units: each moves on unless a stopped station or the unit ahead is in its way */
+  var IN = -9, OUT = 9.2, EVERY = 1.7, TIGHT = 0.7, HALT = X.map(function (x) { return x - 1.5; }), cube = new T.BoxGeometry(0.62, 0.62, 0.62);
+  var units = [], off = [], spare = [], states = [], sim = null, was = null, rejects = 0, phase = 0, chosen = -1, look = "";
+  function unit() { var m = spare.pop() || add(scene, cube, RAW, 0, 0, 0); m.visible = true; m.position.set(IN, 0, 0); return m; }
+  function drop(m) { m.visible = false; spare.push(m); }
+  function dress(m) {
+    var x = m.position.x, k = x < X[1] ? 0 : x < X[2] ? 1 : 2, h = [0.45, 0.7, 1][k];
+    m.material = [RAW, PRESSED, BUILT][k]; m.scale.y = h; m.position.y = 1 + 0.31 * h;
+  }
+  function flow(dist, at) {
+    var moved = false;
+    units.forEach(function (m, i) {
+      var x = m.position.x, to = x + dist, ahead = i ? units[i - 1].position.x : Infinity;
+      var gate = X.some(function (g) { return x < g && ahead >= g; });   // a station lets units through a little faster than they arrive, so a queue clears
+      to = Math.min(to, ahead - (gate ? EVERY * 0.75 : TIGHT));
+      if (at > 0 && x <= HALT[at]) to = Math.min(to, HALT[at]);
+      if (to <= x) return;
+      moved = true; m.position.x = to; dress(m);
+      if (rejects > 0 && x < X[3] && to >= X[3]) { rejects--; m.material = BAD; off.push(m); }
+    });
+    units = units.filter(function (m) { if (off.indexOf(m) >= 0) return false; if (m.position.x < OUT) return true; drop(m); return false; });
+    var end = units[units.length - 1];
+    if (at !== 0 && (!end || end.position.x >= IN + EVERY)) { end = unit(); dress(end); units.push(end); moved = true; }
+    off = off.filter(function (m) {   // a reject slides off to the bin beside the test station
+      var p = m.position; moved = true;
+      if (p.x < X[3] + 1.4) p.x += dist; else if (p.z < 2.4) p.z += dist; else p.y -= dist;
+      if (p.y > 0.3) return true; p.z = 0; drop(m); return false;
+    });
+    return moved;
+  }
+  function stopAt() { return SIM.stop ? STOPS[SIM.stop.code].at : -1; }
+  function settle() { for (var i = 0; i < 400; i++) flow(0.1, stopAt()); dirty = true; }   // where the units end up, without the movement
+
+  /* the names over the stations */
+  var tags = STATIONS.map(function (name, i) {
+    var t = el("button", { class: "tag", type: "button", "aria-pressed": "false", onclick: function () { choose(i); } }, [el("b", { text: name }), el("span")]);
+    stage.appendChild(t); return t;
+  });
+  function choose(i) {
+    chosen = chosen === i ? -1 : i;
+    tags.forEach(function (t, k) { t.setAttribute("aria-pressed", String(k === chosen)); });
+    ring.visible = chosen >= 0; if (chosen >= 0) ring.position.set(X[chosen], 0.02, 0);
+    dirty = true; tell(); if (chosen >= 0) say(facts(chosen));
+  }
+  function tell() { $("#facts").textContent = chosen < 0 ? "Choose a station to see its figures for today." : facts(chosen); }
+
+  /* the camera */
+  var HOME = { turn: -0.32, tilt: 0.5, zoom: 1 }, cam = Object.assign({}, HOME), v = new T.Vector3();
+  function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+  function move(turn, tilt, zoom) { cam.turn = clamp(cam.turn + turn, -1.4, 1.4); cam.tilt = clamp(cam.tilt + tilt, 0.12, 1.35); cam.zoom = clamp(cam.zoom * zoom, 0.45, 1.5); dirty = true; }
+  [["Turn left", function () { move(-0.25, 0, 1); }], ["Turn right", function () { move(0.25, 0, 1); }], ["Tilt up", function () { move(0, 0.2, 1); }], ["Tilt down", function () { move(0, -0.2, 1); }],
+    ["Zoom in", function () { move(0, 0, 0.8); }], ["Zoom out", function () { move(0, 0, 1.25); }], ["Reset view", function () { Object.assign(cam, HOME); dirty = true; }]].forEach(function (x) {
+    $("#cam").appendChild(el("button", { class: "b", type: "button", text: x[0], onclick: x[1] }));
+  });
+  var canvas = renderer.domElement, drag = null;
+  canvas.addEventListener("pointerdown", function (e) { if (e.button || drag) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.far += Math.abs(dx) + Math.abs(dy);
+    if (drag.far > 5) move(-dx * 0.006, dy * 0.006, 1);
+  });
+  canvas.addEventListener("pointercancel", function () { drag = null; });
+  canvas.addEventListener("pointerup", function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var tap = drag.far <= 5, r = canvas.getBoundingClientRect(); drag = null;
+    if (!tap) return;
+    var ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera);
+    var hit = ray.intersectObjects(machines, true)[0]; if (!hit) return;
+    var o = hit.object; while (o.userData.i === undefined) o = o.parent;
+    choose(o.userData.i);
+  });
+
+  function size() { var w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true; }
+  function render() {
+    var half = Math.tan(camera.fov * Math.PI / 360), d = (Math.max(12.2 / (half * camera.aspect), 5 / half) + 3) * cam.zoom, w = stage.clientWidth, h = stage.clientHeight;
+    var aim = chosen >= 0 && cam.zoom < 1 ? X[chosen] * Math.min(1, (1 - cam.zoom) * 2) : 0;   // zooming in goes to the chosen station
+    camera.position.set(aim + d * Math.sin(cam.turn) * Math.cos(cam.tilt), 1.6 + d * Math.sin(cam.tilt), d * Math.cos(cam.turn) * Math.cos(cam.tilt));
+    camera.lookAt(aim, 1.6, 0);
+    renderer.render(scene, camera);
+    tags.forEach(function (t, i) {
+      v.set(X[i], 4.4, 0).project(camera);
+      var x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h, tw = t.offsetWidth;
+      t.style.visibility = x < 0 || x > w || v.z > 1 ? "hidden" : "";
+      t.style.transform = "translate(" + Math.round(clamp(x - tw / 2, 2, w - tw - 2)) + "px," + Math.round(clamp(y - t.offsetHeight, 2, h - t.offsetHeight - 2)) + "px)";
+    });
+    dirty = false;
+  }
+  function tick(now) {
+    frame = requestAnimationFrame(tick);
+    var dt = Math.min(0.1, (now - then) / 1000); then = now;
+    if (running && !calm.matches) {
+      var dist = dt * EVERY * (Number($("#speed").value) > 2 ? 3 : 2) * (SIM.slow > 0 && !SIM.stop ? 1 - SLOWED : 1);
+      if (flow(dist, stopAt())) dirty = true;
+      if (!SIM.stop) { phase += dist / EVERY * Math.PI; dirty = true; ram.position.y = 2.25 + 0.3 * Math.cos(phase); arm.rotation.y = 0.5 * Math.sin(phase / 2); scan.position.y = 1.9 + 0.5 * Math.sin(phase / 2); }
+    }
+    if (dirty) render();
+  }
+  function wake() { cancelAnimationFrame(frame); if (open && seen) { then = performance.now(); frame = requestAnimationFrame(tick); } }
+  new ResizeObserver(size).observe(stage);
+  new IntersectionObserver(function (e) { seen = e[e.length - 1].isIntersecting; wake(); }).observe(stage);
+  canvas.addEventListener("webglcontextrestored", function () { dirty = true; });
+
+  function update() {
+    if (!open) return;
+    var d = SIM.day, fresh = sim !== SIM, key;
+    states = stationStates(); key = states.map(function (s) { return s.word; }).join();
+    // Rejects on the belt follow the model's, unless the clock has jumped.
+    var made = was && !fresh && was.day === d ? d.total - d.good - was.bad : 0;
+    rejects = made > 5 ? 0 : fresh ? 0 : Math.min(5, rejects + made); was = { day: d, bad: d.total - d.good }; sim = SIM;
+    if (fresh || (calm.matches && key !== look)) settle();
+    if (key !== look) {
+      states.forEach(function (s, i) { tags[i].className = "tag " + s.cls; tags[i].lastChild.textContent = s.word; tags[i].setAttribute("aria-label", STATIONS[i] + ": " + s.word); machines[i].userData.light.material = LIGHTS[s.cls]; });
+      look = key; dirty = true;
+    }
+    var full = d.good % 10; pallet.forEach(function (b, i) { if (b.visible !== i < full) { b.visible = i < full; dirty = true; } });
+    tell();
+  }
+  return { update: update, show: function (on) { open = on; $("#view3d").hidden = !on; if (on) { size(); update(); } wake(); } };
+}
+function load3d() {
+  if (window.THREE) return Promise.resolve();
+  return new Promise(function (ok, no) { var s = el("script", { src: "vendor/three.min.js" }); s.onload = ok; s.onerror = function () { s.remove(); no(new Error("not loaded")); }; document.head.appendChild(s); });
+}
+$("#go3d").addEventListener("click", function () {
+  var b = $("#go3d"), on = $("#view3d").hidden;
+  function show() { view3d.show(on); b.setAttribute("aria-expanded", String(on)); b.textContent = on ? "Hide the 3D view" : "Show the line in 3D"; }
+  if (view3d) { show(); return; }
+  if (b.getAttribute("aria-disabled")) return;   // still loading
+  b.setAttribute("aria-disabled", "true"); $("#msg3d").textContent = "Loading the 3D view…";
+  load3d().then(function () { view3d = make3d(window.THREE); show(); $("#msg3d").textContent = ""; })
+    .catch(function () { $("#stage").textContent = $("#cam").textContent = ""; $("#msg3d").textContent = "The 3D view cannot be shown here. The cards below show the same line."; })
+    .then(function () { b.removeAttribute("aria-disabled"); });
+});
 
 /* ---------- running ---------- */
 function loop() {

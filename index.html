@@ -2271,56 +2271,187 @@ function CostRunning({ rows, color }) {
 const OVERVIEW_STATS = [{
   ba: [43, 92],
   label: "First Pass Yield",
+  pillar: "Q",
   val: "43%→92%",
   sub: "Line FPY: Sep 24 low, then early Jul 25",
   color: "#10B981"
 }, {
   label: "Reports Logged",
+  pillar: "S",
   val: "324",
   sub: "SafetyQube, Apr 2025 to Mar 2026",
   color: "#10B981"
 }, {
   label: "Site Report Close Rate",
+  pillar: "S",
   val: "99.7%",
   sub: "323 of 324 closed",
   color: "#10B981"
 }, {
   ba: [36, 86.6],
   label: "Skills Matrix",
+  pillar: "P",
   val: "36%→86.6%",
   sub: "260 critical processes, 2 years",
   color: "#E8A838"
 }, {
   ba: [70, 98.8],
   label: "3x3 Programme",
+  pillar: "P",
   val: "70%→98.8%",
   sub: "Critical SOPs with 3+ trained",
   color: "#E8A838"
 }, {
   label: "Scrap Under Budget",
+  pillar: "C",
   val: "17.7%",
   sub: "Line 240 scrap, Oct 24 to Mar 25",
   color: "#F59E0B"
 }, {
   label: "Defect Reduction",
+  pillar: "Q",
   val: "40%",
   sub: "Per vehicle, 12 months, from the continuous improvement drive. My own figure, not verified",
   color: "#2E75B6"
 }, {
   label: "Top Reporter",
+  pillar: "S",
   val: "108",
   sub: "Next highest reporter: 52",
   color: "#10B981"
 }, {
   label: "Cross-Functionality",
+  pillar: "P",
   val: "44.6%",
   sub: "116 of 260 critical processes, 3+ trained",
   color: "#E8A838"
 }];
-function OverviewTab({
+// ── OVERVIEW IN 3D ────────────────────────────────────────────────────────────
+// Five solid panels stand on a turntable, one for each pillar. They are ordinary page elements placed with CSS 3D
+// transforms, so the text stays sharp and no 3D library is needed. The pillar buttons do everything dragging does.
+const PILLARS = TABS.filter(t => ["S", "Q", "C", "D", "P"].includes(t.id)).map(t => ({ ...t, name: t.label.replace(/^., \s*/, "") }));
+// The Overview figures for a pillar. Cost and Delivery have fewer than three, so theirs are made up to three from the Scorecard.
+function pillarFigures(id) {
+  const own = OVERVIEW_STATS.filter(s => s.pillar === id), p = SCORECARD.find(x => x.id === id);
+  const more = [p.headline, ...p.metrics].filter(m => !own.some(o => o.val === m.val));
+  return [...own, ...more].slice(0, 3);
+}
+const RING_CSS = `
+  .sq3d { --w:300px; --h:420px; --r:350px; --t:28px; position:relative; height:590px; margin:0 -20px; overflow:hidden; perspective:1500px; perspective-origin:50% 30%; touch-action:pan-y; cursor:grab; user-select:none; -webkit-user-select:none; border-radius:16px; background:radial-gradient(ellipse at 50% 78%, #1b1f55 0%, #0b0e2a 45%, #070a1a 75%); }
+  .sq3d.held { cursor:grabbing; }
+  .sq3d-ring, .sq3d-slab { position:absolute; left:50%; top:50%; transform-style:preserve-3d; }
+  .sq3d-floor { position:absolute; width:calc(var(--r)*3.1); height:calc(var(--r)*3.1); left:calc(var(--r)*-1.55); top:calc(var(--r)*-1.55); border-radius:50%; transform:translateY(calc(var(--h)/2 + 4px)) rotateX(90deg); background:radial-gradient(circle, #22d3ee33 0%, #22d3ee14 45%, #12143a 46%, #12143acc 64%, #22d3ee88 64.5%, #22d3ee00 66%); }
+  .sq3d-slab { width:var(--w); height:var(--h); margin:calc(var(--h)/-2) 0 0 calc(var(--w)/-2); left:0; top:0; }
+  .sq3d-face { position:absolute; box-sizing:border-box; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+  .sq3d-front, .sq3d-back { inset:0; border:2px solid var(--c); }
+  .sq3d-front { transform:translateZ(calc(var(--t)/2)); background:linear-gradient(160deg,#1d2160,#0d1030 70%); padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
+  .sq3d-front::after { content:""; position:absolute; inset:0; background:#070a1a; opacity:var(--dim,0); pointer-events:none; }
+  .sq3d-back { transform:rotateY(180deg) translateZ(calc(var(--t)/2)); background:#0d1030; }
+  .sq3d-side { width:var(--t); height:100%; left:calc(50% - var(--t)/2); top:0; filter:brightness(.55); }
+  .sq3d-side.l { transform:rotateY(-90deg) translateZ(calc(var(--w)/2)); }
+  .sq3d-side.r { transform:rotateY(90deg) translateZ(calc(var(--w)/2)); }
+  .sq3d-side, .sq3d-top { background:var(--c); }
+  .sq3d-top { width:100%; height:var(--t); left:0; top:calc(50% - var(--t)/2); transform:rotateX(90deg) translateZ(calc(var(--h)/2)); filter:brightness(.85); }
+  .sq3d-open { margin-top:auto; border:0; border-radius:8px; background:var(--c); color:#05080F; font:700 14px 'Special Gothic',system-ui,-apple-system,sans-serif; cursor:pointer; }
+  .sq3d-bar { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:12px 0 0; }
+  .sq3d-bar button, .sq-view { border:1px solid ${C.border}; border-radius:8px; background:${C.ink}; color:${C.text}; font:600 14px 'Special Gothic',system-ui,-apple-system,sans-serif; padding:8px 14px; cursor:pointer; }
+  .sq3d-bar button[aria-pressed=true] { background:var(--c); border-color:var(--c); color:#05080F; }
+  .sq-print { display:none; }
+  @media (max-width:760px) { .sq3d { --w:236px; --h:430px; --r:200px; --t:20px; height:550px; margin:0 -6px; perspective:1100px; } .sq3d-front { padding:12px; } .sq3d-bar button { padding:8px 11px; } }
+  @media print { .sq3d, .sq3d-bar, .sq-view { display:none !important; } .sq-print { display:block; } }
+`;
+function Overview3D({
   onNavigate
 }) {
-  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(SectionLabel, {
+  const h = React.createElement, N = PILLARS.length, STEP = 360 / N;
+  const [front, setFront] = useState(0);
+  const stage = useRef(null), ring = useRef(null), slabs = useRef([]);
+  const m = useRef({ turn: 0, goal: 0, tiltX: 0, tiltY: 0, frame: 0, drag: null, dragged: false }).current;
+  const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function place() {
+    if (!ring.current) return;
+    ring.current.style.transform = `translateY(6px) translateZ(calc(var(--r) * -1)) rotateX(${-13 + m.tiltX}deg) rotateY(${m.tiltY}deg)`;
+    slabs.current.forEach((n, i) => {
+      const a = i * STEP + m.turn, rad = a * Math.PI / 180;
+      // Each panel goes round the circle but keeps turned mostly towards the reader, so all five can be read.
+      n.style.transform = `rotateY(${a}deg) translateZ(var(--r)) rotateY(${-a + 34 * Math.sin(rad)}deg)`;
+      n.style.setProperty("--dim", (0.5 * (1 - Math.cos(rad)) / 2).toFixed(3));
+    });
+  }
+  function run() {
+    cancelAnimationFrame(m.frame);
+    if (calm()) { m.turn = m.goal; place(); return; }
+    let then = performance.now();
+    const go = now => {
+      const k = 1 - Math.exp(-(now - then) / 130); then = now;
+      m.turn += (m.goal - m.turn) * k;
+      if (Math.abs(m.goal - m.turn) < 0.05) m.turn = m.goal; else m.frame = requestAnimationFrame(go);
+      place();
+    };
+    m.frame = requestAnimationFrame(go);
+  }
+  function settle() { setFront(((Math.round(-m.goal / STEP) % N) + N) % N); run(); }
+  function show(i) {   // the short way round
+    const d = ((-i * STEP - m.goal) % 360 + 540) % 360 - 180;
+    m.goal += d; settle();
+  }
+  function step(n) { m.goal = Math.round(m.goal / STEP) * STEP - n * STEP; settle(); }
+  React.useLayoutEffect(() => { place(); return () => cancelAnimationFrame(m.frame); }, []);
+  function down(e) {
+    m.dragged = false;
+    if (e.button || m.drag) return;
+    m.drag = { id: e.pointerId, x: e.clientX, from: m.goal };
+  }
+  function moveTo(e) {
+    if (m.drag && e.pointerId === m.drag.id) {
+      const dx = e.clientX - m.drag.x;
+      if (!m.dragged && Math.abs(dx) < 6) return;
+      if (!m.dragged) { m.dragged = true; stage.current.setPointerCapture(e.pointerId); stage.current.classList.add("held"); cancelAnimationFrame(m.frame); }
+      m.goal = m.turn = m.drag.from + dx * 0.25; place();
+    } else if (e.pointerType === "mouse" && !calm()) {   // the view leans a little with the mouse
+      const r = stage.current.getBoundingClientRect();
+      m.tiltY = ((e.clientX - r.left) / r.width - 0.5) * 7; m.tiltX = (0.5 - (e.clientY - r.top) / r.height) * 4; place();
+    }
+  }
+  function up(e) {
+    if (!m.drag || e.pointerId !== m.drag.id) return;
+    const from = m.drag.from; m.drag = null; stage.current.classList.remove("held");
+    if (!m.dragged) return;
+    let to = Math.round(m.goal / STEP) * STEP;
+    if (to === from && Math.abs(m.goal - from) > 10) to += m.goal > from ? STEP : -STEP;   // a short flick still turns it by one
+    m.goal = to; settle();
+  }
+  function leave() { if (m.drag || calm()) return; m.tiltX = m.tiltY = 0; place(); }
+  return h("div", null,
+    h("div", { className: "sq3d", ref: stage, role: "group", "aria-label": "The five pillars in 3D", onPointerDown: down, onPointerMove: moveTo, onPointerUp: up, onPointerCancel: up, onPointerLeave: leave },
+      h("div", { className: "sq3d-ring", ref: ring },
+        h("div", { className: "sq3d-floor" }),
+        PILLARS.map((t, i) => h("div", {
+          key: t.id, className: "sq3d-slab", "data-pillar": t.id, ref: n => { if (n) slabs.current[i] = n; }, style: { "--c": t.color },
+          "aria-hidden": i !== front, onClick: () => { if (!m.dragged && i !== front) show(i); }
+        },
+          h("div", { className: "sq3d-face sq3d-back" }), h("div", { className: "sq3d-face sq3d-side l" }), h("div", { className: "sq3d-face sq3d-side r" }), h("div", { className: "sq3d-face sq3d-top" }),
+          h("div", { className: "sq3d-face sq3d-front" },
+            h("div", { style: { display: "flex", alignItems: "center", gap: 10, fontSize: 18, fontWeight: 800, color: C.text } }, h("span", { style: { fontSize: 28, lineHeight: 1, fontWeight: 900, color: t.color } }, t.id), h("span", { style: { flex: 1 } }, t.name), h(PillarIcon, { id: t.id, color: t.color, size: 28 })),
+            pillarFigures(t.id).map(f => h("div", { key: f.label },
+              h("div", { style: { fontSize: 22, fontWeight: 900, lineHeight: 1.1, whiteSpace: "nowrap", color: t.color } }, f.val),
+              f.ba && h(MiniBA, { ba: f.ba, color: t.color }),
+              h("div", { style: { fontSize: 13, fontWeight: 700, color: C.text } }, f.label),
+              f.sub && h("div", { style: { fontSize: 12, lineHeight: 1.35, color: C.muted } }, f.sub))),
+            h("button", { type: "button", className: "sq3d-open", tabIndex: i === front ? 0 : -1, onClick: e => { if (m.dragged) return; if (i === front) { e.stopPropagation(); onNavigate(t.id); } } }, `Open ${t.name}`)))))),
+    h("div", { className: "sq3d-bar", role: "group", "aria-label": "Choose a pillar" },
+      h("button", { type: "button", "aria-label": "Previous pillar", onClick: () => step(-1) }, "‹"),
+      PILLARS.map((t, i) => h("button", { key: t.id, type: "button", "aria-label": t.name, "aria-pressed": i === front, style: { "--c": t.color }, onClick: () => show(i) }, t.id)),
+      h("button", { type: "button", "aria-label": "Next pillar", onClick: () => step(1) }, "›")),
+    h("p", { style: { textAlign: "center", fontSize: 12, color: C.muted, margin: "8px 0 0" } }, "Drag to turn, or choose a letter."),
+    h("p", { className: "sr3d", role: "status", style: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", margin: 0 } }, `${PILLARS[front].name} is at the front.`));
+}
+function OverviewTab({
+  onNavigate,
+  flat,
+  onView
+}) {
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("style", null, RING_CSS), /*#__PURE__*/React.createElement(SectionLabel, {
     text: "Evidence at a Glance",
     color: "#7EB8F7"
   }), /*#__PURE__*/React.createElement(Card, {
@@ -2339,6 +2470,20 @@ function OverviewTab({
       color: C.text
     }
   }, "Richard Milburn"), ", Cell Leader · Consett, County Durham · 21 years' service · December 2004 to June 2026. Select a pillar below, or use the tab bar above, to explore the full evidence behind each achievement, charts, data, process narratives and interview context. Figures come from my CV, my line performance tracker, my competency matrix, my scrap records and the SafetyQube incident log export. They are my own records and have not been independently checked against company records.")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "flex-end",
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "sq-view",
+    onClick: () => onView(flat ? "3d" : "flat")
+  }, flat ? "3D view" : "Flat view")), !flat && /*#__PURE__*/React.createElement(Overview3D, {
+    onNavigate: onNavigate
+  }), /*#__PURE__*/React.createElement("div", {
+    className: flat ? undefined : "sq-print"
+  }, /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
       gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))",
@@ -2395,7 +2540,7 @@ function OverviewTab({
       fontSize: 12,
       color: C.muted
     }
-  }, t.id === "S" && "Near-miss culture, QEC ergonomic risk", t.id === "Q" && "FPY, fault reduction, action tracker", t.id === "C" && "Scrap reduction vs budget", t.id === "D" && "Production flow & throughput", t.id === "P" && "Skills matrix & competency growth")))));
+  }, t.id === "S" && "Near-miss culture, QEC ergonomic risk", t.id === "Q" && "FPY, fault reduction, action tracker", t.id === "C" && "Scrap reduction vs budget", t.id === "D" && "Production flow & throughput", t.id === "P" && "Skills matrix & competency growth"))))));
 }
 function SafetyTab({
   data,
@@ -4438,7 +4583,8 @@ const TWEAK_DEFAULTS = {
   name: "Richard Milburn",
   subtitle: "Health & Safety · Continuous Improvement · 21 yrs Manufacturing",
   footer: "Richard Milburn · H&S / CI",
-  defaultTab: "O"
+  defaultTab: "O",
+  view: "flat"
 };
 function loadTweaks() {
   try {
@@ -4873,7 +5019,9 @@ function Dashboard() {
     color: activeColor,
     onUpdate: handleUpdate
   }), tab === "O" && /*#__PURE__*/React.createElement(OverviewTab, {
-    onNavigate: setTab
+    onNavigate: setTab,
+    flat: tweaks.view !== "3d",
+    onView: v => updateTweak("view", v)
   }), tab === "SCORE" && /*#__PURE__*/React.createElement(ScorecardTab, {
     allData: allData,
     onNavigate: setTab

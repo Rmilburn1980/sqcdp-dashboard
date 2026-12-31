@@ -86,6 +86,47 @@ a.letter { align-content: start; color: inherit; text-decoration: none; transiti
 a.letter:hover { border-color: color-mix(in srgb, var(--pc) 70%, transparent); transform: translateY(-1px); }
 a.letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 [id^="sec-"] { scroll-margin-top: 16px; }
+
+/* The status summary in 3D: five solid panels on a turntable, placed with CSS transforms, so the text stays real text */
+.r3 { position: relative; height: 640px; margin-bottom: 12px; overflow: hidden; perspective: 1700px; perspective-origin: 50% 28%; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(ellipse at 50% 80%, #1b1f55 0%, #0b0e2a 48%, #070a1a 78%); --w: 340px; --h: 450px; --r: 430px; --t: 32px; }
+.r3.held { cursor: grabbing; }
+.r3-turn, .r3-slab { position: absolute; transform-style: preserve-3d; }
+.r3-turn { left: 50%; top: 50%; }
+.r3-floor { position: absolute; width: calc(var(--r)*3.1); height: calc(var(--r)*3.1); left: calc(var(--r)*-1.55); top: calc(var(--r)*-1.55); border-radius: 50%; transform: translateY(calc(var(--h)/2 + 4px)) rotateX(90deg); background: radial-gradient(circle, #22d3ee33 0%, #22d3ee14 45%, #12143a 46%, #12143acc 64%, #22d3ee88 64.5%, #22d3ee00 66%); }
+.r3-slab { width: var(--w); height: var(--h); left: calc(var(--w)/-2); top: calc(var(--h)/-2); }
+.r3-face { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--pc); }
+.r3-front, .r3-back { inset: 0; border: 2px solid var(--pc); background: linear-gradient(160deg, #1d2160, #0d1030 70%); }
+.r3-front { transform: translateZ(calc(var(--t)/2)); padding: 14px 16px; display: flex; flex-direction: column; }
+.r3-front::after { content: ""; position: absolute; inset: 0; background: #070a1a; opacity: var(--dim, 0); pointer-events: none; }
+.r3-back { transform: rotateY(180deg) translateZ(calc(var(--t)/2)); }
+.r3-side { width: var(--t); height: 100%; left: calc(50% - var(--t)/2); top: 0; filter: brightness(.55); }
+.r3-side.l { transform: rotateY(-90deg) translateZ(calc(var(--w)/2)); }
+.r3-side.r { transform: rotateY(90deg) translateZ(calc(var(--w)/2)); }
+.r3-top { width: 100%; height: var(--t); left: 0; top: calc(50% - var(--t)/2); transform: rotateX(90deg) translateZ(calc(var(--h)/2)); filter: brightness(.85); }
+.r3-info { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+.r3-head { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; }
+.r3-head .R { font-size: 32px; line-height: 1; font-weight: 900; color: var(--pc); }
+.r3-head .status { margin-left: auto; }
+.r3-val { font-size: 28px; line-height: 1.1; font-weight: 800; }
+.r3-sub { font-size: 14px; line-height: 1.35; color: var(--ink-2); }
+.r3 .m-pic svg text { display: none; }
+.r3 .cross { display: grid; justify-content: center; grid-template-columns: repeat(7, 22px); grid-auto-rows: 22px; gap: 2px; }
+.r3 .cross button { min-height: 0; font-size: 12px; border-radius: 3px; }
+.r3 .cross .sym { display: none; }
+.r3-list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.r3-list li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.r3-list li > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r3-list .status { flex: none; }
+.r3-talk { margin-top: auto; font-size: 14px; line-height: 1.35; }
+.r3-talk p { margin: 2px 0 0; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.r3-go { display: grid; place-items: center; min-height: 44px; margin-top: 10px; border-radius: 8px; background: var(--pc); color: #05080F; font-weight: 700; text-decoration: none; }
+.r3-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-bottom: 16px; }
+.r3-bar .btn { min-width: 44px; }
+.r3-bar .btn[aria-pressed="true"] { background: var(--pc); border-color: var(--pc); color: #05080F; }
+@media (max-width: 1000px) { .r3 { --r: 300px; } }
+@media (max-width: 680px) { .r3 { --w: 256px; --h: 450px; --r: 210px; --t: 22px; height: 580px; perspective: 1100px; } .r3-front { padding: 12px; } .r3-val { font-size: 24px; } .r3-bar { gap: 6px; } .r3-bar .btn { padding: 8px; } }
+.show3d #letters { display: none; }
+@media print { #ringWrap { display: none; } .show3d #letters { display: grid; } }
 @media (prefers-reduced-motion: reduce) { a.letter { transition: none; } a.letter:hover { transform: none; } }
 .letter .L { grid-row: span 2; font-size: 28px; font-weight: 900; line-height: 1; color: var(--pc); background: color-mix(in srgb, var(--pc) 13%, transparent); border-radius: 8px; width: 46px; height: 46px; display: grid; place-items: center; }
 .letter .name { font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; color: var(--ink-2); }
@@ -569,6 +610,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
   <div class="toolbar" role="toolbar" aria-label="Board tools">
     <button class="btn run" type="button" id="btnMeet">Run the meeting</button>
     <button class="btn" type="button" id="btnToday" data-edit="today">Add today's figures</button>
+    <button class="btn" type="button" id="btn3d" aria-pressed="false">3D view</button>
     <button class="btn primary" type="button" data-edit="meta">Board details and targets</button>
     <button class="btn" type="button" id="btnUndo" disabled>Undo</button>
     <button class="btn" type="button" id="btnExport">Export data</button>
@@ -585,6 +627,7 @@ dialog input, dialog select, dialog textarea, a.hubbar, a.skip:focus { min-heigh
 
   <main id="board">
     <section class="letters" aria-label="SQCDP status summary" id="letters"></section>
+    <section id="ringWrap" aria-label="SQCDP status summary in 3D" hidden></section>
 
     <div class="range" id="range" hidden>
       <div class="seg" role="group" aria-label="Daily charts show"><button class="btn small" type="button" data-range="days">Daily</button><button class="btn small" type="button" data-range="weeks">Weekly</button></div>
@@ -1857,7 +1900,118 @@ function render() {
       l[0] === "S" ? monthSpark("near", "Near misses", "var(--warn)", "nearSpark", num(S.targets.nearMiss) > 0 ? Math.round(num(S.targets.nearMiss)) : 0) : null,
       l[0] === "S" ? monthSpark("obs", "Safety observations", "var(--obs)", "obsSpark", num(S.targets.obs) > 0 ? Math.round(num(S.targets.obs)) : 0, "Observations") : null]));
   });
+  drawRing();
 }
+/* ---------- the status summary in 3D ----------
+   The same statuses, figures and charts as the tiles and panels, on five solid panels that turn. Each redraw refills the
+   panels and leaves the turntable where it is, so a live feed does not move it. */
+var RING = null, VIEW_KEY = "sqcdp_board_view", show3d = false;
+function ringInfo(l, points) {
+  var p = l[0], box = [], pts = points.filter(function (x) { return x.p === p; }), open = openActions(p).length;
+  function rows(list) { return el("ul", { class: "r3-list" }, list); }
+  if (l[4] !== "none") {
+    if (p === "C") box = [rows(costRows().slice(0, 5).map(function (r) { return el("li", null, [el("span", { text: r.cat }), statusEl(r.level, r.none ? "No budget" : (r.pct > 0 ? "+" : "") + fmtN(r.pct, 1) + "%")]); }))];
+    else if (p === "P") box = [rows(skillCoverage().sort(function (a, b) { return a.ok - b.ok; }).slice(0, 5).map(function (c) { return el("li", null, [el("span", { text: c.task }), statusEl(c.ok ? "good" : "warn", c.q + " qualified")]); }))];
+    else box = [meetPicture(p)];
+  }
+  return [
+    el("div", { class: "r3-head" }, [el("span", { class: "R", text: p }), el("span", { text: l[1] }), levelEl(l[4], word(l[4]))]),
+    el("div", null, [el("div", { class: "r3-val", text: l[2] }), el("div", { class: "r3-sub", text: l[3] })])
+  ].concat(box, [el("div", { class: "r3-talk" }, [
+    el("b", { text: (pts.length ? pts.length + " more to talk about" : "Nothing else is flagged") + " · " + open + " open action" + (open === 1 ? "" : "s") }),
+    pts.length ? el("p", { text: pts[0].text }) : null])]);
+}
+function drawRing() {
+  if (!show3d) return;
+  if (!RING) RING = makeRing();
+  var pts = talkingPoints();
+  LETTERS.forEach(function (l, i) { var b = RING.info[i]; b.textContent = ""; ringInfo(l, pts).forEach(function (n) { if (n) b.appendChild(n); }); });
+}
+function makeRing() {
+  var STEP = 72, turn = 0, goal = 0, leanX = 0, leanY = 0, frame = 0, drag = null, dragged = false, front = 0, info = [], links = [], picks = [];
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var slabs = LETTERS.map(function (l, i) {
+    var p = l[0].toLowerCase();
+    info[i] = el("div", { class: "r3-info" });
+    links[i] = el("a", { class: "r3-go", href: "#sec-" + p, draggable: "false", text: "Go to the " + l[1] + " panels" });
+    links[i].addEventListener("click", function (e) { if (dragged || i !== front) e.preventDefault(); });
+    var s = el("div", { class: "r3-slab p-" + p }, ["back", "side l", "side r", "top"].map(function (f) { return el("div", { class: "r3-face r3-" + f }); }).concat(el("div", { class: "r3-face r3-front" }, [info[i], links[i]])));
+    s.addEventListener("click", function (e) {   // the whole panel works like a tile: it comes to the front, then goes to its panels
+      if (dragged) return;
+      if (i !== front) show(i); else if (!e.target.closest(".r3-go")) links[i].click();
+    });
+    picks[i] = el("button", { class: "btn p-" + p, type: "button", "aria-label": l[1], text: l[0], onclick: function () { show(i); } });
+    return s;
+  });
+  var table = el("div", { class: "r3-turn" }, [el("div", { class: "r3-floor" })].concat(slabs));
+  var stage = el("div", { class: "r3", role: "group", "aria-label": "Status of each letter. The panel at the front is the one read out." }, [table]);
+  var note = el("p", { class: "r3-sub", role: "status", style: "flex-basis:100%;text-align:center;margin:0" });
+  var bar = el("div", { class: "r3-bar", role: "group", "aria-label": "Turn the 3D view" }, [el("button", { class: "btn", type: "button", "aria-label": "Previous letter", text: "‹", onclick: function () { step(-1); } })]
+    .concat(picks, el("button", { class: "btn", type: "button", "aria-label": "Next letter", text: "›", onclick: function () { step(1); } }), note));
+  $("#ringWrap").appendChild(stage); $("#ringWrap").appendChild(bar);
+
+  function place() {
+    table.style.transform = "translateY(-10px) translateZ(calc(var(--r) * -1)) rotateX(" + (-13 + leanX) + "deg) rotateY(" + leanY + "deg)";
+    slabs.forEach(function (n, i) {
+      var a = i * STEP + turn, rad = a * Math.PI / 180;
+      // Each panel goes round the circle but stays turned mostly towards the reader, so its status can be read from any place.
+      n.style.transform = "rotateY(" + a + "deg) translateZ(var(--r)) rotateY(" + (-a + 34 * Math.sin(rad)) + "deg)";
+      n.style.setProperty("--dim", (0.45 * (1 - Math.cos(rad)) / 2).toFixed(3));
+    });
+  }
+  function run() {
+    cancelAnimationFrame(frame);
+    if (calm.matches) { turn = goal; place(); return; }
+    var then = performance.now();
+    frame = requestAnimationFrame(function go(now) {
+      turn += (goal - turn) * (1 - Math.exp(-(now - then) / 130)); then = now;
+      if (Math.abs(goal - turn) < 0.05) turn = goal; else frame = requestAnimationFrame(go);
+      place();
+    });
+  }
+  function settle() {
+    front = ((Math.round(-goal / STEP) % 5) + 5) % 5;
+    slabs.forEach(function (s, i) { s.setAttribute("aria-hidden", String(i !== front)); links[i].tabIndex = i === front ? 0 : -1; picks[i].setAttribute("aria-pressed", String(i === front)); });
+    note.textContent = LETTERS[front][1] + " is at the front. Drag to turn, or choose a letter.";
+    run();
+  }
+  function show(i) { goal += ((-i * STEP - goal) % 360 + 540) % 360 - 180; settle(); }   // the short way round
+  function step(n) { goal = Math.round(goal / STEP) * STEP - n * STEP; settle(); }
+
+  stage.addEventListener("pointerdown", function (e) { dragged = false; if (!e.button && !drag) drag = { id: e.pointerId, x: e.clientX, from: goal }; });
+  stage.addEventListener("pointermove", function (e) {
+    if (drag && e.pointerId === drag.id) {
+      var dx = e.clientX - drag.x;
+      if (!dragged && Math.abs(dx) < 6) return;
+      if (!dragged) { dragged = true; stage.setPointerCapture(e.pointerId); stage.classList.add("held"); cancelAnimationFrame(frame); }
+      goal = turn = drag.from + dx * 0.22; place();
+    } else if (e.pointerType === "mouse" && !calm.matches) {   // the view leans a little with the mouse
+      var r = stage.getBoundingClientRect();
+      leanY = ((e.clientX - r.left) / r.width - 0.5) * 7; leanX = (0.5 - (e.clientY - r.top) / r.height) * 4; place();
+    }
+  });
+  function up(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var from = drag.from, to = Math.round(goal / STEP) * STEP; drag = null; stage.classList.remove("held");
+    if (!dragged) return;
+    if (to === from && Math.abs(goal - from) > 10) to += goal > from ? STEP : -STEP;   // a short drag still turns it by one
+    goal = to; settle();
+  }
+  stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+  stage.addEventListener("pointerleave", function () { if (!drag && !calm.matches) { leanX = leanY = 0; place(); } });
+  // It opens on the first letter that needs action, or failing that the first to watch.
+  var worst = ["bad", "warn"].map(function (lv) { return LETTERS.map(function (l) { return l[4]; }).indexOf(lv); }).filter(function (i) { return i >= 0; })[0] || 0;
+  goal = turn = -worst * STEP; settle();
+  return { info: info };
+}
+function set3d(on) {
+  show3d = on; $("#board").classList.toggle("show3d", on); $("#ringWrap").hidden = !on;
+  $("#btn3d").setAttribute("aria-pressed", String(on)); drawRing();
+}
+$("#btn3d").addEventListener("click", function () {
+  set3d(!show3d);
+  if (!DEMO) try { localStorage.setItem(VIEW_KEY, show3d ? "3d" : "flat"); } catch (e) {}
+});
 /* True when nothing about safety has been recorded for the month on the cross, and no earlier accident is known. */
 function nothingOnSafety(ss) {
   var c = ss.counts, e = S.safety.events;
@@ -4132,7 +4286,7 @@ function takeFeed(f) {
 function tourTo(id) {
   if ((id !== "loss" && id !== "letters") || dlg.open) return;
   if (id === "loss") { PARETO_BY = "stops"; render(); }
-  window.scrollTo(0, $("#" + id).getBoundingClientRect().top + window.scrollY - 12);
+  window.scrollTo(0, $(id === "letters" && show3d ? "#ringWrap" : "#" + id).getBoundingClientRect().top + window.scrollY - 12);
 }
 function startDemo() {
   document.body.classList.toggle("embed", EMBED);
@@ -4171,6 +4325,7 @@ S = load();
 if (DEMO && !S.run) S = demoBoard();
 if (!storageOK) $("#saveNote").textContent = "This browser is blocking storage, so changes will be lost on reload. Use Export data to keep them.";
 startUp();
+if (!DEMO) try { if (localStorage.getItem(VIEW_KEY) === "3d") set3d(true); } catch (e) {}
 if (DEMO) startDemo(); else { backupReminder(); checkHandover(); }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });

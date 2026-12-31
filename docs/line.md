@@ -21,6 +21,20 @@
 
 The demo opens with the same figures every time, so it can be rehearsed. To put the board on a second screen, use "Open this board in its own tab" and keep the line page open.
 
+## The line in 3D
+
+[![The line in 3D: the press is stopped with a red light, units are queued in front of it and the stations after it are empty](line-3d-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/line.html)
+
+"Show the line in 3D" opens a model of the same five stations above the cards. Cause a problem and the light on that station turns red, units queue up in front of it and the stations after it run empty.
+
+- Drag to turn the view, or use the buttons under it. Zooming in goes to the station you have chosen.
+- Choose a station, by its name or by clicking the machine, to see its figures for today.
+- The states, the figures, the rejects and the boxes on the pallet come from the model. The units on the belt show the flow and are not a count.
+- If the device is set to reduce motion, the view shows where the units end up without moving them.
+- The 3D library (Three.js, about 140 KB compressed) is only loaded when the view is opened. If it cannot be shown, the page says so and the cards carry on as before.
+
+The board itself stays flat, because depth makes charts harder to compare.
+
 ## What comes from the feed
 
 | On the board | From the feed? |

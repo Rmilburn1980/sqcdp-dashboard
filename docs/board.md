@@ -18,6 +18,19 @@ To use the board for your own line, select **Start an empty board**. It clears t
 
 **Add today's figures** takes the counts a team has at the end of a shift: planned minutes, minutes stopped, the ideal rate, units made, units right first time, and orders due and on time. The board works out availability, performance, quality, OEE, first pass yield and on-time delivery, marks the safety cross if you choose, and moves the board on to that day. It fills in the usual planned time, ideal rate and target from the day before, and will not save counts that cannot be right, such as more units than the ideal rate allows. Quality and first pass yield are both the share made right first time. If they differ on your line, change them in the daily figures table with **Edit**. If no orders were due, the day counts as 100% on time.
 
+### The board in 3D
+
+[![The board in 3D: the Safety panel at the front of a turntable with its status and safety cross, and the other four letters around it](board-3d-screenshot.png)](https://rmilburn1980.github.io/sqcdp-dashboard/board.html)
+
+**3D view** turns the status summary into five solid panels on a turntable, one for each letter. It opens on the first letter that needs action. Drag to turn it, or choose a letter below it.
+
+- Each panel shows the status, the headline figure, its chart or list, what else to talk about and how many actions are open. These are the board's own figures, so they change as the board does, including with the [simulated line](line.md).
+- Click a panel at the side or back to bring it to the front. Click the one at the front, or its button, to go to that letter's charts on the board.
+- The browser remembers your choice. Select **3D view** again for the flat tiles, which show all five statuses side by side. Printing always uses the tiles.
+- The full charts stay flat, because depth makes values harder to compare.
+
+### Everyday use
+
 Once the board has more than 14 days of figures, the yield, throughput, on-time delivery and OEE charts show the latest 14, and **Weekly** switches them to the average of each week, for up to 13 weeks. A day with no figure (0) is left out of the average. Every day is kept, and the headline figures and statuses are always the latest day's.
 
 **Run the meeting** leads the daily meeting on the whole screen, for a TV, laptop or tablet:

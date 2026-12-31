@@ -1839,6 +1839,163 @@ test('index.html: the before-and-after figures stay inside their cards', async (
   expect(errors).toEqual([]);
 });
 
+test.describe('index.html: the Overview in 3D', () => {
+  const bar = (page, name) => page.locator(`.sq3d-bar [aria-label="${name}"]`);
+  const front = (page) => page.locator('.sq3d-slab[aria-hidden=false]');
+  const open3d = async (page) => { const errors = await open(page, 'index'); await page.getByRole('button', { name: '3D view' }).click(); return errors; };
+
+  test('shows every Overview figure, turns to a pillar and opens it', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open3d(page);
+    await expect(page.locator('.sq3d-slab')).toHaveCount(5);
+    const on3d = await page.locator('.sq3d').innerText();
+    for (const f of ['43%→92%', '324', '99.7%', '36%→86.6%', '70%→98.8%', '17.7%', '40%', '108', '44.6%', 'My own figure, not verified']) expect(on3d).toContain(f);
+    await expect(front(page)).toHaveAttribute('data-pillar', 'S');
+    await bar(page, 'Previous pillar').click();
+    await expect(front(page)).toHaveAttribute('data-pillar', 'P');
+    await bar(page, 'Next pillar').click();
+    await bar(page, 'Cost').click();
+    await expect(bar(page, 'Cost')).toHaveAttribute('aria-pressed', 'true');
+    await expect(front(page)).toHaveAttribute('data-pillar', 'C');
+    // Only the panel at the front can be reached with the Tab key.
+    await expect(page.locator('.sq3d-open[tabindex="0"]')).toHaveText('Open Cost');
+    await page.locator('.sq3d-open[tabindex="0"]').click();
+    await expect(page.locator('.sqcdp-tab[aria-current]')).toContainText(/cost/i);
+    expect(errors).toEqual([]);
+  });
+
+  test('dragging turns it by one, and does not open a pillar', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open3d(page);
+    await page.locator('.sq3d').scrollIntoViewIfNeeded();
+    const b = await page.locator('.sq3d-open[tabindex="0"]').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 120, y, { steps: 4 }); await page.mouse.up();
+    await expect(front(page)).toHaveAttribute('data-pillar', 'Q');
+    await expect(page.locator('.sqcdp-tab[aria-current]')).toContainText(/overview/i);
+  });
+
+  test('the figures stay inside the panels, and nothing scrolls sideways', async ({ page }) => {
+    await open3d(page);
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const bad = await page.locator('.sq3d-front').evaluateAll((n) => n.filter((f) => {
+        const b = f.querySelector('.sq3d-open'), last = b.previousElementSibling;
+        return f.scrollWidth > f.clientWidth || f.scrollHeight > f.clientHeight || last.offsetTop + last.offsetHeight > b.offsetTop || b.offsetHeight < 44;
+      }).map((f) => f.innerText));
+      expect(bad, `${width}px`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+  });
+
+  test('it opens flat, remembers 3D, and prints flat', async ({ page }) => {
+    await open(page, 'index');
+    const flat = page.getByText('Jump to a Pillar');
+    await expect(flat).toBeVisible();
+    await expect(page.locator('.sq3d')).toHaveCount(0);
+    await page.getByRole('button', { name: '3D view' }).click();
+    await expect(flat).toBeHidden();
+    await page.reload();
+    await expect(page.locator('.sq3d-slab')).toHaveCount(5);
+    await page.emulateMedia({ media: 'print' });
+    await expect(flat).toBeVisible();
+    await expect(page.locator('.sq3d')).toBeHidden();
+    await page.emulateMedia({ media: 'screen' });
+    await page.getByRole('button', { name: 'Flat view' }).click();
+    await expect(flat).toBeVisible();
+  });
+});
+
+test.describe('board.html in 3D', () => {
+  const front = (page) => page.locator('.r3-slab[aria-hidden=false]');
+  const pick = (page, name) => page.locator(`.r3-bar [aria-label="${name}"]`);
+  const open3d = async (page) => { const errors = await open(page, 'board'); await page.locator('#btn3d').click(); return errors; };
+
+  test('shows the same statuses and figures as the tiles, and goes to the panels', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open(page, 'board');
+    const read = (sel) => page.locator(sel).evaluateAll((n) => n.map((x) => x.textContent));
+    const tiles = [await read('#letters .val'), await read('#letters .sub'), await read('#letters .status')];
+    await page.locator('#btn3d').click();
+    await expect(page.locator('#btn3d')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#letters')).toBeHidden();
+    expect([await read('.r3-val'), await read('.r3-slab .r3-val + .r3-sub'), await read('.r3-head .status')]).toEqual(tiles);
+    await expect(front(page)).toHaveClass(/p-s/);
+    await pick(page, 'Previous letter').click();
+    await expect(front(page)).toHaveClass(/p-p/);
+    await pick(page, 'Delivery').click();
+    await expect(front(page)).toHaveClass(/p-d/);
+    await expect(front(page).locator('.m-pic svg')).toBeVisible();
+    await expect(page.locator('.r3-go[tabindex="0"]')).toHaveText('Go to the Delivery panels');
+    await page.locator('.r3-go[tabindex="0"]').click();
+    await expect(page.locator('#sec-d')).toBeInViewport();
+    // No id is used twice, as the charts are copied onto the panels.
+    expect(await page.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map((n) => n.id); return ids.filter((x, i) => ids.indexOf(x) !== i); })).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('follows a change to the board without turning back', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open3d(page);
+    await pick(page, 'Cost').click();
+    await expect(page.locator('.r3-slab.p-s .cross .near')).toHaveCount(2);
+    await page.locator('#cross button.near').first().click();
+    await expect(page.locator('.r3-slab.p-s .cross .near')).toHaveCount(1);
+    await expect(front(page)).toHaveClass(/p-c/);
+  });
+
+  test('clicking a panel brings it to the front, and clicking it again goes to its charts', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open3d(page);
+    await page.locator('.r3-slab.p-q .r3-val').click();
+    await expect(front(page)).toHaveClass(/p-q/);
+    expect(new URL(page.url()).hash).toBe('');
+    await page.locator('.r3-slab.p-q .r3-val').click();
+    await expect(page.locator('#sec-q')).toBeInViewport();
+    expect(new URL(page.url()).hash).toBe('#sec-q');
+  });
+
+  test('dragging turns it by one and does not follow the link', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open3d(page);
+    await page.locator('.r3-go[tabindex="0"]').scrollIntoViewIfNeeded();
+    const b = await page.locator('.r3-go[tabindex="0"]').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 120, y, { steps: 4 }); await page.mouse.up();
+    await expect(front(page)).toHaveClass(/p-q/);
+    expect(new URL(page.url()).hash).toBe('');
+  });
+
+  test('is remembered, prints as tiles, and fits every width', async ({ page }) => {
+    await open3d(page);
+    await page.reload();
+    await expect(page.locator('.r3-slab')).toHaveCount(5);
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const cut = await page.locator('.r3-info').evaluateAll((n) => n.filter((f) => f.scrollWidth > f.clientWidth || f.scrollHeight > f.clientHeight).map((f) => f.innerText));
+      expect(cut, `${width}px`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      const small = await page.locator('.r3-bar button, .r3-go, #btn3d').evaluateAll((n) => n.filter((e) => e.offsetHeight < 44 || e.offsetWidth < 44).map((e) => e.textContent));
+      expect(small, `${width}px`).toEqual([]);
+    }
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#letters')).toBeVisible();
+    await expect(page.locator('.r3')).toBeHidden();
+    await page.emulateMedia({ media: 'screen' });
+    await page.locator('#btn3d').click();
+    await expect(page.locator('#letters')).toBeVisible();
+    await expect(page.locator('#ringWrap')).toBeHidden();
+  });
+
+  test('an empty board says there is no data yet', async ({ page }) => {
+    const errors = await open3d(page);
+    page.on('dialog', (d) => d.accept());
+    await page.locator('#btnEmpty').click();
+    await expect(page.locator('#dlgTitle')).toHaveText('Board details and targets');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.r3-slab.p-q')).toContainText('No data yet');
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('board.html sizes', () => {
   /* Bars and points on the charts are left out: they only show a figure that the table under the chart also gives. */
   const small = (page, root) => page.locator(root).evaluate((r) => {
@@ -2925,6 +3082,78 @@ test.describe('line.html', () => {
     await page.locator('#frame').evaluate((f) => f.scrollIntoView());
     await b.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(b.locator('#feedNote')).toContainText('1 Dec, 06:00');
+  });
+
+  // A browser with no WebGL shows the message instead, which the last 3D test covers. Chromium always has it.
+  const has3d = async (page, browserName) => {
+    const ok = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
+    if (browserName === 'chromium') expect(ok).toBe(true);
+    return ok;
+  };
+
+  test('the 3D view loads when asked, shows the same states as the cards, and gives each station\'s figures', async ({ page, browserName }) => {
+    const errors = await open(page, 'line');
+    test.skip(!(await has3d(page, browserName)), 'no WebGL in this browser');
+    const go = page.locator('#go3d'), tags = page.locator('#stage .tag');
+    expect(await page.evaluate(() => typeof window.THREE)).toBe('undefined');
+    await go.click();
+    await expect(page.locator('#stage canvas')).toBeVisible();
+    await expect(go).toHaveAttribute('aria-expanded', 'true');
+    await expect(tags).toHaveCount(5);
+    const states = (sel) => page.locator(sel).allInnerTexts();
+    expect(await states('#stage .tag span')).toEqual(await states('#stations span'));
+
+    await page.locator('[data-fault=M1]').click();
+    await expect(page.locator('#stage .tag.stop')).toHaveText('PressBreakdown');
+    await page.locator('#run').click();
+    expect(await states('#stage .tag span')).toEqual(await states('#stations span'));
+
+    await tags.nth(1).click();
+    await expect(tags.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#facts')).toContainText(/^Press today: \d+ breakdowns?, \d+ minutes? lost/);
+    await tags.nth(4).click();
+    await expect(tags.nth(1)).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#facts')).toContainText(`Pack today: ${await page.locator('#nums dd').first().innerText()} good units`);
+
+    // The picture is really drawn: turning it changes what is on the screen, and Reset view puts it back.
+    const at = () => tags.nth(0).evaluate((t) => t.style.transform);
+    const place = await at(), before = await page.locator('#stage').screenshot();
+    await page.getByRole('button', { name: 'Turn left' }).click();
+    await expect.poll(at).not.toBe(place);
+    expect((await page.locator('#stage').screenshot()).equals(before)).toBe(false);
+    await page.getByRole('button', { name: 'Reset view' }).click();
+    await expect.poll(at).toBe(place);
+
+    await go.click();
+    await expect(page.locator('#view3d')).toBeHidden();
+    await expect(page.locator('#stations li')).toHaveCount(5);
+    expect(errors).toEqual([]);
+  });
+
+  test('the 3D view fits a phone', async ({ page, browserName }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await open(page, 'line');
+    test.skip(!(await has3d(page, browserName)), 'no WebGL in this browser');
+    await page.locator('#go3d').click();
+    await expect(page.locator('#stage canvas')).toBeVisible();
+    await page.locator('[data-fault=M4]').click();
+    await expect(page.locator('#stage .tag.stop')).toHaveAttribute('aria-label', 'Assembly: No material');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    const small = await page.locator('#view3d button, #go3d').evaluateAll((n) => n.filter((e) => e.getBoundingClientRect().height < 44 || e.getBoundingClientRect().width < 44).map((e) => e.textContent));
+    expect(small).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('without the 3D library the page says so, and the cards still work', async ({ page }) => {
+    const errors = await open(page, 'line');
+    await page.route('**/three.min.js', (r) => r.abort());
+    await page.locator('#go3d').click();
+    await expect(page.locator('#msg3d')).toContainText('The 3D view cannot be shown here');
+    await expect(page.locator('#view3d')).toBeHidden();
+    await page.locator('[data-fault=M1]').click();
+    await expect(page.locator('#stations .stop')).toContainText('Breakdown');
+    expect(errors).toEqual([]);
   });
 
   test('leaves the real board and the other pages\' data alone', async ({ page }) => {
