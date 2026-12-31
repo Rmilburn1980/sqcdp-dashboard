@@ -81,12 +81,170 @@ input[aria-invalid=true]{border-color:var(--bad);border-width:2px}
 @media(max-width:560px){.wrap{padding:12px}.tiles{grid-template-columns:minmax(0,1fr)}}
 @media print{:root{color-scheme:light;--bg:#fff;--panel:#fff;--deep:#fff;--ink:#000;--ink2:#333;--line:#999;--good:#0a7a50;--warn:#8a5a00;--bad:#b3261e}.hubtop,.b,.peek:not([hidden]){display:none}.cols{display:block}.track,.track i,.track u,.key i{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style>
+<style id="light">
+/* Light colours for the flow, handover and guide pages: the same block on all eight, so change it on each of them.
+   Green, amber and red mean status only. The first line covers the two sets of names these pages use. */
+:root{color-scheme:light;--bg:#eaf0f8;--panel:#fff;--deep:#f6f8fa;--line:#d3dae4;--ink:#14213a;--ink2:#4c5a70;--acc:#2563c9;--accd:#e2ecfb;--good:#1b7446;--warn:#855200;--bad:#b52d26;--focus:#b45309;--text:var(--ink);--muted:var(--ink2);--accent:var(--acc);--navy:#11285a;--edge:#b4bfce}
+body{overflow-x:clip}
+body>.stripe{display:none}
+:focus-visible{outline-color:var(--focus)!important}
+:is(.hubtop,.mast,.peek) :focus-visible,.peek:focus-visible{outline-color:#ffd27a!important}
+/* Header, with a band in the five SQCDP colours. --edge-in is where the page's own column starts. */
+.hubtop{justify-content:flex-start;gap:0 18px;background:var(--navy);border:0;margin-bottom:-1px;padding:10px var(--edge-in,16px) 0;color:#c9d8ec}
+.hubtop nav.hublinks{gap:0 18px}
+.hubtop :is(a,.hub){border:0;padding:8px 0;color:#c9d8ec;font-weight:500}
+.hubtop :is(a,.hub):hover{text-decoration:underline}
+.hubtop select{background:#fff;border-color:#fff;color:var(--ink)}
+.mast{position:relative;background:var(--navy);box-shadow:0 0 0 100vmax var(--navy);clip-path:inset(0 -100vmax);margin:0 0 20px;padding:10px 0 26px;color:#d6e2f3}
+.mast::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;border-image:linear-gradient(90deg,#2c7f45 calc(50% - 0.3*var(--w,100vw)),#0f7c80 0 calc(50% - 0.1*var(--w,100vw)),#a4660a 0 calc(50% + 0.1*var(--w,100vw)),#5f45bd 0 calc(50% + 0.3*var(--w,100vw)),#ad2a6b 0) fill 0//0 100vmax}
+.mast h1{margin:0 0 8px;color:#fff;font-size:clamp(26px,3.4vw,36px);font-weight:600;letter-spacing:-.01em;line-height:1.15}
+.mast :is(.lede,.hint){margin:0;color:#c9d8ec;font-size:16px}
+.mast a{color:#c9d8ec}
+.mast .pagelinks{margin:0 0 4px}
+.mast .b:not(#x){background:none;border-color:#8fa3c4;color:#fff}
+.mast .b:not(#x):hover{background:rgba(255,255,255,.1)}
+.mast .b[aria-pressed=true]:not(#x){background:#fff;border-color:#fff;color:var(--ink)}
+main.wrap{padding:0 16px 16px}
+main:not(.wrap,.band),header.band{padding-top:0}
+.mast #langs{margin:0 0 14px}
+/* Panels and buttons */
+.card,.tile,.col,iframe{border-radius:4px}
+.b,.btn,.opt,.chip,.leaf,.strip button,.tool .open,input,select,textarea{border-radius:4px}
+:is(.b,input,select,textarea):not(#x){border-color:var(--edge);background:#fff}
+:is(input,textarea)[aria-invalid=true]:not(#x){border-color:var(--bad)}
+.card h2,.tiles .big,.verdict,.nums dd{font-weight:600}
+.b.main:not(#x),.btn:not(.ghost),.tool .open,main .b[aria-pressed=true]:not(#x,.mast *){background:var(--acc);border-color:var(--acc);color:#fff}
+.b.main:not(#x):hover,.btn:not(.ghost):hover,.tool .open:hover{background:#1c4fa6}
+.stn,.proj,.ideas label,.checks li,.stations li,.sums div,.draft{border-radius:4px}
+/* Can we meet demand? */
+.track i{border-radius:3px 0 0 3px}
+.track i.loss,.key .l i{background:repeating-linear-gradient(135deg,#f2a922 0 5px,#b87a08 5px 10px)}
+.track{background:#e3e8ef;border-radius:3px}
+.peek:not([hidden]){background:var(--navy);border:0;color:#fff}
+.peek u{color:#c9d8ec}
+.peek .bad{color:#ffb4a9}.peek .warn{color:#ffd27a}.peek .good{color:#8fe0b4}
+/* Shift handover */
+main .danger .b[aria-pressed=true]:not(#x,[data-id="50"]){background:var(--bad);border-color:var(--bad);color:#fff}
+.draft{background:#fff8e8}
+/* Simulated line */
+.tour{background:#fff;border-radius:6px;box-shadow:0 10px 28px rgba(20,33,58,.25)}
+.spot{border-radius:4px}
+/* Which tool should I use?, and its demo */
+.opt{background:#fff;border-width:1px;padding:13px 15px;border-color:var(--edge)}
+.opt[aria-pressed="true"]{background:var(--accd);box-shadow:inset 0 0 0 1px var(--acc)}
+.chip,.leaf,.strip button{background:#fff;border-color:var(--edge)}
+:is(.chip,header .b)[aria-pressed=true],.leaf.on,.strip button[aria-current=true]{background:var(--accd)!important;border-color:var(--acc)!important;color:var(--ink)!important}
+.prob h2{color:var(--ink)}
+.chips.decided .chip[aria-pressed=false]{opacity:.7}
+.mini .m{fill:#8a96a8}.mini .gs{stroke:#8a96a8}
+/* Work with me */
+.cta{border-radius:4px;font-weight:600}
+.cta:not(.ghost),.steps li::before{color:#fff}
+.mast .cta:not(.ghost){background:#fff;border-color:#fff;color:var(--ink)}
+.mast .cta.ghost{border-color:#8fa3c4;color:#fff}
+details:not(.proj,.card *){border-radius:4px}
+@media print{
+  :root{--bg:#fff;--panel:#fff;--deep:#fff;--ink:#000;--ink2:#333;--line:#999;--acc:#1f57b3}
+  html,body{background:#fff}
+  .mast{background:none;box-shadow:none;clip-path:none;padding:0}
+  .mast::after{display:none}
+  .mast h1{color:#000}
+  .mast :is(.lede,.hint),.mast a{color:#333}
+}
+</style>
+<style id="toolsStyle">
+/* The side bar of tools: the same on every page but the board, which has its own, so change it on each of them.
+   It is a Tools menu along the top unless the screen is wide and the bar has not been hidden. */
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:500;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:600;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Special Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('https://rmilburn1980.github.io/fonts/special-gothic-latin-700-normal.woff2') format('woff2')}
+#tools{position:sticky;top:0;z-index:40;margin-bottom:-1px;padding:4px 8px 4px calc(var(--edge-in,max(16px,calc(50% - 724px))) - 8px);background:var(--navy);color:#d6e2f3;font:15px/1.4 'Special Gothic',system-ui,Arial,sans-serif;text-align:left}
+#tools a,#tools button{display:flex;align-items:center;gap:10px;min-height:44px;box-sizing:border-box;padding:0 8px;border:0;border-radius:6px;background:none;color:#d6e2f3;font:inherit;font-weight:500;text-decoration:none;white-space:nowrap}
+#tools a:hover,#tools button:hover{background:rgba(255,255,255,.1)}
+#tools :focus-visible{outline-color:#ffd27a!important;outline-offset:-3px}
+#tools p{margin:12px 8px 2px;color:#b3c1d6;font-size:14px}
+#tools .k{flex:none;display:grid;place-items:center;width:32px;height:28px;border-radius:6px;background:rgba(255,255,255,.14);color:#fff;font-size:13px;font-weight:700}
+#tools a[aria-current]{background:#fff;color:#14213a;font-weight:600}
+#tools a[aria-current] .k{background:var(--navy)}
+#toolsList{display:none;position:absolute;left:0;top:100%;width:min(290px,100vw);max-height:calc(100vh - 110px);overflow-y:auto;box-sizing:border-box;padding:8px;background:var(--navy);border-radius:0 0 8px 0;box-shadow:0 12px 24px -8px rgba(17,40,90,.6)}
+#tools.open #toolsList{display:block}
+#toolsSide{width:100%;margin-top:14px;border-top:1px solid rgba(255,255,255,.2)!important;border-radius:0!important}
+.hubtop a[href$=".html"]{display:none}
+.skip:focus{z-index:60}
+@media screen{html{scroll-padding-top:60px}}
+@media screen and (max-width:1239px){#toolsSide{display:none!important}}
+@media screen and (min-width:1240px){
+  html:not(.tools-off){scroll-padding-top:0}
+  html:not(.tools-off) body{--w:calc(100vw - 240px);padding-left:240px}
+  html:not(.tools-off) #tools{position:fixed;left:0;top:0;bottom:0;width:240px;box-sizing:border-box;margin:0;padding:12px 12px 0;overflow-y:auto}
+  html:not(.tools-off) #toolsBtn{display:none}
+  html:not(.tools-off) #toolsList{display:block;position:static;width:auto;max-height:none;padding:0;box-shadow:none}
+}
+/* With the bar shown the page is narrower than the screen, so panels change shape sooner */
+@media screen and (min-width:1240px) and (max-width:1420px){html:not(.tools-off) :is(.span-5,.span-7){grid-column:span 12}}
+/* With a mouse the links sit closer, so the whole list fits a laptop */
+@media (hover:hover) and (pointer:fine) and (min-width:1240px){#tools #toolsList a{min-height:34px}#tools a .k{height:24px}}
+#toolsList{overscroll-behavior:contain}
+#toolsSide{position:sticky;bottom:0;background:var(--navy)!important}
+@media print{html body{padding-left:0}#tools{display:none}}
+</style>
 </head>
-<body>
+<body style="--edge-in:max(16px,calc(50% - 604px))">
 <nav class="hubtop" aria-label="Portfolio"><a href="board.html">Production board</a><a href="tool-guide.html">Which tool should I use?</a><a href="https://rmilburn1980.github.io/">Back to portfolio hub</a></nav>
+<nav id="tools" class="no-print" lang="en-GB" dir="ltr" aria-label="Tools">
+  <button type="button" id="toolsBtn" aria-expanded="false" aria-controls="toolsList"><span class="k" aria-hidden="true">☰</span><span>Tools</span></button>
+  <div id="toolsList">
+    <a href="board.html"><span class="k" aria-hidden="true">SQ</span><span>Production board</span></a>
+    <a href="tool-guide.html"><span class="k" aria-hidden="true">?</span><span>Which tool to use</span></a>
+    <a href="tool-demo.html"><span class="k" aria-hidden="true">▶</span><span>Watch the tool demo</span></a>
+    <p>Find the cause</p>
+    <a href="red-x.html"><span class="k" aria-hidden="true">X</span><span>Red X search</span></a>
+    <a href="fta.html"><span class="k" aria-hidden="true">FT</span><span>Fault tree</span></a>
+    <p>Stop it happening</p>
+    <a href="fmea.html"><span class="k" aria-hidden="true">FM</span><span>Process FMEA</span></a>
+    <a href="bowtie.html"><span class="k" aria-hidden="true">BT</span><span>Bowtie</span></a>
+    <a href="moc.html"><span class="k" aria-hidden="true">MC</span><span>Management of Change</span></a>
+    <p>Improve and check</p>
+    <a href="dmaic.html"><span class="k" aria-hidden="true">DM</span><span>DMAIC project</span></a>
+    <a href="5s.html"><span class="k" aria-hidden="true">5S</span><span>5S audit</span></a>
+    <a href="iso9001.html"><span class="k" aria-hidden="true">ISO</span><span>ISO 9001 gap check</span></a>
+    <a href="watermelon.html"><span class="k" aria-hidden="true">WM</span><span>Watermelon check</span></a>
+    <p>Plan and run</p>
+    <a href="strategy.html"><span class="k" aria-hidden="true">ST</span><span>Strategy to shop floor</span></a>
+    <a href="demand.html" aria-current="page"><span class="k" aria-hidden="true">TT</span><span>Can we meet demand?</span></a>
+    <a href="handover.html"><span class="k" aria-hidden="true">SH</span><span>Shift handover</span></a>
+    <a href="line.html"><span class="k" aria-hidden="true">SL</span><span>Simulated line</span></a>
+    <p>About my work</p>
+    <a href="index.html"><span class="k" aria-hidden="true">IE</span><span>Interview evidence</span></a>
+    <a href="work-with-me.html"><span class="k" aria-hidden="true">RM</span><span>Work with me</span></a>
+    <button type="button" id="toolsSide"><span class="k" aria-hidden="true">⇤</span><span>Hide this bar</span></button>
+  </div>
+</nav>
+<script id="toolsScript">
+/* The side bar of tools: opens the menu, and hides or shows the bar. The choice is kept in this browser for all the pages. */
+(function () {
+  var KEY = "sqcdp_tools_bar", root = document.documentElement, nav = document.getElementById("tools"), btn = document.getElementById("toolsBtn"), side = document.getElementById("toolsSide");
+  function open(on) { nav.classList.toggle("open", on); btn.setAttribute("aria-expanded", String(on)); }
+  function bar(on) { root.classList.toggle("tools-off", !on); side.lastElementChild.textContent = on ? "Hide this bar" : "Keep at the side"; }
+  var off = null; try { off = localStorage.getItem(KEY); } catch (e) {}
+  bar(off !== "off");
+  btn.addEventListener("click", function () { open(!nav.classList.contains("open")); });
+  side.addEventListener("click", function () {
+    var on = root.classList.contains("tools-off");
+    try { if (on) localStorage.removeItem(KEY); else localStorage.setItem(KEY, "off"); } catch (e) {}
+    bar(on); open(false); (on ? side : btn).focus({ preventScroll: true });
+    window.dispatchEvent(new Event("resize"));   // the charts are drawn again at the new width
+  });
+  document.addEventListener("click", function (e) { if (!nav.contains(e.target)) open(false); });
+  nav.addEventListener("keydown", function (e) { if (e.key === "Escape" && nav.classList.contains("open")) { open(false); btn.focus(); } });
+})();
+</script>
 <main class="wrap">
+  <div class="mast">
   <h1>Can we meet demand?</h1>
   <p class="lede">Takt time is how fast you need to go. Cycle time is how fast each station goes. Lead time is how long the customer waits. Enter your figures to see all three together, and what to change first.</p>
+  </div>
   <div class="cols">
     <section class="card" aria-labelledby="h-in">
       <h2 id="h-in" tabindex="-1">Your line</h2>

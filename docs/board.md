@@ -18,7 +18,7 @@ Each tile also has a small chart, with the target as a dashed line:
 
 Quality and Delivery scale to the figures, so small changes show, and leave out days with no figure (0). A tile's colour only says which measure it is; its status is on the white label.
 
-A side bar stays in view on a wide screen. It goes to each part of the board, marks the part you are looking at, and shows each measure's status and how many actions are overdue. On a tablet or phone it is a strip along the top, with a menu for the rest. It is left off when the board is printed.
+A side bar stays in view on a wide screen. Its "All tools" button lists the other pages. It goes to each part of the board, marks the part you are looking at, and shows each measure's status and how many actions are overdue. On a tablet or phone it is a strip along the top, with a menu for the rest. It is left off when the board is printed.
 
 A problem-solving panel takes each problem through a fishbone (possible causes under People, Machine, Method, Material, Measurement and Environment, with the likely ones marked) and the 5 Whys to a root cause and a countermeasure with an owner and due date.
 

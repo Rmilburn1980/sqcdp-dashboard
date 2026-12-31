@@ -1896,6 +1896,33 @@ test.describe('board.html sizes', () => {
   });
 });
 
+test.describe('board.html: overdue badge and All tools', () => {
+  for (const [width, height] of [[1440, 900], [1280, 640], [390, 700], [320, 568]]) {
+    test(`All tools opens the list of the other pages at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const errors = await open(page, 'board');
+      const all = page.locator('#sideAll'), list = page.locator('#sideTools');
+      await expect(page.locator('#side a[href="#acts"] .late')).toHaveCSS('background-color', 'rgb(207, 58, 50)');
+      if (width < 1240) await page.locator('#sideBtn').click();
+      await expect(list).toBeHidden();
+      if (width >= 1240) await expect(all).toBeInViewport({ ratio: 0.95 });
+      await all.click();
+      await expect(all).toHaveAttribute('aria-expanded', 'true');
+      /* Nothing covers the first or the last link, and both can be reached. */
+      for (const a of [list.locator('a').first(), list.locator('a').last()]) await a.click({ trial: true });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await list.locator('a').first().focus();
+      await page.keyboard.press('Escape');
+      await expect(list).toBeHidden();
+      await expect(all).toBeFocused();
+      await all.click();
+      await list.getByRole('link', { name: 'Bowtie' }).click();
+      await expect(page.locator('h1')).toHaveText('Bowtie');
+      expect(errors).toEqual([]);
+    });
+  }
+});
+
 test.describe('tool pages: side bar of tools', () => {
   const left = (page) => page.evaluate(() => getComputedStyle(document.body).paddingLeft);
 
@@ -2027,7 +2054,7 @@ test.describe('board.html side bar', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, 'board');
     expect(await current(page)).toEqual(['#top']);
-    for (const h of await page.locator('#side a:not(.top)').evaluateAll((l) => l.map((a) => a.getAttribute('href')).reverse())) {
+    for (const h of await page.locator('#side a:not(.top):not(.page)').evaluateAll((l) => l.map((a) => a.getAttribute('href')).reverse())) {
       await page.locator(`#side a:not(.top)[href="${h}"]`).click();
       await expect.poll(() => current(page)).toEqual([h]);
       await expect(page.locator(h === '#top' ? 'h1' : h)).toBeInViewport();
@@ -3185,7 +3212,7 @@ test.describe('work-with-me.html', () => {
     await expect(tools.nth(3)).toHaveAttribute('href', 'line.html');
     await expect(page.locator('.hubtop a.hub').first()).toHaveAttribute('href', 'board.html');
     const small = await page.evaluate(() => [...document.querySelectorAll('a, summary')]
-      .filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim()));
+      .filter((e) => e.checkVisibility() && e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim()));
     expect(small).toEqual([]);
     expect(errors).toEqual([]);
   });
