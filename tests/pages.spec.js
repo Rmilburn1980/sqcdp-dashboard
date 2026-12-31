@@ -2260,23 +2260,22 @@ test.describe('board.html in 3D', () => {
     }
   });
 
-  test('every letter opened fits a phone and a tablet', async ({ page }) => {
+  // One test for each width, as all four together ran close to the time limit in Safari on GitHub.
+  for (const width of [320, 390, 768, 1280]) test(`every letter opened fits at ${width}px wide`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height: 900 });
     await open3d(page);
     await page.locator('.r3-go[tabindex="0"]').click();
-    for (const width of [320, 390, 768, 1280]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.waitForTimeout(200);   // the charts redraw a moment after a resize
-      for (const name of ['Safety', 'Quality', 'Cost', 'Delivery', 'People']) {
-        await pick(page, name).click();
-        const charts = await page.locator('.r3-open .pillars > section').count();
-        for (let c = 0; c < charts; c++) {
+    for (const name of ['Safety', 'Quality', 'Cost', 'Delivery', 'People']) {
+      await pick(page, name).click();
+      const charts = await page.locator('.r3-open .pillars > section').count();
+      expect(charts).toBeGreaterThan(0);
+      for (let c = 0; c < charts; c++) {
         if (c) await page.locator('.r3-nav .btn').nth(1).click();
         const out = await page.locator('.r3-open').evaluate((b) => { const r = b.getBoundingClientRect(); return [...b.querySelectorAll('.card, .card .chart svg, .btn')].filter((n) => n.checkVisibility() && !n.closest('.scroll-x') && n.getBoundingClientRect().right > r.right + 1).map((n) => n.id || n.className.baseVal || n.className); });
         expect(out, `${name} chart ${c + 1} at ${width}px`).toEqual([]);
-        }
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
   });
 
