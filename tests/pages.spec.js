@@ -3714,6 +3714,9 @@ test.describe('line.html', () => {
 
     // The picture is really drawn: turning it changes what is on the screen, and Reset view puts it back.
     const at = () => tags.nth(0).evaluate((t) => t.style.transform);
+    // Both places are read after a fresh drawing, as the names move a little when the words in them change.
+    await page.getByRole('button', { name: 'Reset view' }).click();
+    await page.evaluate(() => new Promise((done) => { let n = 3; const next = () => (n-- ? requestAnimationFrame(next) : done()); next(); }));
     const place = await at(), before = await page.locator('#stage').screenshot();
     await page.getByRole('button', { name: 'Turn left' }).click();
     await expect.poll(at).not.toBe(place);
@@ -3724,6 +3727,29 @@ test.describe('line.html', () => {
     await go.click();
     await expect(page.locator('#view3d')).toBeHidden();
     await expect(page.locator('#stations li')).toHaveCount(5);
+    expect(errors).toEqual([]);
+  });
+
+  test('a station that is chosen floats off the line, one at a time, and every name can still be chosen', async ({ page, browserName }) => {
+    const errors = await open(page, 'line');
+    test.skip(!(await has3d(page, browserName)), 'no WebGL in this browser');
+    await page.locator('#go3d').click();
+    const tags = page.locator('#stage .tag'), risen = () => tags.evaluateAll((n) => n.map((t) => Number(t.dataset.risen || 0)));
+    await expect(tags).toHaveCount(5);
+    expect(await risen()).toEqual([0, 0, 0, 0, 0]);
+    // The names stay in their places, so the one floating never covers the next.
+    for (let i = 0; i < 5; i++) {
+      await tags.nth(i).click();
+      await expect.poll(risen, { timeout: 15000 }).toEqual([0, 1, 2, 3, 4].map((k) => +(k === i)));
+    }
+    await tags.nth(4).click();
+    await expect.poll(risen, { timeout: 15000 }).toEqual([0, 0, 0, 0, 0]);
+    // With reduced motion it stays on the line, marked by its ring.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await tags.nth(2).click();
+    await expect(tags.nth(2)).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(300);
+    expect(await risen()).toEqual([0, 0, 0, 0, 0]);
     expect(errors).toEqual([]);
   });
 

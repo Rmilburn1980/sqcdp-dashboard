@@ -28,9 +28,9 @@ The demo opens with the same figures every time, so it can be rehearsed. To put 
 "Show the line in 3D" opens a model of the same five stations above the cards. Cause a problem and the light on that station turns red, units queue up in front of it and the stations after it run empty.
 
 - Drag to turn the view, or use the buttons under it. Zooming in goes to the station you have chosen.
-- Choose a station, by its name or by clicking the machine, to see its figures for today.
+- Choose a station, by its name or by clicking the machine, to see its figures for today. It floats off the line towards you and stays there, still working and with its light showing, until you choose it again or choose another. A ring marks its place on the line.
 - The states, the figures, the rejects and the boxes on the pallet come from the model. The units on the belt show the flow and are not a count.
-- If the device is set to reduce motion, the view shows where the units end up without moving them.
+- If the device is set to reduce motion, the view shows where the units end up without moving them, and a chosen station stays on the line, marked by the ring.
 - The 3D library (Three.js, about 140 KB compressed) is only loaded when the view is opened. If it cannot be shown, the page says so and the cards carry on as before.
 
 The board itself stays flat, because depth makes charts harder to compare.

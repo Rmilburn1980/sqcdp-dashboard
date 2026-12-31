@@ -270,7 +270,7 @@ details:not(.proj,.card *){border-radius:4px}
       <div class="stage" id="stage" role="group" aria-label="The line in 3D. Choose a station to see its figures."></div>
       <p class="facts" id="facts"></p>
       <div class="row" role="group" aria-label="Move the 3D view" id="cam"></div>
-      <p class="hint" style="margin:8px 0 0">Drag to turn the view. Units on the belt show the flow and are not a count. Each box on the pallet is a good unit, and the pallet leaves at 10.</p>
+      <p class="hint" style="margin:8px 0 0">Choose a station and it floats towards you. Choose it again to put it back. Drag to turn the view. Units on the belt show the flow and are not a count. Each box on the pallet is a good unit, and the pallet leaves at 10.</p>
     </div>
     <ul class="stations" id="stations"></ul>
     <dl class="nums" id="nums"></dl>
@@ -618,6 +618,26 @@ function make3d(T) {
   function stopAt() { return SIM.stop ? STOPS[SIM.stop.code].at : -1; }
   function settle() { for (var i = 0; i < 400; i++) flow(0.1, stopAt()); dirty = true; }   // where the units end up, without the movement
 
+  /* A chosen station floats off the line towards the reader and stays there until it is put back. risen is how far each has
+     come, from 0 in its place to 1. Where it goes is worked out from the camera, so it stays in front as the view is turned. */
+  var risen = [0, 0, 0, 0, 0], MID = 1.9, eye = new T.Vector3(), over = new T.Vector3();
+  function drift(dt) {
+    machines.forEach(function (g, i) {
+      var to = i === chosen && !calm.matches ? 1 : 0; if (risen[i] === to) return;
+      risen[i] += (to - risen[i]) * (1 - Math.exp(-dt / 0.23)); if (Math.abs(to - risen[i]) < 0.004) risen[i] = to;
+      tags[i].setAttribute("data-risen", risen[i].toFixed(2)); dirty = true;
+    });
+  }
+  function hold(half, d) {
+    machines.forEach(function (g, i) {
+      if (!risen[i]) { g.position.set(X[i], 0, 0); return; }
+      over.set(X[i], MID, 0).project(camera);
+      var near = Math.min(4.4 / (half * 2 * 0.52), d * 0.75), high = near * half;   // about half the height of the view. Test and Pack sit higher, for the bin and pallet in front of them
+      eye.set(clamp(over.x * 0.85, -0.72, 0.72) * high * camera.aspect, (i < 3 ? -0.2 : i < 4 ? -0.02 : 0.12) * high, -near).applyMatrix4(camera.matrixWorld); eye.y -= MID;
+      g.position.set(X[i], 0, 0).lerp(eye, risen[i]);
+    });
+  }
+
   /* the names over the stations */
   var tags = STATIONS.map(function (name, i) {
     var t = el("button", { class: "tag", type: "button", "aria-pressed": "false", onclick: function () { choose(i); } }, [el("b", { text: name }), el("span")]);
@@ -662,10 +682,10 @@ function make3d(T) {
     var half = Math.tan(camera.fov * Math.PI / 360), d = (Math.max(12.2 / (half * camera.aspect), 5 / half) + 3) * cam.zoom, w = stage.clientWidth, h = stage.clientHeight;
     var aim = chosen >= 0 && cam.zoom < 1 ? X[chosen] * Math.min(1, (1 - cam.zoom) * 2) : 0;   // zooming in goes to the chosen station
     camera.position.set(aim + d * Math.sin(cam.turn) * Math.cos(cam.tilt), 1.6 + d * Math.sin(cam.tilt), d * Math.cos(cam.turn) * Math.cos(cam.tilt));
-    camera.lookAt(aim, 1.6, 0);
+    camera.lookAt(aim, 1.6, 0); camera.updateMatrixWorld(); hold(half, d);
     renderer.render(scene, camera);
     tags.forEach(function (t, i) {
-      v.set(X[i], 4.4, 0).project(camera);
+      v.set(X[i], 4.4, 0).project(camera);   // a name stays over its place on the line, so it never covers another
       var x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h, tw = t.offsetWidth;
       t.style.visibility = x < 0 || x > w || v.z > 1 ? "hidden" : "";
       t.style.transform = "translate(" + Math.round(clamp(x - tw / 2, 2, w - tw - 2)) + "px," + Math.round(clamp(y - t.offsetHeight, 2, h - t.offsetHeight - 2)) + "px)";
@@ -680,12 +700,13 @@ function make3d(T) {
       if (flow(dist, stopAt())) dirty = true;
       if (!SIM.stop) { phase += dist / EVERY * Math.PI; dirty = true; ram.position.y = 2.25 + 0.3 * Math.cos(phase); arm.rotation.y = 0.5 * Math.sin(phase / 2); scan.position.y = 1.9 + 0.5 * Math.sin(phase / 2); }
     }
-    if (dirty) render();
+    drift(dt); if (dirty) render();
   }
   function wake() { cancelAnimationFrame(frame); if (open && seen) { then = performance.now(); frame = requestAnimationFrame(tick); } }
   new ResizeObserver(size).observe(stage);
   new IntersectionObserver(function (e) { seen = e[e.length - 1].isIntersecting; wake(); }).observe(stage);
   canvas.addEventListener("webglcontextrestored", function () { dirty = true; });
+  if (document.fonts) document.fonts.addEventListener("loadingdone", function () { dirty = true; });   // the names change width when the font arrives
 
   function update() {
     if (!open) return;
